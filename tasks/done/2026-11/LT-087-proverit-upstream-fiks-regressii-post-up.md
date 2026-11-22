@@ -1,7 +1,7 @@
 ---
 id: LT-087
 title: Проверить upstream-фикс регрессии post-update ZenStack
-status: ready
+status: done
 size: M
 area: security
 priority: 1
@@ -11,6 +11,7 @@ stage: ""
 source: LT-086
 created: 2026-11-21
 updated: 2026-11-22
+closed: 2026-11-22
 ---
 
 ## Что и зачем
@@ -46,5 +47,8 @@ ZenStack 3.10.3 разрешил смену User.platformRole null → OPERATOR 
 - 2026-11-21: сравнительное репро 3.9.8/3.10.3, временные записи удалены в finally.
   Разбор: .claude/docs/zenstack-post-update-null-comparison-regression.md.
 - 2026-11-22: Разбор 2026-11-22: latest=3.10.3. В независимом PostgreSQL-репро 3.9.8 отклоняет запросы ошибкой типов 42883 (также разрешённое изменение имени); 3.10.3 исправляет enum-cast, но coalesce(NULL != value,false) пропускает deny. Явные NULL-проверки на 3.10.3 дали ожидаемый результат во всех 7 сценариях; всего 28 комбинаций. Пин не снят: нужен аудит остальных политик и полный gate кандидата. См. обновлённый разбор и .claude/artifacts/zenstack-post-update-repro/.
+- 2026-11-22: Применена NULL-защита и закрыта FL-078 (локальный коммит submodule 4c5392b). Семейство согласовано на 3.10.3, диапазоны ^3.10.3 и семейные overrides/pins сняты. Типизация всех 23 приложений прошла (два повторных Chakra typegen последовательно). Полный повтор Flora: 1340 тестов; Mugcup: 1423; Domwellbes policies: 16; plugin/forms-query: 313. Build и HTTP-smoke прошли; 8 deps-gates зелёные, audit 4 и peer 5 без новых находок. Исходный полный прогон Flora остановлен без сводки. Публичные push/deploy не выполнялись.
 
 ## Итог
+
+Применена защита nullable post-update, проверены обычные/запрещённые update, bulk, upsert и nested writes. Обновлено семейство до 3.10.3; пины и overrides сняты. Все 23 typecheck и профильные тесты/сборка/HTTP-smoke прошли; зависимости без новых находок. Только локальные коммиты.
