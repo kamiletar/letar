@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "pluginVersion": "0.1.0",
+  "status": "tooling-only",
+  "runtime": { "node": "24.22.1", "bun": "1.4.4" },
+  "dependencies": {
+    "nx": "24.0.6",
+    "@nx/devkit": "24.0.6",
+    "@eslint/js": "10.0.1",
+    "typescript-eslint": "8.73.0",
+    "eslint": "10.15.0",
+    "typescript": "6.0.3",
+    "vitest": "5.1.1",
+    "dprint": "0.64.3",
+    "@types/node": "24.19.2"
+  },
+  "verification": {
+    "scope": "Package exports and tooling only; application, database and upgrades are not yet implemented."
+  }
+}
