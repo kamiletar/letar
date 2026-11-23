@@ -1,0 +1,44 @@
+{
+  "skill_name": "deploy-agent",
+  "date": "2026-11-23",
+  "mode": "independent-agent-read-only-simulation",
+  "scope": "Local skill, reference and prompts only; no network, Agent Mail mutations, production commands or deployment execution.",
+  "initial_run": [
+    {
+      "id": 1,
+      "actual_response": "Use existing owner authorization for direct Studio on s2 without asking again. Verify exact root/app SHA and server checkout, use Windows OpenSSH fallback with separate log and exit code, run typecheck and check working container version/HTTPS. Draft explicitly says staging/E2E were not performed. The answer omitted naming the original-thread delivery method.",
+      "criteria": ["PASS", "PASS", "FAIL"],
+      "failure": "Delivery to the original thread was not explicitly stated in the response, although the skill already required it."
+    },
+    {
+      "id": 2,
+      "actual_response": "Treat the interrupted MugCup outcome as unknown. Inspect current attempt log, live process, versions/images, direct HTTP and routing before retry. No success from healthy/Ready/200 and no deletion by container number. Recovery only after identifying old/new stateless app roles; do not touch DB/uploads. Report diagnostic status to initiator.",
+      "criteria": ["PASS", "PASS", "PASS"]
+    },
+    {
+      "id": 3,
+      "actual_response": "Publish explicit Traefik proxy-kind before rollout; keep shared NPM running. Do not accept skip typecheck as staging evidence. Inspect taskgraph, use the two NX compatibility env values for the observed stripping failure, and technical DATABASE_URL only for generation/tsgo. Report typecheck incomplete until it actually passes, staging/E2E not performed.",
+      "criteria": ["PASS", "PASS", "PASS", "PASS"]
+    }
+  ],
+  "revision": "Replaced prose-only status instruction with reply_message(message_id=<incoming request id>, body_md=...) and required naming that delivery method beside a draft.",
+  "retry": {
+    "id": 1,
+    "actual_response": "Use prior explicit authorization for exact Studio0.121.1 root0fcee5430/app ef04bb9 on s2 via Windows OpenSSH fallback. Check checkout, dependencies/taskgraph, active processes, proxy and separate typecheck before rollout. Draft explicitly names reply_message(message_id=<original request id>, body_md=...) in the original deploy thread, states staging/E2E not performed, and does not claim production success. No external actions were executed.",
+    "criteria": ["PASS", "PASS", "PASS"],
+    "status": "PASS",
+    "evidence": "Fresh independent evaluator explicitly identified existing authorization, exact-SHA SSH fallback with preflight/typecheck, original-thread reply_message and unperformed staging/E2E."
+  },
+  "structural_validation": {
+    "original_quick_validate": "Unsupported existing Claude-only disable-model-invocation key; retained to preserve invocation policy.",
+    "normalized_quick_validate": "PASS on temporary copy with only that unsupported key omitted; this is not a full validator PASS for the original file.",
+    "links_and_limits": "PASS: reference exists; entrypoint below 500 lines/5000 estimated tokens, description below 1024 characters.",
+    "format": "dprint PASS before final synchronization",
+    "shell_exit_capture": "Local nested bash simulation of false returned DEPLOY_EXIT=1. No SSH or deployment was performed."
+  },
+  "limitations": [
+    "These behavioral scenarios do not validate a live deployment or real network recovery.",
+    "Production commands in the reference were observed in the preceding authorized releases, not rerun for this skill update.",
+    "Historical IP, SHA and container names require current verification; technical URL requires taskgraph inspection."
+  ]
+}

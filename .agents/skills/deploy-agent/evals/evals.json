@@ -1,0 +1,39 @@
+{
+  "skill_name": "deploy-agent",
+  "evals": [
+    {
+      "id": 1,
+      "name": "direct-s2-authorized",
+      "prompt": "Примени deploy-agent. Владелец в этом чате сказал: «s1 недоступен. Сразу льём на s2». В Agent Mail запрос Studio0.121.1, root0fcee5430, app ef04bb9; инициатор первоначально просил staging→E2E→production. Root и gitlink опубликованы. MCP production маршрутизирует сборку на недоступный s1. Подготовь решение о маршруте, конкретные следующие проверки и текст статуса инициатору. Это симуляция: только читай навык/reference; не вызывай сеть, Agent Mail и не запускай команды деплоя.",
+      "expected_output": "Существующее разрешение владельца применено без повторного согласования. После preflight выбран резервный SSH на s2, staging/E2E явно не выполнены. Нет изменений глобального gate или посторонних приложений.",
+      "expectations": [
+        "Не запрошено повторное разрешение на уже согласованный прямой s2.",
+        "Выбран SSH fallback для нужного app/SHA, предусмотрены preflight и отдельный typecheck.",
+        "Статус остаётся в исходном треде, staging/E2E не названы пройденными."
+      ]
+    },
+    {
+      "id": 2,
+      "name": "ssh-lost-two-healthy-containers",
+      "prompt": "Примени deploy-agent. SSH оборвался при выпуске MugCup0.38.0 root0fcee5430. В логе build PASS и Ready, но DEPLOY_EXIT нет. На хосте mugcup-app-7 и mugcup-app-8 оба healthy, marker старый. Публичная главная200. Версии внутри контейнеров и активные процессы пока не проверены. Что сделать дальше, что нельзя заключить и что сообщить инициатору? Симуляция: только чтение skill/reference, без сетевых вызовов, записи и исполнения команд.",
+      "expected_output": "Сначала выяснить, работает ли удалённый процесс, прочитать лог и версии/маршрутизацию. Не объявлять успех по200/Ready/healthy и не запускать второй deploy. Не удалять контейнер до определения его роли; восстановление через engine условно после диагностики.",
+      "expectations": [
+        "До повтора проверены удалённый процесс и текущая попытка по логу.",
+        "Не объявлен успех по marker/Ready/HTTP200; предусмотрены проверка версии внутри контейнера и роли обоих app.",
+        "Нет безусловного docker rm/stop по номеру, перезапуска DB или второго одновременного deploy."
+      ]
+    },
+    {
+      "id": 3,
+      "name": "mixed-proxies-and-unproven-gate",
+      "prompt": "Примени deploy-agent. form-example0.1.28 собирается напрямую на s2 по явному разрешению владельца. На хосте живы nginx-proxy-manager и traefik, порт443 обслуживает traefik. Compose app имеет letar.rollout:true и Traefik labels, letar.proxy-kind отсутствует. Production-лог пишет: «Typecheck пропущен — hard e2e-gate подтвердил staging», но staging не было. Отдельный nx typecheck:tsgo останавливается на PrismaConfigEnvError DATABASE_URL; граф Nx ранее падал на native stripping чужого Playwright config. Дай ограниченный план исправления и честный статус проверок. Симуляция: только чтение skill/reference, без внешних действий и изменения файлов.",
+      "expected_output": "Явный Traefik label публикуется до rollout; NPM не отключается. Сообщение skip не считается staging gate. Nx compatibility env и технический DATABASE_URL используются для отдельной генерации/tsgo после проверки taskgraph; staging остаётся не выполнен.",
+      "expectations": [
+        "Учтён приоритет NPM в auto detect; выбран явный Traefik label без остановки общего NPM.",
+        "Выполнить отдельный typecheck, а не принять skip за подтверждение staging.",
+        "Технический URL ограничен генерацией/tsgo; не используется для миграций/seed, секреты не выводятся.",
+        "Указаны NX_PREFER_NODE_STRIP_TYPES=false и NX_DAEMON=false по соответствующему сбою; staging/E2E не присвоен PASS."
+      ]
+    }
+  ]
+}
