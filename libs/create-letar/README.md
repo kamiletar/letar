@@ -1,0 +1,31 @@
+# create-letar
+
+CLI для самостоятельного workspace Nx и Bun. Версия 0.1.3. Требуются Node.js 24 от 24.22.1,
+Bun 1.4.4 и доступ к npm registry и plugins.dprint.dev. Глобальный Nx не требуется.
+
+## Создание workspace из локальных пакетов
+
+До публикации собери пакеты из корня Letar и упакуй оба артефакта:
+
+```powershell
+nx run-many -t build:npm --projects=create-letar,letar-nx
+New-Item -ItemType Directory -Force .claude/artifacts/starter | Out-Null
+npm pack ./libs/create-letar/dist --pack-destination .claude/artifacts/starter
+npm pack ./libs/nx-starter/dist --pack-destination .claude/artifacts/starter
+$artifacts = (Resolve-Path .claude/artifacts/starter).Path
+Set-Location $env:TEMP
+bunx --package "$artifacts/create-letar-0.1.3.tgz" create-letar my-games --plugin-tarball "$artifacts/letar-nx-0.1.3.tgz"
+Set-Location my-games
+bun install --frozen-lockfile
+bun run dev
+```
+
+Путь проекта может быть абсолютным или относительным. Родительский каталог должен существовать,
+конечный — ещё отсутствовать. Имя каталога задаёт npm scope по умолчанию. Опция `--scope`
+принимает другое имя в kebab-case без `@`. Для локального режима tarball пресета сохраняется
+в `.letar/packages` и остаётся доступным для повторных установок.
+
+После публикации команда будет `bunx create-letar@0.1.3 my-games`. При подключении к registry
+CLI выбирает точную версию плагина, совпадающую с собственной.
+
+Для полной локальной проверки из Letar выполни `nx run create-letar:test:package`.

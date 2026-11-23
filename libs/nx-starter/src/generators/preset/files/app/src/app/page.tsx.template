@@ -1,0 +1,31 @@
+import { Button, Container, Heading, Input, Stack, Text } from '@chakra-ui/react'
+import { parseCatalogFilters, serializeCatalogFilters } from '<%= domainPackage %>'
+
+interface HomeProps {
+  searchParams: Promise<Record<string, string | string[] | undefined>>
+}
+
+export default async function HomePage({ searchParams }: HomeProps) {
+  const params = new URLSearchParams()
+  for (const [key, value] of Object.entries(await searchParams)) {
+    for (const item of typeof value === 'string' ? [value] : value ?? []) { params.append(key, item) }
+  }
+  const filters = parseCatalogFilters(params)
+  const query = serializeCatalogFilters(filters).toString()
+  return (
+    <Container as="main" py="12">
+      <Stack gap="4">
+        <Heading as="h1">Библиотека игр</Heading>
+        <form action="/" method="get">
+          <Stack gap="2" align="start">
+            <label htmlFor="q">Поиск по названию</label>
+            <Input id="q" name="q" defaultValue={filters.q} maxLength={120} />
+            <Button type="submit">Найти</Button>
+          </Stack>
+        </form>
+        <Text>Страница {filters.page}</Text>
+        {query && <a href={`/?${query}`}>Ссылка на фильтр</a>}
+      </Stack>
+    </Container>
+  )
+}

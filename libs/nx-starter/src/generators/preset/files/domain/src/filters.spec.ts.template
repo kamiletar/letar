@@ -1,0 +1,14 @@
+import { expect, it } from 'vitest'
+import { parseCatalogFilters, serializeCatalogFilters } from './index'
+
+it('нормализует поиск и сохраняет страницу при сериализации', () => {
+  const filters = parseCatalogFilters(new URLSearchParams('q=++Portal+&page=2&unknown=1'))
+  expect(filters).toEqual({ q: 'Portal', page: 2 })
+  expect(serializeCatalogFilters(filters).toString()).toBe('q=Portal&page=2')
+})
+
+it('отбрасывает значения за пределами контракта', () => {
+  const filters = parseCatalogFilters(new URLSearchParams({ q: 'a'.repeat(121), page: '1e2' }))
+  expect(filters).toEqual({ q: '', page: 1 })
+  expect(serializeCatalogFilters(filters).toString()).toBe('')
+})

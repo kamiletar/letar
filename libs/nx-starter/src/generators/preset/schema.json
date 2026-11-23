@@ -1,0 +1,19 @@
+{
+  "$schema": "https://json-schema.org/schema",
+  "title": "Letar Workspace",
+  "type": "object",
+  "properties": {
+    "workspaceName": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$"
+    },
+    "scope": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$"
+    }
+  },
+  "required": [
+    "workspaceName"
+  ],
+  "additionalProperties": false
+}

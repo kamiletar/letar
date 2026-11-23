@@ -1,0 +1,3 @@
+{
+  "extends": "@letar/nx/typescript/base.json"
+}

@@ -1,0 +1,4 @@
+# <%= workspaceName %>
+
+Прочитай общие правила в `.letar/AGENTS.base.md` и локальные дополнения в `AGENTS.local.md`, если файл существует.
+Правки приложения хранятся в `apps/game-library`, контракт фильтров — в `libs/game-library-domain`.

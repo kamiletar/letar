@@ -1,0 +1,6 @@
+# <%= domainPackage %>
+
+Контракт URL-фильтров каталога. `parseCatalogFilters` читает `q` и `page`,
+`serializeCatalogFilters` убирает значения по умолчанию. Приложение уже подключает пакет через `workspace:*`.
+
+Из корня выполни `bun run nx run game-library-domain:test`, чтобы проверить этот контракт.

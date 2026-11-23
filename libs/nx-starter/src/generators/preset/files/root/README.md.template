@@ -1,0 +1,18 @@
+# <%= workspaceName %>
+
+`apps/game-library` — Next.js и Chakra UI. `libs/game-library-domain` разбирает и сериализует фильтры каталога.
+Приложение подключает библиотеку как `<%= domainPackage %>`.
+
+## Запуск
+
+Требуются Node.js 24 (от 24.22.1) и Bun 1.4.4. CLI устанавливает зависимости и создаёт `bun.lock`.
+После клонирования выполни `bun install --frozen-lockfile`.
+
+- `bun run dev` запускает приложение на http://localhost:3000.
+- `bun run lint`, `bun run typecheck` и `bun run test` проверяют оба проекта.
+- `bun run format:check` проверяет формат, `bun run format` применяет dprint.
+- `bun run build` собирает приложение, `bun run start` запускает сборку.
+
+Проверь фильтры по адресу `/?q=portal&page=2`. База данных и вход появятся на следующем этапе стартера.
+`bun run setup` создаёт `.env.local` для будущего подключения авторизации. При существующем файле
+команда сохраняет его содержимое.
