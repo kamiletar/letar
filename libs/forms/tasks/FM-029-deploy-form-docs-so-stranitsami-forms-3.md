@@ -10,7 +10,7 @@ owner: forms-coordinator-dev
 stage: ""
 source: FM-003, выпуск волны 1 (2026-10-22)
 created: 2026-10-22
-updated: 2026-11-22
+updated: 2026-11-23
 ---
 
 ## Что и зачем
@@ -35,5 +35,6 @@ updated: 2026-11-22
   transpilePackages. Из-за сторонних next-intl ошибок Nx graph использован эквивалентный
   next build --webpack из каталогов приложений. БД и db/template/reset не затрагивались.
   Health-check s1: SSH-туннель недоступен; s2 здоров. Стандартный staging gate пока недоступен.
+- 2026-11-23: 2026-11-23: Deploy Agent выпустил form-docs 0.6.20 и form-example 0.1.28 на s2: release 12b833e64 + deploy-fix 963724fd7. Builds 167/167 и 60/60, отдельные typecheck PASS, rollout Traefik PASS, контейнеры healthy. HTTPS docs /en, /ru, PlainText ru/en и example /examples/plain-text, /examples/dirty-guard: HTTP200. Seed=false, pending migrations нет. Staging/E2E не выполнены по прямому указанию владельца из-за недоступного s1. Проверка полноты Installation остаётся владельцу FM-029.
 
 ## Итог
