@@ -11,12 +11,12 @@ owner: ""
 stage: ""
 source: LT-091
 created: 2026-11-22
-updated: 2026-11-22
+updated: 2026-11-23
 ---
 
 ## Что и зачем
 
-Часть [LT-091](LT-091-game-library-starter.md), решения — [LT-092](LT-092-starter-design.md).
+Часть [LT-091](LT-091-game-library-starter.md), решения — [LT-092](/tasks/done/2026-11/LT-092-starter-design.md).
 Дать существующему проекту проверяемый путь обновления, сохраняющий самостоятельность разработчика.
 
 ## Приёмка
@@ -50,6 +50,12 @@ updated: 2026-11-22
    agent-дополнения и прогнать переход. Если публичного N-1 ещё нет, явно использовать fixture,
    не называть её существующим релизом.
 9. Обновить инструкции, changelog и compatibility policy; передать сценарии LT-101.
+
+## Контракт реализации после LT-092
+
+- Пути: libs/nx-starter/{src/migrations,src/compatibility,src/agents,migrations.json}, finalize-команда/manifest и fixtures. Применять штатные Nx migrations.json/packageJsonUpdates; отдельный движок не создавать.
+- Поддержка Node24/Nx24, соседний minor N-1→N. Первый N-1 — 0.0.0-fixture, явно неопубликованный. Две миграции: структурная настройка и managed agents snapshot с baseline hash.
+- Неизвестная версия/изменённый нераспознаваемый wrapper дают конфликт. Сохраняются app/lib/schema/SQL/AGENTS.md/AGENTS.local.md, unknown config keys и данные. Completed steps после успеха шага; version только после finalize и проверок. SQL не применяется tooling update.
 
 ## Проверки и границы изменений
 

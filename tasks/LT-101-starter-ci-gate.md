@@ -11,12 +11,12 @@ owner: ""
 stage: ""
 source: LT-091
 created: 2026-11-22
-updated: 2026-11-22
+updated: 2026-11-23
 ---
 
 ## Что и зачем
 
-Часть [LT-091](LT-091-game-library-starter.md), решения — [LT-092](LT-092-starter-design.md).
+Часть [LT-091](LT-091-game-library-starter.md), решения — [LT-092](/tasks/done/2026-11/LT-092-starter-design.md).
 Собрать сквозной gate, который проверяет именно то, что получит внешний пользователь.
 
 ## Приёмка
@@ -48,6 +48,12 @@ updated: 2026-11-22
    если полная DB/E2E-матрица запускается только на одной ОС, явно указать покрытие.
 9. Подключить gate к PR/релизному workflow с ограниченными правами.
    Хранить screenshots/reports/логи в артефактах; секреты и auth-state не публиковать.
+
+## Контракт реализации после LT-092
+
+- Пути: профильный starter CI workflow, изолированные tarball/registry fixtures и e2e tests; без private submodule/token/node_modules Letar.
+- Проверить exact baseline LT-092 на Linux и Windows: создание/проверки; Linux DB/E2E и Windows Compose smoke, явно записать фактическое покрытие. Полный gate включает DB/auth/политики, NULL/вложенные записи, фильтр одной версии, dirtyGuard, URL-history и N-1 upgrade.
+- Не засчитывать тесты внутри Letar за внешний запуск. Артефакты нового @letar/nx и create-letar должны пройти установку из npm-compatible tarballs, а не source aliases.
 
 ## Проверки и границы изменений
 

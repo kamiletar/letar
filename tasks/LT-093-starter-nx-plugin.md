@@ -11,12 +11,12 @@ owner: ""
 stage: ""
 source: LT-091
 created: 2026-11-22
-updated: 2026-11-22
+updated: 2026-11-23
 ---
 
 ## Что и зачем
 
-Часть [LT-091](LT-091-game-library-starter.md), решения — [LT-092](LT-092-starter-design.md).
+Часть [LT-091](LT-091-game-library-starter.md), решения — [LT-092](/tasks/done/2026-11/LT-092-starter-design.md).
 Выделить переносимую основу, которая используется Letar и внешними проектами из одного источника.
 
 ## Приёмка
@@ -45,6 +45,12 @@ updated: 2026-11-22
 7. Подключить общий код к минимальному существующему сценарию Letar и сравнить результат
    генерации до/после, особенно tsconfig, импорты, порты и состав зависимостей.
 8. Обновить README/CHANGELOG затронутых пакетов и версии по правилам Letar.
+
+## Контракт реализации после LT-092
+
+- Пути: libs/nx-starter/{src,project.json,package.json,package.publish.json,README.md,CHANGELOG.md,generators.json,migrations.json}; только необходимые адаптеры libs/generators. Nx-проект letar-nx, npm @letar/nx.
+- Начать с общего Tree-кода new-lib и профилей minimal/internal для new-app; сохранить Letar golden output. Не переносить DEFAULT_APP_LIBS, поиск портов Letar и внутренние tasks/env/deploy в публичный runtime.
+- Собрать exports/configs по LT-092 на Nx 24.0.6. Тесты named entry points коллекций Nx, packaged templates и runtime imports из tarball обязательны. Публикация ещё не выполняется.
 
 ## Проверки и границы изменений
 

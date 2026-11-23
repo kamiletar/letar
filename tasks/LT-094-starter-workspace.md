@@ -11,12 +11,12 @@ owner: ""
 stage: ""
 source: LT-091
 created: 2026-11-22
-updated: 2026-11-22
+updated: 2026-11-23
 ---
 
 ## Что и зачем
 
-Часть [LT-091](LT-091-game-library-starter.md), решения — [LT-092](LT-092-starter-design.md).
+Часть [LT-091](LT-091-game-library-starter.md), решения — [LT-092](/tasks/done/2026-11/LT-092-starter-design.md).
 Сделать создание самостоятельной монорепы: CLI вызывает preset общего плагина.
 Финальный CRUD добавляется задачами LT-095–LT-098.
 
@@ -48,6 +48,13 @@ updated: 2026-11-22
 7. Создать версионный manifest проекта и перечень управляемых/пользовательских файлов по LT-092.
    Сгенерированные личные исходники не должны обновляться простой заменой шаблона.
 8. Проверить запуск в чистом каталоге из tarball и записать полную последовательность команд.
+
+## Контракт реализации после LT-092
+
+- Пути: libs/create-letar/** и libs/nx-starter/src/generators/preset/**. CLI create-letar и @letar/nx одной версии 0.1.x; preset создаёт apps/game-library и libs/game-library-domain с внешним scope.
+- Первое использование domain lib: parse/serialize базового q/page в каркасе. Итоговый фильтр добавляется LT-098 без обратного импорта generated.
+- Node 24.22.1/Bun 1.4.4, exact Nx 24.0.6; точные прямые версии из LT-092, lock устанавливать и проверять в чистом каталоге. Дополнить compatibility.json exact peers/tooling. Локальные binaries через bun scripts, без глобального Nx.
+- Manifest .letar/starter.json schemaVersion=1, templateVersion отдельно от pluginVersion. Setup генерирует secret и не перезаписывает env. Запуск Docker/миграций не является побочным эффектом CLI/build.
 
 ## Проверки и границы изменений
 

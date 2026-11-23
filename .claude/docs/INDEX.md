@@ -13,6 +13,8 @@
 
 ## Репозиторий и среда
 
+- [Архитектура стартера Letar](/.claude/docs/starter-architecture.md) — пакеты, публичные зависимости, игровой домен, права и обновления без замены пользовательского кода.
+
 - [repo-structure](/.claude/docs/repo-structure.md) ⭐ публичный монорепо + приватные submodules
 - [environment](/.claude/docs/environment.md) приложения, dev-порты, команды
 - [architecture](/.claude/docs/architecture.md)

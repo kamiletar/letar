@@ -1,0 +1,290 @@
+# Архитектура обновляемого стартера Letar
+
+Принято в LT-092, 2026-11-23. Контракт для LT-093–LT-102; реализация ещё не создана.
+
+## 1. Пакеты и владение исходниками
+
+Первый выпуск — линия `0.1.x`, одинаковая версия двух новых пакетов. Имена проверены в npm
+2026-11-23: HTTP 404 означает отсутствие опубликованного пакета, но не подтверждает возможность
+его регистрации. Право публикации и trusted publishing проверяются в LT-102 до первого тега.
+
+| npm / Nx-проект                                        | Исходники Letar                                          | Публичный контракт                                                                              |
+| ------------------------------------------------------ | -------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| `@letar/nx` / `letar-nx`                               | `libs/nx-starter/`                                       | `generators.json`: `preset`, `new-app`, `new-lib`; `migrations.json`; конфиги и правила агента  |
+| `create-letar` / `create-letar`                        | `libs/create-letar/`                                     | bin `create-letar`, тонкая Node CLI, exact `create-nx-workspace`; вызывает preset той же версии |
+| `@<scope>/game-library` / `game-library`               | внутри созданного workspace: `apps/game-library/`        | Пользовательское Next.js-приложение, private                                                    |
+| `@<scope>/game-library-domain` / `game-library-domain` | внутри созданного workspace: `libs/game-library-domain/` | Пользовательская private TypeScript-библиотека: URL-фильтры и сортировки                        |
+
+`scope` по умолчанию равен валидированному имени workspace; `letar` не зашит в имена пользовательских
+пакетов. Создание: `bunx create-letar@0.1.0 my-games` после публикации. До неё — tarball/локальный
+registry с теми же именами и версиями; команду не выдавать за уже доступную.
+
+Новые проекты создавать через `@letar/generators:new-lib`, затем настраивать npm-контракт.
+Плагин содержит `src/generators/{preset,new-app,new-lib}/`, `src/migrations/`, `src/configs/`,
+`src/agents/`, `src/compatibility/`, `src/utils/`. Шаблон предметного приложения находится только
+в `src/generators/preset/files/`; копия демонстрационного приложения в Letar не является источником.
+`new-app` создаёт минимальное приложение, а `preset` добавляет игровой сценарий.
+
+Публикуемые subpath exports плагина: `.` (типизированные функции генерации для адаптера),
+`./eslint` (именованная фабрика конфига), `./typescript/base.json`, `./dprint.json`,
+`./vitest` (именованная фабрика), `./agents/base.md`, `./compatibility.json`, `./package.json`.
+Пути коллекций Nx указывают на собранный JS; JSON schema, шаблоны и Markdown входят в tarball.
+Приватные `src/*` наружу не экспортируются. CLI не экспортирует runtime API.
+Nx entry points и конфиги проверяются из установленного tarball, а не по TS paths исходного Letar.
+
+Порядок выпуска: существующие forms-core → forms-react → forms; forms-query и
+zenstack-form-plugin должны быть доступны до релиза стартера; затем `@letar/nx` → `create-letar`.
+Новые теги: `nx-starter-v<V>` и `create-letar-v<V>`. В LT-102 расширить единый реестр
+`scripts/data/npm-published-packages.json` и соответствующий CI, сохранив нынешний OIDC-порядок.
+Публикация по тегу в `next`; перевод в `latest` — отдельное решение владельца.
+
+## 2. Что переносим из Letar
+
+| Текущий источник                 | Общая часть `@letar/nx`                                                           | Что остаётся внутри Letar                                                      |
+| -------------------------------- | --------------------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
+| `new-lib`, naming/tree utilities | Виртуальный Tree, отказ при занятом имени, TS/React-варианты, scope/пути из опций | Адаптер `libs/generators/src/generators/new-lib/generator.ts` с Letar defaults |
+| `new-app`                        | Минимальный Next/Chakra-каркас, явные project targets, provider/theme, TS-конфиг  | Адаптер `new-app/generator.ts`, внутренние templates и DEFAULT_APP_LIBS        |
+| `utils/lib-paths.ts`             | Контекст зависимостей передаётся аргументом; разрешение package exports           | Чтение соседних `libs/*/package.json` с реального диска, `@letar/source`       |
+| `utils/ports.ts`, task queue     | Валидируемая опция порта; default 3000 во внешнем workspace                       | Поиск занятых портов Letar и `scripts/tasks.mjs`                               |
+| Корневые lint/format/TS/test     | Минимальные публичные presets, явные inputs и outputs Nx                          | Приватные ignores, внутренние ESLint plugins и workspace targets               |
+| `--withDb`                       | Генерация по npm provider `@letar/zenstack-form-plugin`                           | Относительный `../../libs/.../dist/index.js` и внутренние env/deploy scripts   |
+
+Не публиковать текущий `@letar/generators` целиком. Его `package.json` private, new-app читает
+исходное дерево Letar, подключает недоступные npm-пакеты и ссылается на корневые скрипты.
+`@letar/chakra-provider`, `@letar/ui`, `@letar/analytics`, `@letar/env-load` — все HTTP 404 в npm.
+Для стартера: небольшие локальные Providers/theme, Chakra UI напрямую, локальный toaster,
+`@next/env` для Node-команд. Аналитика, MDX, OAuth, загрузка файлов, submodules, Agent Mail,
+таймеры, SOPS, Umami, серверы и deploy-agent не входят в базовую зависимость.
+
+Общий код используется минимум адаптером `new-lib` Letar и внешним генератором, с golden-diff
+проверкой. `new-app` подключает общий каркас через явный профиль, сохраняя внутренние интеграции.
+Пакет плагина не импортирует `@letar/generators`, apps или generated-файлы приложения.
+Публичные пакеты не получают `workspace:*` после pack; пользовательская app → private domain lib
+использует реальные `workspace:*` dependencies. Обратный импорт lib → app запрещён.
+
+## 3. Версии и уровень подтверждения
+
+Базовая комбинация взята из установленного Letar после LT-087, а не из случайного `latest`.
+В шаблон и release compatibility manifest записывать точные версии прямых зависимостей;
+транзитивные фиксировать `bun.lock`. Новая установка не обновляет их автоматически.
+
+| Компонент                            | Базовая версия                                             |
+| ------------------------------------ | ---------------------------------------------------------- |
+| Node / Bun                           | `24.22.1` / `1.4.4` (Node 24 LTS, одна поддержанная линия) |
+| Nx, `@nx/*`, create-nx-workspace     | `24.0.6`, одинаковая версия семейства                      |
+| Next / React / React DOM             | `16.4.6` / `19.3.1` / `19.3.1`                             |
+| Chakra / Zod                         | `3.38.0` / `4.6.7`                                         |
+| ZenStack, всё используемое семейство | `3.10.3`                                                   |
+| Prisma CLI, client, adapter-pg       | `7.10.1`                                                   |
+| Better Auth / pg                     | `1.7.27` / `8.23.1`                                        |
+| forms-core / forms-react / forms     | `0.31.0` / `0.26.2` / `3.1.1`                              |
+| forms-query / zenstack-form-plugin   | `0.4.1` / `4.4.5`                                          |
+| TanStack Query / TypeScript          | `5.108.2` / `6.0.3`                                        |
+| Vitest / dprint                      | `5.1.1` / `0.64.3`                                         |
+
+Все указанные npm-версии доступны; forms latest/next уже `3.1.1`, прежняя заметка о `3.0.0`
+устарела. Не переходить на Prisma `latest` (`8.0.0-rc.34`) или TypeScript 7 в рамках стартера.
+Обязательные peers форм устанавливаются явно; optional peers TipTap/dnd-kit/data-grid в базу
+не включать. В LT-093/094 дописать exact версии остальных инструментов и peers из чистого lock.
+`typecheck` внешнего проекта использует стабильный `tsc`, без обязательного native-preview.
+
+Подтверждено в Letar: генерация/сборка и HTTP smoke Flora, typecheck 23 потребителей,
+3092 теста после обновления ZenStack. Это проверка исходного стека, а не готового внешнего стартера.
+Обязательные дополнительные ворота: tarball + внешний workspace (LT-093/094), DB/auth (LT-095),
+полный CRUD/upgrade (LT-101). До этих проверок не объявлять комбинацию сертифицированным релизом.
+
+Пин 3.9.8 снят. Для nullable-сравнений в post-update нужны явные NULL-ветви и проверка причины
+`rejected-by-policy`, а не произвольного исключения. Политики стартера не вводят роль оператора.
+При следующем обновлении: отдельная задача → exact candidate → policy/генерация/build/внешний
+smoke → compatibility manifest/lock → релиз, с сохранением предыдущего baseline.
+
+## 4. Модели и права
+
+Все сущности имеют непрозрачный строковый `id`. Справочники не хранятся копиями строк в игре.
+Модель пользователя и auth-таблицы описываются в schema.zmodel вместе с доменом.
+
+| Модель                    | Поля и ограничения                                                                                                                                                     |
+| ------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Game`                    | title 1–160, description до 5000, ownerId nullable только для seed, createdAt/updatedAt; одинаковые названия допустимы                                                 |
+| `Genre`, `Studio`         | name 1–100, nameKey unique глобально (trim + NFKC + lowercase), ownerId nullable для seed                                                                              |
+| `Platform`                | code unique, name, family enum `PC/XBOX/PLAYSTATION`, generation nullable Int; PC без поколения, консоли с поколением                                                  |
+| `GameGenre`, `GameStudio` | Явные join-модели с unique пары FK; управление только через владельца Game                                                                                             |
+| `PlatformRelease`         | gameId, platformId, year nullable Int 1970–2100, localCoop/onlineCoop nullable Boolean, localMaxPlayers/onlineMaxPlayers nullable Int 2–64; unique(gameId, platformId) |
+| `LibraryEntry`            | userId, releaseId, status enum `PLANNED/PLAYING/COMPLETED/ON_HOLD`, rating nullable Int 0–10, note до 5000; unique(userId, releaseId)                                  |
+
+В первом выпуске одна версия игры на платформу и одна личная запись на версию. Региональные
+издания/ремастеры — отдельная игра; несколько копий/прохождений не моделируются.
+`null` у года/кооператива значит «неизвестно», не «нет». Для каждого режима: false/null требует
+maxPlayers=null; true допускает неизвестный максимум (null) или 2–64. Не угадывать максимум.
+Связанные ограничения проверяются общей Zod refinement на клиенте и сервере; скалярные ограничения
+и межполевые инварианты дополнительно закрепить в БД миграцией, где генератор их не выражает.
+
+| Объект                               | Чтение                                                        | Создание                                   | Изменение / удаление                                          |
+| ------------------------------------ | ------------------------------------------------------------- | ------------------------------------------ | ------------------------------------------------------------- |
+| Game, Genre, Studio                  | Всем, включая гостя                                           | Вошедший, ownerId берётся из сессии        | Только автор; seed с ownerId=null неизменяем через приложение |
+| PlatformRelease, связи Game          | Вместе с публичной игрой                                      | Только автор родительской игры             | Только автор игры; gameId и platformId версии неизменяемы     |
+| Platform                             | Всем                                                          | Только seed/оператор БД вне публичного API | Только seed/миграция; в UI справочник read-only               |
+| LibraryEntry                         | Только владелец                                               | Вошедший для себя, на существующую версию  | Только владелец, userId и releaseId неизменяемы               |
+| User, Account, Session, Verification | Только внутренний auth-контур; профиль — явный безопасный DTO | Better Auth                                | Better Auth; общий CRUD endpoint для этих моделей отсутствует |
+
+Сервер проверяет права и на корневые, и на nested операции. ownerId задаётся только при create,
+не меняется после; клиент не передаёт роль или ownerId. Автор игры может выбирать существующие
+публичные Genre/Studio/Platform, но это не даёт права их изменять. Семантика одна в UI, серверных
+actions и ZenStack; скрытая кнопка не заменяет ORM-тест. Ненулевой ownerId обязателен в allow
+проверке, чтобы гость не получил доступ к seed через сравнение null.
+
+Удаление Game каскадно удаляет её release и join-строки, но FK LibraryEntry→PlatformRelease
+использует Restrict: любая личная запись запрещает удаление используемой версии/игры целиком,
+без частичного удаления. Ответ «Версия используется в библиотеке», без раскрытия владельцев.
+Genre/Studio/Platform нельзя удалить, пока есть ссылки; автоматической отвязки нет.
+LibraryEntry удаляется независимо. Удаление пользователя через UI не входит в первый выпуск;
+owner FK Restrict, auth-сессии/аккаунты могут каскадно удаляться при отдельной процедуре удаления.
+При замене списка версий транзакция различает новые/изменённые/удалённые строки по id; чужие id,
+смена gameId/platformId, удаление занятой версии отвергают всю операцию. Платформа существующей
+версии неизменяема независимо от наличия личных записей: для другой платформы создаётся новая
+версия. Удаление неиспользуемой версии допустимо, конкуренцию с добавлением LibraryEntry
+разрешает FK Restrict внутри транзакции; отдельной cross-table post-update политики не нужно.
+
+## 5. Формы, сервер и библиотека приложения
+
+Форма приложения — `src/components/app-form.tsx`: один `createForm({ dirtyGuard: true, ... })`.
+Справочники через AutoFields; игра — явная компоновка generated полей и `AppForm.Group.List`
+для release, с Button.Add/Remove. Повторяемые группы уже есть в forms 3.1.1; sortable/TipTap
+не нужны. Условные поля — Form.When, очистка отключённого maxPlayers плюс серверная валидация.
+`Form.Group.List` использует штатные контексты/индексные пути, не набор отдельных форм.
+Вложенный DTO объединяет generated схемы через Zod; generated файлы не редактируются.
+
+App-specific Select.Genre/Studio/Platform регистрируются в createForm; loaders берут options
+и selected IDs из серверных DTO через forms-query. Create-from-select для Genre/Studio возвращает
+ID и сохраняет текущий выбор. Выбор чужой записи не показывает кнопку её редактирования.
+Повторяемые ошибки имеют путь `releases.<index>.<field>`; сервер хранит соответствие строки/id
+из исходного запроса. При отказе значения и строки не сбрасываются; при успехе обновляется baseline.
+dirtyGuard выключен у логина, фильтров и одноклик-действий.
+
+Мутации — типизированные Server Actions с валидацией и enhanced ZenStack-клиентом, без общего
+публичного ORM CRUD handler. Базовый app не требует `@zenstackhq/server/tanstack-query` endpoints.
+Для списков — TanStack Query и узкие read endpoints/DTO. Server errors передавать поддержанным
+формами `ActionFailure`/server-errors контрактом; raw SQL, внутренние токены и стеки не выдавать.
+Успех инвалидирует query keys каталога/деталей/личной записи после завершённой транзакции.
+Ключ личного списка содержит userId; смена аккаунта очищает private cache.
+
+`game-library-domain/src/index.ts` экспортирует `parseCatalogFilters`, `serializeCatalogFilters`,
+`normalizeCatalogFilters` и тип `CatalogFilters`. Это браузерно-безопасная библиотека на Zod,
+используется панелью фильтров и серверным read endpoint. Она не содержит ORM where, auth,
+дублирующего status enum или импортов generated; ORM-преобразование остаётся в app.
+В LT-094 библиотека начинает использоваться каркасом, в LT-098 дополняется полной семантикой.
+
+## 6. Выдача и URL
+
+Два списка: `/catalog` возвращает Game с подходящими release, `/library` — личные LibraryEntry.
+Один контракт URL: `q`, повторяемые `genre`, `studio`, `platform`, `family`, `yearFrom`, `yearTo`,
+`localCoop`, `onlineCoop`, `localPlayers`, `onlinePlayers`, `sort`, `page`, `pageSize`.
+`localCoop/onlineCoop` допускают `yes/no/unknown`, отсутствие — любой режим. players означает
+«поддерживает не менее N игроков» и требует true + maxPlayers >= N, unknown не подходит.
+Год без верхней/нижней границы разрешён, при заданной границе unknown не подходит.
+Разные значения одного справочника — OR; разные поля — AND. platform и family тоже AND.
+Фильтры жанра/студии относятся к Game, все платформенные фильтры объединены в одном release.some.
+В личном списке проверяется именно release выбранной записи, не соседняя версия игры.
+
+`q` — trim, до 120 символов, регистронезависимая подстрока title. Справочники передаются по id,
+families — по enum. Повторы удаляются, массивы сортируются; неизвестные query keys игнорируются,
+невалидные значения возвращают ошибку фильтра (параметризованный endpoint — 400), а не расширяют
+выдачу молча. page >=1, pageSize ∈ 12/24/48 (default 24), default page=1.
+Сортировки каталога: title-asc, title-desc, newest; библиотеки: added-desc, title-asc, rating-desc
+(null last). Всегда вторичный order по id; totals считаются по тем же правам/предикатам до page.
+Пустая страница за пределами totals отображается честно, без скрытой смены URL.
+Изменение фильтра сбрасывает page; поиск с debounce заменяет history, применённые фильтры
+добавляют history entry. Reload/Back/Forward восстанавливают контролируемое состояние из URL.
+
+Seed-контрпример: игра A имеет PC/2001/local=false и PS5/2024/local=true/max=4.
+Фильтр PC+2024+local=yes не находит A; PS5+2024+local=yes находит. В библиотеке PC-запись A
+не проходит фильтр PS5, даже если существует другая версия той же игры.
+
+## 7. Локальный запуск и данные
+
+Поддержка первого выпуска: Node 24, Bun 1.4.4, Docker Compose v2; Windows PowerShell и Linux.
+PostgreSQL 17-alpine с pinned digest из проверенной fixture, именованный volume, порт 55432
+с возможностью override. Доступный локально образ: digest
+`sha256:ff4ccc02b97e0ebb6b328ef9ff92522f95586f83be6801896b615088defc8ad2`;
+LT-095 подтверждает его на чистой DB, LT-101 — на обеих ОС. Compose не поднимается автоматически
+при создании, build/typecheck не вызывают db:push/reset/migrate или создание шаблонной БД.
+
+Путь пользователя: create → `bun run setup` (создать .env.local из example и случайный
+BETTER_AUTH_SECRET, существующий файл не заменять) → `bun run db:up` → `bun run generate` →
+`bun run db:migrate` (deploy уже приложенной initial migration) → `bun run db:seed` → `bun run dev`.
+Разработка новых миграций — отдельная `db:migrate:dev`, production — deploy, никогда db:push.
+Скрипты — Node/локальные binaries через bun scripts; нет bash/cp/rm, глобальных nx или сервисов Letar.
+Порт приложения 3000 настраиваем, DATABASE_URL только server-side. Prisma config загружает env
+через @next/env; БД соединения создаются лениво, чтобы build не требовал живую DB.
+
+Better Auth email/password без обязательного SMTP/OAuth; регистрация сразу позволяет вход.
+Приложение имеет собственный cookie prefix и trusted origin из BETTER_AUTH_URL. Account включает
+issuer по контракту Better Auth 1.7. Для auth — отдельный нативный PrismaClient + adapter-pg;
+prismaAdapter не получает ZenStackClient. Для доменных данных — ZenStack ORM с проверенной
+серверной сессией. Seed — единственный прикладной bypass политик; DB-операции Better Auth
+ограничены его auth-таблицами по архитектуре, из публичных actions raw client недоступен.
+
+Seed использует вымышленные CC0-данные без чужих обложек/API/паролей: платформы, жанры, студии,
+несколько игр и release с разными режимами. Для системных записей ownerId=null. Личных записей,
+общего demo-логина и заранее известных паролей нет. Идемпотентность через стабильные seed IDs/
+unique keys; повторный запуск не меняет пользовательские записи и их правки. На production
+демонстрационный seed запрещён; обязательный справочник платформ поставляется отдельным
+идемпотентным seed:platforms. Production разрешается только явной командой без demo-данных.
+
+## 8. Обновляемые файлы и manifest
+
+| Категория            | Пути созданного проекта                                                                | Обновление                                                                 |
+| -------------------- | -------------------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
+| Зависимости пакета   | `node_modules/@letar/nx` configs/agents                                                | Замена пакета после проверки версии                                        |
+| Метаданные стартера  | `.letar/starter.json`                                                                  | Только после успешных миграций и проверок                                  |
+| Тонкие wrappers      | root eslint/dprint/TS/Nx configs, package scripts                                      | Структурные точечные миграции сохраняют неизвестные ключи                  |
+| Снимок общих правил  | `.letar/AGENTS.base.md`                                                                | Проверка baseline hash; при чужой правке — конфликт, без перезаписи        |
+| Пользовательский код | `apps/**`, `libs/**`, schema.zmodel, prisma/migrations, compose/env, AGENTS.md, README | Никогда не заменять шаблоном; только явно описанный распознаваемый codemod |
+| Generated            | `apps/game-library/src/generated/**`                                                   | Перегенерация из пользовательской схемы, gitignored                        |
+
+`AGENTS.md` — пользовательская точка входа с указанием прочитать `.letar/AGENTS.base.md` и
+`AGENTS.local.md` (локальные дополнения, gitignored). Общий файл содержит версию и не зависит
+от автоматического чтения произвольного node_modules. В LT-099 проверить фактическое чтение
+поддержанными агентами; нельзя обещать поддержку всех клиентов только по наличию файла.
+
+Manifest schemaVersion=1: `starterVersion`, `templateVersion`, `pluginPackage`, `pluginVersion`,
+`createdWith` (Node/Bun/Nx), `compatibility` (exact прямые зависимости), `managedFiles`
+(path, strategy, baseline sha256), `completedMigrations`. Источник целевого релиза —
+`@letar/nx/compatibility.json`, не npm latest. templateVersion показывает происхождение кода,
+при tooling update не означает, что app заменена новым шаблоном.
+
+Обновление: чистый пользовательский checkpoint → `nx migrate @letar/nx@<target>` → посмотреть
+package.json/migrations.json/manual steps → bun install → `nx migrate --run-migrations` →
+generate + lint/typecheck/test/build → отдельная finalize-команда плагина обновляет manifest.
+Команды идут через локальный bun script `nx`; нет автоматических push/commit/stash/reset.
+Использовать штатный Nx migrations.json и packageJsonUpdates, без второго движка миграций.
+Каждый шаг идемпотентен; completedMigrations записываются после успешного шага, общий version
+обновляется только finalize. Сбой/неузнанный wrapper даёт путь и ручной шаг, не ложный успех.
+Миграции tooling не применяют SQL и не меняют пользовательскую DB; DB upgrade — отдельный
+проверяемый план с backup и явной командой.
+
+Первый контракт поддержки: соседний minor N-1→N внутри Nx 24/Node24, patch без переопределения
+пользовательского кода. Breaking API/права/неавтоматизируемые изменения до 1.0 — новый minor с
+manual steps; после 1.0 — major. Неизвестные версии и пропуск поддержанного перехода отвергаются.
+Для первого выпуска N-1 — честно помеченная fixture `0.0.0-fixture`, не опубликованный релиз.
+LT-100 проверяет две миграции: config и agents, повтор/прерывание, сохранность app/lib/schema,
+wrapper extensions и пользовательских DB-данных; LT-101 повторяет из tarball.
+
+## 9. Источники и ограничения аудита
+
+Проверено 2026-11-23: README и исходники new-app/new-lib, utils/lib-paths и templates; реестр
+npm-публикаций; README forms и docs/form-level.md (Group.List, dirtyGuard), server-errors,
+README zenstack-form-plugin (npm provider). npm registry проверен напрямую для новых имён,
+внутренних libs и выбранных версий. Локальный отчёт — `.claude/artifacts/lt092-registry.json`
+(не часть публичного контракта и не необходимый файл для следующего исполнителя).
+
+Документация: [Nx preset](https://nx.dev/docs/kb/create-preset),
+[create package](https://nx.dev/docs/kb/create-install-package),
+[migration generators](https://nx.dev/docs/kb/migration-generators),
+[публикация плагина](https://nx.dev/docs/kb/publish-plugin).
+Nx MCP предоставляет только nx_docs: nx_workspace/nx_project_details в доступном наборе нет.
+Использован `nx show project generators --json`, проект называется `@letar/generators`.
+Context7 /nrwl/nx/23.2.1 использован только для начальной справки; итоговый контракт сверялся
+по актуальным официальным Nx docs, поскольку установлен Nx 24.0.6.
+Публичные tarball нового плагина, полный внешний app и право на новые npm-имена ещё не проверены:
+это явная приёмка следующих задач, а не скрытое предположение архитектуры.

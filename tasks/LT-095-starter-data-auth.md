@@ -11,12 +11,12 @@ owner: ""
 stage: ""
 source: LT-091
 created: 2026-11-22
-updated: 2026-11-22
+updated: 2026-11-23
 ---
 
 ## Что и зачем
 
-Часть [LT-091](LT-091-game-library-starter.md), решения — [LT-092](LT-092-starter-design.md).
+Часть [LT-091](LT-091-game-library-starter.md), решения — [LT-092](/tasks/done/2026-11/LT-092-starter-design.md).
 Подготовить рабочий локальный фундамент CRUD: БД, auth, модели, политики, миграции и данные.
 
 ## Приёмка
@@ -48,6 +48,14 @@ updated: 2026-11-22
    старт не должен зависеть от внешнего игрового API или загрузки чужих изображений.
 8. Ограничить демо-учётные данные локальным сценарием; не вводить production seed-endpoint.
    Обновить preset, env.example и краткую инструкцию запуска.
+
+## Контракт реализации после LT-092
+
+- Пути только в libs/nx-starter/src/generators/preset/files/: apps/game-library/{schema.zmodel,prisma.config.ts,prisma/migrations,src/lib/auth*,src/lib/db*,src/app/api/auth}, root compose/env/setup/seed и профильные fixtures. Авторитетен шаблон, не отдельный app Letar.
+- Реализовать таблицы и CRUD-матрицу LT-092: каталог публичный, запись меняет автор, seed ownerId=null неизменяем; platforms read-only; LibraryEntry строго личная. PlatformRelease.gameId/platformId и LibraryEntry.userId/releaseId неизменяемы.
+- Better Auth 1.7.27 с issuer и отдельным нативным PrismaClient/adapter-pg; домен на ZenStack 3.10.3. Не передавать ZenStackClient в prismaAdapter. Нет публичного универсального ORM handler.
+- Реальные FK Restrict/Cascade и DB-инварианты, nested policy tests, две учётки и гость; проверять причину отказа. PostgreSQL 17 pinned digest подтвердить на чистой DB; migration deploy и migrate dev раздельно.
+- Идемпотентные вымышленные seed-данные с ownerId=null, без demo-паролей. Demo seed запрещён на production, platforms seed отдельно.
 
 ## Проверки и границы изменений
 

@@ -11,12 +11,12 @@ owner: ""
 stage: ""
 source: LT-091
 created: 2026-11-22
-updated: 2026-11-22
+updated: 2026-11-23
 ---
 
 ## Что и зачем
 
-Часть [LT-091](LT-091-game-library-starter.md), решения — [LT-092](LT-092-starter-design.md).
+Часть [LT-091](LT-091-game-library-starter.md), решения — [LT-092](/tasks/done/2026-11/LT-092-starter-design.md).
 Завершить пользовательский путь и показать корректные составные фильтры по связанным данным.
 
 ## Приёмка
@@ -48,6 +48,13 @@ updated: 2026-11-22
 8. Подготовить loading/empty/error-состояния, отличие пустой библиотеки от отсутствия
    результатов фильтра, понятные действия после сохранения/удаления.
 9. Обновить шаблон и объяснить новичку соответствие UI-фильтра, URL и relation-запроса.
+
+## Контракт реализации после LT-092
+
+- Пути: preset/files/libs/game-library-domain/src/** и preset/files/apps/game-library/src/features/{catalog,library}/**, соответствующие routes/tests.
+- Domain exports: CatalogFilters, parseCatalogFilters, serializeCatalogFilters, normalizeCatalogFilters; только браузерно-безопасный Zod/URL-код, без generated enums/ORM. Полная URL/OR-AND/tri-state семантика и сортировки определены starter-architecture §6.
+- /catalog фильтрует Game через один release.some; /library проверяет именно release записи. Добавление рейтинга 0–10 и note — только владельцу, смена userId/releaseId запрещена.
+- Контрпример PC/2001/no против PS5/2024/yes, totals и secondary id order обязательны. Query keys private данных включают userId; logout/account switch очищает их.
 
 ## Проверки и границы изменений
 

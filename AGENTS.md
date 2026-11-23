@@ -6,6 +6,8 @@
 
 ## Документация
 
+- [Архитектура стартера Letar](/.claude/docs/starter-architecture.md) — пакеты, публичные зависимости, игровой домен, права и обновления без замены пользовательского кода.
+
 - Личный сайт Kami (`apps/kami`) — приватный submodule: его доки и справка навыка лежат внутри (`apps/kami/docs/`, `apps/kami/.claude-skill/`).
 
 - [SSR-скрипты и порядок popstate](/.claude/docs/react-ssr-scripts-and-popstate-order.md) — React 19 при смене layout, CookieBanner, next-themes и ранний корневой обработчик истории.

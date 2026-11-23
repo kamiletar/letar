@@ -11,12 +11,12 @@ owner: ""
 stage: ""
 source: LT-091
 created: 2026-11-22
-updated: 2026-11-22
+updated: 2026-11-23
 ---
 
 ## Что и зачем
 
-Часть [LT-091](LT-091-game-library-starter.md), решения — [LT-092](LT-092-starter-design.md).
+Часть [LT-091](LT-091-game-library-starter.md), решения — [LT-092](/tasks/done/2026-11/LT-092-starter-design.md).
 Показать короткие формы справочников и переиспользуемые поля для основной формы игры.
 
 ## Приёмка
@@ -47,6 +47,12 @@ updated: 2026-11-22
 7. Обработать ограничения уникальности и удаление используемого справочника; выбранная
    политика удаления должна сохранять целостность игр и объясняться пользователю.
 8. Перенести результат в шаблон и добавить короткое объяснение AutoFields против явной формы.
+
+## Контракт реализации после LT-092
+
+- Пути: preset/files/apps/game-library/src/{components/app-form.tsx,features/references,app} и соответствующие read/actions/tests. Один createForm({ dirtyGuard: true }), Select.Genre/Studio/Platform через registry.
+- Genre/Studio CRUD только автора, глобальный nameKey unique; create-from-select сохраняет выбранные IDs. Platforms только чтение, создание/редактирование seed-записей отсутствует. Restrict при использовании возвращает понятную ошибку.
+- Использовать опубликованные forms 3.1.1/forms-query 0.4.1; недостающие возможности сначала сверять с API, без самодельной замены формы.
 
 ## Проверки и границы изменений
 
