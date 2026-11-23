@@ -1,9 +1,8 @@
 # @letar/nx
 
-Переносимая основа стартера, Nx-проект `letar-nx`, версия `0.1.1`.
-Пакет пока не опубликован. Готовы конфиги, генератор new-lib и сборка npm-артефакта.
-Коллекция миграций пока пуста. Следующие этапы: new-app — LT-105,
-preset/CLI — LT-094, обновления — LT-100. Команда создания workspace пока недоступна.
+Переносимая основа стартера, Nx-проект `letar-nx`, версия `0.1.2`.
+Пакет пока не опубликован. Готовы конфиги, генераторы new-lib и new-app, сборка npm-артефакта.
+Коллекция миграций пока пуста. Следующие этапы: preset/CLI — LT-094, обновления — LT-100. Команда создания workspace пока недоступна.
 
 ## Генерация библиотеки
 
@@ -32,6 +31,25 @@ peer React 19 и exact devDependencies React/React DOM/типов из compatibi
 `generateLibrary(tree, options, context)` и типы `NewLibOptions`/`LibraryContext` экспортируются
 из корня. Профиль `internal` принимает пути шаблонов явно и используется адаптером Letar;
 через публичную CLI-схему этот профиль недоступен. В пакете нет шаблонов или чтения файлов Letar.
+
+## Генерация приложения
+
+```bash
+nx g @letar/nx:new-app catalog --scope=my-games --port=3100
+bun install
+nx run catalog:format
+nx dev catalog
+```
+
+Добавьте `apps/*` в корневые Bun workspaces перед установкой. Опция `directory` меняет
+родительский каталог приложения. Порт по умолчанию 3000, допустимы целые числа от 1 до 65535.
+`displayName` задаёт заголовок страницы, `description` — её метаданные. В каркасе есть локальные
+Chakra provider, тема и toaster. Targets `dev` и `build` используют webpack для совместимости
+первой отрисовки Chakra и Emotion с Next.js. Production-сборку можно запустить через `nx start catalog`.
+
+`generateApplication(tree, options, context)`, `NewAppOptions` и `ApplicationContext` доступны
+из корня пакета. Профиль `minimal` использует упакованные шаблоны и версии из compatibility
+manifest. Внутренний адаптер передаёт свои шаблоны, дополнительные слои и параметры рендеринга.
 
 ## Подключение конфигов
 
@@ -67,8 +85,8 @@ Plugins dprint имеют фиксированные версии, при пер
 
 `@letar/nx/agents/base.md` — исходный текст правил; пользовательский AGENTS.md должен явно
 указывать, какой снимок прочитать. Пакет сам не изменяет AGENTS.md.
-`@letar/nx/compatibility.json` фиксирует exact baseline tooling; поле `tooling-only`
-не обещает проверку приложения, БД или миграций.
+`@letar/nx/compatibility.json` фиксирует точные версии инструментов и зависимостей генераторов.
+Проверка игрового сценария, БД и миграций относится к следующим этапам.
 
 ESLint 10, TypeScript 6, Vitest 5, Nx 24 и Node 24 — поддерживаемые линии.
 Vitest — optional peer: runtime остальных конфигов его не импортирует.
@@ -91,7 +109,8 @@ nx run letar-nx:test:package
 Сборка `dist/` содержит только JS, declarations, JSON/Markdown/assets и publish manifest.
 Скрипт поддерживает копирование `files/` и `files-*` вместе с dotfiles для следующих генераторов.
 Внешняя проверка устанавливает tarball в `os.tmpdir()`, запускает оба варианта new-lib с разными scope
-и глубиной пути, проверяет ошибки CLI-схемы и все четыре инструмента через локальный Nx.
+и глубиной пути, а также new-app во вложенном каталоге. Проверяет ошибки CLI-схемы, lint, typecheck,
+Vitest и dprint через локальный Nx. Затем собирает приложение, запускает Next и проверяет HTTP-ответ.
 Временный workspace сохраняется для диагностики. Источники Letar ему не нужны.
 Публикация и Linux smoke относятся к следующим этапам; данный target ничего не публикует.
 

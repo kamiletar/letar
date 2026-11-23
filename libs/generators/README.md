@@ -164,6 +164,9 @@ nx g @letar/generators:npm-publish <lib> --formsCorePeer --keywords=forms,zod
 
 ### `new-app`
 
+Генерация использует общий Tree-код `@letar/nx` с внутренними шаблонами.
+Эталоны вывода покрывают обычный каркас, авто/явный порт и сочетание `--private --withDb`.
+
 Скаффолдит новое минимальное Next.js приложение `apps/<name>` — чистый каркас Chakra UI v3 + MDX без
 типового boilerplate, который иначе приходится вычищать руками после `nx g @nx/next:application`
 (`global.css`, `.swcrc`, `next.config.js`, `api/hello`) — см. полный ручной процесс в

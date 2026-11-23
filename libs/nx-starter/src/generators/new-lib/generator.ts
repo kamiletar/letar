@@ -1,6 +1,6 @@
 import { formatFiles, generateFiles, type Tree } from '@nx/devkit'
 import { fileURLToPath } from 'node:url'
-import { assertLibraryIsFree, libraryLocation } from '../../utils/tree.js'
+import { assertProjectIsFree, projectLocation } from '../../utils/tree.js'
 
 export interface NewLibOptions {
   name: string
@@ -18,9 +18,9 @@ export type LibraryContext = { profile: 'public' } | {
 
 /** Общий Tree-код; внутренний адаптер передаёт шаблоны явно. */
 export async function generateLibrary(tree: Tree, options: NewLibOptions, context: LibraryContext): Promise<void> {
-  const { name, scope, react = false } = options
-  const location = libraryLocation(name, scope, options.directory)
-  assertLibraryIsFree(tree, location.directory, name, location.packageName)
+  const { name, scope, directory = 'libs', react = false } = options
+  const location = projectLocation(name, scope, directory)
+  assertProjectIsFree(tree, location.directory, name, location.packageName)
   if (context.profile === 'internal' && (!context.templatesDirectory || !context.reactTemplatesDirectory)) {
     throw new Error('Внутреннему профилю нужны пути к обоим наборам шаблонов')
   }

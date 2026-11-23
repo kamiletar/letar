@@ -1,17 +1,18 @@
 ---
 id: LT-105
 title: "Стартер: minimal new-app и профиль Letar"
-status: ready
+status: done
 size: M
 area: tooling
 priority: 3
 blocked_by:
   - LT-104
-owner: ""
-stage: ""
+owner: letar-dev
+stage: LT-105
 source: LT-093
 created: 2026-11-23
 updated: 2026-11-23
+closed: 2026-11-23
 ---
 
 ## Что и зачем
@@ -21,11 +22,11 @@ Next/Chakra app и внутренний Letar app используют общи�
 
 ## Приёмка
 
-- [ ] Именованный new-app доступен из tarball; минимальный внешний app собирается.
-- [ ] Локальные provider/theme/toaster, явные targets, валидированный порт с default 3000.
-- [ ] Нет обязательных @letar/ui/chakra-provider/analytics/env-load, tasks/deploy/Agent Mail.
-- [ ] Internal-профиль сохраняет существующие порты, imports, зависимости и withDb/private output.
-- [ ] Отказ при занятом имени не оставляет частичного Tree; проверены packaged templates/schema.
+- [x] Именованный new-app доступен из tarball; минимальный внешний app собирается.
+- [x] Локальные provider/theme/toaster, явные targets, валидированный порт с default 3000.
+- [x] Нет обязательных @letar/ui/chakra-provider/analytics/env-load, tasks/deploy/Agent Mail.
+- [x] Internal-профиль сохраняет существующие порты, imports, зависимости и withDb/private output.
+- [x] Отказ при занятом имени не оставляет частичного Tree; проверены packaged templates/schema.
 
 ## План
 
@@ -45,3 +46,5 @@ Next/Chakra app и внутренний Letar app используют общи�
 - 2026-11-23: выделена из LT-093; начинается после LT-104.
 
 ## Итог
+
+В @letar/nx 0.1.2 добавлен minimal new-app с локальными Chakra-компонентами, явными targets и портом. Адаптер @letar/generators 0.2.2 сверили с четырьмя эталонами. 182 теста, lint, typecheck, внутренний dry-run и внешние проверки tarball прошли на Windows. Сгенерированное приложение собрано и вернуло HTTP 200.

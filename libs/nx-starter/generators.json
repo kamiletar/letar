@@ -1,5 +1,10 @@
 {
   "generators": {
+    "new-app": {
+      "factory": "./generators/new-app/generator#newAppGenerator",
+      "schema": "./generators/new-app/schema.json",
+      "description": "Создать минимальное приложение Next.js и Chakra UI"
+    },
     "new-lib": {
       "factory": "./generators/new-lib/generator#newLibGenerator",
       "schema": "./generators/new-lib/schema.json",

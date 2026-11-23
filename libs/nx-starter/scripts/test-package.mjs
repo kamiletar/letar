@@ -1,14 +1,24 @@
 import assert from 'node:assert/strict'
-import { execFileSync } from 'node:child_process'
-import { mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { execFileSync, spawn } from 'node:child_process'
+import { once } from 'node:events'
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { createRequire } from 'node:module'
+import { createServer } from 'node:net'
 import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
+import { setTimeout as delay } from 'node:timers/promises'
 import { fileURLToPath } from 'node:url'
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const workspace = mkdtempSync(join(tmpdir(), 'letar-nx-package-'))
 console.log(`Внешний workspace: ${workspace}`)
-const env = { ...process.env, NX_DAEMON: 'false', NX_SKIP_NX_CACHE: 'true', NX_NO_CLOUD: 'true' }
+const env = {
+  ...process.env,
+  NX_DAEMON: 'false',
+  NX_SKIP_NX_CACHE: 'true',
+  NX_NO_CLOUD: 'true',
+  NEXT_TELEMETRY_DISABLED: '1',
+}
 delete env.NODE_PATH
 function run(command, args, cwd = workspace) {
   execFileSync(command, args, { cwd, env, stdio: 'inherit' })
@@ -33,7 +43,7 @@ write('package.json', {
       ) => [name, compatibility.dependencies[name]]),
     ),
   },
-  workspaces: ['libs/*', 'packages/domain/*'],
+  workspaces: ['libs/*', 'packages/domain/*', 'products/web/*'],
   scripts: {
     'lint:check': 'eslint src',
     'type:check': 'tsc -p tsconfig.json',
@@ -56,7 +66,23 @@ mkdirSync(join(workspace, 'src'))
 write('src/sum.ts', 'export const sum = (a: number, b: number): number => a + b\n')
 write(
   'src/tooling.ts',
-  "import { createEslintConfig, createVitestConfig, generateLibrary, type NewLibOptions } from '@letar/nx'\nexport const library: NewLibOptions = { name: 'typed', scope: 'outside' }\nexport const tooling = { eslint: createEslintConfig(), vitest: createVitestConfig(), generateLibrary }\n",
+  `import {
+  createEslintConfig,
+  createVitestConfig,
+  generateApplication,
+  generateLibrary,
+  type NewAppOptions,
+  type NewLibOptions,
+} from '@letar/nx'
+export const library: NewLibOptions = { name: 'typed', scope: 'outside' }
+export const app: NewAppOptions = { name: 'typed-app', scope: 'outside' }
+export const tooling = {
+  generateApplication,
+  eslint: createEslintConfig(),
+  vitest: createVitestConfig(),
+  generateLibrary,
+}
+`,
 )
 write(
   'src/sum.spec.ts',
@@ -84,6 +110,7 @@ assert.equal(typeof createEslintConfig, 'function')
 assert.equal(typeof createVitestConfig, 'function')
 const require = createRequire(import.meta.url)
 assert.equal(typeof require('@letar/nx').generateLibrary, 'function', 'API доступен загрузчику Nx через require')
+assert.equal(typeof require('@letar/nx').generateApplication, 'function')
 const packagePath = realpathSync(require.resolve('@letar/nx/package.json'))
 assert.ok(packagePath.startsWith(realpathSync(process.cwd())), 'Пакет должен находиться во внешнем workspace')
 const pkg = JSON.parse(readFileSync(packagePath, 'utf8'))
@@ -142,8 +169,50 @@ for (
     'CLI должен отклонять по ожидаемой причине',
   )
 }
+
+const socket = createServer()
+socket.listen(0, '127.0.0.1')
+await once(socket, 'listening')
+const { port } = socket.address()
+await new Promise((resolve, reject) => socket.close((error) => error ? reject(error) : resolve()))
+const appRoot = 'products/web/landing'
+const displayName = 'Каталог "Лето" & <Зима>'
+run(process.execPath, [
+  nx,
+  'g',
+  '@letar/nx:new-app',
+  'landing',
+  '--scope=external',
+  '--directory=products/web',
+  `--port=${port}`,
+  `--displayName=${displayName}`,
+  '--no-interactive',
+])
+const app = JSON.parse(readFileSync(join(workspace, appRoot, 'package.json'), 'utf8'))
+assert.equal(app.name, '@external/landing')
+for (const [dependency, version] of Object.entries({ ...app.dependencies, ...app.devDependencies })) {
+  assert.equal(version, compatibility.dependencies[dependency])
+}
+for (
+  const [args, reason] of [
+    [['landing', '--scope=external'], /уже существует/],
+    [['invalid-port', '--scope=external', '--port=65536'], /65535/],
+    [['internal', '--scope=external', '--profile=internal'], /profile/],
+  ]
+) {
+  assert.throws(
+    () =>
+      execFileSync(process.execPath, [nx, 'g', '@letar/nx:new-app', ...args, '--no-interactive'], {
+        cwd: workspace,
+        env,
+        stdio: 'pipe',
+      }),
+    (error) => reason.test(String(error.stdout) + String(error.stderr)),
+  )
+}
+assert.equal(existsSync(join(workspace, 'apps')), false, 'Отказы new-app не записывают файлы')
 run('bun', ['install', '--ignore-scripts'])
-run(process.execPath, [nx, 'run-many', '-t', 'format', '--projects=plain,widgets', '--output-style=static'])
+run(process.execPath, [nx, 'run-many', '-t', 'format', '--projects=plain,widgets,landing', '--output-style=static'])
 run(process.execPath, [
   nx,
   'run-many',
@@ -151,4 +220,33 @@ run(process.execPath, [
   'lint,typecheck,test,format:check',
   '--output-style=static',
 ])
+
+run(process.execPath, [nx, 'run', 'landing:build', '--output-style=static'])
+const appDirectory = join(workspace, appRoot)
+const appRequire = createRequire(join(appDirectory, 'package.json'))
+const next = appRequire.resolve('next/dist/bin/next')
+const server = spawn(process.execPath, [next, 'start', '--hostname', '127.0.0.1', '--port', String(port)], {
+  cwd: appDirectory,
+  env,
+  stdio: 'inherit',
+})
+const closed = once(server, 'close')
+try {
+  const deadline = Date.now() + 30_000
+  let response
+  while (Date.now() < deadline && server.exitCode === null) {
+    response = await fetch(`http://127.0.0.1:${port}/`, { signal: AbortSignal.timeout(2000) }).catch(() => undefined)
+    if (response) { break }
+    await delay(200)
+  }
+  assert.equal(response?.status, 200, 'Production Next должен вернуть HTTP 200')
+  const html = await response.text()
+  assert.match(html, /<h1[^>]*>Каталог &quot;Лето&quot; &amp; &lt;Зима&gt;<\/h1>/)
+  assert.match(html, /<title>Каталог &quot;Лето&quot; &amp; &lt;Зима&gt;<\/title>/)
+  console.log('Сгенерированное приложение запустилось и вернуло HTTP 200')
+} finally {
+  server.kill()
+  await closed
+}
+run(process.execPath, [nx, 'run', 'landing:format:check', '--output-style=static'])
 console.log('Tarball и внешний workspace проверены. Артефакты сохранены во временном каталоге.')

@@ -1,0 +1,46 @@
+{
+  "$schema": "http://json-schema.org/schema",
+  "$id": "LetarNewApp",
+  "title": "New App",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "name": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+      "$default": {
+        "$source": "argv",
+        "index": 0
+      }
+    },
+    "scope": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+      "description": "npm scope без @"
+    },
+    "directory": {
+      "type": "string",
+      "default": "apps",
+      "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*(?:/[a-z][a-z0-9]*(?:-[a-z0-9]+)*)*$"
+    },
+    "description": {
+      "type": "string"
+    },
+    "port": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 65535,
+      "default": 3000,
+      "description": "Порт dev и start"
+    },
+    "displayName": {
+      "type": "string",
+      "description": "Заголовок приложения"
+    }
+  },
+  "required": [
+    "name",
+    "scope"
+  ],
+  "description": "Создать минимальное приложение Next.js и Chakra UI"
+}

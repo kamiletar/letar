@@ -4,7 +4,7 @@ const segment = /^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/
 const reserved = /^(?:con|prn|aux|nul|com[1-9]|lpt[1-9])$/i
 
 /** Валидирует относительный каталог и npm-имя до любых изменений Tree. */
-export function libraryLocation(name: string, scope: string, directory = 'libs') {
+export function projectLocation(name: string, scope: string, directory: string) {
   if (typeof name !== 'string' || !segment.test(name)) {
     throw new Error('name должен быть в kebab-case без scope и пути')
   }
@@ -20,12 +20,12 @@ export function libraryLocation(name: string, scope: string, directory = 'libs')
 }
 
 /** Отказ при коллизии каталога или имени проекта, включая различия регистра. */
-export function assertLibraryIsFree(tree: Tree, directory: string, name: string, packageName: string): void {
+export function assertProjectIsFree(tree: Tree, directory: string, name: string, packageName: string): void {
   const names = new Set([name.toLowerCase(), packageName.toLowerCase()])
   const target = directory.toLowerCase()
   for (const [projectName, project] of getProjects(tree)) {
     const root = project.root.toLowerCase()
-    const manifest = `${project.root}/package.json`
+    const manifest = root ? `${project.root}/package.json` : 'package.json'
     const npmName = tree.exists(manifest) ? readJson<{ name?: string }>(tree, manifest).name : undefined
     if (
       names.has(projectName.toLowerCase()) || (npmName && names.has(npmName.toLowerCase()))

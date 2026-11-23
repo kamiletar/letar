@@ -1535,7 +1535,7 @@
     },
     "libs/generators": {
       "name": "@letar/generators",
-      "version": "0.2.1",
+      "version": "0.2.2",
       "dependencies": {
         "@letar/nx": "workspace:*",
       },
@@ -1653,7 +1653,7 @@
     },
     "libs/nx-starter": {
       "name": "@letar/nx",
-      "version": "0.1.1",
+      "version": "0.1.2",
       "dependencies": {
         "@eslint/js": "10.0.1",
         "@nx/devkit": "24.0.6",
