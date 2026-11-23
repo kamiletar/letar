@@ -1,37 +1,23 @@
-import { formatFiles, generateFiles, joinPathFragments, logger, type Tree } from '@nx/devkit'
-import { assertTargetIsFree, templatesDirFor } from '../../utils/tree'
+import { generateLibrary } from '@letar/nx'
+import { logger, type Tree } from '@nx/devkit'
+import { templatesDirFor } from '../../utils/tree'
 import type { NewLibGeneratorSchema } from './schema'
 
 const templatesDir = templatesDirFor(import.meta.url)
 
-export default async function newLibGenerator(tree: Tree, options: NewLibGeneratorSchema): Promise<void> {
+export async function newLibGenerator(tree: Tree, options: NewLibGeneratorSchema): Promise<void> {
   const { name } = options
-  const libDir = joinPathFragments('libs', name)
-
-  assertTargetIsFree(tree, libDir, 'библиотеки')
-
-  const description = options.description ?? `${name} — shared-библиотека монорепо letar`
-  const react = options.react ?? false
-
-  generateFiles(tree, templatesDir, libDir, {
+  await generateLibrary(tree, {
     name,
-    description,
-    react,
+    react: options.react,
+    scope: 'letar',
+    directory: 'libs',
+    description: options.description ?? `${name} — shared-библиотека монорепо letar`,
+  }, {
+    profile: 'internal',
+    templatesDirectory: templatesDir,
+    reactTemplatesDirectory: templatesDirFor(import.meta.url, 'files-react'),
   })
-
-  if (react) {
-    tree.delete(joinPathFragments(libDir, 'src/lib/feature.ts'))
-    tree.delete(joinPathFragments(libDir, 'src/lib/feature.spec.ts'))
-
-    const reactTemplatesDir = templatesDirFor(import.meta.url, 'files-react')
-    generateFiles(tree, reactTemplatesDir, libDir, {
-      name,
-      description,
-      react,
-    })
-  }
-
-  await formatFiles(tree)
 
   logger.info(`✅ libs/${name} создан (@letar/${name}).`)
   logger.info(

@@ -13,7 +13,7 @@
       "description": "Скаффолдит новое минимальное Electron/Nextron-приложение apps/<name> (см. .claude/rules/electron.md)"
     },
     "new-lib": {
-      "factory": "./src/generators/new-lib/generator",
+      "factory": "./src/generators/new-lib/generator#newLibGenerator",
       "schema": "./src/generators/new-lib/schema.json",
       "description": "Скаффолдит новую shared-библиотеку libs/<name> (@letar/<name>) по конвенции монорепо (см. .claude/rules/libs.md)"
     },

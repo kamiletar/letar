@@ -1,8 +1,11 @@
 {
   "schemaVersion": 1,
-  "pluginVersion": "0.1.0",
+  "pluginVersion": "0.1.1",
   "status": "tooling-only",
-  "runtime": { "node": "24.22.1", "bun": "1.4.4" },
+  "runtime": {
+    "node": "24.22.1",
+    "bun": "1.4.4"
+  },
   "dependencies": {
     "nx": "24.0.6",
     "@nx/devkit": "24.0.6",
@@ -12,9 +15,13 @@
     "typescript": "6.0.3",
     "vitest": "5.1.1",
     "dprint": "0.64.3",
-    "@types/node": "24.19.2"
+    "@types/node": "24.19.2",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "@types/react": "19.3.0",
+    "@types/react-dom": "19.3.0"
   },
   "verification": {
-    "scope": "Package exports and tooling only; application, database and upgrades are not yet implemented."
+    "scope": "Tooling and TS/React new-lib; application, database and upgrades are not yet implemented."
   }
 }

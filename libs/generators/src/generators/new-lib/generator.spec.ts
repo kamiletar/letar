@@ -1,13 +1,23 @@
 import type { Tree } from '@nx/devkit'
 import { createTreeWithEmptyWorkspace } from '@nx/devkit/testing'
 import { beforeEach, describe, expect, it } from 'vitest'
-import newLibGenerator from './generator'
+import { newLibGenerator } from './generator'
 
 describe('new-lib generator', () => {
   let tree: Tree
 
   beforeEach(() => {
     tree = createTreeWithEmptyWorkspace()
+  })
+
+  it.each([false, true])('сохраняет полный golden output (react=%s)', async (react) => {
+    await newLibGenerator(tree, { name: 'golden-lib', react })
+    const files = Object.fromEntries(
+      tree.listChanges().filter((change) => change.path.startsWith('libs/golden-lib/'))
+        .sort((a, b) => a.path.localeCompare(b.path))
+        .map((change) => [change.path, change.content?.toString().replace(/\r\n/g, '\n')]),
+    )
+    expect(files).toMatchSnapshot()
   })
 
   it('падает, если библиотека уже существует', async () => {

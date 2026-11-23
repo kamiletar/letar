@@ -1,0 +1,8 @@
+import { renderToStaticMarkup } from 'react-dom/server'
+import { expect, it } from 'vitest'
+import { Feature } from './feature'
+
+it('отображает имя и пользовательское значение', () => {
+  expect(renderToStaticMarkup(<Feature />)).toBe('<span><%= name %></span>')
+  expect(renderToStaticMarkup(<Feature name="Проверка" />)).toBe('<span>Проверка</span>')
+})

@@ -1,9 +1,37 @@
 # @letar/nx
 
-Переносимая основа стартера, Nx-проект `letar-nx`, версия `0.1.0`.
-Пакет пока не опубликован. На этапе LT-103 готовы конфиги и сборка npm-артефакта.
-Коллекции генераторов и миграций пусты: new-lib — LT-104, new-app — LT-105,
+Переносимая основа стартера, Nx-проект `letar-nx`, версия `0.1.1`.
+Пакет пока не опубликован. Готовы конфиги, генератор new-lib и сборка npm-артефакта.
+Коллекция миграций пока пуста. Следующие этапы: new-app — LT-105,
 preset/CLI — LT-094, обновления — LT-100. Команда создания workspace пока недоступна.
+
+## Генерация библиотеки
+
+После установки локального tarball в Nx workspace:
+
+```bash
+nx g @letar/nx:new-lib catalog --scope=my-games
+nx g @letar/nx:new-lib widgets --scope=my-games --directory=packages/domain --react
+bun install
+nx run-many -t format --projects=catalog,widgets
+nx run-many -t lint,typecheck,test --projects=catalog,widgets
+```
+
+`scope` обязателен, без `@`; `directory` — родительский относительный каталог, по умолчанию `libs`.
+Имя, scope и сегменты пути принимают kebab-case. Занятые каталоги, пересечения корней проектов,
+имена Nx/npm и зарезервированные имена каталогов Windows отклоняются до записи Tree.
+Существующие файлы и корневые настройки не изменяются. Добавьте каталог в `workspaces`
+корневого package.json и подключите библиотеку к потребителю через `workspace:*`.
+
+В корне нужны локальные Nx, ESLint, TypeScript, Vitest, dprint, `@types/node` и этот плагин.
+TS-вариант создаёт функцию и тест; React-вариант — компонент с JSX, тест серверного рендеринга,
+peer React 19 и exact devDependencies React/React DOM/типов из compatibility baseline.
+Оба варианта используют публичные presets, стабильный `tsc` и явные Nx targets.
+Команды инструментов исполняются из каталога библиотеки, поэтому достаточно локальных bin workspace.
+
+`generateLibrary(tree, options, context)` и типы `NewLibOptions`/`LibraryContext` экспортируются
+из корня. Профиль `internal` принимает пути шаблонов явно и используется адаптером Letar;
+через публичную CLI-схему этот профиль недоступен. В пакете нет шаблонов или чтения файлов Letar.
 
 ## Подключение конфигов
 
@@ -62,8 +90,9 @@ nx run letar-nx:test:package
 
 Сборка `dist/` содержит только JS, declarations, JSON/Markdown/assets и publish manifest.
 Скрипт поддерживает копирование `files/` и `files-*` вместе с dotfiles для следующих генераторов.
-Внешняя проверка устанавливает tarball в `os.tmpdir()`, запускает все четыре инструмента
-через локальный Nx и сохраняет временный workspace для диагностики. Источники Letar ему не нужны.
+Внешняя проверка устанавливает tarball в `os.tmpdir()`, запускает оба варианта new-lib с разными scope
+и глубиной пути, проверяет ошибки CLI-схемы и все четыре инструмента через локальный Nx.
+Временный workspace сохраняется для диагностики. Источники Letar ему не нужны.
 Публикация и Linux smoke относятся к следующим этапам; данный target ничего не публикует.
 
 Архитектурный контракт: `.claude/docs/starter-architecture.md` в исходном репозитории Letar.

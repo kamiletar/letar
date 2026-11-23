@@ -28,9 +28,12 @@ write('package.json', {
   dependencies: {
     '@letar/nx': `file:./${tarball}`,
     ...Object.fromEntries(
-      ['nx', 'eslint', 'typescript', 'vitest', 'dprint'].map((name) => [name, compatibility.dependencies[name]]),
+      ['nx', 'eslint', 'typescript', 'vitest', 'dprint', '@types/node'].map((
+        name,
+      ) => [name, compatibility.dependencies[name]]),
     ),
   },
+  workspaces: ['libs/*', 'packages/domain/*'],
   scripts: {
     'lint:check': 'eslint src',
     'type:check': 'tsc -p tsconfig.json',
@@ -53,7 +56,7 @@ mkdirSync(join(workspace, 'src'))
 write('src/sum.ts', 'export const sum = (a: number, b: number): number => a + b\n')
 write(
   'src/tooling.ts',
-  "import { createEslintConfig, createVitestConfig } from '@letar/nx'\nexport const tooling = { eslint: createEslintConfig(), vitest: createVitestConfig() }\n",
+  "import { createEslintConfig, createVitestConfig, generateLibrary, type NewLibOptions } from '@letar/nx'\nexport const library: NewLibOptions = { name: 'typed', scope: 'outside' }\nexport const tooling = { eslint: createEslintConfig(), vitest: createVitestConfig(), generateLibrary }\n",
 )
 write(
   'src/sum.spec.ts',
@@ -80,6 +83,7 @@ import { createEslintConfig, createVitestConfig } from '@letar/nx'
 assert.equal(typeof createEslintConfig, 'function')
 assert.equal(typeof createVitestConfig, 'function')
 const require = createRequire(import.meta.url)
+assert.equal(typeof require('@letar/nx').generateLibrary, 'function', 'API доступен загрузчику Nx через require')
 const packagePath = realpathSync(require.resolve('@letar/nx/package.json'))
 assert.ok(packagePath.startsWith(realpathSync(process.cwd())), 'Пакет должен находиться во внешнем workspace')
 const pkg = JSON.parse(readFileSync(packagePath, 'utf8'))
@@ -104,8 +108,44 @@ console.log('Все публичные exports доступны, приватн�
 )
 run(process.execPath, ['verify.mjs'])
 const nxPackage = JSON.parse(readFileSync(join(workspace, 'node_modules/nx/package.json'), 'utf8'))
+const nx = join(workspace, 'node_modules/nx', nxPackage.bin.nx)
+run(process.execPath, [nx, 'g', '@letar/nx:new-lib', 'plain', '--scope=external', '--no-interactive'])
 run(process.execPath, [
-  join(workspace, 'node_modules/nx', nxPackage.bin.nx),
+  nx,
+  'g',
+  '@letar/nx:new-lib',
+  'widgets',
+  '--scope=another',
+  '--directory=packages/domain',
+  '--react',
+  '--no-interactive',
+])
+assert.equal(JSON.parse(readFileSync(join(workspace, 'libs/plain/package.json'))).name, '@external/plain')
+assert.equal(JSON.parse(readFileSync(join(workspace, 'packages/domain/widgets/package.json'))).name, '@another/widgets')
+// Проверка CLI-схемы: внутренний профиль недоступен, некорректное имя не создаёт файлов.
+for (
+  const [args, reason] of [
+    [['invalid-name', '--scope=external', '--profile=internal'], /profile/],
+    [['BadName', '--scope=external'], /pattern/],
+    [['missing-scope'], /scope/],
+    [['plain', '--scope=external'], /уже существует/],
+  ]
+) {
+  assert.throws(
+    () =>
+      execFileSync(process.execPath, [nx, 'g', '@letar/nx:new-lib', ...args, '--no-interactive'], {
+        cwd: workspace,
+        env,
+        stdio: 'pipe',
+      }),
+    (error) => reason.test(String(error.stdout) + String(error.stderr)),
+    'CLI должен отклонять по ожидаемой причине',
+  )
+}
+run('bun', ['install', '--ignore-scripts'])
+run(process.execPath, [nx, 'run-many', '-t', 'format', '--projects=plain,widgets', '--output-style=static'])
+run(process.execPath, [
+  nx,
   'run-many',
   '-t',
   'lint,typecheck,test,format:check',

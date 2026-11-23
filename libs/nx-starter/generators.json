@@ -1,4 +1,9 @@
 {
-  "$schema": "https://json.schemastore.org/nx-generators",
-  "generators": {}
+  "generators": {
+    "new-lib": {
+      "factory": "./generators/new-lib/generator#newLibGenerator",
+      "schema": "./generators/new-lib/schema.json",
+      "description": "Создать TypeScript/React библиотеку с публичными presets"
+    }
+  }
 }
