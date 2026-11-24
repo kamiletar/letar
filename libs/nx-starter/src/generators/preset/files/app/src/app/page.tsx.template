@@ -1,5 +1,8 @@
 import { Button, Container, Heading, Input, Stack, Text } from '@chakra-ui/react'
 import { parseCatalogFilters, serializeCatalogFilters } from '<%= domainPackage %>'
+import Link from 'next/link'
+import { listGames } from '../features/games/game-data'
+import { getRequestDatabase } from '../lib/db'
 
 interface HomeProps {
   searchParams: Promise<Record<string, string | string[] | undefined>>
@@ -12,12 +15,19 @@ export default async function HomePage({ searchParams }: HomeProps) {
   }
   const filters = parseCatalogFilters(params)
   const query = serializeCatalogFilters(filters).toString()
+  const context = await getRequestDatabase()
+  const { rows, hasNext } = await listGames(context, filters.q, filters.page)
+  const pageHref = (page: number) => {
+    const query = serializeCatalogFilters({ ...filters, page }).toString()
+    return query ? `/?${query}` : '/'
+  }
   return (
     <Container as="main" py="12">
       <Stack gap="4">
         <Heading as="h1">Библиотека игр</Heading>
         <a href="/account">Учётная запись</a>
         <a href="/references/genres">Справочники</a>
+        {context.userId && <Link href="/games/new">Добавить игру</Link>}
         <form action="/" method="get">
           <Stack gap="2" align="start">
             <label htmlFor="q">Поиск по названию</label>
@@ -25,7 +35,14 @@ export default async function HomePage({ searchParams }: HomeProps) {
             <Button type="submit">Найти</Button>
           </Stack>
         </form>
+        {rows.length > 0
+          ? <Stack as="ul" gap="2" listStyleType="none">
+            {rows.map((game) => <li key={game.id}><Link href={`/games/${game.id}`}>{game.title}</Link></li>)}
+          </Stack>
+          : <Text>Игры не найдены.</Text>}
         <Text>Страница {filters.page}</Text>
+        {filters.page > 1 && <Link href={pageHref(filters.page - 1)}>Предыдущая страница</Link>}
+        {hasNext && <Link href={pageHref(filters.page + 1)}>Следующая страница</Link>}
         {query && <a href={`/?${query}`}>Ссылка на фильтр</a>}
       </Stack>
     </Container>

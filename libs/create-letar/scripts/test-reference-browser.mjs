@@ -65,9 +65,86 @@ export async function checkReferenceBrowser(origin, cookieHeader) {
     await updated.getByRole('button', { name: 'Удалить' }).click()
     await updated.getByRole('button', { name: 'Подтвердить удаление' }).click()
     await expect(updated).toHaveCount(0)
+    await checkGameBrowser(page, origin)
     assert.deepEqual(errors, [])
     console.log('Chromium: выбор, создание из поля, дубль, изменение и удаление.')
   } finally {
     await browser.close()
   }
+}
+
+async function checkGameBrowser(page, origin) {
+  await page.goto(origin + '/')
+  await page.getByRole('link', { name: 'Добавить игру' }).click()
+  const title = page.getByRole('textbox', { name: 'Название' })
+  await title.fill('Игра из Chromium')
+  await page.getByRole('link', { name: 'Каталог', exact: true }).click()
+  await expect(page.getByRole('alertdialog').or(page.getByRole('dialog'))).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(title).toHaveValue('Игра из Chromium')
+
+  const add = page.getByRole('button', { name: 'Добавить версию' })
+  await add.click()
+  await add.click()
+  await page.setViewportSize({ width: 390, height: 844 })
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth))
+  const versions = page.getByRole('group', { name: 'Платформенная версия' })
+  const first = versions.nth(0)
+  const second = versions.nth(1)
+  const choosePlatform = async (row, name) => {
+    const select = row.getByRole('combobox', { name: 'Платформа' })
+    await select.click()
+    const listbox = await select.getAttribute('aria-controls')
+    assert.ok(listbox)
+    await page.locator(`[id="${listbox}"]`).getByRole('option', { name }).click()
+  }
+  await choosePlatform(first, /^PC/)
+  await first.getByLabel('Год', { exact: true }).fill('2024')
+  await first.getByLabel('Локальный кооператив').selectOption('false')
+  await first.getByLabel('Сетевой кооператив').selectOption('true')
+  await first.getByLabel('Сетевые игроки').fill('8')
+
+  await choosePlatform(second, /^PC/)
+  const save = page.getByRole('button', { name: 'Сохранить игру' })
+  await save.click()
+  await expect(second.getByText('Для этой платформы уже есть версия.', { exact: true })).toBeVisible()
+  await expect(first.getByLabel('Сетевые игроки')).toHaveValue('8')
+  await expect(title).toHaveValue('Игра из Chromium')
+  await choosePlatform(second, /PlayStation 5/)
+  await second.getByLabel('Локальный кооператив').selectOption('true')
+  await second.getByLabel('Локальные игроки').fill('4')
+  await second.getByLabel('Локальный кооператив').selectOption('unknown')
+  await expect(second.getByLabel('Локальные игроки')).toHaveCount(0)
+
+  let saves = 0
+  page.on('request', (request) => {
+    if (
+      new URL(request.url()).pathname === '/games/new' && request.method() === 'POST'
+      && request.headers()['next-action']
+    ) { saves++ }
+  })
+  await save.evaluate((button) => {
+    button.click()
+    button.click()
+  })
+  await expect(page.getByRole('heading', { name: 'Игра из Chromium' })).toBeVisible({ timeout: 20_000 })
+  assert.equal(saves, 1)
+  await expect(page.getByText('Сетевой кооператив: до 8 игроков')).toBeVisible()
+  await expect(page.getByText('Локальный кооператив: неизвестно')).toBeVisible()
+
+  await page.getByRole('link', { name: 'Редактировать игру' }).click()
+  await expect(first.getByRole('combobox', { name: 'Платформа' })).toBeDisabled({ timeout: 20_000 })
+  await expect(first.getByLabel('Сетевые игроки')).toHaveValue('8')
+  await second.getByRole('button', { name: 'Убрать версию' }).click()
+  await title.fill('Игра после правки')
+  await save.click()
+  await expect(page.getByRole('heading', { name: 'Игра после правки' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'PlayStation 5' })).toHaveCount(0)
+  await page.getByRole('button', { name: 'Удалить игру' }).click()
+  const confirm = page.getByRole('alertdialog')
+  await expect(confirm.getByRole('button', { name: 'Отмена' })).toBeFocused()
+  await confirm.getByRole('button', { name: 'Подтвердить удаление' }).click()
+  await expect(page.getByRole('heading', { name: 'Библиотека игр' })).toBeVisible()
+  await expect(page.getByRole('link', { name: 'Игра после правки' })).toHaveCount(0)
+  console.log('Chromium: создание, защита изменений, ошибка строки, повторный submit, изменение и удаление игры.')
 }

@@ -190,17 +190,30 @@ async function checkHttp(mode) {
     while (Date.now() < end && child.exitCode === null) {
       let response
       try {
-        response = await fetch(`http://127.0.0.1:${port}/?q=Portal&page=2`, { signal: AbortSignal.timeout(5000) })
+        response = await fetch(origin + (withDatabase ? '/?q=Portal&page=2' : '/account'), {
+          signal: AbortSignal.timeout(5000),
+        })
       } catch {
         await delay(500)
         continue
       }
       assert.equal(response.status, 200)
       const html = await response.text()
-      assert.match(html, /Библиотека игр/)
-      assert.match(html, /href="\/\?q=Portal&amp;page=2"/)
-      assert.equal((await fetch(origin + '/account')).status, 200)
+      if (withDatabase) {
+        assert.match(html, /Библиотека игр/)
+        assert.match(html, /href="\/\?q=Portal&amp;page=2"/)
+        assert.equal((await fetch(origin + '/account')).status, 200)
+      } else {
+        assert.match(html, /Учётная запись/)
+      }
       if (withDatabase && mode === 'start') {
+        const game = await fetch(origin + '/games/demo-archive')
+        assert.equal(game.status, 200)
+        const gameMarkup = await game.text()
+        assert.match(gameMarkup, /PlayStation 5/)
+        assert.doesNotMatch(gameMarkup, /Редактировать игру/)
+        assert.equal((await fetch(origin + '/games/new', { redirect: 'manual' })).status, 307)
+        assert.equal((await fetch(origin + '/games/unknown')).status, 404)
         const platforms = await fetch(origin + '/references/platforms')
         assert.equal(platforms.status, 200)
         assert.match(await platforms.text(), /PlayStation 5/)

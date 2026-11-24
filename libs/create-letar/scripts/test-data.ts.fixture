@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { isActionFailure } from '@letar/forms/server-errors'
 import { loadEnvConfig } from '@next/env'
 import { Pool } from 'pg'
+import { deleteGame, findGame, listGames, saveGame } from './src/features/games/game-data'
 import { deleteNamedReference, findReference, listPlatforms, listReferences, saveNamedReference } from './src/features/references/reference-data'
 import { createPolicyDatabase } from './src/lib/db-policy'
 import { getDatabaseUrl } from './src/lib/database-url'
@@ -28,6 +29,77 @@ try {
   const ownerContext = { db: a, userId: first }
   const otherContext = { db: b, userId: second }
   const guestContext = { db: guest, userId: undefined }
+  const gameInput = {
+    title: 'Составная игра',
+    description: 'Две платформы',
+    genres: ['demo-adventure', 'demo-puzzle'],
+    studios: ['demo-orbit', 'demo-kite'],
+    releases: [
+      { platformId: 'platform-pc', year: 2024, localCoop: false, onlineCoop: true, onlineMaxPlayers: 8 },
+      { platformId: 'platform-ps5', localCoop: true, localMaxPlayers: 4, onlineCoop: null },
+    ],
+  }
+  assert.ok(isActionFailure(await saveGame(guestContext, gameInput)))
+  const invalid = await saveGame(ownerContext, {
+    ...gameInput, releases: [gameInput.releases[0], { ...gameInput.releases[1], onlineMaxPlayers: 8 }],
+  })
+  assert.ok(isActionFailure(invalid))
+  assert.equal(invalid.field, 'releases.1.onlineMaxPlayers')
+  const badLink = await saveGame(ownerContext, { ...gameInput, genres: ['unknown-genre'] })
+  assert.ok(isActionFailure(badLink))
+  assert.equal(badLink.field, 'genres.0')
+  assert.equal((await listGames(guestContext, 'составная игра', 1)).rows.length, 0)
+
+  const created = await saveGame(ownerContext, gameInput)
+  assert.ok(!isActionFailure(created))
+  assert.deepEqual((await listGames(guestContext, 'составная игра', 1)).rows, [{ id: created.id, title: gameInput.title }])
+  const fullGame = await findGame(guestContext, created.id)
+  assert.ok(fullGame)
+  assert.equal(fullGame.genres.length, 2)
+  assert.equal(fullGame.studios.length, 2)
+  const [pc, ps] = fullGame.releases
+  assert.ok(pc && ps)
+  assert.equal(pc.localCoop, false)
+  assert.equal(pc.onlineMaxPlayers, 8)
+  assert.equal(ps.onlineCoop, null)
+  assert.equal(ps.localMaxPlayers, 4)
+  const target = { id: created.id, updatedAt: fullGame.updatedAt.toISOString() }
+  const edit = { ...gameInput, title: 'Изменённая составная игра', genres: ['demo-puzzle'], studios: [] }
+  const pcInput = { ...gameInput.releases[0], id: pc.id, platformId: pc.platformId }
+  const psInput = { ...gameInput.releases[1], id: ps.id, platformId: ps.platformId }
+  assert.ok(isActionFailure(await saveGame(otherContext, edit, target)))
+  assert.ok(isActionFailure(await deleteGame(otherContext, target)))
+  assert.ok(isActionFailure(await saveGame(ownerContext, { ...edit, releases: [{ ...pcInput, id: 'demo-archive-pc' }] }, target)))
+  assert.ok(isActionFailure(await saveGame(ownerContext, { ...edit, releases: [{ ...pcInput, platformId: ps.platformId }] }, target)))
+  const held = await b.libraryEntry.create({ data: { releaseId: ps.id, userId: second } })
+  const blocked = await saveGame(ownerContext, { ...edit, releases: [pcInput] }, target)
+  assert.ok(isActionFailure(blocked))
+  assert.equal(blocked.error, 'Версия используется в библиотеке.')
+  assert.deepEqual(await findGame(guestContext, created.id), fullGame)
+  assert.ok(isActionFailure(await deleteGame(ownerContext, target)))
+  assert.ok(await b.libraryEntry.findUnique({ where: { id: held.id } }))
+
+  const updated = await saveGame(ownerContext, { ...edit, releases: [pcInput, { ...psInput, localCoop: null, localMaxPlayers: null }] }, target)
+  assert.ok(!isActionFailure(updated))
+  assert.ok(isActionFailure(await saveGame(ownerContext, gameInput, target)))
+  const updatedGame = await findGame(guestContext, created.id)
+  assert.ok(updatedGame)
+  assert.equal(updatedGame.title, edit.title)
+  assert.deepEqual(updatedGame.genres.map(({ genre }) => genre.id), ['demo-puzzle'])
+  assert.equal(updatedGame.studios.length, 0)
+  assert.equal(updatedGame.releases.find((row) => row.id === ps.id)?.localCoop, null)
+  assert.equal(updatedGame.releases.find((row) => row.id === ps.id)?.localMaxPlayers, null)
+  await b.libraryEntry.delete({ where: { id: held.id } })
+  const withOneRelease = await saveGame(ownerContext, { ...edit, releases: [pcInput] }, {
+    id: created.id, updatedAt: updatedGame.updatedAt.toISOString(),
+  })
+  assert.ok(!isActionFailure(withOneRelease))
+  const finalGame = await findGame(guestContext, created.id)
+  assert.ok(finalGame)
+  assert.equal(finalGame.releases.length, 1)
+  assert.deepEqual(await deleteGame(ownerContext, { id: created.id, updatedAt: finalGame.updatedAt.toISOString() }), created)
+  assert.equal(await findGame(guestContext, created.id), null)
+
   const platforms = await listPlatforms(guestContext)
   assert.equal(platforms.find((row) => row.family === 'PC')?.generation, null)
   assert.equal(platforms.find((row) => row.family === 'PLAYSTATION')?.generation, 5)

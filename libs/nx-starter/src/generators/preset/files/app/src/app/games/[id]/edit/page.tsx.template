@@ -1,0 +1,35 @@
+import { Container, Heading, Stack } from '@chakra-ui/react'
+import Link from 'next/link'
+import { notFound, redirect } from 'next/navigation'
+import { findGame } from '../../../../features/games/game-data'
+import { GameForm } from '../../../../features/games/game-form'
+import { referenceId } from '../../../../features/references/reference-schema'
+import { getRequestDatabase } from '../../../../lib/db'
+
+export default async function EditGamePage({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params
+  if (!referenceId.safeParse(id).success) { notFound() }
+  const context = await getRequestDatabase()
+  if (!context.userId) { redirect('/account') }
+  const game = await findGame(context, id)
+  if (!game || game.ownerId !== context.userId) { notFound() }
+  return (
+    <Container as="main" py="8" maxW="3xl">
+      <Stack gap="5">
+        <Link href={`/games/${id}`}>Карточка игры</Link>
+        <Heading as="h1">Редактирование игры</Heading>
+        <GameForm
+          target={{ id, updatedAt: game.updatedAt.toISOString() }}
+          initialValue={{
+            title: game.title,
+            description: game.description ?? '',
+            genres: game.genres.map(({ genre }) => genre.id),
+            studios: game.studios.map(({ studio }) => studio.id),
+            releases: game.releases.map(({ id, platformId, year, localCoop, onlineCoop, localMaxPlayers, onlineMaxPlayers }) =>
+              ({ id, platformId, year, localCoop, onlineCoop, localMaxPlayers, onlineMaxPlayers })),
+          }}
+        />
+      </Stack>
+    </Container>
+  )
+}

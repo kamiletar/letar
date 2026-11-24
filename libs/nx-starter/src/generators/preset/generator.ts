@@ -15,7 +15,7 @@ interface PresetOptions {
 const app = 'game-library'
 const domain = 'game-library-domain'
 const plugin = '@letar/nx'
-const templateVersion = '0.1.2'
+const templateVersion = '0.1.3'
 const tooling = ['nx', 'eslint', 'typescript', 'vitest', 'dprint', '@types/node'] as const
 const runtime = [
   '@next/env',

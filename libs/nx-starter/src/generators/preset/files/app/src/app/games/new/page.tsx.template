@@ -1,0 +1,19 @@
+import { Container, Heading, Stack } from '@chakra-ui/react'
+import Link from 'next/link'
+import { redirect } from 'next/navigation'
+import { GameForm } from '../../../features/games/game-form'
+import { getRequestDatabase } from '../../../lib/db'
+
+export default async function NewGamePage() {
+  const { userId } = await getRequestDatabase()
+  if (!userId) { redirect('/account') }
+  return (
+    <Container as="main" py="8" maxW="3xl">
+      <Stack gap="5">
+        <Link href="/">Каталог</Link>
+        <Heading as="h1">Новая игра</Heading>
+        <GameForm initialValue={{ title: '', description: '', genres: [], studios: [], releases: [] }} />
+      </Stack>
+    </Container>
+  )
+}

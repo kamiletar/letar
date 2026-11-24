@@ -1,12 +1,18 @@
 import { renderToStaticMarkup } from 'react-dom/server'
-import { expect, it } from 'vitest'
+import { expect, it, vi } from 'vitest'
 import HomePage from './page'
 import { Providers } from './providers'
+
+vi.mock('../lib/db', () => ({ getRequestDatabase: async () => ({ userId: undefined }) }))
+vi.mock('../features/games/game-data', () => ({
+  listGames: async () => ({ rows: [{ id: 'portal', title: 'Portal' }], hasNext: false }),
+}))
 
 it('показывает нормализованные фильтры из доменной библиотеки', async () => {
   const page = await HomePage({ searchParams: Promise.resolve({ q: ' Portal ', page: '2' }) })
   const html = renderToStaticMarkup(<Providers>{page}</Providers>)
   expect(html).toContain('Библиотека игр')
   expect(html).toContain('value="Portal"')
+  expect(html).toContain('href="/games/portal"')
   expect(html).toContain('href="/?q=Portal&amp;page=2"')
 })

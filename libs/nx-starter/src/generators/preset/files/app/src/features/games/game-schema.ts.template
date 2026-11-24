@@ -1,0 +1,46 @@
+import { z } from 'zod/v4'
+import { GameCreateFormSchema } from '../../generated/form-schemas/Game.form'
+import { CreateGameInput, ReleaseFields, checkCoop } from '../../lib/catalog-input'
+import { referenceId } from '../references/reference-schema'
+
+const releaseInput = ReleaseFields.extend({ id: referenceId.optional() }).strict().superRefine(checkCoop)
+export type ReleaseInput = z.output<typeof releaseInput>
+
+const fields = CreateGameInput.extend({
+  title: CreateGameInput.shape.title.meta(GameCreateFormSchema.shape.title.meta() ?? {}),
+  genres: z.array(referenceId).max(20),
+  studios: z.array(referenceId).max(20),
+  releases: z.array(releaseInput).max(30),
+})
+
+type GameFields = z.output<typeof fields>
+
+function checkUnique(game: GameFields, context: z.RefinementCtx) {
+  for (const kind of ['genres', 'studios'] as const) {
+    const seen = new Set<string>()
+    for (const [index, id] of game[kind].entries()) {
+      if (seen.has(id)) { context.addIssue({ code: 'custom', path: [kind, index], message: 'Эта запись уже выбрана.' }) }
+      seen.add(id)
+    }
+  }
+  const platforms = new Set<string>()
+  const ids = new Set<string>()
+  for (const [index, release] of game.releases.entries()) {
+    const path = ['releases', index, 'platformId']
+    if (platforms.has(release.platformId)) {
+      context.addIssue({ code: 'custom', path, message: 'Для этой платформы уже есть версия.' })
+    }
+    platforms.add(release.platformId)
+    if (release.id) {
+      if (ids.has(release.id)) { context.addIssue({ code: 'custom', path, message: 'Эта версия указана дважды.' }) }
+      ids.add(release.id)
+    }
+  }
+}
+
+export const GameEditorInput = fields.strip().superRefine(checkUnique)
+export const SaveGameInput = fields.strict().superRefine(checkUnique)
+export const GameTarget = z.strictObject({ id: referenceId, updatedAt: z.iso.datetime() })
+
+export type GameEditorValues = z.input<typeof GameEditorInput>
+export type GameTarget = z.output<typeof GameTarget>

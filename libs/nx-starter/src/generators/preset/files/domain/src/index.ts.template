@@ -6,7 +6,7 @@ export interface CatalogFilters {
 }
 
 const query = z.string().trim().max(120).catch('')
-const pageNumber = z.number().int().positive().catch(1)
+const pageNumber = z.number().int().positive().max(1_000_000).catch(1)
 
 export function normalizeCatalogFilters(filters: Partial<CatalogFilters>): CatalogFilters {
   return { q: query.parse(filters.q), page: pageNumber.parse(filters.page) }
