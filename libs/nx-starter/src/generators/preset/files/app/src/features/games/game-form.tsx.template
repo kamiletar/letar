@@ -3,12 +3,14 @@
 import { Field, NativeSelect, SimpleGrid, Stack, Text } from '@chakra-ui/react'
 import { useActionFormErrors, useDeclarativeForm, useFieldActions, useFormGroup } from '@letar/forms'
 import { unwrapActionResult } from '@letar/forms/server-errors'
+import { useQueryClient } from '@tanstack/react-query'
 import { useRouter } from 'next/navigation'
 import { useId, useRef, useState } from 'react'
 import { AppForm } from '../../components/app-form'
 import { ReleaseFields } from '../../lib/catalog-input'
 import { ReferenceArray } from '../references/reference-array'
 import { ReferenceSelectionProvider } from '../references/reference-selection-provider'
+import { catalogKey, libraryKey } from '../catalog/list-keys'
 import { saveGameAction } from './game-actions'
 import { GameEditorInput, type GameEditorValues, type GameTarget, type ReleaseInput } from './game-schema'
 
@@ -93,6 +95,7 @@ function ReleaseFieldsRow() {
 
 export function GameForm({ initialValue, target }: { initialValue: GameEditorValues; target?: GameTarget }) {
   const router = useRouter()
+  const queryClient = useQueryClient()
   const { formRef, middleware } = useActionFormErrors()
   const submission = useRef<Promise<void> | null>(null)
   const [pending, setPending] = useState(false)
@@ -100,8 +103,9 @@ export function GameForm({ initialValue, target }: { initialValue: GameEditorVal
   function submit(values: GameEditorValues) {
     if (submission.current) { return submission.current }
     setPending(true)
-    submission.current = saveGameAction(values, target).then((result) => {
+    submission.current = saveGameAction(values, target).then(async (result) => {
       const game = unwrapActionResult(result)
+      await Promise.all([queryClient.invalidateQueries({ queryKey: catalogKey }), queryClient.invalidateQueries({ queryKey: libraryKey })])
       router.replace(`/games/${game.id}`)
     }).catch((error: unknown) => {
       submission.current = null

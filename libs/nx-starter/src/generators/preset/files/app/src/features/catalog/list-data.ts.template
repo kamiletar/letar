@@ -1,0 +1,91 @@
+import { TransactionIsolationLevel } from '@zenstackhq/orm'
+import type { createPolicyDatabase } from '../../lib/db-policy'
+import type { ListFilters } from './list-filters'
+
+type Database = ReturnType<ReturnType<typeof createPolicyDatabase>['forUser']>
+export interface ListContext { db: Database; userId: string | undefined }
+
+type GameArgs = NonNullable<Parameters<Database['game']['findMany']>[0]>
+type ReleaseArgs = NonNullable<Parameters<Database['platformRelease']['findMany']>[0]>
+type LibraryArgs = NonNullable<Parameters<Database['libraryEntry']['findMany']>[0]>
+
+function gameWhere(filters: ListFilters): NonNullable<GameArgs['where']> {
+  return {
+    ...(filters.q && { title: { contains: filters.q, mode: 'insensitive' } }),
+    ...(filters.genre.length > 0 && { genres: { some: { genreId: { in: filters.genre } } } }),
+    ...(filters.studio.length > 0 && { studios: { some: { studioId: { in: filters.studio } } } }),
+  }
+}
+
+function triState(value: ListFilters['localCoop']) {
+  return value === 'unknown' ? null : value === 'yes'
+}
+
+function releaseWhere(filters: ListFilters): NonNullable<ReleaseArgs['where']> {
+  const { platform, family, yearFrom, yearTo, localCoop, onlineCoop, localPlayers, onlinePlayers } = filters
+  return {
+    ...(platform.length > 0 && { platformId: { in: platform } }),
+    ...(family.length > 0 && { platform: { family: { in: family } } }),
+    ...(yearFrom !== undefined || yearTo !== undefined ? { year: { gte: yearFrom, lte: yearTo } } : {}),
+    ...(localPlayers ? { localCoop: true, localMaxPlayers: { gte: localPlayers } }
+      : localCoop && { localCoop: triState(localCoop) }),
+    ...(onlinePlayers ? { onlineCoop: true, onlineMaxPlayers: { gte: onlinePlayers } }
+      : onlineCoop && { onlineCoop: triState(onlineCoop) }),
+  }
+}
+
+const releaseSelection = {
+  id: true, year: true, platform: { select: { name: true } },
+} as const
+const windowFor = ({ page, pageSize }: ListFilters) => ({ skip: (page - 1) * pageSize, take: pageSize })
+
+export async function listCatalog({ db }: ListContext, filters: ListFilters) {
+  const release = releaseWhere(filters)
+  const where = { ...gameWhere(filters), ...(Object.keys(release).length > 0 && { releases: { some: release } }) }
+  const orderBy: GameArgs['orderBy'] = [
+    filters.sort === 'newest' ? { createdAt: 'desc' } : { title: filters.sort === 'title-desc' ? 'desc' : 'asc' },
+    { id: 'asc' },
+  ]
+  return db.$transaction(async (tx) => {
+    const total = await tx.game.count({ where })
+    const rows = await tx.game.findMany({
+      where, orderBy, ...windowFor(filters),
+      select: {
+        id: true, title: true, releases: { where: release, select: releaseSelection, orderBy: { id: 'asc' } },
+      },
+    })
+    return { rows, total }
+  }, { isolationLevel: TransactionIsolationLevel.RepeatableRead })
+}
+
+export async function listLibrary({ db, userId }: ListContext, filters: ListFilters) {
+  if (!userId) { return { rows: [], total: 0, empty: true } }
+  const where = { userId, release: { ...releaseWhere(filters), game: gameWhere(filters) } }
+  const orderBy: LibraryArgs['orderBy'] = [
+    filters.sort === 'title-asc' ? { release: { game: { title: 'asc' } } }
+      : filters.sort === 'rating-desc' ? { rating: { sort: 'desc', nulls: 'last' } } : { createdAt: 'desc' },
+    { id: 'asc' },
+  ]
+  return db.$transaction(async (tx) => {
+    const total = await tx.libraryEntry.count({ where })
+    const rows = await tx.libraryEntry.findMany({
+      where, orderBy, ...windowFor(filters),
+      select: {
+        id: true, status: true, rating: true, note: true,
+        release: { select: { ...releaseSelection, game: { select: { id: true, title: true } } } },
+      },
+    })
+    const empty = total === 0 && await tx.libraryEntry.count({ where: { userId } }) === 0
+    return { rows, total, empty }
+  }, { isolationLevel: TransactionIsolationLevel.RepeatableRead })
+}
+
+export async function listFilterOptions({ db }: ListContext) {
+  const options = { select: { id: true, name: true }, orderBy: [{ name: 'asc' }, { id: 'asc' }] } as const
+  const [genre, studio, platform] = await Promise.all([
+    db.genre.findMany({ ...options, orderBy: [...options.orderBy] }),
+    db.studio.findMany({ ...options, orderBy: [...options.orderBy] }),
+    db.platform.findMany({ ...options, orderBy: [...options.orderBy] }),
+  ])
+  return { genre, studio, platform }
+}

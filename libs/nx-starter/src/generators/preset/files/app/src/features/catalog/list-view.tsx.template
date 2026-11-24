@@ -1,0 +1,144 @@
+'use client'
+
+import { Button, Heading, HStack, Stack, Text } from '@chakra-ui/react'
+import { type CatalogFilters, type ListScope, normalizeCatalogFilters, serializeCatalogFilters } from '<%= domainPackage %>'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
+import Link from 'next/link'
+import { useSearchParams } from 'next/navigation'
+import { useEffect } from 'react'
+import { authClient } from '../../lib/auth-client'
+import { LibraryEditor } from '../library/library-editor'
+import { type FilterOptions, FilterPanel } from './filter-panel'
+import type { listCatalog, listLibrary } from './list-data'
+import { listFilterError, parseListFilters } from './list-filters'
+import { catalogKey, libraryKey } from './list-keys'
+
+type CatalogPage = Awaited<ReturnType<typeof listCatalog>>
+type LibraryPage = Awaited<ReturnType<typeof listLibrary>>
+type ListData = CatalogPage | LibraryPage
+
+interface GameListProps {
+  scope: ListScope
+  userId?: string
+  options: FilterOptions
+  initialData?: ListData
+  initialFilters?: CatalogFilters
+}
+
+function readFilters(params: URLSearchParams, scope: ListScope) {
+  try {
+    return { filters: parseListFilters(params, scope), error: null }
+  } catch (error) {
+    return { filters: normalizeCatalogFilters({}, scope), error: listFilterError(error) }
+  }
+}
+
+function LibrarySession({ userId, children }: { userId?: string; children: React.ReactNode }) {
+  const session = authClient.useSession()
+  const client = useQueryClient()
+  const changed = !session.isPending && session.data?.user.id !== userId
+  useEffect(() => {
+    if (changed) {
+      void client.cancelQueries({ queryKey: libraryKey }).then(() => client.removeQueries({ queryKey: libraryKey }))
+    }
+  }, [changed, client])
+  if (changed) {
+    return <Link href="/account">Проверьте учётную запись, чтобы открыть библиотеку.</Link>
+  }
+  return children
+}
+
+export function GameList(props: GameListProps) {
+  return props.scope === 'library'
+    ? <LibrarySession userId={props.userId}><ListResults {...props} /></LibrarySession>
+    : <ListResults {...props} />
+}
+
+function ListResults({ scope, userId, initialData, initialFilters, options }: GameListProps) {
+  const current = useSearchParams().toString()
+  const { filters, error } = readFilters(new URLSearchParams(current), scope)
+  const query = serializeCatalogFilters(filters, scope).toString()
+  const initialQuery = initialFilters && serializeCatalogFilters(initialFilters, scope).toString()
+  const result = useQuery({
+    queryKey: scope === 'library' ? [...libraryKey, userId, query] : [...catalogKey, query],
+    enabled: !error,
+    initialData: !error && query === initialQuery ? initialData : undefined,
+    staleTime: 0,
+    retry: false,
+    queryFn: async ({ signal }): Promise<ListData> => {
+      const response = await fetch(`/api/game-lists/${scope}?${query}`, {
+        signal,
+        headers: scope === 'library' && userId ? { 'X-Library-Owner': userId } : undefined,
+      })
+      if (!response.ok) {
+        throw new Error(response.status === 401 ? 'Сеанс изменился. Откройте библиотеку заново.' : 'Не удалось загрузить список.')
+      }
+      return response.json()
+    },
+  })
+
+  const href = (next: CatalogFilters) => {
+    const search = serializeCatalogFilters(next, scope).toString()
+    return search ? `/${scope}?${search}` : `/${scope}`
+  }
+  function navigate(next: CatalogFilters, replace = false) {
+    const url = href(next)
+    if (url === window.location.pathname + window.location.search) { return }
+    if (replace) { window.history.replaceState(null, '', url) }
+    else { window.history.pushState(null, '', url) }
+  }
+
+  const data = result.data
+  return (
+    <Stack gap="5">
+      <FilterPanel
+        scope={scope} filters={filters} options={options} filterKey={current}
+        onChange={navigate} onReset={() => navigate(normalizeCatalogFilters({}, scope))}
+      />
+      {error ? <Text role="alert">{error}</Text> : result.isError ? (
+        <Stack align="start">
+          <Text role="alert">{result.error.message}</Text>
+          <Button type="button" onClick={() => void result.refetch()}>Повторить</Button>
+        </Stack>
+      ) : result.isPending ? <Text role="status">Загружаем список…</Text> : data && (
+        <Stack gap="4" aria-busy={result.isFetching}>
+          <Text>Всего: {data.total}</Text>
+          {data.rows.length === 0 && (
+            'empty' in data && data.empty
+              ? <Text>В вашей библиотеке пока нет версий. <Link href="/catalog">Открыть каталог</Link></Text>
+              : <Text>{data.total > 0 ? 'На этой странице нет записей.' : 'По этим фильтрам ничего не найдено.'}</Text>
+          )}
+          <Stack as="ul" gap="3" listStyleType="none">
+            {'empty' in data ? data.rows.map((entry) => (
+              <Stack as="li" key={entry.id} p="3" borderWidth="1px" rounded="md" overflowWrap="anywhere">
+                <Heading as="h2" size="md"><Link prefetch={false} href={`/games/${entry.release.game.id}`}>{entry.release.game.title}</Link></Heading>
+                <Text>{entry.release.platform.name}{entry.release.year != null && ` · ${entry.release.year}`}</Text>
+                {userId && <LibraryEditor gameId={entry.release.game.id} releaseId={entry.release.id} entry={entry} userId={userId} />}
+              </Stack>
+            )) : data.rows.map((game) => (
+              <Stack as="li" key={game.id} p="3" borderWidth="1px" rounded="md" overflowWrap="anywhere">
+                <Heading as="h2" size="md"><Link prefetch={false} href={`/games/${game.id}`}>{game.title}</Link></Heading>
+                {game.releases.length > 0 && <Text>{game.releases.map((release) =>
+                  release.year != null ? `${release.platform.name} · ${release.year}` : release.platform.name
+                ).join(', ')}</Text>}
+              </Stack>
+            ))}
+          </Stack>
+          <HStack as="nav" wrap="wrap" aria-label="Страницы каталога">
+            <Text>Страница {filters.page}</Text>
+            {filters.page > 1 && <a href={href({ ...filters, page: filters.page - 1 })} onClick={(event) => {
+              if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) { return }
+              event.preventDefault()
+              navigate({ ...filters, page: filters.page - 1 })
+            }}>Предыдущая страница</a>}
+            {filters.page * filters.pageSize < data.total && <a href={href({ ...filters, page: filters.page + 1 })} onClick={(event) => {
+              if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) { return }
+              event.preventDefault()
+              navigate({ ...filters, page: filters.page + 1 })
+            }}>Следующая страница</a>}
+          </HStack>
+        </Stack>
+      )}
+    </Stack>
+  )
+}

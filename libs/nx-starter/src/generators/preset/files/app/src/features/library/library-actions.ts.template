@@ -1,0 +1,27 @@
+'use server'
+
+import { actionFailure, isActionFailure } from '@letar/forms/server-errors'
+import { revalidatePath } from 'next/cache'
+import { getRequestDatabase } from '../../lib/db'
+import { deleteLibraryEntry, saveLibraryEntry } from './library-data'
+
+function refreshLibrary(gameId: string) {
+  revalidatePath('/library')
+  revalidatePath(`/games/${gameId}`)
+}
+
+export async function saveLibraryAction(input: unknown, target: unknown, expectedUser: string) {
+  const context = await getRequestDatabase()
+  if (context.userId !== expectedUser) { return actionFailure('Сеанс изменился. Откройте запись заново.') }
+  const result = await saveLibraryEntry(context, input, target)
+  if (!isActionFailure(result)) { refreshLibrary(result.gameId) }
+  return result
+}
+
+export async function deleteLibraryAction(target: unknown, expectedUser: string) {
+  const context = await getRequestDatabase()
+  if (context.userId !== expectedUser) { return actionFailure('Сеанс изменился. Откройте запись заново.') }
+  const result = await deleteLibraryEntry(context, target)
+  if (!isActionFailure(result)) { refreshLibrary(result.gameId) }
+  return result
+}

@@ -172,7 +172,14 @@ async function checkAuth(origin) {
     const password = createHash('sha256').update(localEnv + 'a').digest('hex')
     const response = await post('sign-in/email', { email, password })
     assert.equal(response.status, 200)
-    await checkReferenceBrowser(origin, response.headers.getSetCookie().map((value) => value.split(';')[0]).join('; '))
+    await checkReferenceBrowser(
+      origin,
+      response.headers.getSetCookie().map((value) => value.split(';')[0]).join('; '),
+      {
+        email: 'fixture-b@example.com',
+        password: createHash('sha256').update(localEnv + 'b').digest('hex'),
+      },
+    )
   }
 }
 
@@ -201,7 +208,9 @@ async function checkHttp(mode) {
       const html = await response.text()
       if (withDatabase) {
         assert.match(html, /Библиотека игр/)
-        assert.match(html, /href="\/\?q=Portal&amp;page=2"/)
+        assert.match(html, /value="Portal"/)
+        assert.match(html, /Страница (?:<!-- -->)?2/)
+        assert.equal(new URL(response.url).pathname, '/catalog')
         assert.equal((await fetch(origin + '/account')).status, 200)
       } else {
         assert.match(html, /Учётная запись/)
@@ -223,6 +232,10 @@ async function checkHttp(mode) {
         assert.match(markup, /Приключение/)
         assert.doesNotMatch(markup, /Добавить запись/)
         assert.equal((await fetch(origin + '/references/unknown')).status, 404)
+        assert.equal((await fetch(origin + '/library', { redirect: 'manual' })).status, 307)
+        assert.equal((await fetch(origin + '/api/game-lists/library')).status, 401)
+        assert.equal((await fetch(origin + '/api/game-lists/catalog?yearFrom=3000')).status, 400)
+        assert.equal((await fetch(origin + '/api/game-lists/catalog?family=INVALID')).status, 400)
         await checkAuth(origin)
       }
       console.log(`HTTP 200: ${mode}`)

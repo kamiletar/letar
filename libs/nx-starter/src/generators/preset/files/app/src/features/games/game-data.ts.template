@@ -5,19 +5,6 @@ import { GameTarget, type ReleaseInput, SaveGameInput } from './game-schema'
 type Database = ReturnType<ReturnType<typeof createPolicyDatabase>['forUser']>
 interface GameContext { db: Database; userId: string | undefined }
 
-const pageSize = 24
-
-export async function listGames({ db }: GameContext, search: string, page: number) {
-  const rows = await db.game.findMany({
-    where: search ? { title: { contains: search, mode: 'insensitive' } } : {},
-    select: { id: true, title: true },
-    orderBy: [{ title: 'asc' }, { id: 'asc' }],
-    skip: (page - 1) * pageSize,
-    take: pageSize + 1,
-  })
-  return { rows: rows.slice(0, pageSize), hasNext: rows.length > pageSize }
-}
-
 export function findGame({ db }: GameContext, id: string) {
   return db.game.findUnique({
     where: { id },

@@ -2,6 +2,8 @@
 
 import { Button, Dialog, Portal, Text } from '@chakra-ui/react'
 import { isActionFailure } from '@letar/forms/server-errors'
+import { useQueryClient } from '@tanstack/react-query'
+import { catalogKey } from '../catalog/list-keys'
 import { useRouter } from 'next/navigation'
 import { useRef, useState, useTransition } from 'react'
 import { deleteGameAction } from './game-actions'
@@ -9,6 +11,7 @@ import type { GameTarget } from './game-schema'
 
 export function DeleteGameButton({ target, title }: { target: GameTarget; title: string }) {
   const router = useRouter()
+  const queryClient = useQueryClient()
   const cancel = useRef<HTMLButtonElement>(null)
   const deleting = useRef(false)
   const [open, setOpen] = useState(false)
@@ -50,7 +53,8 @@ export function DeleteGameButton({ target, title }: { target: GameTarget; title:
                       setError(result.error)
                       return
                     }
-                    router.replace('/')
+                    await queryClient.invalidateQueries({ queryKey: catalogKey })
+                    router.replace('/catalog')
                   } catch {
                     deleting.current = false
                     setError('Не удалось удалить игру. Повторите попытку.')

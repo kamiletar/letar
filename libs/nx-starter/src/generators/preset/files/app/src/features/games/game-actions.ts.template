@@ -8,7 +8,8 @@ import { deleteGame, saveGame } from './game-data'
 export async function saveGameAction(input: unknown, target?: unknown) {
   const result = await saveGame(await getRequestDatabase(), input, target)
   if (!isActionFailure(result)) {
-    revalidatePath('/')
+    revalidatePath('/catalog')
+    revalidatePath('/library')
     revalidatePath(`/games/${result.id}`)
   }
   return result
@@ -17,7 +18,8 @@ export async function saveGameAction(input: unknown, target?: unknown) {
 export async function deleteGameAction(target: unknown) {
   const result = await deleteGame(await getRequestDatabase(), target)
   if (!isActionFailure(result)) {
-    revalidatePath('/')
+    revalidatePath('/catalog')
+    revalidatePath('/library')
     revalidatePath(`/games/${result.id}`)
   }
   return result

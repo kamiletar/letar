@@ -92,7 +92,7 @@ updated: 2026-11-23
 4. [LT-095 — БД и авторизация](/tasks/done/2026-11/LT-095-starter-data-auth.md): модели, политики, миграции и seed.
 5. [LT-096 — справочники](/tasks/done/2026-11/LT-096-starter-reference-crud.md): жанры, студии, платформы и AutoFields.
 6. [LT-097 — игры и версии](/tasks/done/2026-11/LT-097-starter-game-crud.md): основной CRUD и составная форма.
-7. [LT-098 — личная библиотека](LT-098-starter-library-filters.md): записи, выдача, фильтры и URL.
+7. [LT-098 — личная библиотека](/tasks/done/2026-11/LT-098-starter-library-filters.md): записи, выдача, фильтры и URL.
 8. [LT-099 — инструкции](LT-099-starter-agent-docs.md): контекст агентов и учебный маршрут.
 9. [LT-100 — обновления](LT-100-starter-upgrades.md): миграции, совместимость и сохранение правок.
 10. [LT-101 — CI](LT-101-starter-ci-gate.md): создание/CRUD/обновление из npm-артефактов.

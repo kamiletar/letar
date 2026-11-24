@@ -3,6 +3,8 @@ import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { DeleteGameButton } from '../../../features/games/delete-game-button'
 import { findGame } from '../../../features/games/game-data'
+import { findGameEntries } from '../../../features/library/library-data'
+import { LibraryEditor } from '../../../features/library/library-editor'
 import { referenceId } from '../../../features/references/reference-schema'
 import { getRequestDatabase } from '../../../lib/db'
 
@@ -18,10 +20,12 @@ export default async function GamePage({ params }: { params: Promise<{ id: strin
   const context = await getRequestDatabase()
   const game = await findGame(context, id)
   if (!game) { notFound() }
+  const entries = await findGameEntries(context, id)
+  const byRelease = new Map(entries.map((entry) => [entry.releaseId, entry]))
   return (
     <Container as="main" py="8" maxW="3xl">
       <Stack gap="4" overflowWrap="anywhere">
-        <Link href="/">Каталог</Link>
+        <Link href="/catalog">Каталог</Link>
         <Heading as="h1">{game.title}</Heading>
         {game.description && <Text whiteSpace="pre-wrap">{game.description}</Text>}
         {game.genres.length > 0 && <Text>Жанры: {game.genres.map(({ genre }) => genre.name).join(', ')}</Text>}
@@ -37,11 +41,12 @@ export default async function GamePage({ params }: { params: Promise<{ id: strin
                   <Text>Год: {release.year ?? 'неизвестно'}</Text>
                   <Text>Локальный кооператив: {coopLabel(release.localCoop, release.localMaxPlayers)}</Text>
                   <Text>Сетевой кооператив: {coopLabel(release.onlineCoop, release.onlineMaxPlayers)}</Text>
+                  {context.userId && <LibraryEditor gameId={id} releaseId={release.id} entry={byRelease.get(release.id)} userId={context.userId} />}
                 </Stack>
               ))}
             </Stack>
           )}
-        {game.ownerId === context.userId && (
+        {context.userId && game.ownerId === context.userId && (
           <HStack wrap="wrap">
             <Link href={`/games/${id}/edit`}>Редактировать игру</Link>
             <DeleteGameButton target={{ id, updatedAt: game.updatedAt.toISOString() }} title={game.title} />

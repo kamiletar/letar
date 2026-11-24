@@ -1,0 +1,29 @@
+import { parseCatalogFilters, type ListScope } from '<%= domainPackage %>'
+import { z } from 'zod/v4'
+import { PlatformFamilyFormSchema } from '../../generated/form-schemas/enums/PlatformFamily.form'
+
+export function parseListFilters(params: URLSearchParams, scope: ListScope) {
+  const filters = parseCatalogFilters(params, scope)
+  return { ...filters, family: z.array(PlatformFamilyFormSchema).parse(filters.family) }
+}
+
+export interface ListPageProps {
+  searchParams: Promise<Record<string, string | string[] | undefined>>
+}
+
+export async function readSearchParams(searchParams: ListPageProps['searchParams']) {
+  const result = new URLSearchParams()
+  for (const [key, value] of Object.entries(await searchParams)) {
+    for (const item of typeof value === 'string' ? [value] : value ?? []) { result.append(key, item) }
+  }
+  return result
+}
+
+export type ListFilters = ReturnType<typeof parseListFilters>
+
+export function listFilterError(error: unknown) {
+  if (!(error instanceof z.ZodError)) { throw error }
+  const issue = error.issues[0]
+  const key = issue?.path[0]
+  return typeof key === 'string' ? `Проверьте параметр «${key}».` : 'Проверьте значения фильтров.'
+}

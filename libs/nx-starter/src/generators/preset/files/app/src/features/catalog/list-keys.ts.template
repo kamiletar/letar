@@ -1,0 +1,2 @@
+export const catalogKey = ['game-lists', 'catalog'] as const
+export const libraryKey = ['game-lists', 'library'] as const

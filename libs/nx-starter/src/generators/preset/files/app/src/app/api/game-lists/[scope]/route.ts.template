@@ -1,0 +1,25 @@
+import { NextResponse } from 'next/server'
+import { listCatalog, listLibrary } from '../../../../features/catalog/list-data'
+import { listFilterError, parseListFilters } from '../../../../features/catalog/list-filters'
+import { getRequestDatabase } from '../../../../lib/db'
+
+const privateHeaders = { 'Cache-Control': 'private, no-store', Vary: 'Cookie' }
+
+export async function GET(request: Request, { params }: { params: Promise<{ scope: string }> }) {
+  const { scope } = await params
+  if (scope !== 'catalog' && scope !== 'library') { return new Response(null, { status: 404 }) }
+  const context = await getRequestDatabase()
+  if (scope === 'library' && (!context.userId || request.headers.get('X-Library-Owner') !== context.userId)) {
+    return new Response(null, { status: 401, headers: privateHeaders })
+  }
+  let filters
+  try {
+    filters = parseListFilters(new URL(request.url).searchParams, scope)
+  } catch (error) {
+    return NextResponse.json({ message: listFilterError(error) }, { status: 400, headers: privateHeaders })
+  }
+  return NextResponse.json(
+    scope === 'catalog' ? await listCatalog(context, filters) : await listLibrary(context, filters),
+    { headers: privateHeaders },
+  )
+}

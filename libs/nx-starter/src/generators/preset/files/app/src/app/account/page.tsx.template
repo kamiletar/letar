@@ -7,7 +7,8 @@ export default function AccountPage() {
       <Stack gap="4" align="start">
         <Heading as="h1">Учётная запись</Heading>
         <AccountForm />
-        <a href="/">Вернуться в библиотеку</a>
+        <a href="/catalog">Каталог</a>
+        <a href="/library">Моя библиотека</a>
       </Stack>
     </Container>
   )
