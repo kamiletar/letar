@@ -1,0 +1,22 @@
+import { describe, expect, it } from 'vitest'
+import { CreateGameInput, CreateReleaseInput } from './catalog-input'
+
+describe('Входные данные каталога', () => {
+  it('нормализует название и проверяет границы текста', () => {
+    expect(CreateGameInput.parse({ title: ' Архив ' }).title).toBe('Архив')
+    expect(CreateGameInput.safeParse({ title: '   ' }).success).toBe(false)
+    expect(CreateGameInput.safeParse({ title: 'A'.repeat(161) }).success).toBe(false)
+  })
+
+  it('отклоняет служебные поля', () => {
+    expect(CreateGameInput.safeParse({ title: 'Архив', ownerId: 'other' }).success).toBe(false)
+  })
+
+  it('различает отсутствие кооператива, неизвестность и диапазон игроков', () => {
+    const release = { platformId: 'platform-pc', localMaxPlayers: 4 }
+    expect(CreateReleaseInput.safeParse({ ...release, localCoop: true }).success).toBe(true)
+    expect(CreateReleaseInput.safeParse({ ...release, localCoop: null }).success).toBe(false)
+    expect(CreateReleaseInput.safeParse({ ...release, localCoop: false }).success).toBe(false)
+    expect(CreateReleaseInput.safeParse({ ...release, localCoop: true, year: 1969 }).success).toBe(false)
+  })
+})

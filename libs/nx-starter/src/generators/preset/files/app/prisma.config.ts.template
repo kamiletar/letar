@@ -1,0 +1,11 @@
+import { loadEnvConfig } from '@next/env'
+import { fileURLToPath } from 'node:url'
+import { defineConfig } from 'prisma/config'
+
+loadEnvConfig(fileURLToPath(new URL('../../', import.meta.url)), process.env.NODE_ENV !== 'production')
+
+export default defineConfig({
+  schema: 'src/generated/schema.prisma',
+  migrations: { path: 'prisma/migrations' },
+  datasource: { url: process.env.DATABASE_URL },
+})

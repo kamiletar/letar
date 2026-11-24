@@ -25,6 +25,21 @@ const env = {
   NEXT_TELEMETRY_DISABLED: '1',
 }
 delete env.NODE_PATH
+for (
+  const key of [
+    'BETTER_AUTH_URL',
+    'BETTER_AUTH_SECRET',
+    'COMPOSE_PROJECT_NAME',
+    'DATABASE_URL',
+    'GAME_LIBRARY_DEMO_SEED',
+    'NODE_ENV',
+    'POSTGRES_PASSWORD',
+    'POSTGRES_PORT',
+  ]
+) {
+  delete env[key]
+}
+const withDatabase = process.env.LETAR_STARTER_TEST_DATABASE === '1'
 
 function run(cmd, args, cwd = sandbox) {
   execFileSync(cmd, args, { cwd, env, stdio: 'inherit' })
@@ -100,11 +115,63 @@ await once(server, 'listening')
 const { port } = server.address()
 await new Promise((done) => server.close(done))
 const next = join(dirname(dependencyPaths.get('next')), 'dist/bin/next')
+async function availablePort() {
+  const socket = createServer()
+  socket.listen(0, '127.0.0.1')
+  await once(socket, 'listening')
+  const address = socket.address()
+  await new Promise((done) => socket.close(done))
+  return address.port
+}
+
+async function checkAuth(origin) {
+  async function post(path, body, cookie) {
+    return fetch(origin + '/api/auth/' + path, {
+      method: 'POST',
+      headers: { origin, 'content-type': 'application/json', ...(cookie && { cookie }) },
+      body: JSON.stringify(body),
+    })
+  }
+
+  async function session(cookie) {
+    const response = await fetch(origin + '/api/auth/get-session', { headers: cookie ? { cookie } : {} })
+    assert.equal(response.status, 200)
+    return response.json()
+  }
+
+  const ids = []
+  for (const label of ['a', 'b']) {
+    const email = `fixture-${label}@example.com`
+    const password = createHash('sha256').update(localEnv + label).digest('hex')
+    const signup = await post('sign-up/email', { email, password, name: `Fixture ${label}` })
+    assert.equal(signup.status, 200, await signup.clone().text())
+    const signupCookie = signup.headers.getSetCookie().map((value) => value.split(';')[0]).join('; ')
+    assert.match(signupCookie, /my-games-games\.session_token=/)
+    const signedUp = await session(signupCookie)
+    assert.equal(signedUp.user.email, email)
+    ids.push(signedUp.user.id)
+    assert.equal((await post('sign-out', {}, signupCookie)).status, 200)
+    assert.equal(await session(signupCookie), null)
+
+    const signin = await post('sign-in/email', { email, password })
+    assert.equal(signin.status, 200)
+    const signinCookie = signin.headers.getSetCookie().map((value) => value.split(';')[0]).join('; ')
+    assert.equal((await session(signinCookie)).user.id, signedUp.user.id)
+    assert.equal((await post('sign-out', {}, signinCookie)).status, 200)
+    assert.equal(await session(signinCookie), null)
+  }
+  assert.equal(await session(), null)
+  const check = join(appRoot, 'test-data.ts')
+  writeFileSync(check, readFileSync(join(cli, 'scripts/test-data.ts.fixture')), { flag: 'wx' })
+  run('bun', [check, ...ids], appRoot)
+}
+
 async function checkHttp(mode) {
+  const origin = `http://127.0.0.1:${port}`
   const extra = mode === 'dev' ? ['--webpack'] : []
   const child = spawn(process.execPath, [next, mode, ...extra, '--hostname', '127.0.0.1', '--port', String(port)], {
     cwd: appRoot,
-    env,
+    env: { ...env, BETTER_AUTH_URL: origin },
     stdio: 'inherit',
   })
   const closed = once(child, 'close')
@@ -122,6 +189,8 @@ async function checkHttp(mode) {
       const html = await response.text()
       assert.match(html, /Библиотека игр/)
       assert.match(html, /href="\/\?q=Portal&amp;page=2"/)
+      assert.equal((await fetch(origin + '/account')).status, 200)
+      if (withDatabase && mode === 'start') { await checkAuth(origin) }
       console.log(`HTTP 200: ${mode}`)
       return
     }
@@ -140,6 +209,27 @@ async function checkHttp(mode) {
     await closed
   }
 }
-await checkHttp('start')
-await checkHttp('dev')
+if (withDatabase) {
+  const dbPort = await availablePort()
+  writeFileSync(join(workspace, '.env.local'), localEnv.replace(/^POSTGRES_PORT=.*$/m, `POSTGRES_PORT=${dbPort}`))
+}
+try {
+  if (withDatabase) {
+    for (const task of ['db:up', 'db:migrate', 'db:migrate:dev', 'db:seed:platforms', 'db:seed', 'db:seed']) {
+      run('bun', ['run', task], workspace)
+    }
+    assert.throws(() =>
+      execFileSync('bun', ['run', 'db:seed'], {
+        cwd: workspace,
+        env: { ...env, NODE_ENV: 'production' },
+        stdio: 'pipe',
+      }), (error) => error.status === 1 && String(error.stderr).includes('только для локальной базы'))
+  }
+  await checkHttp('start')
+  await checkHttp('dev')
+} finally {
+  if (withDatabase) {
+    run('docker', ['compose', '--env-file', '.env.local', 'down', '--volumes'], workspace)
+  }
+}
 assert.equal(existsSync(join(appRoot, 'AGENTS.md')), false)

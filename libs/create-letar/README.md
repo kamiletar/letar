@@ -1,6 +1,6 @@
 # create-letar
 
-CLI для самостоятельного workspace Nx и Bun. Версия 0.1.3. Требуются Node.js 24 от 24.22.1,
+CLI для самостоятельного workspace Nx и Bun. Версия 0.1.4. Требуются Node.js 24 от 24.22.1,
 Bun 1.4.4 и доступ к npm registry и plugins.dprint.dev. Глобальный Nx не требуется.
 
 ## Создание workspace из локальных пакетов
@@ -14,9 +14,14 @@ npm pack ./libs/create-letar/dist --pack-destination .claude/artifacts/starter
 npm pack ./libs/nx-starter/dist --pack-destination .claude/artifacts/starter
 $artifacts = (Resolve-Path .claude/artifacts/starter).Path
 Set-Location $env:TEMP
-bunx --package "$artifacts/create-letar-0.1.3.tgz" create-letar my-games --plugin-tarball "$artifacts/letar-nx-0.1.3.tgz"
+bunx --package "$artifacts/create-letar-0.1.4.tgz" create-letar my-games --plugin-tarball "$artifacts/letar-nx-0.1.4.tgz"
 Set-Location my-games
 bun install --frozen-lockfile
+bun run setup
+bun run db:up
+bun run generate
+bun run db:migrate
+bun run db:seed
 bun run dev
 ```
 
@@ -25,7 +30,11 @@ bun run dev
 принимает другое имя в kebab-case без `@`. Для локального режима tarball пресета сохраняется
 в `.letar/packages` и остаётся доступным для повторных установок.
 
-После публикации команда будет `bunx create-letar@0.1.3 my-games`. При подключении к registry
+Для локальной БД нужен Docker Compose. Подробности запуска и входа есть в README созданного проекта.
+
+После публикации команда будет `bunx create-letar@0.1.4 my-games`. При подключении к registry
 CLI выбирает точную версию плагина, совпадающую с собственной.
 
 Для полной локальной проверки из Letar выполни `nx run create-letar:test:package`.
+Чтобы включить миграцию, seed, авторизацию и проверки доступа на отдельном PostgreSQL,
+задай `$env:LETAR_STARTER_TEST_DATABASE = '1'` перед запуском в PowerShell.

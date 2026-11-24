@@ -1,0 +1,234 @@
+datasource db {
+  provider = "postgresql"
+}
+
+generator client {
+  provider = "prisma-client"
+  output = "./prisma"
+}
+
+plugin prisma {
+  provider = '@core/prisma'
+  output = './src/generated/schema.prisma'
+}
+
+plugin typescript {
+  provider = '@core/typescript'
+  output = './src/generated'
+}
+
+plugin policy {
+  provider = '@zenstackhq/plugin-policy'
+}
+
+plugin formSchema {
+  provider = '@letar/zenstack-form-plugin'
+  output = './src/generated/form-schemas'
+}
+
+type AuthContext {
+  id String
+  @@auth
+}
+
+enum PlatformFamily {
+  PC
+  XBOX
+  PLAYSTATION
+}
+
+enum LibraryStatus {
+  PLANNED
+  PLAYING
+  COMPLETED
+  ON_HOLD
+}
+
+model User {
+  id String @id
+  name String
+  email String @unique
+  emailVerified Boolean @default(false)
+  image String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  sessions Session[]
+  accounts Account[]
+  games Game[]
+  genres Genre[]
+  studios Studio[]
+  library LibraryEntry[]
+
+  @@deny('all', true)
+}
+
+model Session {
+  id String @id
+  token String @unique
+  userId String
+  expiresAt DateTime
+  ipAddress String?
+  userAgent String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: Restrict)
+
+  @@index([userId])
+  @@deny('all', true)
+}
+
+model Account {
+  id String @id
+  accountId String
+  providerId String
+  userId String
+  accessToken String?
+  refreshToken String?
+  idToken String?
+  accessTokenExpiresAt DateTime?
+  refreshTokenExpiresAt DateTime?
+  scope String?
+  password String?
+  issuer String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: Restrict)
+
+  @@unique([providerId, accountId])
+  @@index([userId])
+  @@deny('all', true)
+}
+
+model Verification {
+  id String @id
+  identifier String
+  value String
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([identifier])
+  @@deny('all', true)
+}
+
+model Game {
+  id String @id @default(cuid()) @deny('update', true)
+  title String @length(1, 160) @meta("form.title", "Название")
+  description String? @length(0, 5000) @meta("form.title", "Описание")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  releases PlatformRelease[]
+  genres GameGenre[]
+  studios GameStudio[]
+  ownerId String? @deny('update', true) @meta("form.exclude", true)
+  owner User? @relation(fields: [ownerId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@index([ownerId])
+  @@allow('read', true)
+  @@allow('create,update,delete', auth() != null && ownerId != null && ownerId == auth().id)
+  @@deny('post-update', ownerId == null || ownerId != auth().id)
+}
+
+model Genre {
+  id String @id @default(cuid()) @deny('update', true)
+  name String @length(1, 100) @meta("form.title", "Название")
+  nameKey String @unique @meta("form.exclude", true)
+  games GameGenre[]
+  ownerId String? @deny('update', true) @meta("form.exclude", true)
+  owner User? @relation(fields: [ownerId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@index([ownerId])
+  @@allow('read', true)
+  @@allow('create,update,delete', auth() != null && ownerId != null && ownerId == auth().id)
+  @@deny('post-update', ownerId == null || ownerId != auth().id)
+}
+
+model Studio {
+  id String @id @default(cuid()) @deny('update', true)
+  name String @length(1, 100) @meta("form.title", "Название")
+  nameKey String @unique @meta("form.exclude", true)
+  games GameStudio[]
+  ownerId String? @deny('update', true) @meta("form.exclude", true)
+  owner User? @relation(fields: [ownerId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@index([ownerId])
+  @@allow('read', true)
+  @@allow('create,update,delete', auth() != null && ownerId != null && ownerId == auth().id)
+  @@deny('post-update', ownerId == null || ownerId != auth().id)
+}
+
+model Platform {
+  id String @id @default(cuid())
+  code String @unique
+  name String
+  family PlatformFamily
+  generation Int?
+  releases PlatformRelease[]
+
+  @@allow('read', true)
+}
+
+model PlatformRelease {
+  id String @id @default(cuid()) @deny('update', true)
+  gameId String @deny('update', true) @meta("form.exclude", true)
+  platformId String @deny('update', true) @meta("form.title", "Платформа")
+  year Int? @gte(1970) @lte(2100) @meta("form.title", "Год")
+  localCoop Boolean? @meta("form.title", "Локальный кооператив")
+  onlineCoop Boolean? @meta("form.title", "Сетевой кооператив")
+  localMaxPlayers Int? @gte(2) @lte(64) @meta("form.title", "Локальные игроки")
+  onlineMaxPlayers Int? @gte(2) @lte(64) @meta("form.title", "Сетевые игроки")
+  game Game @relation(fields: [gameId], references: [id], onDelete: Cascade, onUpdate: Restrict)
+  platform Platform @relation(fields: [platformId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  library LibraryEntry[]
+
+  @@unique([gameId, platformId])
+  @@index([platformId])
+  @@allow('read', true)
+  @@allow('create,update,delete', auth() != null && game.ownerId != null && game.ownerId == auth().id)
+  @@deny('post-update', before().gameId != gameId || before().platformId != platformId)
+}
+
+model GameGenre {
+  id String @id @default(cuid()) @deny('update', true)
+  gameId String @deny('update', true)
+  genreId String @deny('update', true)
+  game Game @relation(fields: [gameId], references: [id], onDelete: Cascade, onUpdate: Restrict)
+  genre Genre @relation(fields: [genreId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@unique([gameId, genreId])
+  @@index([genreId])
+  @@allow('read', true)
+  @@allow('create,delete', auth() != null && game.ownerId != null && game.ownerId == auth().id)
+}
+
+model GameStudio {
+  id String @id @default(cuid()) @deny('update', true)
+  gameId String @deny('update', true)
+  studioId String @deny('update', true)
+  game Game @relation(fields: [gameId], references: [id], onDelete: Cascade, onUpdate: Restrict)
+  studio Studio @relation(fields: [studioId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@unique([gameId, studioId])
+  @@index([studioId])
+  @@allow('read', true)
+  @@allow('create,delete', auth() != null && game.ownerId != null && game.ownerId == auth().id)
+}
+
+model LibraryEntry {
+  id String @id @default(cuid()) @deny('update', true)
+  userId String @deny('update', true) @meta("form.exclude", true)
+  releaseId String @deny('update', true) @meta("form.exclude", true)
+  status LibraryStatus @default(PLANNED) @meta("form.title", "Статус")
+  rating Int? @gte(0) @lte(10) @meta("form.title", "Оценка")
+  note String? @length(0, 5000) @meta("form.title", "Заметка")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  user User @relation(fields: [userId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  release PlatformRelease @relation(fields: [releaseId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@unique([userId, releaseId])
+  @@index([releaseId])
+  @@allow('all', auth() != null && auth().id == userId)
+  @@deny('post-update', before().userId != userId || before().releaseId != releaseId)
+}

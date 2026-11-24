@@ -1,0 +1,36 @@
+import 'server-only'
+import { PrismaPg } from '@prisma/adapter-pg'
+import { betterAuth } from 'better-auth'
+import { prismaAdapter } from 'better-auth/adapters/prisma'
+import { headers } from 'next/headers'
+import { PrismaClient } from '../generated/prisma/client'
+import { getDatabaseUrl } from './database-url'
+
+function createAuth() {
+  const secret = process.env.BETTER_AUTH_SECRET
+  const url = process.env.BETTER_AUTH_URL
+  if (!secret || secret.length < 32 || !url) {
+    throw new Error('Задайте BETTER_AUTH_SECRET и BETTER_AUTH_URL или запустите bun run setup.')
+  }
+  const baseURL = new URL(url).origin
+  const prisma = new PrismaClient({ adapter: new PrismaPg({ connectionString: getDatabaseUrl() }) })
+  return betterAuth({
+    appName: 'Библиотека игр',
+    baseURL,
+    secret,
+    trustedOrigins: [baseURL],
+    advanced: { cookiePrefix: '<%= workspaceName %>-games' },
+    database: prismaAdapter(prisma, { provider: 'postgresql', transaction: true }),
+    emailAndPassword: { enabled: true, minPasswordLength: 12 },
+  })
+}
+
+let auth: ReturnType<typeof createAuth> | undefined
+
+export function getAuth() {
+  return auth ??= createAuth()
+}
+
+export async function getSession() {
+  return getAuth().api.getSession({ headers: await headers() })
+}

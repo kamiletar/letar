@@ -1,0 +1,14 @@
+import { Container, Heading, Stack } from '@chakra-ui/react'
+import { AccountForm } from './account-form'
+
+export default function AccountPage() {
+  return (
+    <Container as="main" maxW="md" py="12">
+      <Stack gap="4" align="start">
+        <Heading as="h1">Учётная запись</Heading>
+        <AccountForm />
+        <a href="/">Вернуться в библиотеку</a>
+      </Stack>
+    </Container>
+  )
+}

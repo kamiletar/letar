@@ -15,8 +15,30 @@ interface PresetOptions {
 const app = 'game-library'
 const domain = 'game-library-domain'
 const plugin = '@letar/nx'
-const templateVersion = '0.1.0'
+const templateVersion = '0.1.1'
 const tooling = ['nx', 'eslint', 'typescript', 'vitest', 'dprint', '@types/node'] as const
+const runtime = [
+  '@next/env',
+  '@prisma/adapter-pg',
+  '@prisma/client',
+  '@zenstackhq/orm',
+  '@zenstackhq/plugin-policy',
+  '@zenstackhq/schema',
+  'better-auth',
+  'kysely',
+  'pg',
+  'server-only',
+  'zod',
+  '@letar/forms',
+] as const
+const dataTooling = [
+  '@types/pg',
+  '@zenstackhq/cli',
+  '@zenstackhq/sdk',
+  '@zenstackhq/zod',
+  '@letar/zenstack-form-plugin',
+  'prisma',
+] as const
 
 export async function presetGenerator(tree: Tree, { workspaceName, scope = workspaceName }: PresetOptions) {
   projectLocation(workspaceName, scope, 'apps')
@@ -54,8 +76,34 @@ export async function presetGenerator(tree: Tree, { workspaceName, scope = works
 
   updateJson(tree, `${appDir}/package.json`, (json) => ({
     ...json,
-    dependencies: { ...json.dependencies, [domainPackage]: 'workspace:*' },
+    dependencies: {
+      ...json.dependencies,
+      ...Object.fromEntries(runtime.map((name) => [name, versions[name]])),
+      [domainPackage]: 'workspace:*',
+    },
+    devDependencies: {
+      ...json.devDependencies,
+      ...Object.fromEntries(dataTooling.map((name) => [name, versions[name]])),
+    },
   }))
+  updateJson(tree, `${appDir}/project.json`, (json) => {
+    const targets = json.targets
+    targets.generate = {
+      executor: 'nx:run-commands',
+      options: {
+        cwd: appDir,
+        commands: ['zenstack generate', 'prisma generate --config prisma.config.ts'],
+        parallel: false,
+      },
+      cache: true,
+      inputs: ['{projectRoot}/schema.zmodel', '{projectRoot}/prisma.config.ts', '{workspaceRoot}/bun.lock'],
+      outputs: ['{projectRoot}/src/generated'],
+    }
+    for (const target of ['dev', 'build', 'typecheck', 'test']) {
+      targets[target].dependsOn = target === 'build' ? ['^build', 'generate'] : ['generate']
+    }
+    return json
+  })
   updateJson(tree, `${libDir}/package.json`, (json) => ({ ...json, dependencies: { zod: versions.zod } }))
 
   writeJson(tree, 'package.json', {
@@ -69,6 +117,13 @@ export async function presetGenerator(tree: Tree, { workspaceName, scope = works
     scripts: {
       nx: 'nx',
       setup: 'node scripts/setup.mjs',
+      generate: `nx run ${app}:generate`,
+      'db:up': 'docker compose --env-file .env.local up --wait',
+      'db:down': 'docker compose --env-file .env.local down',
+      'db:migrate': `bun run --cwd ${appDir} prisma migrate deploy --config prisma.config.ts`,
+      'db:migrate:dev': `bun run --cwd ${appDir} prisma migrate dev --config prisma.config.ts`,
+      'db:seed': `bun run --cwd ${appDir} scripts/seed.ts`,
+      'db:seed:platforms': `bun run --cwd ${appDir} scripts/seed.ts --platforms-only`,
       dev: `nx run ${app}:dev`,
       build: `nx run ${app}:build`,
       start: `nx run ${app}:start`,
@@ -97,7 +152,16 @@ export async function presetGenerator(tree: Tree, { workspaceName, scope = works
     createdWith: { node: process.versions.node, bun: compatibility.runtime.bun, nx: versions.nx },
     compatibility: { [plugin]: compatibility.pluginVersion, ...versions },
     managedFiles,
-    userFiles: ['apps/**', 'libs/**', 'scripts/setup.mjs', '.env.example', '.gitignore', 'AGENTS.md', 'README.md'],
+    userFiles: [
+      'apps/**',
+      'libs/**',
+      'scripts/setup.mjs',
+      'compose.yaml',
+      '.env.example',
+      '.gitignore',
+      'AGENTS.md',
+      'README.md',
+    ],
     generatedFiles: ['apps/game-library/src/generated/**'],
     completedMigrations: [],
   })

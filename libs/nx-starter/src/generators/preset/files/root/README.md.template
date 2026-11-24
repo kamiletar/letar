@@ -5,14 +5,36 @@
 
 ## Запуск
 
-Требуются Node.js 24 (от 24.22.1) и Bun 1.4.4. CLI устанавливает зависимости и создаёт `bun.lock`.
+Требуются Node.js 24 (от 24.22.1), Bun 1.4.4 и Docker Compose v2 или новее.
+CLI устанавливает зависимости и создаёт `bun.lock`.
 После клонирования выполни `bun install --frozen-lockfile`.
 
-- `bun run dev` запускает приложение на http://localhost:3000.
+```sh
+bun run setup
+bun run db:up
+bun run generate
+bun run db:migrate
+bun run db:seed
+bun run dev
+```
+
+Открой [библиотеку игр](http://localhost:3000) и создай свою учётную запись на странице
+[входа](http://localhost:3000/account). Регистрация по почте и паролю работает без SMTP и OAuth.
+
+`setup` создаёт корневой `.env.local` с собственным именем Compose-проекта, паролем PostgreSQL
+и секретом Better Auth. Повторный запуск сохраняет существующий файл. При занятом порту
+измени `POSTGRES_PORT` в `.env.local`. Для другого порта приложения укажи новый
+`BETTER_AUTH_URL` и запусти `bun run dev --port=<порт>`.
+
+`db:up` поднимает PostgreSQL 17 на loopback, в собственном именованном volume.
+`db:migrate` применяет существующие миграции, `db:migrate:dev --name <имя>` создаёт
+миграцию для изменения `apps/game-library/schema.zmodel` после `generate`.
+`db:seed` добавляет вымышленные данные CC0 и справочники в локальную базу.
+Для production используй отдельные переменные окружения, `db:migrate` и
+`db:seed:platforms`. `db:down` останавливает локальную базу с сохранением volume.
+
 - `bun run lint`, `bun run typecheck` и `bun run test` проверяют оба проекта.
 - `bun run format:check` проверяет формат, `bun run format` применяет dprint.
-- `bun run build` собирает приложение, `bun run start` запускает сборку.
+- `bun run build` собирает приложение без подключения к PostgreSQL, `bun run start` запускает сборку.
 
-Проверь фильтры по адресу `/?q=portal&page=2`. База данных и вход появятся на следующем этапе стартера.
-`bun run setup` создаёт `.env.local` для будущего подключения авторизации. При существующем файле
-команда сохраняет его содержимое.
+Проверь восстановление поиска из URL по адресу `/?q=portal&page=2`.

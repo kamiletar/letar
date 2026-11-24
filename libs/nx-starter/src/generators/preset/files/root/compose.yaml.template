@@ -1,0 +1,18 @@
+services:
+  postgres:
+    image: postgres:17-alpine@sha256:ff4ccc02b97e0ebb6b328ef9ff92522f95586f83be6801896b615088defc8ad2
+    environment:
+      POSTGRES_USER: game_library
+      POSTGRES_DB: game_library
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?run bun run setup}
+    ports:
+      - "127.0.0.1:${POSTGRES_PORT:-55432}:5432"
+    volumes:
+      - game_library_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready --username=game_library --dbname=game_library"]
+      interval: 2s
+      timeout: 3s
+      retries: 20
+volumes:
+  game_library_data:

@@ -1,0 +1,24 @@
+'use server'
+
+import { CreateGameInput } from '../../lib/catalog-input'
+import { getRequestDatabase } from '../../lib/db'
+
+export async function createGame(input: unknown) {
+  const parsed = CreateGameInput.safeParse(input)
+  if (!parsed.success) {
+    return { ok: false as const, message: 'Проверьте данные игры.' }
+  }
+  const { userId, db } = await getRequestDatabase()
+  if (!userId) { return { ok: false as const, message: 'Войдите, чтобы добавить игру.' } }
+
+  try {
+    const game = await db.game.create({
+      data: { title: parsed.data.title, description: parsed.data.description ?? null, ownerId: userId },
+      select: { id: true },
+    })
+    return { ok: true as const, id: game.id }
+  } catch {
+    console.error('Не удалось сохранить игру')
+    return { ok: false as const, message: 'Не удалось сохранить игру.' }
+  }
+}

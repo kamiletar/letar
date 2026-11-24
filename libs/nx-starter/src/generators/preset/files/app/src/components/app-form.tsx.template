@@ -1,0 +1,5 @@
+'use client'
+
+import { createForm } from '@letar/forms'
+
+export const AppForm = createForm({ dirtyGuard: true })

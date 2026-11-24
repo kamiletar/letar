@@ -4,7 +4,13 @@
   "analytics": false,
   "neverConnectToCloud": true,
   "namedInputs": {
-    "default": ["{projectRoot}/**/*", "shared", "!{projectRoot}/.next/**", "!{projectRoot}/next-env.d.ts"],
+    "default": [
+      "{projectRoot}/**/*",
+      "shared",
+      "!{projectRoot}/.next/**",
+      "!{projectRoot}/next-env.d.ts",
+      "!{projectRoot}/src/generated/**"
+    ],
     "shared": ["{workspaceRoot}/bun.lock", "{workspaceRoot}/tsconfig.base.json", "{workspaceRoot}/eslint.config.mjs"]
   },
   "targetDefaults": {

@@ -108,7 +108,8 @@ Dev/build используют webpack по рекомендации Chakra дл
 и записывает `workspace:*` в зависимость приложения. Шаблон lib экспортирует Zod-контракт `q/page`,
 который использует главная страница. Для изменения примера правь соответствующую папку `files/app`
 или `files/domain`, общие обёртки находятся в `files/root`. `bun run setup` создаёт `.env.local`
-с секретом при первом запуске. Команда генерации и сборка работают без БД, Docker и авторизации.
+с секретом и реквизитами Compose при первом запуске. Генерация клиентов, форм и сборка
+работают без подключения к БД и без Docker.
 
 ## 3. Версии и уровень подтверждения
 
@@ -257,13 +258,19 @@ PostgreSQL 17-alpine с pinned digest из проверенной fixture, им�
 LT-095 подтверждает его на чистой DB, LT-101 — на обеих ОС. Compose не поднимается автоматически
 при создании, build/typecheck не вызывают db:push/reset/migrate или создание шаблонной БД.
 
-Путь пользователя: create → `bun run setup` (создать .env.local из example и случайный
-BETTER_AUTH_SECRET, существующий файл не заменять) → `bun run db:up` → `bun run generate` →
+Путь пользователя: create → `bun run setup` (создать .env.local из example со случайными
+секретом, паролем и именем Compose-проекта, существующий файл сохранить) → `bun run db:up` → `bun run generate` →
 `bun run db:migrate` (deploy уже приложенной initial migration) → `bun run db:seed` → `bun run dev`.
 Разработка новых миграций — отдельная `db:migrate:dev`, production — deploy, никогда db:push.
 Скрипты — Node/локальные binaries через bun scripts; нет bash/cp/rm, глобальных nx или сервисов Letar.
 Порт приложения 3000 настраиваем, DATABASE_URL только server-side. Prisma config загружает env
 через @next/env; БД соединения создаются лениво, чтобы build не требовал живую DB.
+
+LT-095 поставляет начальную SQL-миграцию из Prisma schema с дополнительными `CHECK`
+и триггерами неизменяемых полей. Триггеры используют `IS DISTINCT FROM` для nullable ownerId.
+Проверка тарболлов с `LETAR_STARTER_TEST_DATABASE=1` использует новый Compose-проект и свободный
+порт. Она проверяет регистрацию, вход, выход, права гостя и двух пользователей, ограничение
+удаления используемой версии и повторный seed после создания пользовательских записей.
 
 Better Auth email/password без обязательного SMTP/OAuth; регистрация сразу позволяет вход.
 Приложение имеет собственный cookie prefix и trusted origin из BETTER_AUTH_URL. Account включает
