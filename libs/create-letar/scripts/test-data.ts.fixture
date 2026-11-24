@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict'
+import { isActionFailure } from '@letar/forms/server-errors'
 import { loadEnvConfig } from '@next/env'
 import { Pool } from 'pg'
+import { deleteNamedReference, findReference, listPlatforms, listReferences, saveNamedReference } from './src/features/references/reference-data'
 import { createPolicyDatabase } from './src/lib/db-policy'
 import { getDatabaseUrl } from './src/lib/database-url'
 
@@ -23,6 +25,46 @@ const privateRow = (error: unknown) => {
 try {
   assert.equal(await guest.game.count({ where: { ownerId: null } }), 2)
   assert.equal(await guest.platform.count(), 3)
+  const ownerContext = { db: a, userId: first }
+  const otherContext = { db: b, userId: second }
+  const guestContext = { db: guest, userId: undefined }
+  const platforms = await listPlatforms(guestContext)
+  assert.equal(platforms.find((row) => row.family === 'PC')?.generation, null)
+  assert.equal(platforms.find((row) => row.family === 'PLAYSTATION')?.generation, 5)
+  for (const [kind, seedId] of [['genres', 'demo-adventure'], ['studios', 'demo-orbit']] as const) {
+    assert.ok(isActionFailure(await saveNamedReference(guestContext, kind, { name: 'Гость' })))
+    const row = await saveNamedReference(ownerContext, kind, { name: ' Ａrcade ', ownerId: second })
+    assert.ok(!isActionFailure(row))
+    assert.equal(row.name, 'Arcade')
+    assert.equal(row.editable, true)
+    assert.ok(isActionFailure(await saveNamedReference(ownerContext, kind, { name: '\u3000' }, row.id)))
+    assert.deepEqual(await saveNamedReference(otherContext, kind, { name: ' ARCADE ' }), {
+      success: false, error: 'Это название уже занято.', field: 'name',
+    })
+    assert.deepEqual((await listReferences(guestContext, kind, ' Ａrcade '.trim())).rows, [{ ...row, editable: false }])
+    assert.deepEqual(await findReference(otherContext, kind, row.id), { ...row, editable: false })
+    assert.ok(isActionFailure(await saveNamedReference(otherContext, kind, { name: 'Чужая запись' }, row.id)))
+    assert.ok(isActionFailure(await deleteNamedReference(otherContext, kind, row.id)))
+    assert.ok(isActionFailure(await saveNamedReference(ownerContext, kind, { name: 'Системная' }, seedId)))
+    assert.ok(isActionFailure(await deleteNamedReference(ownerContext, kind, seedId)))
+    const updated = await saveNamedReference(ownerContext, kind, { name: 'Аркадный сборник' }, row.id)
+    assert.ok(!isActionFailure(updated))
+    assert.equal(updated.name, 'Аркадный сборник')
+    const linked = await a.game.create({
+      data: {
+        title: 'Связанная игра',
+        ownerId: first,
+        ...(kind === 'genres' ? { genres: { create: { genreId: row.id } } } : { studios: { create: { studioId: row.id } } }),
+      },
+    })
+    const used = await deleteNamedReference(ownerContext, kind, row.id)
+    assert.ok(isActionFailure(used))
+    assert.match(used.error, /используется в играх/)
+    assert.ok(await findReference(ownerContext, kind, row.id))
+    await a.game.delete({ where: { id: linked.id } })
+    assert.deepEqual(await deleteNamedReference(ownerContext, kind, row.id), { id: row.id })
+    assert.equal(await findReference(guestContext, kind, row.id), null)
+  }
   assert.equal(await a.user.count(), 0)
   assert.equal(await a.account.count(), 0)
   assert.equal(await a.session.count(), 0)

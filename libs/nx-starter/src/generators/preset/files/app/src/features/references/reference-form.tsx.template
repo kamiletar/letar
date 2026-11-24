@@ -1,0 +1,54 @@
+'use client'
+
+import { Button, HStack, Stack } from '@chakra-ui/react'
+import { useActionFormErrors } from '@letar/forms'
+import { unwrapActionResult } from '@letar/forms/server-errors'
+import { useState } from 'react'
+import { AppForm } from '../../components/app-form'
+import { saveReference } from './reference-actions'
+import { referenceForms } from './reference-schema'
+import type { EditableReferenceKind, NamedReference } from './reference-types'
+
+interface ReferenceFormProps {
+  kind: EditableReferenceKind
+  initialName?: string
+  id?: string
+  onSaved: (row: NamedReference) => void
+  onCancel?: () => void
+  onPendingChange?: (pending: boolean) => void
+}
+
+export function ReferenceForm({ kind, initialName = '', id, onSaved, onCancel, onPendingChange }: ReferenceFormProps) {
+  const { formRef, middleware } = useActionFormErrors()
+  const [pending, setPending] = useState(false)
+  const schema = referenceForms[kind][id === undefined ? 'create' : 'update']
+  return (
+    <AppForm
+      schema={schema}
+      formRef={formRef}
+      middleware={middleware}
+      initialValue={{ name: initialName }}
+      onSubmit={async (values) => {
+        setPending(true)
+        onPendingChange?.(true)
+        let row
+        try {
+          row = unwrapActionResult(await saveReference(kind, values, id))
+        } finally {
+          setPending(false)
+          onPendingChange?.(false)
+        }
+        onSaved(row)
+      }}
+    >
+      <Stack gap="4">
+        <AppForm.AutoFields />
+        <AppForm.Errors />
+        <HStack>
+          <AppForm.Button.Submit>{id === undefined ? 'Добавить' : 'Сохранить'}</AppForm.Button.Submit>
+          {onCancel && <Button type="button" variant="outline" disabled={pending} onClick={onCancel}>Отмена</Button>}
+        </HStack>
+      </Stack>
+    </AppForm>
+  )
+}

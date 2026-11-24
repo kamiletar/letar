@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pluginVersion": "0.1.4",
+  "pluginVersion": "0.1.5",
   "status": "workspace",
   "runtime": {
     "node": "24.22.1",
@@ -40,6 +40,9 @@
     "pg": "8.23.1",
     "@types/pg": "8.23.1",
     "@letar/forms": "3.1.1",
+    "@letar/forms-core": "0.31.0",
+    "@letar/forms-query": "0.4.1",
+    "@tanstack/react-query": "5.108.2",
     "@letar/zenstack-form-plugin": "4.4.5",
     "server-only": "0.0.1"
   },

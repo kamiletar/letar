@@ -17,6 +17,7 @@ export default async function HomePage({ searchParams }: HomeProps) {
       <Stack gap="4">
         <Heading as="h1">Библиотека игр</Heading>
         <a href="/account">Учётная запись</a>
+        <a href="/references/genres">Справочники</a>
         <form action="/" method="get">
           <Stack gap="2" align="start">
             <label htmlFor="q">Поиск по названию</label>

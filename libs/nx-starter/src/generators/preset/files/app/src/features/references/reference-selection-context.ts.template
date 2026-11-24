@@ -1,0 +1,14 @@
+'use client'
+
+import { createContext } from 'react'
+import type { EditableReferenceKind, NamedReference } from './reference-types'
+
+export interface ReferenceEditor {
+  kind: EditableReferenceKind
+  initialName: string
+  id?: string
+}
+
+export const ReferenceSelectionContext = createContext<{
+  edit: (input: ReferenceEditor) => Promise<NamedReference | null>
+} | null>(null)

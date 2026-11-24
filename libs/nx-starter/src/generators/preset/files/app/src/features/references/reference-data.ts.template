@@ -1,0 +1,91 @@
+import { actionFailure, isActionFailure, isDbErrorCode, parseActionInput } from '@letar/forms/server-errors'
+import type { createPolicyDatabase } from '../../lib/db-policy'
+import { referenceForms } from './reference-schema'
+import type { EditableReferenceKind, NamedReference } from './reference-types'
+
+type Database = ReturnType<ReturnType<typeof createPolicyDatabase>['forUser']>
+
+export interface ReferenceContext {
+  db: Database
+  userId: string | undefined
+}
+
+const select = { id: true, name: true, ownerId: true } as const
+
+function visibleReference(row: { id: string; name: string; ownerId: string | null }, userId?: string): NamedReference {
+  return { id: row.id, name: row.name, editable: row.ownerId !== null && row.ownerId === userId }
+}
+
+export const referencePageSize = 30
+
+export async function listReferences({ db, userId }: ReferenceContext, kind: EditableReferenceKind, search: string, skip = 0) {
+  const args = {
+    select,
+    where: search ? { nameKey: { contains: search.normalize('NFKC').toLowerCase() } } : {},
+    orderBy: [{ name: 'asc' as const }, { id: 'asc' as const }],
+    skip,
+    take: referencePageSize + 1,
+  }
+  const rows = kind === 'genres' ? await db.genre.findMany(args) : await db.studio.findMany(args)
+  return {
+    rows: rows.slice(0, referencePageSize).map((row) => visibleReference(row, userId)),
+    hasNext: rows.length > referencePageSize,
+  }
+}
+
+export async function findReference({ db, userId }: ReferenceContext, kind: EditableReferenceKind, id: string) {
+  const args = { where: { id }, select }
+  const row = kind === 'genres' ? await db.genre.findUnique(args) : await db.studio.findUnique(args)
+  return row ? visibleReference(row, userId) : null
+}
+
+export function listPlatforms({ db }: ReferenceContext) {
+  return db.platform.findMany({
+    select: { id: true, name: true, family: true, generation: true },
+    orderBy: [{ family: 'asc' }, { generation: 'asc' }, { name: 'asc' }],
+  })
+}
+
+function writeFailure(error: unknown) {
+  if (isDbErrorCode(error, '23505')) {
+    return actionFailure('Это название уже занято.', 'name')
+  }
+  if (isDbErrorCode(error, '23503')) {
+    return actionFailure('Запись используется в играх. Сначала удалите связи с ними.')
+  }
+  if (error && typeof error === 'object' && 'reason' in error
+    && (error.reason === 'not-found' || error.reason === 'rejected-by-policy')) {
+    return actionFailure('Запись недоступна для изменения.')
+  }
+  throw error
+}
+
+export async function saveNamedReference({ db, userId }: ReferenceContext, kind: EditableReferenceKind, input: unknown, id?: string) {
+  if (!userId) { return actionFailure('Войдите, чтобы сохранить запись.') }
+  const schema = referenceForms[kind][id === undefined ? 'create' : 'update']
+  const parsed = parseActionInput(schema, input, 'Проверьте название.')
+  if (isActionFailure(parsed)) { return parsed }
+  const data = { name: parsed.name, nameKey: parsed.name.toLowerCase() }
+  try {
+    const row = id === undefined
+      ? kind === 'genres'
+        ? await db.genre.create({ data: { ...data, ownerId: userId }, select })
+        : await db.studio.create({ data: { ...data, ownerId: userId }, select })
+      : kind === 'genres'
+      ? await db.genre.update({ where: { id, ownerId: userId }, data, select })
+      : await db.studio.update({ where: { id, ownerId: userId }, data, select })
+    return visibleReference(row, userId)
+  } catch (error) {
+    return writeFailure(error)
+  }
+}
+
+export async function deleteNamedReference({ db, userId }: ReferenceContext, kind: EditableReferenceKind, id: string) {
+  if (!userId) { return actionFailure('Войдите, чтобы удалить запись.') }
+  const args = { where: { id, ownerId: userId }, select: { id: true } }
+  try {
+    return kind === 'genres' ? await db.genre.delete(args) : await db.studio.delete(args)
+  } catch (error) {
+    return writeFailure(error)
+  }
+}

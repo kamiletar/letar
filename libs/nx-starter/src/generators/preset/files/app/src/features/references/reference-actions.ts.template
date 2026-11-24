@@ -1,0 +1,41 @@
+'use server'
+
+import { actionFailure, isActionFailure } from '@letar/forms/server-errors'
+import { revalidatePath } from 'next/cache'
+import { getRequestDatabase } from '../../lib/db'
+import { deleteNamedReference, findReference, listPlatforms, listReferences, saveNamedReference } from './reference-data'
+import { referenceId, referenceKindInput } from './reference-schema'
+import type { EditableReferenceKind } from './reference-types'
+
+export async function searchReferenceOptions(kind: EditableReferenceKind, search: string) {
+  const parsed = referenceKindInput.parse(kind)
+  if (typeof search !== 'string' || search.length > 100) { return [] }
+  return (await listReferences(await getRequestDatabase(), parsed, search.trim())).rows
+}
+
+export async function getReferenceOption(kind: EditableReferenceKind, id: string) {
+  const parsed = referenceId.safeParse(id)
+  return parsed.success ? findReference(await getRequestDatabase(), referenceKindInput.parse(kind), parsed.data) : null
+}
+
+export async function getPlatformOptions() {
+  return listPlatforms(await getRequestDatabase())
+}
+
+export async function saveReference(kind: EditableReferenceKind, input: unknown, id?: string) {
+  const parsed = referenceKindInput.safeParse(kind)
+  if (!parsed.success || (id !== undefined && !referenceId.safeParse(id).success)) {
+    return actionFailure('Некорректный справочник или запись.')
+  }
+  const result = await saveNamedReference(await getRequestDatabase(), parsed.data, input, id)
+  if (!isActionFailure(result)) { revalidatePath(`/references/${kind}`) }
+  return result
+}
+
+export async function removeReference(kind: EditableReferenceKind, id: string) {
+  const parsed = referenceKindInput.safeParse(kind)
+  if (!parsed.success || !referenceId.safeParse(id).success) { return actionFailure('Некорректный справочник или запись.') }
+  const result = await deleteNamedReference(await getRequestDatabase(), parsed.data, id)
+  if (!isActionFailure(result)) { revalidatePath(`/references/${kind}`) }
+  return result
+}

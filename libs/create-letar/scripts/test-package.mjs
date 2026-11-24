@@ -40,6 +40,8 @@ for (
   delete env[key]
 }
 const withDatabase = process.env.LETAR_STARTER_TEST_DATABASE === '1'
+const withBrowser = process.env.LETAR_STARTER_TEST_BROWSER === '1'
+assert.ok(!withBrowser || withDatabase, 'Браузерному сценарию нужна локальная PostgreSQL.')
 
 function run(cmd, args, cwd = sandbox) {
   execFileSync(cmd, args, { cwd, env, stdio: 'inherit' })
@@ -164,6 +166,14 @@ async function checkAuth(origin) {
   const check = join(appRoot, 'test-data.ts')
   writeFileSync(check, readFileSync(join(cli, 'scripts/test-data.ts.fixture')), { flag: 'wx' })
   run('bun', [check, ...ids], appRoot)
+  if (withBrowser) {
+    const { checkReferenceBrowser } = await import('./test-reference-browser.mjs')
+    const email = 'fixture-a@example.com'
+    const password = createHash('sha256').update(localEnv + 'a').digest('hex')
+    const response = await post('sign-in/email', { email, password })
+    assert.equal(response.status, 200)
+    await checkReferenceBrowser(origin, response.headers.getSetCookie().map((value) => value.split(';')[0]).join('; '))
+  }
 }
 
 async function checkHttp(mode) {
@@ -190,7 +200,18 @@ async function checkHttp(mode) {
       assert.match(html, /Библиотека игр/)
       assert.match(html, /href="\/\?q=Portal&amp;page=2"/)
       assert.equal((await fetch(origin + '/account')).status, 200)
-      if (withDatabase && mode === 'start') { await checkAuth(origin) }
+      if (withDatabase && mode === 'start') {
+        const platforms = await fetch(origin + '/references/platforms')
+        assert.equal(platforms.status, 200)
+        assert.match(await platforms.text(), /PlayStation 5/)
+        const genres = await fetch(origin + '/references/genres')
+        assert.equal(genres.status, 200)
+        const markup = await genres.text()
+        assert.match(markup, /Приключение/)
+        assert.doesNotMatch(markup, /Добавить запись/)
+        assert.equal((await fetch(origin + '/references/unknown')).status, 404)
+        await checkAuth(origin)
+      }
       console.log(`HTTP 200: ${mode}`)
       return
     }

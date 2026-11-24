@@ -15,7 +15,7 @@ interface PresetOptions {
 const app = 'game-library'
 const domain = 'game-library-domain'
 const plugin = '@letar/nx'
-const templateVersion = '0.1.1'
+const templateVersion = '0.1.2'
 const tooling = ['nx', 'eslint', 'typescript', 'vitest', 'dprint', '@types/node'] as const
 const runtime = [
   '@next/env',
@@ -30,6 +30,9 @@ const runtime = [
   'server-only',
   'zod',
   '@letar/forms',
+  '@letar/forms-core',
+  '@letar/forms-query',
+  '@tanstack/react-query',
 ] as const
 const dataTooling = [
   '@types/pg',

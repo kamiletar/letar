@@ -1,0 +1,70 @@
+'use client'
+
+import { HStack, Stack, Text } from '@chakra-ui/react'
+import { useState } from 'react'
+import { z } from 'zod/v4'
+import { AppForm } from '../../components/app-form'
+import { PlatformReleaseCreateFormSchema } from '../../generated/form-schemas/PlatformRelease.form'
+import { referenceId } from './reference-schema'
+import { ReferenceSelectionProvider } from './reference-selection-provider'
+import { type EditableReferenceKind, referenceLabels, referenceTitles } from './reference-types'
+
+const referenceIds = z.array(referenceId).max(20)
+const selectionSchema = PlatformReleaseCreateFormSchema.pick({ platformId: true }).extend({
+  genres: referenceIds,
+  studios: referenceIds,
+}).strip().superRefine((data, context) => {
+  for (const kind of ['genres', 'studios'] as const) {
+    const seen = new Set<string>()
+    for (const [index, id] of data[kind].entries()) {
+      if (seen.has(id)) { context.addIssue({ code: 'custom', path: [kind, index], message: 'Эта запись уже выбрана.' }) }
+      seen.add(id)
+    }
+  }
+})
+
+function ReferenceArray({ kind }: { kind: EditableReferenceKind }) {
+  const Select = kind === 'genres' ? AppForm.Select.Genre : AppForm.Select.Studio
+  return (
+    <fieldset>
+      <legend>{referenceTitles[kind]}</legend>
+      <AppForm.Group.List name={kind} wrapper={({ children }) => (
+        <Stack gap="3" align="start" py="2">
+          {children}
+          <AppForm.Group.List.Button.Add defaultValue="">Добавить поле</AppForm.Group.List.Button.Add>
+        </Stack>
+      )}>
+        <HStack align="end" wrap="wrap">
+          <Select label={referenceLabels[kind]} />
+          <AppForm.Group.List.Button.Remove>Убрать поле</AppForm.Group.List.Button.Remove>
+        </HStack>
+      </AppForm.Group.List>
+    </fieldset>
+  )
+}
+
+export function ReferenceSelection({ canCreate }: { canCreate: boolean }) {
+  const [selection, setSelection] = useState<z.output<typeof selectionSchema>>()
+  return (
+    <ReferenceSelectionProvider canCreate={canCreate}>
+      <AppForm
+        schema={selectionSchema}
+        initialValue={{ genres: [], studios: [], platformId: '' }}
+        onSubmit={async (value) => { setSelection(value) }}
+      >
+        <Stack gap="4" align="start">
+          <ReferenceArray kind="genres" />
+          <ReferenceArray kind="studios" />
+          <AppForm.Select.Platform name="platformId" />
+          <AppForm.Errors />
+          <AppForm.Button.Submit>Проверить выбор</AppForm.Button.Submit>
+        </Stack>
+      </AppForm>
+      {selection && (
+        <Text role="status">
+          Выбрано жанров: {selection.genres.length}. Студий: {selection.studios.length}. Платформа выбрана.
+        </Text>
+      )}
+    </ReferenceSelectionProvider>
+  )
+}

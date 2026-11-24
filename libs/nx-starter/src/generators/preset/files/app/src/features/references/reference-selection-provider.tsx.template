@@ -1,0 +1,48 @@
+'use client'
+
+import { Dialog, Portal } from '@chakra-ui/react'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { type ReactNode, useState } from 'react'
+import { ReferenceForm } from './reference-form'
+import { type ReferenceEditor, ReferenceSelectionContext } from './reference-selection-context'
+import { type NamedReference, referenceLabels } from './reference-types'
+
+export function ReferenceSelectionProvider({ children, canCreate }: { children: ReactNode; canCreate: boolean }) {
+  const [client] = useState(() => new QueryClient())
+  const [editor, setEditor] = useState<(ReferenceEditor & { resolve: (row: NamedReference | null) => void }) | null>(null)
+  const [pending, setPending] = useState(false)
+  const finish = (row: NamedReference | null) => {
+    editor?.resolve(row)
+    setEditor(null)
+  }
+  return (
+    <QueryClientProvider client={client}>
+      <ReferenceSelectionContext.Provider value={canCreate ? {
+        edit: (input) => new Promise((resolve) => setEditor({ ...input, resolve })),
+      } : null}>
+        {children}
+        <Dialog.Root open={editor !== null} closeOnInteractOutside={false} closeOnEscape={!pending} onOpenChange={({ open }) => {
+          if (!open) { finish(null) }
+        }}>
+          <Portal>
+            <Dialog.Backdrop />
+            <Dialog.Positioner>
+              <Dialog.Content>
+                {editor && (
+                  <>
+                    <Dialog.Header>
+                      <Dialog.Title>{editor.id ? 'Изменение' : 'Добавление'} · {referenceLabels[editor.kind]}</Dialog.Title>
+                    </Dialog.Header>
+                    <Dialog.Body pb="6">
+                      <ReferenceForm {...editor} onSaved={finish} onCancel={() => finish(null)} onPendingChange={setPending} />
+                    </Dialog.Body>
+                  </>
+                )}
+              </Dialog.Content>
+            </Dialog.Positioner>
+          </Portal>
+        </Dialog.Root>
+      </ReferenceSelectionContext.Provider>
+    </QueryClientProvider>
+  )
+}

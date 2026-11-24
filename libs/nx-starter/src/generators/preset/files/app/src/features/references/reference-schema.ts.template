@@ -1,0 +1,24 @@
+import { z } from 'zod/v4'
+import { GenreCreateFormSchema, GenreUpdateFormSchema } from '../../generated/form-schemas/Genre.form'
+import { StudioCreateFormSchema, StudioUpdateFormSchema } from '../../generated/form-schemas/Studio.form'
+import type { EditableReferenceKind } from './reference-types'
+
+export const referenceKindInput = z.enum(['genres', 'studios'])
+export const referenceId = z.string().min(1).max(128)
+
+function withName(name: z.ZodString) {
+  const normalized = z.string().trim().normalize('NFKC')
+    .min(1, 'Введите название.').max(100, 'Название должно содержать до 100 символов.')
+  return normalized.meta(name.meta() ?? {})
+}
+
+export const referenceForms = {
+  genres: {
+    create: GenreCreateFormSchema.pick({ name: true }).extend({ name: withName(GenreCreateFormSchema.shape.name) }).strip(),
+    update: GenreUpdateFormSchema.pick({ name: true }).extend({ name: withName(GenreCreateFormSchema.shape.name) }).strip(),
+  },
+  studios: {
+    create: StudioCreateFormSchema.pick({ name: true }).extend({ name: withName(StudioCreateFormSchema.shape.name) }).strip(),
+    update: StudioUpdateFormSchema.pick({ name: true }).extend({ name: withName(StudioCreateFormSchema.shape.name) }).strip(),
+  },
+} satisfies Record<EditableReferenceKind, { create: z.ZodType; update: z.ZodType }>

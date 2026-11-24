@@ -1,0 +1,19 @@
+import { Container, Heading, Stack, Text } from '@chakra-ui/react'
+import Link from 'next/link'
+import { ReferenceSelection } from '../../../features/references/reference-selection'
+import { getSession } from '../../../lib/auth'
+
+export default async function ReferenceSelectionPage() {
+  const session = await getSession()
+  return (
+    <Container as="main" maxW="2xl" py="12">
+      <Stack gap="5">
+        <Link href="/references/genres">Справочники</Link>
+        <Heading as="h1">Выбор справочников</Heading>
+        <Text>Пример полей формы игры. Здесь можно проверить выбор без сохранения игры.</Text>
+        {!session && <Link href="/account">Войти, чтобы добавлять жанры и студии из формы</Link>}
+        <ReferenceSelection canCreate={!!session} />
+      </Stack>
+    </Container>
+  )
+}
