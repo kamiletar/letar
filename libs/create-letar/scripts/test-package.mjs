@@ -142,6 +142,7 @@ async function checkAuth(origin) {
   }
 
   const ids = []
+  let browserCookie
   for (const label of ['a', 'b']) {
     const email = `fixture-${label}@example.com`
     const password = createHash('sha256').update(localEnv + label).digest('hex')
@@ -159,8 +160,12 @@ async function checkAuth(origin) {
     assert.equal(signin.status, 200)
     const signinCookie = signin.headers.getSetCookie().map((value) => value.split(';')[0]).join('; ')
     assert.equal((await session(signinCookie)).user.id, signedUp.user.id)
-    assert.equal((await post('sign-out', {}, signinCookie)).status, 200)
-    assert.equal(await session(signinCookie), null)
+    if (withBrowser && label === 'a') {
+      browserCookie = signinCookie
+    } else {
+      assert.equal((await post('sign-out', {}, signinCookie)).status, 200)
+      assert.equal(await session(signinCookie), null)
+    }
   }
   assert.equal(await session(), null)
   const check = join(appRoot, 'test-data.ts')
@@ -168,18 +173,12 @@ async function checkAuth(origin) {
   run('bun', [check, ...ids], appRoot)
   if (withBrowser) {
     const { checkReferenceBrowser } = await import('./test-reference-browser.mjs')
-    const email = 'fixture-a@example.com'
-    const password = createHash('sha256').update(localEnv + 'a').digest('hex')
-    const response = await post('sign-in/email', { email, password })
-    assert.equal(response.status, 200)
-    await checkReferenceBrowser(
-      origin,
-      response.headers.getSetCookie().map((value) => value.split(';')[0]).join('; '),
-      {
-        email: 'fixture-b@example.com',
-        password: createHash('sha256').update(localEnv + 'b').digest('hex'),
-      },
-    )
+    assert.ok(browserCookie)
+    await checkReferenceBrowser(origin, browserCookie, {
+      email: 'fixture-b@example.com',
+      password: createHash('sha256').update(localEnv + 'b').digest('hex'),
+    })
+    assert.equal(await session(browserCookie), null)
   }
 }
 
