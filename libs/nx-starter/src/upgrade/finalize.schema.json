@@ -1,0 +1,11 @@
+{
+  "title": "Завершение обновления Letar",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "checksPassed": {
+      "type": "boolean",
+      "description": "Подтверждение успешного запуска generate, lint, typecheck, test и build"
+    }
+  }
+}

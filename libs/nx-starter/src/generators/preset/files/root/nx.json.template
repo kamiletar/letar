@@ -11,7 +11,12 @@
       "!{projectRoot}/next-env.d.ts",
       "!{projectRoot}/src/generated/**"
     ],
-    "shared": ["{workspaceRoot}/bun.lock", "{workspaceRoot}/tsconfig.base.json", "{workspaceRoot}/eslint.config.mjs"]
+    "shared": [
+      "{workspaceRoot}/bun.lock",
+      "{workspaceRoot}/package.json",
+      "{workspaceRoot}/tsconfig.base.json",
+      "{workspaceRoot}/eslint.config.mjs"
+    ]
   },
   "targetDefaults": {
     "build": { "inputs": ["default", "^default"], "dependsOn": ["^build"] },

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { execFileSync, spawn } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { once } from 'node:events'
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { createServer } from 'node:net'
 import { tmpdir } from 'node:os'
@@ -40,6 +40,7 @@ for (
   delete env[key]
 }
 const withDatabase = process.env.LETAR_STARTER_TEST_DATABASE === '1'
+const withUpgrade = process.env.LETAR_STARTER_TEST_UPGRADE === '1'
 const withBrowser = process.env.LETAR_STARTER_TEST_BROWSER === '1'
 assert.ok(!withBrowser || withDatabase, 'Браузерному сценарию нужна локальная PostgreSQL.')
 
@@ -108,7 +109,10 @@ assert.equal(read('user-file.txt'), 'сохранить')
 assert.equal(read('bun.lock'), locked)
 assert.equal(existsSync(join(workspace, '.env.local')), false)
 run('bun', ['install', '--frozen-lockfile'], workspace)
-for (const task of ['setup', 'lint', 'typecheck', 'test', 'format:check', 'build', 'format:check']) {
+const freshChecks = ['setup', 'lint', 'typecheck', 'test', 'format:check']
+// Сценарий обновления выполняет сборку после миграций, до HTTP-проверок.
+if (!withUpgrade) { freshChecks.push('build', 'format:check') }
+for (const task of freshChecks) {
   run('bun', ['run', task], workspace)
 }
 const localEnv = read('.env.local')
@@ -288,6 +292,30 @@ try {
         env: { ...env, NODE_ENV: 'production' },
         stdio: 'pipe',
       }), (error) => error.status === 1 && String(error.stderr).includes('только для локальной базы'))
+  }
+  if (withUpgrade) {
+    const { checkUpgrade } = await import('./test-upgrade.mjs')
+    const dbFixture = join(appRoot, 'test-upgrade-data.ts')
+    function database(action) {
+      writeFileSync(dbFixture, readFileSync(join(cli, 'scripts/fixtures/upgrade/database.ts.fixture')), { flag: 'wx' })
+      try {
+        run('bun', [dbFixture, action], appRoot)
+      } finally {
+        rmSync(dbFixture)
+      }
+    }
+    try {
+      await checkUpgrade({
+        workspace,
+        artifacts,
+        archive,
+        dist: join(repo, 'libs/nx-starter/dist'),
+        env,
+        database: withDatabase ? database : undefined,
+      })
+    } finally {
+      if (withDatabase) { rmSync(join(workspace, '.letar/fixture-db-state.json'), { force: true }) }
+    }
   }
   await checkHttp('start')
   await checkHttp('dev')

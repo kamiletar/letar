@@ -1,8 +1,8 @@
 import { generateFiles, readJson, type Tree, updateJson, writeJson } from '@nx/devkit'
-import { createHash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import compatibility from '../../compatibility/compatibility.json' with { type: 'json' }
+import { agentsPath, manifestPath, packageName as plugin, sha256, targetCompatibility } from '../../upgrade/manifest.js'
 import { assertProjectIsFree, projectLocation } from '../../utils/tree.js'
 import { generateApplication } from '../new-app/generator.js'
 import { generateLibrary } from '../new-lib/generator.js'
@@ -14,8 +14,7 @@ interface PresetOptions {
 
 const app = 'game-library'
 const domain = 'game-library-domain'
-const plugin = '@letar/nx'
-const templateVersion = '0.1.5'
+const templateVersion = '0.1.6'
 const tooling = ['nx', 'eslint', 'typescript', 'vitest', 'dprint', '@types/node'] as const
 const runtime = [
   '@next/env',
@@ -138,22 +137,19 @@ export async function presetGenerator(tree: Tree, { workspaceName, scope = works
     },
     devDependencies: { [plugin]: pluginSpec, ...Object.fromEntries(tooling.map((name) => [name, versions[name]])) },
   })
-  const agents = '.letar/AGENTS.base.md'
-  tree.write(agents, readFileSync(new URL('../../agents/base.md', import.meta.url)))
-  const managedFiles = ['package.json', 'nx.json', 'tsconfig.base.json', 'eslint.config.mjs', 'dprint.json', agents]
-    .map((path) => ({
-      path,
-      strategy: path === agents ? 'replace-if-unmodified' : 'merge',
-      sha256: createHash('sha256').update(tree.read(path)!).digest('hex'),
-    }))
-  writeJson(tree, '.letar/starter.json', {
+  tree.write(agentsPath, readFileSync(new URL('../../agents/base.md', import.meta.url)))
+  const managedFiles = compatibility.upgrade.managedFiles.map((file) => ({
+    ...file,
+    sha256: sha256(tree.read(file.path)!),
+  }))
+  writeJson(tree, manifestPath, {
     schemaVersion: 1,
     starterVersion: compatibility.pluginVersion,
     templateVersion,
     pluginPackage: plugin,
     pluginVersion: compatibility.pluginVersion,
     createdWith: { node: process.versions.node, bun: compatibility.runtime.bun, nx: versions.nx },
-    compatibility: { [plugin]: compatibility.pluginVersion, ...versions },
+    compatibility: targetCompatibility,
     managedFiles,
     userFiles: [
       'apps/**',

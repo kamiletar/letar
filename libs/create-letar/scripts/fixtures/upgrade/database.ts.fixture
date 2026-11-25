@@ -1,0 +1,61 @@
+import assert from 'node:assert/strict'
+import { readFileSync, writeFileSync } from 'node:fs'
+import { resolve } from 'node:path'
+import { loadEnvConfig } from '@next/env'
+import { Pool } from 'pg'
+import { createPolicyDatabase } from './src/lib/db-policy'
+import { getDatabaseUrl } from './src/lib/database-url'
+
+loadEnvConfig(import.meta.dir + '/../..', true)
+const connectionString = getDatabaseUrl()
+const sql = new Pool({ connectionString })
+const policy = createPolicyDatabase(connectionString)
+const userId = 'upgrade-fixture-owner'
+const gameId = 'upgrade-fixture-game'
+const entryId = 'upgrade-fixture-library'
+const description = 'Пользовательские данные до обновления'
+const snapshot = resolve(import.meta.dirname, '../../.letar/fixture-db-state.json')
+async function readState() {
+  const owner = policy.forUser(userId)
+  const [migrations, game, entry] = await Promise.all([
+    sql.query('SELECT * FROM "_prisma_migrations" ORDER BY id'),
+    owner.game.findUnique({ where: { id: gameId } }),
+    owner.libraryEntry.findUnique({ where: { id: entryId } }),
+  ])
+  return { migrations: migrations.rows, game, entry }
+}
+
+try {
+  if (process.argv[2] === 'prepare') {
+    await sql.query(
+      'INSERT INTO "User" ("id", "name", "email", "updatedAt") VALUES ($1, $2, $3, CURRENT_TIMESTAMP)',
+      [userId, 'Fixture', 'upgrade-fixture@example.com'],
+    )
+    const owner = policy.forUser(userId)
+    await owner.game.create({ data: { id: gameId, title: 'Игра владельца', description, ownerId: userId } })
+    await owner.libraryEntry.create({
+      data: { id: entryId, userId, releaseId: 'demo-archive-ps5', status: 'PLANNED', rating: 7, note: description },
+    })
+    writeFileSync(snapshot, JSON.stringify(await readState()))
+  } else {
+    const previous = JSON.parse(readFileSync(snapshot, 'utf8'))
+    const current = await readState()
+    assert.deepEqual(JSON.parse(JSON.stringify(current)), previous)
+    const { game, entry } = current
+    assert.equal(game?.title, 'Игра владельца')
+    assert.equal(game?.description, description)
+    assert.equal(game?.ownerId, userId)
+    assert.equal((await policy.forUser().game.findUnique({ where: { id: gameId } }))?.id, gameId)
+    assert.equal(entry?.note, description)
+    assert.equal(entry?.rating, 7)
+    assert.equal(await policy.forUser().libraryEntry.findUnique({ where: { id: entryId } }), null)
+    console.log('Данные владельца и журнал SQL-миграций сохранены.')
+    // Следующие проверки HTTP ожидают исходный набор демоданных.
+    const owner = policy.forUser(userId)
+    await owner.libraryEntry.delete({ where: { id: entryId } })
+    await owner.game.delete({ where: { id: gameId } })
+    await sql.query('DELETE FROM "User" WHERE "id" = $1', [userId])
+  }
+} finally {
+  await Promise.all([policy.close(), sql.end()])
+}

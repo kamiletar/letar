@@ -10,6 +10,16 @@
       "schema": "./generators/new-lib/schema.json",
       "description": "Создать TypeScript/React библиотеку с публичными presets"
     },
+    "upgrade-plan": {
+      "factory": "./upgrade/generator#upgradePlan",
+      "schema": "./upgrade/plan.schema.json",
+      "description": "Показать план обновления и оставшиеся шаги"
+    },
+    "upgrade-finalize": {
+      "factory": "./upgrade/generator#upgradeFinalize",
+      "schema": "./upgrade/finalize.schema.json",
+      "description": "Обновить манифест после миграций Nx и проверок"
+    },
     "preset": {
       "factory": "./generators/preset/generator#presetGenerator",
       "schema": "./generators/preset/schema.json",

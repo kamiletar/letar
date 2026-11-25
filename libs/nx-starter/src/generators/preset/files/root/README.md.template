@@ -118,9 +118,25 @@ bun run build
 файлов. Общие правила поставляются вместе с версией стартера. Приложения, библиотеки,
 `README.md`, `docs/`, `AGENTS.md` и `AGENTS.local.md` принадлежат этому репозиторию.
 
-Для обновления инструментов сверяй поддержку перехода и команды с заметками к целевой версии
-`@letar/nx`. Типовой переход Nx начинается с чистой рабочей копии и
-`bun run nx migrate @letar/nx@<версия>`. Если поставлен `migrations.json`, просмотри его
-и изменения `package.json`, выполни `bun install`, затем
-`bun run nx migrate --run-migrations` и проверки выше. На этом этапе пакета автоматический
-переход между версиями стартера ещё не поставляется. Миграции Nx не применяют SQL.
+Перед обновлением проверь исходную версию в манифесте и список поддержанных
+переходов в `@letar/nx/compatibility.json` целевого выпуска. Сохрани рабочее состояние
+в Git. Возьми точную версию из заметок выпуска и запусти
+`bun run nx migrate @letar/nx@<версия> --no-interactive`.
+
+Просмотри изменения `package.json` и `migrations.json`, затем выполни:
+
+```bash
+bun install
+bun run nx g @letar/nx:upgrade-plan
+bun run nx migrate --run-migrations --agentic=false --create-commits=false --skip-install
+```
+
+Если шаг сообщил о конфликте, перенеси свои правки по его инструкции и повтори
+команду миграции. Проверь изменения и выполни `bun run generate`, `bun run lint`,
+`bun run typecheck`, `bun run test` и `bun run build`. Затем обнови манифест командой
+`bun run nx g @letar/nx:upgrade-finalize --checks-passed`.
+
+Для отмены восстанови файлы обновления из сохранённого состояния в Git и
+переустанови зависимости по прежнему lockfile. Миграции Nx сохраняют пользовательские
+исходники и данные. Применение SQL — отдельный выпуск через `bun run db:migrate`
+после проверки целевой базы и резервной копии.

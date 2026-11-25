@@ -331,9 +331,13 @@ Manifest schemaVersion=1: `starterVersion`, `templateVersion`, `pluginPackage`, 
 `@letar/nx/compatibility.json`, не npm latest. templateVersion показывает происхождение кода,
 при tooling update не означает, что app заменена новым шаблоном.
 
-Обновление: чистый пользовательский checkpoint → `nx migrate @letar/nx@<target>` → посмотреть
-package.json/migrations.json/manual steps → bun install → `nx migrate --run-migrations` →
-generate + lint/typecheck/test/build → отдельная finalize-команда плагина обновляет manifest.
+Обновление: пользовательский checkpoint → `nx migrate @letar/nx@<target> --no-interactive` →
+ревью package.json/migrations.json → bun install → `nx g @letar/nx:upgrade-plan` →
+`nx migrate --run-migrations --agentic=false --create-commits=false --skip-install` →
+generate + lint/typecheck/test/build → `nx g @letar/nx:upgrade-finalize --checks-passed`.
+Флаг финализации — подтверждение разработчика, что проверки прошли. Финализация дополнительно
+сверяет состояние шагов, целевой снимок и вход кэша. `upgrade` в compatibility manifest
+перечисляет допустимые исходные версии, Node/Nx, шаги и стратегии управляемых файлов.
 Команды идут через локальный bun script `nx`; нет автоматических push/commit/stash/reset.
 Использовать штатный Nx migrations.json и packageJsonUpdates, без второго движка миграций.
 Каждый шаг идемпотентен; completedMigrations записываются после успешного шага, общий version
@@ -344,9 +348,11 @@ generate + lint/typecheck/test/build → отдельная finalize-коман�
 Первый контракт поддержки: соседний minor N-1→N внутри Nx 24/Node24, patch без переопределения
 пользовательского кода. Breaking API/права/неавтоматизируемые изменения до 1.0 — новый minor с
 manual steps; после 1.0 — major. Неизвестные версии и пропуск поддержанного перехода отвергаются.
-Для первого выпуска N-1 — честно помеченная fixture `0.0.0-fixture`, не опубликованный релиз.
-LT-100 проверяет две миграции: config и agents, повтор/прерывание, сохранность app/lib/schema,
-wrapper extensions и пользовательских DB-данных; LT-101 повторяет из tarball.
+Для перехода к 0.2.0 исходная версия workspace — 0.1.8. Пакетный тест использует
+неопубликованный `0.0.0-fixture` на исторических managed-файлах. Целевую версию Nx
+получает из tarball через локальный npm-compatible registry. Тест проверяет чистый переход,
+конфликт правок в wrapper и агентском снимке, продолжение, повтор, сохранность app/lib/ZModel/SQL
+и данные PostgreSQL вместе с журналом SQL-миграций. LT-101 включает сценарий в CI.
 
 ## 9. Источники и ограничения аудита
 

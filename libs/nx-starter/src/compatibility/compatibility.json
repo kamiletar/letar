@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pluginVersion": "0.1.8",
+  "pluginVersion": "0.2.0",
   "status": "workspace",
   "runtime": {
     "node": "24.22.1",
@@ -45,6 +45,23 @@
     "@tanstack/react-query": "5.108.2",
     "@letar/zenstack-form-plugin": "4.4.5",
     "server-only": "0.0.1"
+  },
+  "upgrade": {
+    "node": ">=24.22.1 <25",
+    "nx": ">=24.0.6 <25",
+    "from": [
+      { "version": "0.1.8", "status": "workspace" },
+      { "version": "0.0.0-fixture", "status": "unpublished-fixture" }
+    ],
+    "steps": ["record-workspace-package-input", "refresh-managed-agents"],
+    "managedFiles": [
+      { "path": "package.json", "strategy": "merge" },
+      { "path": "nx.json", "strategy": "merge" },
+      { "path": "tsconfig.base.json", "strategy": "merge" },
+      { "path": "eslint.config.mjs", "strategy": "merge" },
+      { "path": "dprint.json", "strategy": "merge" },
+      { "path": ".letar/AGENTS.base.md", "strategy": "replace-if-unmodified" }
+    ]
   },
   "verification": {
     "scope": "Tooling, TS/React new-lib, minimal Next/Chakra new-app, and standalone Bun workspace."
