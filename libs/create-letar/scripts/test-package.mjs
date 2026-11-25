@@ -82,6 +82,24 @@ assert.notEqual(manifest.templateVersion, version)
 for (const { path, sha256 } of manifest.managedFiles) {
   assert.equal(createHash('sha256').update(read(path)).digest('hex'), sha256, path)
 }
+assert.equal(manifest.starterVersion, version)
+assert.equal(
+  manifest.managedFiles.find(({ path }) => path === '.letar/AGENTS.base.md')?.strategy,
+  'replace-if-unmodified',
+)
+assert.ok(read('.letar/AGENTS.base.md').includes(`Версия стартера: ${version}.`))
+assert.match(read('AGENTS.md'), /\]\(\.letar\/AGENTS\.base\.md\)/)
+assert.ok(read('AGENTS.md').includes('AGENTS.local.md'))
+assert.ok(read('.gitignore').split(/\r?\n/).includes('AGENTS.local.md'))
+for (const path of ['AGENTS.md', 'AGENTS.local.md', 'README.md', 'docs/**']) {
+  assert.ok(manifest.userFiles.includes(path), path)
+}
+for (const doc of ['README.md', 'AGENTS.md', 'docs/learning-path.md']) {
+  for (const [, target] of read(doc).matchAll(/\]\(([^)]+)\)/g)) {
+    if (target.startsWith('http')) { continue }
+    assert.ok(existsSync(resolve(workspace, dirname(doc), decodeURIComponent(target))), `${doc}: ${target}`)
+  }
+}
 
 const keep = join(workspace, 'user-file.txt')
 writeFileSync(keep, 'сохранить')

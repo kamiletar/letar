@@ -15,7 +15,7 @@ interface PresetOptions {
 const app = 'game-library'
 const domain = 'game-library-domain'
 const plugin = '@letar/nx'
-const templateVersion = '0.1.4'
+const templateVersion = '0.1.5'
 const tooling = ['nx', 'eslint', 'typescript', 'vitest', 'dprint', '@types/node'] as const
 const runtime = [
   '@next/env',
@@ -163,7 +163,9 @@ export async function presetGenerator(tree: Tree, { workspaceName, scope = works
       '.env.example',
       '.gitignore',
       'AGENTS.md',
+      'AGENTS.local.md',
       'README.md',
+      'docs/**',
     ],
     generatedFiles: ['apps/game-library/src/generated/**'],
     completedMigrations: [],
