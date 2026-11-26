@@ -618,6 +618,13 @@
         "systeminformation": "^5.33.1",
       },
     },
+    "apps/djembe": {
+      "name": "@letar/djembe",
+      "version": "0.1.1",
+      "dependencies": {
+        "@letar/env-load": "workspace:*",
+      },
+    },
     "apps/domwellbes": {
       "name": "@letar/domwellbes",
       "version": "0.348.36",
@@ -2910,6 +2917,8 @@
     "@letar/deploy-engine": ["@letar/deploy-engine@workspace:libs/deploy-engine"],
 
     "@letar/deploy-mcp": ["@letar/deploy-mcp@workspace:libs/deploy-mcp"],
+
+    "@letar/djembe": ["@letar/djembe@workspace:apps/djembe"],
 
     "@letar/domwellbes": ["@letar/domwellbes@workspace:apps/domwellbes"],
 

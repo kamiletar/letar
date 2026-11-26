@@ -58,3 +58,6 @@
 [submodule "apps/kami-e2e"]
 	path = apps/kami-e2e
 	url = git@github.com:kamiletar/letar-private-kami-e2e.git
+[submodule "apps/djembe"]
+	path = apps/djembe
+	url = git@github.com:kamiletar/letar-private-djembe.git
