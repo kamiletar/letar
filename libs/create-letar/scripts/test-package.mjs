@@ -2,7 +2,16 @@ import assert from 'node:assert/strict'
 import { execFileSync, spawn } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { once } from 'node:events'
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import {
+  appendFileSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  realpathSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs'
 import { createRequire } from 'node:module'
 import { createServer } from 'node:net'
 import { tmpdir } from 'node:os'
@@ -42,7 +51,18 @@ for (
 const withDatabase = process.env.LETAR_STARTER_TEST_DATABASE === '1'
 const withUpgrade = process.env.LETAR_STARTER_TEST_UPGRADE === '1'
 const withBrowser = process.env.LETAR_STARTER_TEST_BROWSER === '1'
+const reportDir = process.env.LETAR_STARTER_TEST_REPORT_DIR
 assert.ok(!withBrowser || withDatabase, 'Браузерному сценарию нужна локальная PostgreSQL.')
+if (reportDir) {
+  mkdirSync(reportDir, { recursive: true })
+  writeFileSync(join(reportDir, 'progress.log'), '')
+}
+
+// В артефакт попадают только названия этапов. Вывод команд и ответы сервера туда не копируются.
+function report(step) {
+  console.log(step)
+  if (reportDir) { appendFileSync(join(reportDir, 'progress.log'), step + '\n') }
+}
 
 function run(cmd, args, cwd = sandbox) {
   execFileSync(cmd, args, { cwd, env, stdio: 'inherit' })
@@ -60,6 +80,7 @@ function read(path) {
 }
 
 const { version } = JSON.parse(readFileSync(join(cli, 'package.json'), 'utf8'))
+report('Сборка tarball и создание внешнего workspace')
 run('bun', ['pm', 'pack', '--destination', artifacts], join(cli, 'dist'))
 run('bun', ['pm', 'pack', '--destination', artifacts], join(repo, 'libs/nx-starter/dist'))
 const args = ['x', '--package', join(artifacts, `create-letar-${version}.tgz`), 'create-letar']
@@ -70,6 +91,23 @@ assert.equal(existsSync(join(sandbox, 'Bad_Name')), false)
 run('bun', [...args, workspace, '--scope', 'outside', '--plugin-tarball', archive])
 const locked = read('bun.lock')
 assert.match(locked, /workspace:\*/)
+assert.doesNotMatch(locked, /(?:github:|git\+|link:)/)
+const { runtime, dependencies } = JSON.parse(
+  readFileSync(join(repo, 'libs/nx-starter/src/compatibility/compatibility.json'), 'utf8'),
+)
+// forms-react приходит через опубликованный @letar/forms.
+const publicPackages = new Set(['@letar/nx', '@letar/forms-react', ...Object.keys(dependencies)])
+for (const name of new Set(locked.match(/@letar\/[\w-]+/g))) {
+  assert.ok(publicPackages.has(name), `Неожиданный пакет во внешнем lockfile: ${name}`)
+}
+const rootPackage = JSON.parse(read('package.json'))
+const tarball = `.letar/packages/letar-nx-${version}.tgz`
+assert.equal(rootPackage.devDependencies['@letar/nx'], 'file:' + tarball)
+assert.ok(
+  readFileSync(join(workspace, tarball)).equals(readFileSync(archive)),
+  'Tarball не совпадает с результатом pack',
+)
+assert.equal(rootPackage.devDependencies.nx, dependencies.nx)
 const app = JSON.parse(read('apps/game-library/package.json'))
 const domain = JSON.parse(read('libs/game-library-domain/package.json'))
 assert.equal(app.name, '@outside/game-library')
@@ -109,10 +147,8 @@ assert.equal(read('user-file.txt'), 'сохранить')
 assert.equal(read('bun.lock'), locked)
 assert.equal(existsSync(join(workspace, '.env.local')), false)
 run('bun', ['install', '--frozen-lockfile'], workspace)
-const freshChecks = ['setup', 'lint', 'typecheck', 'test', 'format:check']
-// Сценарий обновления выполняет сборку после миграций, до HTTP-проверок.
-if (!withUpgrade) { freshChecks.push('build', 'format:check') }
-for (const task of freshChecks) {
+for (const task of ['setup', 'lint', 'typecheck', 'test', 'format:check', 'build', 'format:check']) {
+  report(`Чистый workspace: ${task}`)
   run('bun', ['run', task], workspace)
 }
 const localEnv = read('.env.local')
@@ -128,10 +164,13 @@ for (
   const require = createRequire(join(root, 'package.json'))
   for (const pkg of packages) {
     const path = require.resolve(pkg + '/package.json')
-    assert.ok(path.startsWith(workspace + sep), pkg)
+    assert.ok(realpathSync(path).startsWith(realpathSync(workspace) + sep), pkg)
     dependencyPaths.set(pkg, path)
   }
 }
+assert.equal(JSON.parse(readFileSync(dependencyPaths.get('nx'), 'utf8')).version, dependencies.nx)
+assert.equal(JSON.parse(readFileSync(dependencyPaths.get('@letar/nx'), 'utf8')).version, version)
+assert.equal(rootPackage.packageManager, `bun@${runtime.bun}`)
 
 const server = createServer()
 server.listen(0, '127.0.0.1')
@@ -165,18 +204,26 @@ async function checkAuth(origin) {
 
   const ids = []
   let browserCookie
+  const browser = withBrowser ? await import('./test-reference-browser.mjs') : undefined
   for (const label of ['a', 'b']) {
     const email = `fixture-${label}@example.com`
     const password = createHash('sha256').update(localEnv + label).digest('hex')
-    const signup = await post('sign-up/email', { email, password, name: `Fixture ${label}` })
-    assert.equal(signup.status, 200, await signup.clone().text())
-    const signupCookie = signup.headers.getSetCookie().map((value) => value.split(';')[0]).join('; ')
-    assert.match(signupCookie, /my-games-games\.session_token=/)
+    const account = { email, password, name: `Fixture ${label}` }
+    let signupCookie
+    if (browser && label === 'a') {
+      report('Chromium: регистрация с клавиатуры')
+      signupCookie = await browser.signUpWithBrowser(origin, account)
+    } else {
+      const signup = await post('sign-up/email', account)
+      assert.equal(signup.status, 200)
+      signupCookie = signup.headers.getSetCookie().map((value) => value.split(';')[0]).join('; ')
+    }
+    assert.ok(signupCookie.includes('my-games-games.session_token='), 'Регистрация не создала сеанс')
     const signedUp = await session(signupCookie)
     assert.equal(signedUp.user.email, email)
     ids.push(signedUp.user.id)
     assert.equal((await post('sign-out', {}, signupCookie)).status, 200)
-    assert.equal(await session(signupCookie), null)
+    assert.ok(await session(signupCookie) === null, 'Сеанс регистрации сохранился после выхода')
 
     const signin = await post('sign-in/email', { email, password })
     assert.equal(signin.status, 200)
@@ -186,25 +233,30 @@ async function checkAuth(origin) {
       browserCookie = signinCookie
     } else {
       assert.equal((await post('sign-out', {}, signinCookie)).status, 200)
-      assert.equal(await session(signinCookie), null)
+      assert.ok(await session(signinCookie) === null, 'Сеанс входа сохранился после выхода')
     }
   }
-  assert.equal(await session(), null)
+  assert.ok(await session() === null, 'Гостевой запрос получил сеанс')
+  report('PostgreSQL: права, фильтры, totals и пагинация')
   const check = join(appRoot, 'test-data.ts')
   writeFileSync(check, readFileSync(join(cli, 'scripts/test-data.ts.fixture')), { flag: 'wx' })
-  run('bun', [check, ...ids], appRoot)
-  if (withBrowser) {
-    const { checkReferenceBrowser } = await import('./test-reference-browser.mjs')
+  try {
+    run('bun', [check, ...ids], appRoot)
+  } finally {
+    rmSync(check)
+  }
+  if (browser) {
     assert.ok(browserCookie)
-    await checkReferenceBrowser(origin, browserCookie, {
+    await browser.checkReferenceBrowser(origin, browserCookie, {
       email: 'fixture-b@example.com',
       password: createHash('sha256').update(localEnv + 'b').digest('hex'),
-    })
-    assert.equal(await session(browserCookie), null)
+    }, { report, reportDir })
+    assert.ok(await session(browserCookie) === null, 'Браузерный выход не завершил сеанс')
   }
 }
 
 async function checkHttp(mode) {
+  report(`HTTP: запуск ${mode}`)
   const origin = `http://127.0.0.1:${port}`
   const extra = mode === 'dev' ? ['--webpack'] : []
   const child = spawn(process.execPath, [next, mode, ...extra, '--hostname', '127.0.0.1', '--port', String(port)], {
@@ -259,7 +311,7 @@ async function checkHttp(mode) {
         assert.equal((await fetch(origin + '/api/game-lists/catalog?family=INVALID')).status, 400)
         await checkAuth(origin)
       }
-      console.log(`HTTP 200: ${mode}`)
+      report(`HTTP 200: ${mode}`)
       return
     }
     throw new Error(`Next.js ${mode} не ответил вовремя`)
@@ -284,6 +336,7 @@ if (withDatabase) {
 try {
   if (withDatabase) {
     for (const task of ['db:up', 'db:migrate', 'db:migrate:dev', 'db:seed:platforms', 'db:seed', 'db:seed']) {
+      report(`PostgreSQL: ${task}`)
       run('bun', ['run', task], workspace)
     }
     assert.throws(() =>
@@ -294,6 +347,8 @@ try {
       }), (error) => error.status === 1 && String(error.stderr).includes('только для локальной базы'))
   }
   if (withUpgrade) {
+    report('Обновление: baseline, конфликт, возобновление и повтор')
+    if (withDatabase) { report('Обновление: сохранность строк PostgreSQL и журнала миграций') }
     const { checkUpgrade } = await import('./test-upgrade.mjs')
     const dbFixture = join(appRoot, 'test-upgrade-data.ts')
     function database(action) {
@@ -316,6 +371,7 @@ try {
     } finally {
       if (withDatabase) { rmSync(join(workspace, '.letar/fixture-db-state.json'), { force: true }) }
     }
+    report('Обновление пройдено')
   }
   await checkHttp('start')
   await checkHttp('dev')
@@ -325,3 +381,4 @@ try {
   }
 }
 assert.equal(existsSync(join(appRoot, 'AGENTS.md')), false)
+report('Все включённые проверки пройдены')

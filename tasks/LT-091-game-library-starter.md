@@ -95,7 +95,7 @@ updated: 2026-11-23
 7. [LT-098 — личная библиотека](/tasks/done/2026-11/LT-098-starter-library-filters.md): записи, выдача, фильтры и URL.
 8. [LT-099 — инструкции](/tasks/done/2026-11/LT-099-starter-agent-docs.md): контекст агентов и учебный маршрут.
 9. [LT-100 — обновления](/tasks/done/2026-11/LT-100-starter-upgrades.md): миграции, совместимость и сохранение правок.
-10. [LT-101 — CI](LT-101-starter-ci-gate.md): создание/CRUD/обновление из npm-артефактов.
+10. [LT-101 — CI](done/2026-11/LT-101-starter-ci-gate.md): создание/CRUD/обновление из npm-артефактов.
 11. [LT-102 — первый релиз](LT-102-starter-first-release.md): чистая проверка и reviewable release.
 
 В каждой сессии: прочитать эту задачу, LT-092 и свою задачу; проверить зависимости, Agent Mail

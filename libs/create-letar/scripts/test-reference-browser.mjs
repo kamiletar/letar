@@ -1,9 +1,43 @@
 import { expect } from '@playwright/test'
 import assert from 'node:assert/strict'
+import { join } from 'node:path'
 import { chromium } from 'playwright'
 
-export async function checkReferenceBrowser(origin, cookieHeader, secondAccount) {
+function safeError(error, ...secrets) {
+  // Playwright может включить аргументы fill в текст ошибки.
+  let message = String(error.message)
+  for (const secret of secrets.filter(Boolean)) {
+    message = message.replaceAll(secret, '[скрыто]')
+  }
+  return new Error(message)
+}
+
+export async function signUpWithBrowser(origin, { email, password, name }) {
   const browser = await chromium.launch()
+  try {
+    const page = await browser.newPage()
+    await page.goto(origin + '/account')
+    await page.getByRole('button', { name: 'Создать аккаунт' }).press('Enter')
+    await page.getByLabel('Имя').fill(name)
+    await page.getByLabel('Почта').fill(email)
+    const passwordInput = page.getByLabel('Пароль')
+    await passwordInput.fill(password)
+    await passwordInput.press('Tab')
+    const submit = page.getByRole('button', { name: 'Зарегистрироваться' })
+    await expect(submit).toBeFocused()
+    await page.keyboard.press('Enter')
+    await expect(page.getByText(name, { exact: true })).toBeVisible()
+    return (await page.context().cookies(origin)).map(({ name, value }) => `${name}=${value}`).join('; ')
+  } catch (error) {
+    throw safeError(error, password)
+  } finally {
+    await browser.close()
+  }
+}
+
+export async function checkReferenceBrowser(origin, cookieHeader, secondAccount, { report, reportDir }) {
+  const browser = await chromium.launch()
+  let page
   try {
     const context = await browser.newContext()
     await context.addCookies(
@@ -12,9 +46,10 @@ export async function checkReferenceBrowser(origin, cookieHeader, secondAccount)
         return { name: cookie.slice(0, separator), value: cookie.slice(separator + 1), url: origin }
       }),
     )
-    const page = await context.newPage()
+    page = await context.newPage()
     const errors = []
     page.on('pageerror', (error) => errors.push(error.message))
+    report('Chromium: справочники и сохранность ввода после ошибки')
     await page.goto(origin + '/references/selection')
     const genres = page.getByRole('group', { name: 'Жанры' })
     await genres.getByRole('button', { name: 'Добавить поле' }).click()
@@ -65,10 +100,24 @@ export async function checkReferenceBrowser(origin, cookieHeader, secondAccount)
     await updated.getByRole('button', { name: 'Удалить' }).click()
     await updated.getByRole('button', { name: 'Подтвердить удаление' }).click()
     await expect(updated).toHaveCount(0)
+    report('Chromium: игра, версии, dirtyGuard и ограничение удаления')
     await checkGameBrowser(page, origin)
+    report('Chromium: библиотека, смена аккаунта, фильтры и история URL')
     await checkLibraryBrowser(page, origin, secondAccount)
     assert.deepEqual(errors, [])
     console.log('Chromium: выбор, создание из поля, дубль, изменение и удаление.')
+  } catch (error) {
+    if (
+      reportDir && page && !page.isClosed() && page.url().startsWith(origin + '/') && !page.url().includes('/account')
+    ) {
+      await page.screenshot({
+        path: join(reportDir, 'browser-failure.png'),
+        mask: [page.locator('input, textarea, [contenteditable]')],
+        timeout: 3000,
+      }).catch(() => {})
+    }
+    const cookieValues = cookieHeader.split('; ').map((cookie) => cookie.slice(cookie.indexOf('=') + 1))
+    throw safeError(error, secondAccount.password, ...cookieValues)
   } finally {
     await browser.close()
   }
@@ -141,9 +190,20 @@ async function checkGameBrowser(page, origin) {
   await save.click()
   await expect(page.getByRole('heading', { name: 'Игра после правки' })).toBeVisible()
   await expect(page.getByRole('heading', { name: 'PlayStation 5' })).toHaveCount(0)
+  const release = page.getByRole('listitem').filter({ has: page.getByRole('heading', { name: 'PC', exact: true }) })
+  await release.getByRole('button', { name: 'Добавить в библиотеку' }).click()
+  await release.getByRole('button', { name: 'Добавить версию' }).click()
+  await expect(release.getByText('В планах', { exact: true })).toBeVisible()
   await page.getByRole('button', { name: 'Удалить игру' }).click()
   const confirm = page.getByRole('alertdialog')
   await expect(confirm.getByRole('button', { name: 'Отмена' })).toBeFocused()
+  await confirm.getByRole('button', { name: 'Подтвердить удаление' }).click()
+  await expect(confirm.getByRole('alert')).toHaveText('Версия используется в библиотеке.')
+  await confirm.getByRole('button', { name: 'Отмена' }).press('Enter')
+  await release.getByRole('button', { name: 'Убрать из библиотеки' }).click()
+  await release.getByRole('button', { name: 'Убрать версию', exact: true }).click()
+  await expect(release.getByRole('button', { name: 'Добавить в библиотеку' })).toBeVisible()
+  await page.getByRole('button', { name: 'Удалить игру' }).click()
   await confirm.getByRole('button', { name: 'Подтвердить удаление' }).click()
   await expect(page.getByRole('heading', { name: 'Библиотека игр' })).toBeVisible()
   await expect(page.getByRole('link', { name: 'Игра после правки' })).toHaveCount(0)
@@ -176,7 +236,24 @@ async function checkLibraryBrowser(page, origin, secondAccount) {
   const search = page.getByLabel('Поиск по названию')
   await search.fill('ничего')
   await expect(page.getByText('По этим фильтрам ничего не найдено.')).toBeVisible()
-  await search.fill('архив')
+  const { promise: response, resolve: releaseResponse } = Promise.withResolvers()
+  await page.route(
+    (url) => url.pathname === '/api/game-lists/catalog' && url.searchParams.get('q') === 'архив',
+    async (route) => {
+      await response
+      await route.fulfill({ status: 503 })
+    },
+    { times: 1 },
+  )
+  try {
+    await search.fill('архив')
+    await expect(page.getByRole('status').filter({ hasText: 'Загружаем список…' })).toBeVisible()
+  } finally {
+    releaseResponse()
+  }
+  await expect(page.getByRole('alert').filter({ hasText: 'Не удалось загрузить список.' })).toBeVisible()
+  await expect(search).toHaveValue('архив')
+  await page.getByRole('button', { name: 'Повторить' }).click()
   await expect(archive).toBeVisible()
   await page.goBack()
   await expect(search).toHaveValue('')

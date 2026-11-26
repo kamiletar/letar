@@ -1,0 +1,87 @@
+name: Starter package gate
+
+on:
+  pull_request:
+    paths:
+      - 'libs/create-letar/**'
+      - 'libs/nx-starter/**'
+      - 'scripts/write-publish-package-json.mjs'
+      - 'scripts/check-lock-subset.mjs'
+      - 'package.json'
+      - 'bun.lock'
+      - 'nx.json'
+      - 'dprint.json*'
+      - '.github/workflows/starter-ci.yml'
+  push:
+    tags:
+      - 'create-letar-v*.*.*'
+      - 'nx-starter-v*.*.*'
+  workflow_call:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    name: ${{ matrix.os }} · ${{ matrix.coverage }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-24.04
+            coverage: PostgreSQL, Chromium and upgrade
+            full: '1'
+          - os: windows-2025
+            coverage: tarball and HTTP smoke
+            full: '0'
+    env:
+      NX_DAEMON: 'false'
+      NX_NO_CLOUD: 'true'
+      NX_SKIP_NX_CACHE: 'true'
+      NEXT_TELEMETRY_DISABLED: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: false
+          persist-credentials: false
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24.22.1
+
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.4
+
+      # Сверяем публичную часть lockfile после удаления зависимостей приватных submodule.
+      - run: bun install
+      - run: node scripts/check-lock-subset.mjs
+
+      - name: Проверки пакетов стартера
+        run: bun run nx run-many -t format:check,lint,typecheck:tsgo,test --projects=create-letar,letar-nx --output-style=static
+
+      - name: Установить Chromium
+        if: matrix.full == '1'
+        run: bun run playwright install --with-deps --only-shell chromium
+
+      - name: Внешний workspace из tarball
+        env:
+          LETAR_STARTER_TEST_DATABASE: ${{ matrix.full }}
+          LETAR_STARTER_TEST_BROWSER: ${{ matrix.full }}
+          LETAR_STARTER_TEST_UPGRADE: ${{ matrix.full }}
+          LETAR_STARTER_TEST_REPORT_DIR: ${{ runner.temp }}/letar-starter-report
+        run: bun run nx run create-letar:test:package --output-style=stream
+
+      - name: Сохранить отчёт и снимок при сбое
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: starter-report-${{ matrix.os }}
+          path: |
+            ${{ runner.temp }}/letar-starter-report/progress.log
+            ${{ runner.temp }}/letar-starter-report/browser-failure.png
+          if-no-files-found: ignore
+          retention-days: 7
