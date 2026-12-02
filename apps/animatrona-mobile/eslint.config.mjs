@@ -1,5 +1,5 @@
 import nx from '@nx/eslint-plugin'
-import { createRequire } from 'node:module'
+import reactNativeMetaPlugin from '@react-native/eslint-plugin'
 import baseConfig from '../../eslint.config.mjs'
 
 // ⚠️ Пресет `@react-native/eslint-config/flat` целиком подключить НЕЛЬЗЯ: он тянет
@@ -12,15 +12,6 @@ import baseConfig from '../../eslint.config.mjs'
 // Поэтому из RN-пресета берём вручную две годные части: рабочий плагин `@react-native`
 // (правило `no-deep-imports`) и список глобалов рантайма.
 //
-// ⚠️ `@react-native/eslint-plugin` — транзитивная зависимость пакета `@react-native/eslint-config`,
-// а не прямая зависимость репозитория. Под изолированной установкой bun голый
-// `import '@react-native/eslint-plugin'` его не резолвит (реальная копия лежит в
-// `node_modules/.bun/...`, а не в корневом `node_modules`). Обход — `createRequire` от уже
-// резолвленного entry-файла пакета-родителя, см.
-// .claude/docs/nested-package-resolution-under-bun-isolated-installs.md
-const requireFromRnConfig = createRequire(import.meta.resolve('@react-native/eslint-config/flat'))
-const reactNativeMetaPlugin = requireFromRnConfig('@react-native/eslint-plugin')
-
 // Глобальные переменные рантайма React Native — подмножество `globals` из
 // `@react-native/eslint-config/shared.js`.
 const reactNativeGlobals = {

@@ -123,7 +123,11 @@
       ],
       "inputs": [
         "production",
-        "^production"
+        "^production",
+        {
+          "dependentTasksOutputFiles": "**/*",
+          "transitive": true
+        }
       ]
     },
     "oxlint": {
