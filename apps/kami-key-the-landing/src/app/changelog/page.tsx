@@ -3,6 +3,7 @@ import { Navbar } from '@/app/_components/navbar'
 import { getReleases } from '@/lib/github'
 import { Badge, Box, Card, Container, Heading, HStack, Text, VStack } from '@chakra-ui/react'
 import type { Metadata } from 'next'
+import Link from 'next/link'
 import { LuArrowUpRight } from 'react-icons/lu'
 import ReactMarkdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
@@ -61,7 +62,7 @@ export default async function ChangelogPage() {
               <Text color="fg.muted">
                 Релизы пока не опубликованы. Актуальная версия для скачивания — на{' '}
                 <Box asChild color="brand.400" textDecoration="underline">
-                  <a href="/#downloads">странице загрузки</a>
+                  <Link href="/#downloads">странице загрузки</Link>
                 </Box>
                 .
               </Text>

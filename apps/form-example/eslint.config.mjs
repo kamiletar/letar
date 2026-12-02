@@ -7,7 +7,7 @@ export default [
     ignores: ['.next/**', '**/out-tsc/**', 'src/generated/**', 'public/**', 'prisma/**'],
   },
   ...nx.configs['flat/react-typescript'],
-  { plugins: { '@next/next': nextEslintPluginNext } },
+  nextEslintPluginNext.configs['core-web-vitals'],
   ...baseConfig,
   {
     files: ['**/*.ts', '**/*.tsx'],

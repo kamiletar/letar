@@ -1,5 +1,6 @@
 import { Box, Container, Flex, HStack, Text } from '@chakra-ui/react'
 import { ArrowUpRight } from 'lucide-react'
+import Link from 'next/link'
 
 const navItems = [
   { href: '#featured', label: 'Избранное' },
@@ -23,14 +24,14 @@ export function SiteHeader() {
         <Container maxW="7xl">
           <Flex minH="16" align="center" justify="space-between" gap={6}>
             <Box asChild>
-              <a href="/" aria-label="Letar — на главную">
+              <Link href="/" aria-label="Letar — на главную">
                 <HStack gap={2.5} minH="11">
                   <Box boxSize="2" borderRadius="full" bg="brand.300" boxShadow="0 0 18px rgba(101, 230, 210, 0.7)" />
                   <Text className="signal-font" fontSize="sm" letterSpacing="0.08em" color="fg">
                     LETAR / PROJECTS
                   </Text>
                 </HStack>
-              </a>
+              </Link>
             </Box>
 
             <HStack asChild gap={{ base: 1, md: 2 }}>

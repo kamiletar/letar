@@ -4,7 +4,7 @@ import baseConfig from '../../eslint.config.mjs'
 
 export default [
   ...nx.configs['flat/react-typescript'],
-  { plugins: { '@next/next': nextEslintPluginNext } },
+  nextEslintPluginNext.configs['core-web-vitals'],
   ...baseConfig,
   {
     ignores: ['.next/**/*', '**/out-tsc', 'src/generated/**/*', 'public/**/*'],

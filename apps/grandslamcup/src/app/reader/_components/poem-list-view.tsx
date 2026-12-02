@@ -134,6 +134,7 @@ export function PoemListView({
           {syncState === 'unauthorized' && (
             <Text fontSize="sm" color="orange.fg">
               Вы не вошли. Войдите, пока есть интернет, и стихи сохранятся.{' '}
+              {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- Выход из офлайн-режима выполняется полной навигацией. */}
               <a href="/sign-in?returnTo=/reader" style={{ textDecoration: 'underline' }}>Войти</a>
             </Text>
           )}

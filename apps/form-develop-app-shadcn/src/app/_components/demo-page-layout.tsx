@@ -1,5 +1,6 @@
 'use client'
 
+import Link from 'next/link'
 import type { ReactNode } from 'react'
 
 /**
@@ -26,9 +27,9 @@ export interface DemoPageLayoutProps {
 export function DemoPageLayout({ title, description, maxWClassName = 'max-w-2xl', children }: DemoPageLayoutProps) {
   return (
     <main className={`mx-auto ${maxWClassName} px-6 py-16`}>
-      <a href="/" className="text-muted-foreground text-sm hover:underline">
+      <Link href="/" className="text-muted-foreground text-sm hover:underline">
         ← Все демо
-      </a>
+      </Link>
       <h1 className="mt-4 text-2xl font-semibold">{title}</h1>
       {description && <p className="text-muted-foreground mt-2 text-sm">{description}</p>}
       <div className="mt-8">{children}</div>

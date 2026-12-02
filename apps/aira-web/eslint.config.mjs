@@ -3,7 +3,7 @@ import nx from '@nx/eslint-plugin'
 import baseConfig from '../../eslint.config.mjs'
 
 export default [
-  { plugins: { '@next/next': nextEslintPluginNext } },
+  nextEslintPluginNext.configs['core-web-vitals'],
   ...baseConfig,
   ...nx.configs['flat/react-typescript'],
   {

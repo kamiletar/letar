@@ -1,4 +1,3 @@
-import reactPlugin from 'eslint-plugin-react'
 import reactHooksPlugin from 'eslint-plugin-react-hooks'
 import baseConfig from '../../eslint.config.mjs'
 
@@ -7,7 +6,6 @@ export default [
   {
     files: ['**/*.ts', '**/*.tsx'],
     plugins: {
-      react: reactPlugin,
       'react-hooks': reactHooksPlugin,
     },
     rules: {
