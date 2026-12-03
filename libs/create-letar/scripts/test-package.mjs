@@ -150,7 +150,7 @@ assert.equal(read('user-file.txt'), 'сохранить')
 assert.equal(read('bun.lock'), locked)
 assert.equal(existsSync(join(workspace, '.env.local')), false)
 run('bun', ['install', '--frozen-lockfile'], workspace)
-for (const task of ['setup', 'lint', 'typecheck', 'test', 'format:check', 'build', 'format:check']) {
+for (const task of ['setup', 'check', 'build', 'format:check']) {
   report(`Чистый workspace: ${task}`)
   run('bun', ['run', task], workspace)
 }
@@ -209,6 +209,9 @@ async function checkMinimalApp() {
   run('bun', [...args, project, '--plugin-tarball', archive])
   const manifest = JSON.parse(readFileSync(join(project, '.letar/starter.json'), 'utf8'))
   assert.deepEqual(manifest.generatedFiles, [])
+  assert.ok(manifest.userFiles.includes('docs/**'))
+  assert.match(readFileSync(join(project, 'AGENTS.md'), 'utf8'), /docs\/working-with-agents\.md/)
+  assert.match(readFileSync(join(project, 'docs/working-with-agents.md'), 'utf8'), /Git SHA/)
   assert.ok(existsSync(join(project, 'bun.lock')), 'Установщик должен создать lockfile')
   for (const path of ['compose.yaml', '.env.local', 'apps/game-library']) {
     assert.equal(existsSync(join(project, path)), false)
@@ -248,7 +251,7 @@ async function checkMinimalApp() {
     await closed
   }
   run('bun', ['install', '--frozen-lockfile'], project)
-  run('bun', ['run', 'format:check'], project)
+  run('bun', ['run', 'check'], project)
 }
 
 async function checkAuth(origin) {

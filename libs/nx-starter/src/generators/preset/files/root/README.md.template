@@ -18,18 +18,17 @@ bun run dev
 ## Проверки и сборка
 
 ```sh
-bun run format:check
-bun run lint
-bun run typecheck
-bun run test
+bun run check
 bun run build
 ```
 
-`bun run format` применяет dprint. `bun run start` запускает готовую сборку.
+`check` запускает проверку форматирования, линт, типизацию и тесты. `bun run format`
+применяет dprint. `bun run start` запускает готовую сборку.
 
 ## Правила и обновления
 
-Начни работу с [AGENTS.md](AGENTS.md). [Манифест стартера](.letar/starter.json)
+Начни работу с [AGENTS.md](AGENTS.md). Используй [шаблоны для работы с агентами](docs/working-with-agents.md).
+[Манифест стартера](.letar/starter.json)
 хранит версию и список управляемых файлов. Исходники и правила команды храни в Git.
 Перед обновлением сохрани изменения и сверь поддержанные переходы в
 `@letar/nx/compatibility.json` целевого выпуска.

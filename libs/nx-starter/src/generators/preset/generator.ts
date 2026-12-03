@@ -117,6 +117,7 @@ export async function presetGenerator(tree: Tree, { workspaceName, scope = works
       lint: 'nx run-many -t lint',
       typecheck: 'nx run-many -t typecheck',
       test: 'nx run-many -t test',
+      check: 'bun run format:check && nx run-many -t lint,typecheck,test',
       format: 'dprint fmt',
       'format:check': 'dprint check',
     },
@@ -139,7 +140,8 @@ export async function presetGenerator(tree: Tree, { workspaceName, scope = works
     userFiles: [
       'apps/**',
       'libs/**',
-      ...(games ? ['scripts/setup.mjs', 'scripts/setup-games.mjs', 'compose.yaml', '.env.example', 'docs/**'] : []),
+      'docs/**',
+      ...(games ? ['scripts/setup.mjs', 'scripts/setup-games.mjs', 'compose.yaml', '.env.example'] : []),
       '.gitignore',
       'AGENTS.md',
       'AGENTS.local.md',

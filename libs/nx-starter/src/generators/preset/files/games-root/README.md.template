@@ -90,15 +90,13 @@ bun run dev
 
 ```sh
 bun run generate
-bun run format:check
-bun run lint
-bun run typecheck
-bun run test
+bun run check
 bun run build
 ```
 
+`check` запускает проверку форматирования, линт, типизацию и тесты.
 `bun run format` применяет dprint. `bun run start` запускает готовую сборку.
-Сборка не требует запущенной БД. Команды вызывают локальные инструменты workspace.
+Для проверок и сборки не нужна запущенная БД. Команды вызывают локальные инструменты workspace.
 
 Для выпуска настрой собственные `DATABASE_URL`, `BETTER_AUTH_URL` и `BETTER_AUTH_SECRET`.
 Проверь SQL и резервную копию, примени сохранённые миграции через `bun run db:migrate`,
@@ -130,8 +128,8 @@ bun run nx migrate --run-migrations --agentic=false --create-commits=false --ski
 ```
 
 Если шаг сообщил о конфликте, перенеси свои правки по его инструкции и повтори
-команду миграции. Проверь изменения и выполни `bun run generate`, `bun run lint`,
-`bun run typecheck`, `bun run test` и `bun run build`. Затем обнови манифест командой
+команду миграции. Проверь изменения и выполни `bun run generate`, `bun run check`
+и `bun run build`. Затем обнови манифест командой
 `bun run nx g @letar/nx:upgrade-finalize --checks-passed`.
 
 Для отмены восстанови файлы обновления из сохранённого состояния в Git и
