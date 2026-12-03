@@ -1,12 +1,12 @@
 ---
 id: LT-116
 title: Подготовить автономный deploy-engine для s2
-status: ready
+status: review
 size: M
 area: infra
 priority: 2
 blocked_by: []
-owner: ""
+owner: letar-dev-sourcemaps
 stage: ""
 source: LT-002; PLAN-INFRA-7.md §157
 created: 2026-12-03
@@ -28,5 +28,7 @@ updated: 2026-12-03
 ## План
 
 ## Журнал
+
+- 2026-12-03: Собран автономный CLI, в каталоге без node_modules проверены разбор Compose, коды возврата 0/1/2 и предпочтение установленного бандла в release-скрипте. На s2 артефакт ещё нужно установить перед снятием node_modules.
 
 ## Итог

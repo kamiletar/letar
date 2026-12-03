@@ -9,6 +9,13 @@
     "owner:letar"
   ],
   "targets": {
+    "bundle-cli": {
+      "executor": "nx:run-commands",
+      "outputs": ["{workspaceRoot}/dist/deploy-engine/deploy-engine.mjs"],
+      "options": {
+        "command": "bun build libs/deploy-engine/src/cli.ts --target=bun --format=esm --outfile=dist/deploy-engine/deploy-engine.mjs"
+      }
+    },
     "cli": {
       "executor": "nx:run-commands",
       "metadata": {

@@ -100,6 +100,11 @@ export function readDeployLists(path: string = INFRA_CONFIG_SOURCE): DeployLists
   } catch (err) {
     throw new Error(`не удалось прочитать ${path}: ${err instanceof Error ? err.message : String(err)}`, { cause: err })
   }
+  return parseDeployLists(source)
+}
+
+/** Извлекает оба списка из текста одной ревизии. */
+export function parseDeployLists(source: string): DeployLists {
   return {
     buildOnS1Apps: parseStringArrayConst(source, 'BUILD_ON_S1_APPS'),
     e2eGatedApps: parseStringArrayConst(source, 'E2E_GATED_APPS'),

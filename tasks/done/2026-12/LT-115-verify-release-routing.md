@@ -1,16 +1,17 @@
 ---
 id: LT-115
 title: Сверить выбор сервера сборки с ревизией релиза
-status: ready
+status: done
 size: M
 area: infra
 priority: 2
 blocked_by: []
-owner: ""
+owner: letar-dev-sourcemaps
 stage: ""
 source: LT-002; PLAN-INFRA-7.md §157
 created: 2026-12-03
 updated: 2026-12-03
+closed: 2026-12-03
 ---
 
 ## Что и зачем
@@ -30,3 +31,5 @@ Deploy MCP перечитывает `BUILD_ON_S1_APPS` из своего чек�
 ## Журнал
 
 ## Итог
+
+Выбор сервера и staging-гейт привязаны к одному SHA origin/main. Проверены добавление и удаление приложения, ответ старого агента и отказ bash при расхождении HEAD. Перед обновлением MCP на серверах нужен dashboard-agent с /api/deploy/app/pinned.

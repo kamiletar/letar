@@ -1,16 +1,16 @@
 ---
 id: LT-088
 title: Устранить оставшиеся lint и test сбои после LT-086
-status: ready
+status: review
 size: M
 area: quality
 priority: 2
 blocked_by: []
-owner: ""
+owner: letar-dev-sourcemaps
 stage: ""
 source: LT-086
 created: 2026-11-21
-updated: 2026-11-21
+updated: 2026-12-03
 ---
 
 ## Что и зачем
@@ -53,5 +53,6 @@ updated: 2026-11-21
   резолвится как libs/hooks/src/index.ts/browser; dsperevod — AggregateError БД при
   collect configuration /api/admin/consents-export. Оба проекта уже перечислены
   в более ранней LT-079; актуальные логи — deps-nov21-build-remaining.log.
+- 2026-12-03: Исправлены линтеры, моки банковских webhook и проверка типов renderer с сохранёнными типами Next.js. Общий прогон шести проектов прошёл с изолированной базой Studio после наката миграций. Для фиксации SHA приватных приложений сначала требуется отправить их локальные коммиты.
 
 ## Итог

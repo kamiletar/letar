@@ -4,7 +4,7 @@
 # Сборка приложения идёт на s1 (`deploy-affected.sh --remote-release`): там `nx build`,
 # `docker build`, `docker push` в registry. Сюда приезжает уже готовый образ, поэтому этому
 # скрипту не нужны ни Nx, ни bun install, ни typecheck — только Docker, git-чекаут (compose-файлы
-# и зашифрованные env) и SOPS-ключ.
+# и зашифрованные env) и SOPS-ключ. Для rollout нужен установленный бандл deploy-engine и Bun.
 #
 # Вызывается ТОЛЬКО через scripts/deploy-release-entry.sh (forced-command ограниченного SSH-ключа
 # s1→s2), не руками и не напрямую с s1.
@@ -180,10 +180,27 @@ pull_image() {
   echo -e "${GREEN}✅ Образ доставлен: ${APP}:${SHA}, ${APP}:latest${NC}"
 }
 
+resolve_deploy_engine() {
+  local bundle="${DEPLOY_ENGINE_BUNDLE:-$_HOME/.local/lib/letar/deploy-engine.mjs}"
+  if [ -f "$bundle" ]; then
+    printf '%s\n' "$bundle"
+  elif [ -z "${DEPLOY_ENGINE_BUNDLE:-}" ] && [ -d "$WORKSPACE_ROOT/node_modules" ]; then
+    echo -e "${YELLOW}⚠️  Бандл deploy-engine не установлен, запускаю из чекаута${NC}" >&2
+    printf '%s\n' "$WORKSPACE_ROOT/libs/deploy-engine/src/cli.ts"
+  else
+    die "Бандл deploy-engine не найден: $bundle"
+  fi
+}
+
 # ───────────────────────── release ─────────────────────────
 do_release() {
   decrypt_sops_env
   [ -f "${APP_DIR}/${ENV_FILE_NAME}" ] || die "Нет ${APP_DIR}/${ENV_FILE_NAME} после расшифровки"
+
+  local deploy_engine_entry=""
+  if grep -vE '^[[:space:]]*#' "${APP_DIR}/${COMPOSE_FILE}" 2>/dev/null | grep -qE "letar\.rollout:[[:space:]]*['\"]?true['\"]?"; then
+    deploy_engine_entry=$(resolve_deploy_engine) || exit 1
+  fi
 
   registry_login
   pull_image
@@ -212,13 +229,13 @@ do_release() {
     die "${APP}: bind-mount каталоги не пишутся рантайм-пользователем образа — релиз остановлен"
   fi
   local ok=false
-  if grep -vE '^[[:space:]]*#' "$COMPOSE_FILE" 2>/dev/null | grep -qE "letar\.rollout:[[:space:]]*['\"]?true['\"]?"; then
+  if [ -n "$deploy_engine_entry" ]; then
     echo -e "${YELLOW}🔀 ${APP}: label letar.rollout=true — zero-downtime rollout (libs/deploy-engine)${NC}"
     local proxy_args=()
     if grep -vE '^[[:space:]]*#' "$COMPOSE_FILE" 2>/dev/null | grep -qE "letar\.proxy-kind:[[:space:]]*['\"]?traefik['\"]?"; then
       proxy_args=(--proxy-kind traefik)
     fi
-    if (cd "$WORKSPACE_ROOT" && bun run libs/deploy-engine/src/cli.ts rollout --app "$APP" --deploy-tag "$SHA" "${proxy_args[@]}"); then
+    if (cd "$WORKSPACE_ROOT" && bun run "$deploy_engine_entry" rollout --app "$APP" --deploy-tag "$SHA" "${proxy_args[@]}"); then
       ok=true
     fi
   elif docker compose -f "$COMPOSE_FILE" --env-file "$ENV_FILE_NAME" up -d --force-recreate app; then

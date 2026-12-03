@@ -391,7 +391,7 @@
     },
     "apps/animatrona": {
       "name": "@letar/animatrona",
-      "version": "0.57.3",
+      "version": "0.57.4",
       "dependencies": {
         "@letar/animatrona-types": "workspace:*",
         "@letar/animatrona-ui": "workspace:*",
@@ -599,7 +599,7 @@
     },
     "apps/dashboard-agent": {
       "name": "dashboard-agent",
-      "version": "0.20.0",
+      "version": "0.20.1",
       "dependencies": {
         "@fastify/cors": "^11.3.0",
         "@fastify/rate-limit": "^10",
@@ -1231,7 +1231,7 @@
     },
     "libs/deploy-engine": {
       "name": "@letar/deploy-engine",
-      "version": "0.1.3",
+      "version": "0.1.4",
       "dependencies": {
         "yaml": "^2.9.0",
         "zod": "4.6.7",
@@ -1239,7 +1239,7 @@
     },
     "libs/deploy-mcp": {
       "name": "@letar/deploy-mcp",
-      "version": "0.8.0",
+      "version": "0.8.1",
       "dependencies": {
         "@letar/infra-config": "workspace:*",
         "@letar/mcp-server-kit": "workspace:*",
@@ -1257,7 +1257,7 @@
     },
     "libs/e2e-testing": {
       "name": "@letar/e2e-testing",
-      "version": "0.2.1",
+      "version": "0.2.2",
     },
     "libs/eager-jsx-check": {
       "name": "@letar/eager-jsx-check",
@@ -1639,7 +1639,7 @@
     },
     "libs/mcp-server-kit": {
       "name": "@letar/mcp-server-kit",
-      "version": "0.1.1",
+      "version": "0.1.2",
     },
     "libs/mcp-test-kit": {
       "name": "@letar/mcp-test-kit",

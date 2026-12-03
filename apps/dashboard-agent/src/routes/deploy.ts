@@ -11,7 +11,7 @@
  */
 
 import { spawn } from 'child_process'
-import type { FastifyInstance } from 'fastify'
+import type { FastifyInstance, FastifyRequest } from 'fastify'
 import { errorResponse } from '../lib/api-handler'
 import {
   appendOutput,
@@ -376,7 +376,7 @@ export async function deployRoutes(fastify: FastifyInstance): Promise<void> {
 
   /**
    * POST /api/deploy/app — полный деплой приложения через deploy-affected.sh
-   * Body: { appName: string; staging?: boolean; seed?: boolean; seedArgs?: string[] }
+   * Body: { appName: string; staging?: boolean; seed?: boolean; seedArgs?: string[]; targetSha?: string }
    * staging: true → deploy-affected.sh --staging (образ <app>:staging, для s1)
    * seed: true → deploy-affected.sh --seed (nx run <app>:db:seed после успешного деплоя)
    * seedArgs: белый список (lib/seed-args.ts: --sync-texts, --dry-run) → `--seed-arg <arg>` на каждый;
@@ -386,125 +386,132 @@ export async function deployRoutes(fastify: FastifyInstance): Promise<void> {
    * Аргументы передаются spawn'у массивом — без промежуточного bash -c,
    * инъекция через body структурно невозможна.
    */
-  fastify.post<{ Body: { appName: string; staging?: boolean; seed?: boolean; seedArgs?: string[] } }>(
-    '/api/deploy/app',
-    async (
-      request,
-    ): Promise<
-      ApiResponse<{
-        deployId: string
-        appName: string
-        staging: boolean
-        seed: boolean
-        seedArgs: string[]
-        started: boolean
-      }>
-    > => {
-      const REPO_PATH = process.env.REPO_PATH || '/home/deploy/letar'
+  type DeployAppRequest = {
+    Body: { appName: string; staging?: boolean; seed?: boolean; seedArgs?: string[]; targetSha?: string }
+  }
+  const deployApp = async (request: FastifyRequest<DeployAppRequest>): Promise<
+    ApiResponse<{
+      deployId: string
+      appName: string
+      staging: boolean
+      seed: boolean
+      seedArgs: string[]
+      started: boolean
+    }>
+  > => {
+    const REPO_PATH = process.env.REPO_PATH || '/home/deploy/letar'
 
-      const { appName, staging = false, seed = false } = request.body
-      const seedArgsParsed = parseSeedArgs(request.body.seedArgs, seed)
+    const { appName, staging = false, seed = false, targetSha } = request.body
+    const seedArgsParsed = parseSeedArgs(request.body.seedArgs, seed)
 
-      if (!appName) {
-        return errorResponse('App name is required')
-      }
+    if (!appName) {
+      return errorResponse('App name is required')
+    }
 
-      // Валидация имени приложения (только буквы, цифры, дефис)
-      if (!/^[a-z0-9-]+$/.test(appName)) {
-        return errorResponse('Invalid app name format')
-      }
+    // Валидация имени приложения (только буквы, цифры, дефис)
+    if (!/^[a-z0-9-]+$/.test(appName)) {
+      return errorResponse('Invalid app name format')
+    }
+    if (
+      (request.routeOptions.url.endsWith('/pinned') || targetSha !== undefined)
+      && (staging || typeof targetSha !== 'string' || !/^[a-f0-9]{40}$/.test(targetSha))
+    ) {
+      return errorResponse('Для production targetSha должен быть полным SHA коммита')
+    }
 
-      if (!seedArgsParsed.ok) {
-        return errorResponse(seedArgsParsed.error)
-      }
-      const seedArgs = seedArgsParsed.args
+    if (!seedArgsParsed.ok) {
+      return errorResponse(seedArgsParsed.error)
+    }
+    const seedArgs = seedArgsParsed.args
 
-      // Серверный guard: staging-деплои идут только на s1, s2 (прод) staging не принимает —
-      // не даёт случайно задеплоить staging-мусор на прод, независимо от того, кто и как вызвал
-      // API (defence in depth поверх клиентской проверки в deploy-mcp).
-      //
-      // production на s1 — это «сборка здесь, релиз на s2» (PLAN-INFRA-6.md §157): скрипт
-      // запускается с --remote-release и САМ отказывает приложению, которое не включено в
-      // BUILD_ON_S1_APPS (libs/infra-config). Список здесь не дублируется намеренно: агент собран
-      // изолированным образом без монорепо, а свой экземпляр списка неминуемо разошёлся бы с каноном.
-      const currentServer = getCurrentServer()
-      if (currentServer === 's2' && staging) {
-        return errorResponse('s2 — production, staging-деплои идут на s1 (staging: true здесь запрещён)')
-      }
-      const remoteRelease = currentServer === 's1' && !staging
+    // Серверный guard: staging-деплои идут только на s1, s2 (прод) staging не принимает —
+    // не даёт случайно задеплоить staging-мусор на прод, независимо от того, кто и как вызвал
+    // API (defence in depth поверх клиентской проверки в deploy-mcp).
+    //
+    // production на s1 — это «сборка здесь, релиз на s2» (PLAN-INFRA-6.md §157): скрипт
+    // запускается с --remote-release и САМ отказывает приложению, которое не включено в
+    // BUILD_ON_S1_APPS (libs/infra-config). Список здесь не дублируется намеренно: агент собран
+    // изолированным образом без монорепо, а свой экземпляр списка неминуемо разошёлся бы с каноном.
+    const currentServer = getCurrentServer()
+    if (currentServer === 's2' && staging) {
+      return errorResponse('s2 — production, staging-деплои идут на s1 (staging: true здесь запрещён)')
+    }
+    const remoteRelease = currentServer === 's1' && !staging
 
-      // Если уже есть запущенный деплой — отклоняем
-      if (isDeployRunning()) {
-        return errorResponse('Another deploy is already in progress')
-      }
+    // Если уже есть запущенный деплой — отклоняем
+    if (isDeployRunning()) {
+      return errorResponse('Another deploy is already in progress')
+    }
 
-      // Host-level lock (см. lib/host-lock.ts): деплой и e2e спавнят процессы на одном хосте
-      // и конкурируют за node_modules/сборку — блокируем и когда занято именно e2e-прогоном.
-      if (!tryAcquireHostLock('deploy', appName)) {
-        const lock = getHostLock()
-        return errorResponse(
-          `Хост занят другой операцией: ${lock?.kind} (${lock?.label}), с ${lock?.since} — дождитесь завершения перед новым деплоем`,
-        )
-      }
+    // Host-level lock (см. lib/host-lock.ts): деплой и e2e спавнят процессы на одном хосте
+    // и конкурируют за node_modules/сборку — блокируем и когда занято именно e2e-прогоном.
+    if (!tryAcquireHostLock('deploy', appName)) {
+      const lock = getHostLock()
+      return errorResponse(
+        `Хост занят другой операцией: ${lock?.kind} (${lock?.label}), с ${lock?.since} — дождитесь завершения перед новым деплоем`,
+      )
+    }
 
-      const deploy = createDeploy({
-        running: true,
+    const deploy = createDeploy({
+      running: true,
+      appName,
+      staging,
+      action: 'deploy-app',
+      startTime: new Date().toISOString(),
+    })
+
+    appendOutput(
+      deploy,
+      `🚀 Deploying app: ${appName}${staging ? ' (staging)' : ''}${
+        remoteRelease ? ' (сборка на s1 → релиз на s2)' : ''
+      }${seed ? ` [+seed${seedArgs.length > 0 ? ` ${seedArgs.join(' ')}` : ''}]` : ''}`,
+    )
+
+    // nsenter выполняет скрипт на хосте (pid: host + privileged), скрипт сам делает cd
+    // в свою директорию (SCRIPT_DIR в deploy-affected.sh) — аргументы массивом, без shell.
+    const scriptPath = `${REPO_PATH}/deploy-affected.sh`
+    const command = [
+      scriptPath,
+      '--app',
+      appName,
+      ...(staging ? ['--staging'] : []),
+      ...(remoteRelease ? ['--remote-release'] : []),
+      ...(targetSha ? ['--target-sha', targetSha] : []),
+      ...(seed ? ['--seed'] : []),
+      ...seedArgs.flatMap((arg) => ['--seed-arg', arg]),
+    ]
+    const args = hostExecArgs(command)
+    appendOutput(deploy, `📋 Command: nsenter ${args.join(' ')}`)
+
+    // SOPS_AGE_KEY_FILE обязателен для расшифровки .env.docker.enc внутри
+    // deploy-affected.sh. nsenter наследует env спавна, но в env контейнера
+    // dashboard-agent этой переменной нет — пробрасываем явно (host-путь ключа,
+    // как при ручном SSH-запуске BlackCove). Переопределяется env-переменной.
+    const sopsKeyFile = process.env['SOPS_AGE_KEY_FILE'] || '/home/deploy/.age/letar-key.txt'
+
+    const proc = spawn('nsenter', args, {
+      stdio: ['ignore', 'pipe', 'pipe'],
+      env: { ...process.env, SOPS_AGE_KEY_FILE: sopsKeyFile },
+    })
+    setCurrentProcess(proc)
+    attachDeployProcessHandlers(deploy, proc)
+
+    // Возвращаем сразу — клиент будет опрашивать статус через /api/deploy/status
+    return {
+      success: true,
+      data: {
+        deployId: deploy.deployId,
         appName,
         staging,
-        action: 'deploy-app',
-        startTime: new Date().toISOString(),
-      })
-
-      appendOutput(
-        deploy,
-        `🚀 Deploying app: ${appName}${staging ? ' (staging)' : ''}${
-          remoteRelease ? ' (сборка на s1 → релиз на s2)' : ''
-        }${seed ? ` [+seed${seedArgs.length > 0 ? ` ${seedArgs.join(' ')}` : ''}]` : ''}`,
-      )
-
-      // nsenter выполняет скрипт на хосте (pid: host + privileged), скрипт сам делает cd
-      // в свою директорию (SCRIPT_DIR в deploy-affected.sh) — аргументы массивом, без shell.
-      const scriptPath = `${REPO_PATH}/deploy-affected.sh`
-      const command = [
-        scriptPath,
-        '--app',
-        appName,
-        ...(staging ? ['--staging'] : []),
-        ...(remoteRelease ? ['--remote-release'] : []),
-        ...(seed ? ['--seed'] : []),
-        ...seedArgs.flatMap((arg) => ['--seed-arg', arg]),
-      ]
-      const args = hostExecArgs(command)
-      appendOutput(deploy, `📋 Command: nsenter ${args.join(' ')}`)
-
-      // SOPS_AGE_KEY_FILE обязателен для расшифровки .env.docker.enc внутри
-      // deploy-affected.sh. nsenter наследует env спавна, но в env контейнера
-      // dashboard-agent этой переменной нет — пробрасываем явно (host-путь ключа,
-      // как при ручном SSH-запуске BlackCove). Переопределяется env-переменной.
-      const sopsKeyFile = process.env['SOPS_AGE_KEY_FILE'] || '/home/deploy/.age/letar-key.txt'
-
-      const proc = spawn('nsenter', args, {
-        stdio: ['ignore', 'pipe', 'pipe'],
-        env: { ...process.env, SOPS_AGE_KEY_FILE: sopsKeyFile },
-      })
-      setCurrentProcess(proc)
-      attachDeployProcessHandlers(deploy, proc)
-
-      // Возвращаем сразу — клиент будет опрашивать статус через /api/deploy/status
-      return {
-        success: true,
-        data: {
-          deployId: deploy.deployId,
-          appName,
-          staging,
-          seed,
-          seedArgs,
-          started: true,
-        },
-        timestamp: new Date().toISOString(),
-      }
-    },
-  )
+        seed,
+        seedArgs,
+        started: true,
+      },
+      timestamp: new Date().toISOString(),
+    }
+  }
+  fastify.post<DeployAppRequest>('/api/deploy/app', deployApp)
+  fastify.post<DeployAppRequest>('/api/deploy/app/pinned', deployApp)
 
   /**
    * POST /api/deploy/infra — деплой инфраструктурного сервиса infra/<service> через

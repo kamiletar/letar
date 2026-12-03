@@ -81,3 +81,12 @@ nx typecheck:tsgo animatrona-renderer --skip-nx-cache
 Если увидишь `TS6305` под `.next/types/**` в любом Next-приложении монорепо (не только
 `animatrona-renderer`) — тот же диагноз, тот же фикс: `rm -rf .next tsconfig.tsbuildinfo` и
 перезапуск typecheck.
+
+## Animatrona Renderer — проверка с сохранёнными типами Next.js
+
+При проверке `renderer/tsconfig.json` с `.next/types` ошибка также воспроизводилась из-за
+`references`. Renderer читает workspace-исходники по `paths`, а ссылка на родительский проект
+Animatrona снова захватывала файлы renderer и заставляла TypeScript требовать их `.d.ts`.
+Ссылки на библиотеки также могли направлять импорт на несуществующий выход их составных проектов.
+Renderer проверяется с исходниками по `paths`, без этих `references`. Вкладки страницы импорта
+берут интерактивные компоненты из `content.tsx`, а `page.tsx` экспортируют только контракт маршрута.

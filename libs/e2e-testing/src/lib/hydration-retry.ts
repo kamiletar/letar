@@ -99,11 +99,12 @@ export async function setInputFilesWithHydrationRetry(
   waitFor: { locator: Locator; state: 'enabled' | 'visible' },
   timeoutMs = 20_000,
 ): Promise<void> {
+  const attemptTimeoutMs = Math.min(1_000, timeoutMs / 4)
   const assert = waitFor.state === 'enabled'
-    ? () => expect(waitFor.locator).toBeEnabled({ timeout: 2_000 })
-    : () => expect(waitFor.locator).toBeVisible({ timeout: 2_000 })
+    ? () => expect(waitFor.locator).toBeEnabled({ timeout: attemptTimeoutMs })
+    : () => expect(waitFor.locator).toBeVisible({ timeout: attemptTimeoutMs })
   await expect(async () => {
-    await fileInput.setInputFiles(files)
+    await fileInput.setInputFiles(files, { timeout: attemptTimeoutMs })
     await assert()
   }).toPass({ timeout: timeoutMs })
 }
@@ -126,10 +127,11 @@ export async function checkWithHydrationRetry(
   checkboxLocator: Locator,
   timeoutMs = 15_000,
 ): Promise<void> {
+  const attemptTimeoutMs = Math.min(1_000, timeoutMs / 4)
   await expect(async () => {
-    if (!(await checkboxLocator.isChecked())) {
-      await clickTarget.click()
+    if (!(await checkboxLocator.isChecked({ timeout: attemptTimeoutMs }))) {
+      await clickTarget.click({ timeout: attemptTimeoutMs })
     }
-    await expect(checkboxLocator).toBeChecked()
+    await expect(checkboxLocator).toBeChecked({ timeout: attemptTimeoutMs })
   }).toPass({ timeout: timeoutMs })
 }

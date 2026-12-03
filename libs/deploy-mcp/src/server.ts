@@ -22,9 +22,9 @@ import {
 import { errorText, pretty, text } from '@letar/mcp-server-kit'
 import { McpServer } from '@modelcontextprotocol/server'
 import { z } from 'zod'
-import { type DeployLists, readDeployLists } from './build-on-s1.js'
+import { type DeployLists, parseDeployLists, readDeployLists } from './build-on-s1.js'
 import { agentRequest, type AgentResponse } from './client.js'
-import { changedPathsSince, isAffectedSince, originMainSha } from './config.js'
+import { changedPathsSince, infraConfigAtRevision, isAffectedSince, originMainSha } from './config.js'
 import { CONTEXT_MAX, renderDeployStatusBody } from './log-tools.js'
 
 // 's3' отвергается явно: настоящий s3 — хранилище без dashboard-agent, а роль staging с 2026-09-19 — s1.
@@ -464,7 +464,7 @@ export function createDeployMcpServer(options: DeployMcpOptions = {}): McpServer
       'target: "production" (по умолчанию, → сервер приложения) или "staging" (→ s1, образ <app>:staging).',
       'Приложения из BUILD_ON_S1_APPS (libs/infra-config) собираются на s1 даже в production: запрос идёт на',
       's1, образ уходит в registry, релиз выполняется на s2 — deploy_status/deploy_wait смотри на server: "s1".',
-      'Списки BUILD_ON_S1_APPS и E2E_GATED_APPS перечитываются из libs/infra-config/src/index.ts при каждом',
+      'Списки BUILD_ON_S1_APPS и E2E_GATED_APPS читаются из ревизии origin/main при каждом',
       'production-вызове: правка действует сразу, рестарт MCP не нужен; не смог прочитать — отказ,',
       'а не молчаливый откат на s2 или деплой без гейта.',
       'seed: true → deploy-affected.sh --seed (nx run <app>:db:seed после успешного деплоя).',
@@ -505,15 +505,15 @@ export function createDeployMcpServer(options: DeployMcpOptions = {}): McpServer
       return errorText('❌ seedArgs: --dry-run имеет смысл только вместе с --sync-texts')
     }
     const staging = target === 'staging'
-    // Списки маршрута и гейтов читаются из файла на КАЖДЫЙ production-вызов, а не берутся из значений,
-    // вычисленных при старте процесса: иначе приложение, добавленное в BUILD_ON_S1_APPS после запуска MCP,
-    // уходило бы на s2 (сборка на прод-хосте), а добавленное в E2E_GATED_APPS — деплоилось бы без e2e-гейта.
-    // Прочитать не вышло — отказ, а не откат на s2 или «гейта нет» по умолчанию.
-    // Для staging списки не нужны (там всегда s1 и нет гейта), поэтому битый файл staging не блокирует.
+    // Маршрут, e2e-гейт и сборка должны относиться к одной ревизии, даже если локальный чекаут отстаёт.
     let lists: DeployLists | undefined
+    let targetSha: string | undefined
     if (!staging) {
       try {
-        lists = readDeployLists(options.infraConfigPath)
+        targetSha = originMainSha()
+        lists = options.infraConfigPath
+          ? readDeployLists(options.infraConfigPath)
+          : parseDeployLists(infraConfigAtRevision(targetSha))
       } catch (err) {
         return errorText(
           [
@@ -521,8 +521,8 @@ export function createDeployMcpServer(options: DeployMcpOptions = {}): McpServer
             err instanceof Error ? err.message : String(err),
             '',
             'От списков зависит, куда пойдёт сборка (s1 или s2) и есть ли блокирующий e2e-гейт, поэтому без них',
-            'деплой не запускается — ни отката на s2, ни «гейта нет». Исправь `libs/infra-config/src/index.ts`',
-            'и повтори вызов; перезапуск MCP не нужен.',
+            'деплой не запускается. Проверь доступность origin/main и `libs/infra-config/src/index.ts`',
+            'в этой ревизии и повтори вызов.',
           ].join('\n'),
         )
       }
@@ -533,7 +533,15 @@ export function createDeployMcpServer(options: DeployMcpOptions = {}): McpServer
     // нет staging-e2e инфры, проверка была бы чистым шумом (§126 PLAN-INFRA-4.md). Всегда
     // fail-closed — с 2026-09-22 warn-only режима для gated-приложений больше нет.
     const gated = lists?.e2eGatedApps.includes(app) ?? false
-    const gate = gated ? await evaluateE2eGate(app) : { blocked: false, reasons: [] }
+    const gate = gated && targetSha
+      ? await evaluateE2eGate(
+        app,
+        undefined,
+        () => targetSha,
+        (name, sinceSha) => isAffectedSince(name, sinceSha, targetSha),
+        (sinceSha) => changedPathsSince(sinceSha, targetSha),
+      )
+      : { blocked: false, reasons: [] }
     if (gate.blocked) {
       return errorText(
         [
@@ -551,8 +559,14 @@ export function createDeployMcpServer(options: DeployMcpOptions = {}): McpServer
     try {
       const res = await agentRequest(server, {
         method: 'POST',
-        path: '/api/deploy/app',
-        body: { appName: app, staging, seed, ...(seedArgs.length > 0 ? { seedArgs } : {}) },
+        path: targetSha ? '/api/deploy/app/pinned' : '/api/deploy/app',
+        body: {
+          appName: app,
+          staging,
+          seed,
+          ...(targetSha ? { targetSha } : {}),
+          ...(seedArgs.length > 0 ? { seedArgs } : {}),
+        },
       })
       if (!res.success) {
         return errorText(

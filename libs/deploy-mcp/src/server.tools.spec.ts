@@ -1,11 +1,11 @@
 import { BUILD_ON_S1_APPS, E2E_GATED_APPS } from '@letar/infra-config'
 import { connectedClient, expectValidationError, textOf } from '@letar/mcp-test-kit'
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { agentRequest } from './client'
-import { changedPathsSince, isAffectedSince, originMainSha } from './config'
+import { changedPathsSince, infraConfigAtRevision, isAffectedSince, originMainSha } from './config'
 import { createDeployMcpServer } from './server'
 
 // Мокаем сеть (SSH-туннель → dashboard-agent) и git/nx — сам инструмент гоняем настоящим MCP-клиентом,
@@ -13,6 +13,7 @@ import { createDeployMcpServer } from './server'
 vi.mock('./client', () => ({ agentRequest: vi.fn() }))
 vi.mock('./config', () => ({
   originMainSha: vi.fn(),
+  infraConfigAtRevision: vi.fn(),
   isAffectedSince: vi.fn(),
   changedPathsSince: vi.fn(),
 }))
@@ -20,6 +21,14 @@ vi.mock('./config', () => ({
 const E2E_SHA = 'a'.repeat(40)
 const ORIGIN_SHA = 'b'.repeat(40)
 const connect = () => connectedClient(createDeployMcpServer)
+const productionPath = '/api/deploy/app/pinned'
+
+beforeEach(() => {
+  vi.mocked(originMainSha).mockReset().mockReturnValue(ORIGIN_SHA)
+  vi.mocked(infraConfigAtRevision).mockReset().mockImplementation(() =>
+    readFileSync(new URL('../../infra-config/src/index.ts', import.meta.url), 'utf8')
+  )
+})
 
 // Файл в формате `libs/infra-config/src/index.ts` для `infraConfigPath`: читалка требует оба объявления
 // (BUILD_ON_S1_APPS, E2E_GATED_APPS), отсутствующие в `lists` — пустые массивы.
@@ -312,6 +321,36 @@ describe('deploy_app — BUILD_ON_S1_APPS перечитывается при к
     await client.callTool({ name: 'deploy_app', arguments: { app } })
     expect(lastServer()).toBe('s2')
   })
+
+  it('выбирает маршрут и передаёт SHA из origin/main при добавлении и удалении приложения', async () => {
+    const previousSha = 'c'.repeat(40)
+    vi.mocked(originMainSha).mockReturnValueOnce(ORIGIN_SHA).mockReturnValueOnce(previousSha)
+    vi.mocked(infraConfigAtRevision).mockImplementation((sha) => sha === ORIGIN_SHA ? list(app) : list())
+    const { client } = await connect()
+
+    await client.callTool({ name: 'deploy_app', arguments: { app } })
+    await client.callTool({ name: 'deploy_app', arguments: { app } })
+
+    expect(agentRequest).toHaveBeenNthCalledWith(1, 's1', {
+      method: 'POST',
+      path: productionPath,
+      body: { appName: app, staging: false, seed: false, targetSha: ORIGIN_SHA },
+    })
+    expect(agentRequest).toHaveBeenNthCalledWith(2, 's2', {
+      method: 'POST',
+      path: productionPath,
+      body: { appName: app, staging: false, seed: false, targetSha: previousSha },
+    })
+  })
+
+  it('не запускает старый endpoint, если агент не поддерживает привязку к SHA', async () => {
+    vi.mocked(agentRequest).mockResolvedValue({ success: false, error: '404' })
+    const { client } = await connect()
+    const result = await client.callTool({ name: 'deploy_app', arguments: { app } })
+    expect(result.isError).toBe(true)
+    expect(agentRequest).toHaveBeenCalledTimes(1)
+    expect(vi.mocked(agentRequest).mock.calls[0]?.[1]?.path).toBe(productionPath)
+  })
 })
 
 // Тот же класс регресса для e2e-гейта: `E2E_GATED_APPS` вычислялся при импорте, и процесс MCP,
@@ -323,7 +362,8 @@ describe('deploy_app — E2E_GATED_APPS перечитывается при ка
 
   // Не входит ни в реальный гейт, ни в BUILD_ON_S1_APPS — поведение определяется только файлом.
   const app = 'gated-pilot-app'
-  const deployCalls = () => vi.mocked(agentRequest).mock.calls.filter(([, req]) => req?.path === '/api/deploy/app')
+  const isDeploy = (path: string | undefined) => path === productionPath || path === '/api/deploy/app'
+  const deployCalls = () => vi.mocked(agentRequest).mock.calls.filter(([, req]) => isDeploy(req?.path))
   const serverFor = (file: string) => connectedClient(() => createDeployMcpServer({ infraConfigPath: file }))
 
   beforeEach(() => {
@@ -333,7 +373,7 @@ describe('deploy_app — E2E_GATED_APPS перечитывается при ка
     vi.mocked(changedPathsSince).mockReturnValue([])
     // e2e-статуса на s1 нет — для gated приложения это причина отказа; сам деплой агент принимает.
     vi.mocked(agentRequest).mockImplementation(async (_server, req) =>
-      req?.path === '/api/deploy/app'
+      isDeploy(req?.path)
         ? { success: true, data: { deployId: 'd-1' } }
         : { success: false, error: 'нет данных' }
     )
@@ -441,13 +481,13 @@ describe('deploy_app — seedArgs', () => {
   writeFileSync(file, infraConfig())
   const connectSeed = () => connectedClient(() => createDeployMcpServer({ infraConfigPath: file }))
   const deployBodies = () =>
-    vi.mocked(agentRequest).mock.calls.filter(([, req]) => req?.path === '/api/deploy/app').map(([, req]) => req?.body)
+    vi.mocked(agentRequest).mock.calls.filter(([, req]) => req?.path === productionPath).map(([, req]) => req?.body)
   const cancelCalls = () => vi.mocked(agentRequest).mock.calls.filter(([, req]) => req?.path === '/api/deploy/cancel')
 
   // Агент новой версии возвращает принятые seedArgs (эхо), старой — нет.
   const agentEchoes = () =>
     vi.mocked(agentRequest).mockImplementation(async (_server, req) =>
-      req?.path === '/api/deploy/app'
+      req?.path === productionPath
         ? {
           success: true,
           data: { deployId: 'd-1', seedArgs: (req.body as { seedArgs?: string[] }).seedArgs ?? [] },
@@ -468,14 +508,14 @@ describe('deploy_app — seedArgs', () => {
     })
     expect(result.isError).toBeFalsy()
     expect(deployBodies()).toEqual([
-      { appName: app, staging: false, seed: true, seedArgs: ['--sync-texts', '--dry-run'] },
+      { appName: app, staging: false, seed: true, targetSha: ORIGIN_SHA, seedArgs: ['--sync-texts', '--dry-run'] },
     ])
   })
 
   it('без seedArgs тело прежнее: поля seedArgs нет', async () => {
     const { client } = await connectSeed()
     await client.callTool({ name: 'deploy_app', arguments: { app, seed: true } })
-    expect(deployBodies()).toEqual([{ appName: app, staging: false, seed: true }])
+    expect(deployBodies()).toEqual([{ appName: app, staging: false, seed: true, targetSha: ORIGIN_SHA }])
   })
 
   it('дубли схлопываются', async () => {
@@ -484,7 +524,13 @@ describe('deploy_app — seedArgs', () => {
       name: 'deploy_app',
       arguments: { app, seed: true, seedArgs: ['--sync-texts', '--sync-texts'] },
     })
-    expect(deployBodies()).toEqual([{ appName: app, staging: false, seed: true, seedArgs: ['--sync-texts'] }])
+    expect(deployBodies()).toEqual([{
+      appName: app,
+      staging: false,
+      seed: true,
+      targetSha: ORIGIN_SHA,
+      seedArgs: ['--sync-texts'],
+    }])
   })
 
   it('значение вне белого списка отвергается схемой, агент не вызывается', async () => {
@@ -518,7 +564,7 @@ describe('deploy_app — seedArgs', () => {
 
   it('агент старой версии не вернул эхо seedArgs: деплой отменяется, вызов — ошибка', async () => {
     vi.mocked(agentRequest).mockImplementation(async (_server, req) =>
-      req?.path === '/api/deploy/app'
+      req?.path === productionPath
         ? { success: true, data: { deployId: 'd-old' } }
         : { success: true, data: {} }
     )
@@ -532,9 +578,9 @@ describe('deploy_app — seedArgs', () => {
     expect(cancelCalls()).toHaveLength(1)
   })
 
-  it('без seedArgs эхо не требуется: старый агент работает как раньше', async () => {
+  it('без seedArgs эхо не требуется', async () => {
     vi.mocked(agentRequest).mockImplementation(async (_server, req) =>
-      req?.path === '/api/deploy/app' ? { success: true, data: { deployId: 'd-old' } } : { success: true, data: {} }
+      req?.path === productionPath ? { success: true, data: { deployId: 'd-old' } } : { success: true, data: {} }
     )
     const { client } = await connectSeed()
     const result = await client.callTool({ name: 'deploy_app', arguments: { app, seed: true } })

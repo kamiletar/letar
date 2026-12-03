@@ -22,11 +22,11 @@ const ImportWizardDialog = nextDynamic(
   { ssr: false, loading: () => <Spinner size="lg" color="purple.500" /> },
 )
 
-import { ImportCidContentEmbedded } from '../import-cid/page'
-import { ImportRutrackerContent } from '../import-rutracker/page'
-import { TestEncodingContent } from '../test-encoding/page'
-import { TorrentsContent } from '../torrents/page'
-import { TranscodeContent } from '../transcode/page'
+import { ImportCidContentEmbedded } from '../import-cid/content'
+import { ImportRutrackerContent } from '../import-rutracker/content'
+import { TestEncodingContent } from '../test-encoding/content'
+import { TorrentsContent } from '../torrents/content'
+import { TranscodeContent } from '../transcode/content'
 
 const TABS = [
   { value: 'rutracker', label: 'Rutracker', icon: LuDatabase },

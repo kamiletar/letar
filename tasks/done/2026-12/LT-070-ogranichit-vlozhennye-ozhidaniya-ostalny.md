@@ -1,16 +1,17 @@
 ---
 id: LT-070
 title: Ограничить вложенные ожидания остальных hydration helpers
-status: ready
+status: done
 size: S
 area: testing
 priority: 3
 blocked_by: []
-owner: ""
+owner: letar-dev-sourcemaps
 stage: ""
 source: ""
 created: 2026-10-17
-updated: 2026-10-17
+updated: 2026-12-03
+closed: 2026-12-03
 ---
 
 ## Что и зачем
@@ -40,3 +41,5 @@ updated: 2026-10-17
 ## Журнал
 
 ## Итог
+
+Вложения checkWithHydrationRetry и setInputFilesWithHydrationRetry ограничены четвертью общего бюджета, максимум одной секундой. Регрессии прошли в Chromium и WebKit.

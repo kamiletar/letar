@@ -100,12 +100,16 @@ export function originMainSha(): string {
   return execFileSync('git', ['-C', REPO_ROOT, 'rev-parse', 'origin/main'], { encoding: 'utf8' }).trim()
 }
 
+export function infraConfigAtRevision(sha: string): string {
+  return execFileSync('git', ['-C', REPO_ROOT, 'show', `${sha}:libs/infra-config/src/index.ts`], { encoding: 'utf8' })
+}
+
 /**
  * Файлы, изменённые между `sinceSha` (коммит e2e-прогона) и `origin/main` — для текста отказа
  * гейта: по нему видно, ЧТО именно изменилось с прогона, без ручного `git diff`.
  */
-export function changedPathsSince(sinceSha: string): string[] {
-  return execFileSync('git', ['-C', REPO_ROOT, 'diff', '--name-only', sinceSha, 'origin/main'], { encoding: 'utf8' })
+export function changedPathsSince(sinceSha: string, targetSha = 'origin/main'): string[] {
+  return execFileSync('git', ['-C', REPO_ROOT, 'diff', '--name-only', sinceSha, targetSha], { encoding: 'utf8' })
     .split('\n')
     .map((f) => f.trim())
     .filter(Boolean)
@@ -136,10 +140,10 @@ export const ROOT_FILES_INVALIDATE_ALL = [
  * считается затрагивающей всех, а любая ошибка `git`/`nx` (например неглубокий клон без
  * `sinceSha`) трактуется как «затронут» — fail-closed, не fail-open.
  */
-export function isAffectedSince(app: string, sinceSha: string): boolean {
+export function isAffectedSince(app: string, sinceSha: string, targetSha = 'origin/main'): boolean {
   const changedFiles = execFileSync(
     'git',
-    ['-C', REPO_ROOT, 'diff', '--name-only', sinceSha, 'origin/main'],
+    ['-C', REPO_ROOT, 'diff', '--name-only', sinceSha, targetSha],
     { encoding: 'utf8' },
   )
     .split('\n')
@@ -163,7 +167,7 @@ export function isAffectedSince(app: string, sinceSha: string): boolean {
   // подряд — похоже на гонку демона. Без daemon дольше на холодную, но детерминированно.
   const rawOutput = execFileSync(
     'nx',
-    ['show', 'projects', '--affected', '--base', sinceSha, '--head', 'origin/main', '--type', 'app'],
+    ['show', 'projects', '--affected', '--base', sinceSha, '--head', targetSha, '--type', 'app'],
     { encoding: 'utf8', cwd: REPO_ROOT, shell: true, env: { ...process.env, NX_DAEMON: 'false' } },
   ).trim()
 
