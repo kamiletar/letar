@@ -30,11 +30,11 @@ const AdvancedSchema = z.object({
   appointmentAt: z
     .string()
     .min(1, 'Select date and time')
-    .meta({ ui: { title: 'Appointment', description: 'Select date and time for your appointment' } }),
+    .meta({ ui: { title: 'Appointment', description: 'Use your local time.' } }),
   eventStart: z
     .string()
     .optional()
-    .meta({ ui: { title: 'Event Start (with min date)', description: 'Cannot select dates in the past' } }),
+    .meta({ ui: { title: 'Event Start (with min date)', description: 'Choose today or a later date.' } }),
 })
 
 type AdvancedFormData = z.infer<typeof AdvancedSchema>
