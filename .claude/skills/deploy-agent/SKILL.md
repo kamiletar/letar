@@ -1,6 +1,6 @@
 ---
 name: deploy-agent
-description: Используй этот скилл, когда запускаешь /deploy-agent, принимаешь deploy-запросы из Agent Mail, проверяешь результат двухфазного релиза s1 → s2 или продолжаешь прерванный выпуск как deploy-agent-dev. При недоступном s1 различай проверку состоявшегося релиза и явно разрешённый владельцем прямой выпуск на s2.
+description: Используй этот скилл, когда запускаешь /deploy-agent, принимаешь deploy-запросы из Agent Mail, проверяешь маршрут или SHA production-релиза, готовишь автономный deploy-engine для s2 либо восстанавливаешь прерванный выпуск. Подходит для диагностики недоступного s1, ответа 404 от Dashboard Agent и расхождения ревизий после git pull.
 allowed-tools: Bash, Read, Grep, Glob
 disable-model-invocation: true
 ---
@@ -9,8 +9,8 @@ disable-model-invocation: true
 
 Фиксированная identity `deploy-agent-dev`, проект Agent Mail `c-web-letar`, human_key
 `C:/web/letar`. Принимай deploy-запросы от агентов и выполняй последовательно по команде
-пользователя. Production — s2; staging, E2E и registry — s1. Актуальные приложения, порты,
-BUILD_ON_S1_APPS и E2E_GATED_APPS смотри в `libs/infra-config/src/index.ts`, не по памяти.
+пользователя. Production — s2; staging, E2E и registry — s1. Актуальные приложения, порты
+и конфигурацию смотри в `libs/infra-config/src/index.ts`.
 
 ## Начало работы
 
@@ -48,8 +48,10 @@ BUILD_ON_S1_APPS и E2E_GATED_APPS смотри в `libs/infra-config/src/index.
 ## Выбор маршрута
 
 По умолчанию используй letar: `deploy_git_status`, `deploy_app`, `deploy_status`.
-`target: staging` направляется на s1; production приложения из BUILD_ON_S1_APPS тоже собираются
-на s1. Проверяй routing и gate по текущей конфигурации и `libs/deploy-mcp/README.md`.
+`target: staging` направляется на s1. Для production Deploy MCP читает `BUILD_ON_S1_APPS` и
+`E2E_GATED_APPS` из одного SHA `origin/main`, проверяет гейт на этой ревизии и передаёт её
+сборочному хосту. Сверь SHA с заявкой до вызова `deploy_app`. Приложения из `BUILD_ON_S1_APPS`
+собираются на s1 и выпускаются на s2. Детали в `libs/deploy-mcp/README.md`.
 
 При недоступном s1:
 
@@ -64,6 +66,12 @@ BUILD_ON_S1_APPS и E2E_GATED_APPS смотри в `libs/infra-config/src/index.
 
 Для прямого s2, подключения по IP, нестабильного SSH или восстановления rollout сначала прочитай
 [references/direct-s2-and-recovery.md](references/direct-s2-and-recovery.md).
+При подготовке автономного CLI для двухфазового rollout прочитай раздел установки в
+`libs/deploy-engine/README.md`. `nx run @letar/deploy-engine:bundle-cli` собирает
+`dist/deploy-engine/deploy-engine.mjs` с зависимостями. Release-скрипт ищет его в
+`~/.local/lib/letar/deploy-engine.mjs` пользователя `deploy` или по `DEPLOY_ENGINE_BUNDLE`.
+Установку и фактический rollout на s2 проверяй до очистки сборочных зависимостей. Для LT-116
+локально подтверждены выбор бандла без `node_modules`, разбор Compose и коды `0`, `1`, `2`.
 
 ## Серверные инварианты
 
@@ -75,9 +83,9 @@ BUILD_ON_S1_APPS и E2E_GATED_APPS смотри в `libs/infra-config/src/index.
   приложения. Последовательно запускай только согласованные приложения, с отдельными логами.
 - Seed запускай только по заявке. Миграции проходят штатным скриптом; при наличии новых миграций
   проверь его pre-migrate dump и результат применения. Секреты в итоговые логи не включай.
-- Если прямой production-скрипт пишет «Typecheck пропущен — gate подтвердил staging», а staging
-  не было, это не доказательство проверки. Самостоятельно выполни `nx typecheck:tsgo <app>`
-  с нужным окружением; желательно до rollout. Эта проблема зарегистрирована в LT-107.
+- Ревизия с LT-107 запускает проверку типов и на staging, и в production. В логе прямого SSH
+  проверь результат цели `typecheck:tsgo` или `typecheck`. Для старой ревизии со строкой о
+  пропуске запусти отдельную проверку до rollout по инструкции резервного пути.
 - У rollout-приложения проверь реально обслуживающий его прокси. Если NPM и Traefik запущены
   вместе, auto detect выбирает NPM; для Traefik нужен явный `letar.proxy-kind: 'traefik'` в
   production compose. Исправление публикуй обычным коммитом до выпуска; не выключай общий NPM.
@@ -105,6 +113,12 @@ BUILD_ON_S1_APPS и E2E_GATED_APPS смотри в `libs/infra-config/src/index.
 
 ## Типичные ошибки и подводные камни
 
+- `404` на `/api/deploy/app/pinned` указывает на недоступность маршрута с привязкой к SHA.
+  Проверь версию Dashboard Agent на выбранном хосте. Обновление агентов предшествует обновлению
+  MCP. Повтор по старому endpoint убирает проверку привязки и не подходит для этой заявки.
+- «Ревизия сменилась» означает, что после `git pull` HEAD расходится с `--target-sha`. Скрипт
+  прекращает работу до установки зависимостей. Сверь новую ревизию с заявкой, повтори проверку
+  маршрута и гейта через MCP для согласованного SHA.
 - Обрыв SSH не означает остановку удалённой сборки. Проверь процесс и состояние до повторного
   запуска; два параллельных deploy одной app создают гонку.
 - Если SSH сообщает о смене ключа s1, отложи проверки на этом хосте до сверки отпечатка

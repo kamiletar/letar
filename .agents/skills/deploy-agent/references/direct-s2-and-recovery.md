@@ -54,9 +54,14 @@ NX_PREFER_NODE_STRIP_TYPES=false NX_DAEMON=false nx show project form-docs --jso
 На s2 этот режим устранил ошибку графа; с этими env прошли штатные сборки form-docs и
 form-example. Экспортируй их в фоновой оболочке перед скриптом только при соответствующем сбое.
 
-Прямой production-скрипт может пропустить typecheck у gated app без реального staging (LT-107).
-Для form-example отдельная проверка остановилась на генерации Prisma без DATABASE_URL.
-Успешно выполнено на s2:
+Сверь скрипт в согласованной ревизии. После LT-107 (`419032b01`) блок проверки типов выполняется
+и при прямом SSH, и на staging. По завершении проверь `Typecheck passed` для приложения. При
+ошибке штатный скрипт останавливает его выпуск. Отдельная команда нужна для старой ревизии с
+пропуском проверки или для диагностики сбоя. Результат проверки типов относится к запущенной
+сборке, а прохождение staging/E2E подтверждается отдельно.
+
+Для form-example на старой ревизии отдельная проверка остановилась на генерации Prisma без
+`DATABASE_URL`. После сверки графа на s2 прошла команда:
 
 ```bash
 DATABASE_URL=postgresql://localhost:5443/forms_example NX_PREFER_NODE_STRIP_TYPES=false NX_DAEMON=false nx typecheck:tsgo form-example

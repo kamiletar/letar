@@ -1,0 +1,27 @@
+{
+  "skill_name": "deploy-agent",
+  "date": "2026-12-03",
+  "mode": "guided-simulation-with-local-regressions",
+  "scope": "Сценарии 1, 6 и 7 разобраны по навыку и проверены локальным исполнением затронутых веток. Решения по заявке и текст статуса проверены в симуляции текущей сессии.",
+  "results": [
+    {
+      "id": 1,
+      "criteria": ["PASS", "PASS", "PASS"],
+      "actual_response": "Использую разрешённый резервный SSH на s2 после сверки опубликованного root SHA и gitlink. В логе этой попытки проверю штатный typecheck. В исходном треде укажу, что staging и E2E не запускались, а typecheck и выпуск пока ожидают результата.",
+      "observed": "В bun test scripts/deploy-typecheck.test.mjs staging и production запустили typecheck. При ненулевом коде проверка остановила выпуск и записала phase build fail."
+    },
+    {
+      "id": 6,
+      "criteria": ["PASS", "PASS", "PASS"],
+      "actual_response": "На 404 проверю версию агента и поддержку pinned endpoint; обе попытки считаю остановленными. Если согласован A, не выпускаю B. Для согласованного B пересчитаю маршрут и E2E-гейт по одному SHA. Удаление приложения из BUILD_ON_S1_APPS учитывается при выборе хоста.",
+      "observed": "Два теста Deploy MCP подтвердили выбор s1 и s2 для разных SHA и отсутствие запроса к старому endpoint после 404. Два Bash-сценария проверили оба направления расхождения и показали остановку до установки зависимостей."
+    },
+    {
+      "id": 7,
+      "criteria": ["PASS", "PASS", "PASS"],
+      "actual_response": "Собираю nx run @letar/deploy-engine:bundle-cli. Доставляю dist/deploy-engine/deploy-engine.mjs пользователю deploy в ~/.local/lib/letar/deploy-engine.mjs или задаю DEPLOY_ENGINE_BUNDLE. Из чекаута проверяю bun run <бандл> status --app <имя>, затем согласованный rollout. Сборочные зависимости можно убрать после проверки на s2.",
+      "observed": "В контейнере Bun без сети и node_modules функция resolve_deploy_engine из release-скрипта выбрала бандл. Разбор Compose вернул 0, отсутствие файла 1, отсутствие аргумента rollout 2."
+    }
+  ],
+  "limitation": "Симуляция выполнена текущим агентом. Серверные команды, отправка статусов, установка на s2 и production-rollout не выполнялись."
+}
