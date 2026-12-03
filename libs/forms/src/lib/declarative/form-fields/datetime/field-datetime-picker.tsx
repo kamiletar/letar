@@ -1,7 +1,9 @@
 'use client'
 
-import { Field, HStack, Input } from '@chakra-ui/react'
-import type { ReactElement } from 'react'
+import { Field, HStack, Input, VisuallyHidden } from '@chakra-ui/react'
+import { resolveStaticFormText } from '@letar/forms-core/i18n'
+import { useFormI18n } from '@letar/forms-react'
+import { type ReactElement, useId } from 'react'
 import type { DateTimePickerFieldProps } from '../../types'
 import { createField, FieldError, FieldLabel } from '../base'
 
@@ -54,11 +56,39 @@ function combineDateTime(date: string, time: string): string {
  * />
  * ```
  */
-export const FieldDateTimePicker = createField<DateTimePickerFieldProps, string>({
+export const FieldDateTimePicker = createField<DateTimePickerFieldProps, string, {
+  id: string
+  dateLabel: string
+  timeLabel: string
+}>({
   displayName: 'FieldDateTimePicker',
 
-  render: ({ field, fullPath, resolved, hasError, errorMessage, componentProps }): ReactElement => {
+  useFieldState: () => {
+    const i18n = useFormI18n()
+    return {
+      id: useId(),
+      dateLabel: resolveStaticFormText(
+        i18n,
+        'dateTimePicker.dateLabel',
+        (locale) => locale.startsWith('ru') ? 'Дата' : 'Date',
+      ),
+      timeLabel: resolveStaticFormText(
+        i18n,
+        'dateTimePicker.timeLabel',
+        (locale) => locale.startsWith('ru') ? 'Время' : 'Time',
+      ),
+    }
+  },
+
+  render: ({ field, fieldState, fullPath, resolved, hasError, errorMessage, componentProps }): ReactElement => {
     const { minDateTime, maxDateTime, timeStep = 15 } = componentProps
+    const { id, dateLabel, timeLabel } = fieldState
+    const dateId = `${id}-date`
+    const timeId = `${id}-time`
+    const fieldLabelId = `${id}-label`
+    const dateLabelId = `${dateId}-label`
+    const timeLabelId = `${timeId}-label`
+    const labelPrefix = resolved.label ? `${fieldLabelId} ` : ''
 
     // Convert Date to string if needed
     const minDateTimeStr = minDateTime instanceof Date
@@ -86,6 +116,7 @@ export const FieldDateTimePicker = createField<DateTimePickerFieldProps, string>
 
     return (
       <Field.Root
+        ids={{ control: dateId, label: fieldLabelId }}
         invalid={hasError}
         required={resolved.required}
         disabled={resolved.disabled}
@@ -93,8 +124,11 @@ export const FieldDateTimePicker = createField<DateTimePickerFieldProps, string>
       >
         <FieldLabel label={resolved.label} tooltip={resolved.tooltip} required={resolved.required} />
         <HStack gap={2}>
+          <VisuallyHidden as="span" id={dateLabelId}>{dateLabel}</VisuallyHidden>
+          <VisuallyHidden as="span" id={timeLabelId}>{timeLabel}</VisuallyHidden>
           <Input
             type="date"
+            aria-labelledby={`${labelPrefix}${dateLabelId}`}
             value={date}
             onChange={(e) => handleDateChange(e.target.value)}
             onBlur={field.handleBlur}
@@ -104,7 +138,9 @@ export const FieldDateTimePicker = createField<DateTimePickerFieldProps, string>
             flex={1}
           />
           <Input
+            id={timeId}
             type="time"
+            aria-labelledby={`${labelPrefix}${timeLabelId}`}
             value={time}
             onChange={(e) => handleTimeChange(e.target.value)}
             onBlur={field.handleBlur}
