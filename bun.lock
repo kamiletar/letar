@@ -994,6 +994,10 @@
       "name": "pravda-e2e",
       "version": "0.0.1",
     },
+    "apps/starter-docs": {
+      "name": "@letar/starter-docs",
+      "version": "0.1.1",
+    },
     "apps/studio": {
       "name": "@letar/studio",
       "version": "0.121.1",
@@ -3061,6 +3065,8 @@
     "@letar/slug-resolver": ["@letar/slug-resolver@workspace:libs/slug-resolver"],
 
     "@letar/sse": ["@letar/sse@workspace:libs/sse"],
+
+    "@letar/starter-docs": ["@letar/starter-docs@workspace:apps/starter-docs"],
 
     "@letar/studio": ["@letar/studio@workspace:apps/studio"],
 
