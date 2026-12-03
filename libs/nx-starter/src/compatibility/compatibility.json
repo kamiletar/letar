@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pluginVersion": "0.2.0",
+  "pluginVersion": "0.3.0",
   "status": "workspace",
   "runtime": {
     "node": "24.22.1",
@@ -50,10 +50,11 @@
     "node": ">=24.22.1 <25",
     "nx": ">=24.0.6 <25",
     "from": [
+      { "version": "0.2.0", "status": "workspace" },
       { "version": "0.1.8", "status": "workspace" },
       { "version": "0.0.0-fixture", "status": "unpublished-fixture" }
     ],
-    "steps": ["record-workspace-package-input", "refresh-managed-agents"],
+    "steps": ["record-workspace-package-input", "refresh-managed-agents-for-profiles"],
     "managedFiles": [
       { "path": "package.json", "strategy": "merge" },
       { "path": "nx.json", "strategy": "merge" },

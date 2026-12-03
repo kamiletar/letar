@@ -45,7 +45,7 @@ export function upgradePlan(tree: Tree) {
       'Сохрани рабочий checkpoint. Проверь изменения package.json и порядок в migrations.json.',
       'Выполни bun run nx migrate --run-migrations --agentic=false --create-commits=false --skip-install.',
       'При конфликте сохрани локальные правки, выполни указанный ручной шаг и повтори ту же команду.',
-      'Выполни bun run generate, bun run lint, bun run typecheck, bun run test и bun run build.',
+      'Выполни команды проверки из README. Если в package.json есть generate, выполни bun run generate перед проверками.',
       'После успешных проверок: bun run nx g @letar/nx:upgrade-finalize --checks-passed.',
       'Проверь diff и зафиксируй его. Для БД используй отдельный план с резервной копией и db:migrate.',
     ],
@@ -57,7 +57,7 @@ export function upgradeFinalize(tree: Tree, { checksPassed }: { checksPassed?: b
   assertTargetInstalled(tree)
   if (manifest.starterVersion === targetVersion) { return }
   if (!checksPassed) {
-    throw new Error('Выполни generate, lint, typecheck, test и build, затем повтори с --checks-passed.')
+    throw new Error('Выполни проверки из README, затем повтори с --checks-passed.')
   }
   const pending = release.upgrade.steps.filter((step) => !manifest.completedMigrations.includes(step))
   if (pending.length) { throw new Error(`Выполни миграции Nx: ${pending.join(', ')}.`) }

@@ -10,6 +10,11 @@
     "scope": {
       "type": "string",
       "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$"
+    },
+    "example": {
+      "type": "string",
+      "enum": ["games"],
+      "description": "Добавить учебную библиотеку игр вместо нейтрального приложения"
     }
   },
   "required": [

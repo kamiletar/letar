@@ -7,5 +7,7 @@ coverage/
 next-env.d.ts
 .env*
 !.env.example
-apps/game-library/src/generated/
+<% if (games) { -%>
+<%= appDir %>/src/generated/
+<% } -%>
 AGENTS.local.md

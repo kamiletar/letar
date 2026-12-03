@@ -137,6 +137,7 @@ async function main(): Promise<void> {
       `${plugin}:preset`,
       `--workspaceName=${name}`,
       `--scope=${scope}`,
+      '--example=games',
       '--no-interactive',
     ], runOptions)
     // Bun устанавливает workspace-ссылки по конечному пути, включая junction на Windows.

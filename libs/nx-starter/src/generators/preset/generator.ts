@@ -10,11 +10,12 @@ import { generateLibrary } from '../new-lib/generator.js'
 interface PresetOptions {
   workspaceName: string
   scope?: string
+  example?: 'games'
 }
 
-const app = 'game-library'
+const gamesApp = 'game-library'
 const domain = 'game-library-domain'
-const templateVersion = '0.1.6'
+const templateVersion = '0.1.7'
 const tooling = ['nx', 'eslint', 'typescript', 'vitest', 'dprint', '@types/node'] as const
 const runtime = [
   '@next/env',
@@ -42,40 +43,114 @@ const dataTooling = [
   'prisma',
 ] as const
 
-export async function presetGenerator(tree: Tree, { workspaceName, scope = workspaceName }: PresetOptions) {
+export async function presetGenerator(tree: Tree, { workspaceName, scope = workspaceName, example }: PresetOptions) {
   projectLocation(workspaceName, scope, 'apps')
   if (tree.exists('.letar/starter.json')) { throw new Error('В этом workspace уже установлен пресет Letar') }
-  for (const [name, parent] of [[app, 'apps'], [domain, 'libs']] as const) {
-    const location = projectLocation(name, scope, parent)
-    assertProjectIsFree(tree, location.directory, name, location.packageName)
+  const games = example === 'games'
+  const app = games ? gamesApp : 'web'
+  const { directory: appDir } = projectLocation(app, scope, 'apps')
+  if (games) {
+    const location = projectLocation(domain, scope, 'libs')
+    assertProjectIsFree(tree, location.directory, domain, location.packageName)
   }
 
   const bootstrap = readJson<{ devDependencies?: Record<string, string> }>(tree, 'package.json')
   const pluginSpec = bootstrap.devDependencies?.[plugin] ?? compatibility.pluginVersion
   const versions = compatibility.dependencies
-  const appDir = `apps/${app}`
-  const libDir = `libs/${domain}`
   const domainPackage = `@${scope}/${domain}`
+  const templates = new URL('./files/', import.meta.url)
+  const values = { workspaceName, scope, appDir, domainPackage, games }
 
   generateApplication(tree, {
     name: app,
     scope,
-    displayName: 'Библиотека игр',
-    description: 'Каталог игр с фильтрами в URL.',
+    displayName: games ? 'Библиотека игр' : workspaceName,
+    description: games ? 'Каталог игр с фильтрами в URL.' : undefined,
   }, { profile: 'minimal' })
-  await generateLibrary(tree, { name: domain, scope, description: 'URL-фильтры каталога игр.' }, { profile: 'public' })
 
-  for (const file of ['src/lib/feature.ts', 'src/lib/feature.spec.ts']) { tree.delete(`${libDir}/${file}`) }
   if (tree.read('packages/.gitkeep')?.length === 0) { tree.delete('packages/.gitkeep') }
-  const templates = new URL('./files/', import.meta.url)
-  for (const [folder, path] of [['root', ''], ['app', appDir], ['domain', libDir]] as const) {
-    generateFiles(tree, fileURLToPath(new URL(folder, templates)), path, { workspaceName, scope, domainPackage })
+  generateFiles(tree, fileURLToPath(new URL('root', templates)), '', values)
+  const projectPaths = [appDir]
+  if (games) {
+    const libDir = `libs/${domain}`
+    await generateLibrary(tree, { name: domain, scope, description: 'URL-фильтры каталога игр.' }, {
+      profile: 'public',
+    })
+    for (const file of ['src/lib/feature.ts', 'src/lib/feature.spec.ts']) { tree.delete(`${libDir}/${file}`) }
+    for (const [folder, path] of [['games-root', ''], ['app', appDir], ['domain', libDir]] as const) {
+      generateFiles(tree, fileURLToPath(new URL(folder, templates)), path, values)
+    }
+    configureGames(tree, appDir, libDir, domainPackage)
+    projectPaths.push(libDir)
   }
-  for (const path of [appDir, libDir]) {
+  for (const path of projectPaths) {
     updateJson(tree, `${path}/tsconfig.json`, (json) => ({ ...json, extends: '../../tsconfig.base.json' }))
     tree.write(`${path}/eslint.config.mjs`, "export { default } from '../../eslint.config.mjs'\n")
   }
 
+  writeJson(tree, 'package.json', {
+    name: workspaceName,
+    version: '0.0.0',
+    private: true,
+    type: 'module',
+    engines: { node: '>=24.22.1 <25', bun: compatibility.runtime.bun },
+    packageManager: `bun@${compatibility.runtime.bun}`,
+    workspaces: ['apps/*', 'libs/*'],
+    scripts: {
+      nx: 'nx',
+      ...(games
+        ? {
+          setup: 'node scripts/setup.mjs',
+          generate: `nx run ${app}:generate`,
+          'db:up': 'docker compose --env-file .env.local up --wait',
+          'db:down': 'docker compose --env-file .env.local down',
+          'db:migrate': `bun run --cwd ${appDir} prisma migrate deploy --config prisma.config.ts`,
+          'db:migrate:dev': `bun run --cwd ${appDir} prisma migrate dev --config prisma.config.ts`,
+          'db:seed': `bun run --cwd ${appDir} scripts/seed.ts`,
+          'db:seed:platforms': `bun run --cwd ${appDir} scripts/seed.ts --platforms-only`,
+        }
+        : {}),
+      dev: `nx run ${app}:dev`,
+      build: `nx run ${app}:build`,
+      start: `nx run ${app}:start`,
+      lint: 'nx run-many -t lint',
+      typecheck: 'nx run-many -t typecheck',
+      test: 'nx run-many -t test',
+      format: 'dprint fmt',
+      'format:check': 'dprint check',
+    },
+    devDependencies: { [plugin]: pluginSpec, ...Object.fromEntries(tooling.map((name) => [name, versions[name]])) },
+  })
+  tree.write(agentsPath, readFileSync(new URL('../../agents/base.md', import.meta.url)))
+  const managedFiles = compatibility.upgrade.managedFiles.map((file) => ({
+    ...file,
+    sha256: sha256(tree.read(file.path)!),
+  }))
+  writeJson(tree, manifestPath, {
+    schemaVersion: 1,
+    starterVersion: compatibility.pluginVersion,
+    templateVersion,
+    pluginPackage: plugin,
+    pluginVersion: compatibility.pluginVersion,
+    createdWith: { node: process.versions.node, bun: compatibility.runtime.bun, nx: versions.nx },
+    compatibility: targetCompatibility,
+    managedFiles,
+    userFiles: [
+      'apps/**',
+      'libs/**',
+      ...(games ? ['scripts/setup.mjs', 'compose.yaml', '.env.example', 'docs/**'] : []),
+      '.gitignore',
+      'AGENTS.md',
+      'AGENTS.local.md',
+      'README.md',
+    ],
+    generatedFiles: games ? [`${appDir}/src/generated/**`] : [],
+    completedMigrations: [],
+  })
+}
+
+function configureGames(tree: Tree, appDir: string, libDir: string, domainPackage: string) {
+  const versions = compatibility.dependencies
   updateJson(tree, `${appDir}/package.json`, (json) => ({
     ...json,
     dependencies: {
@@ -107,63 +182,4 @@ export async function presetGenerator(tree: Tree, { workspaceName, scope = works
     return json
   })
   updateJson(tree, `${libDir}/package.json`, (json) => ({ ...json, dependencies: { zod: versions.zod } }))
-
-  writeJson(tree, 'package.json', {
-    name: workspaceName,
-    version: '0.0.0',
-    private: true,
-    type: 'module',
-    engines: { node: '>=24.22.1 <25', bun: compatibility.runtime.bun },
-    packageManager: `bun@${compatibility.runtime.bun}`,
-    workspaces: ['apps/*', 'libs/*'],
-    scripts: {
-      nx: 'nx',
-      setup: 'node scripts/setup.mjs',
-      generate: `nx run ${app}:generate`,
-      'db:up': 'docker compose --env-file .env.local up --wait',
-      'db:down': 'docker compose --env-file .env.local down',
-      'db:migrate': `bun run --cwd ${appDir} prisma migrate deploy --config prisma.config.ts`,
-      'db:migrate:dev': `bun run --cwd ${appDir} prisma migrate dev --config prisma.config.ts`,
-      'db:seed': `bun run --cwd ${appDir} scripts/seed.ts`,
-      'db:seed:platforms': `bun run --cwd ${appDir} scripts/seed.ts --platforms-only`,
-      dev: `nx run ${app}:dev`,
-      build: `nx run ${app}:build`,
-      start: `nx run ${app}:start`,
-      lint: 'nx run-many -t lint',
-      typecheck: 'nx run-many -t typecheck',
-      test: 'nx run-many -t test',
-      format: 'dprint fmt',
-      'format:check': 'dprint check',
-    },
-    devDependencies: { [plugin]: pluginSpec, ...Object.fromEntries(tooling.map((name) => [name, versions[name]])) },
-  })
-  tree.write(agentsPath, readFileSync(new URL('../../agents/base.md', import.meta.url)))
-  const managedFiles = compatibility.upgrade.managedFiles.map((file) => ({
-    ...file,
-    sha256: sha256(tree.read(file.path)!),
-  }))
-  writeJson(tree, manifestPath, {
-    schemaVersion: 1,
-    starterVersion: compatibility.pluginVersion,
-    templateVersion,
-    pluginPackage: plugin,
-    pluginVersion: compatibility.pluginVersion,
-    createdWith: { node: process.versions.node, bun: compatibility.runtime.bun, nx: versions.nx },
-    compatibility: targetCompatibility,
-    managedFiles,
-    userFiles: [
-      'apps/**',
-      'libs/**',
-      'scripts/setup.mjs',
-      'compose.yaml',
-      '.env.example',
-      '.gitignore',
-      'AGENTS.md',
-      'AGENTS.local.md',
-      'README.md',
-      'docs/**',
-    ],
-    generatedFiles: ['apps/game-library/src/generated/**'],
-    completedMigrations: [],
-  })
 }

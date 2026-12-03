@@ -23,7 +23,7 @@
     "preset": {
       "factory": "./generators/preset/generator#presetGenerator",
       "schema": "./generators/preset/schema.json",
-      "description": "Создать самостоятельный workspace Bun с библиотекой игр"
+      "description": "Создать самостоятельный workspace Bun с приложением Next.js"
     }
   }
 }

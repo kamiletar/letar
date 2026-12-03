@@ -8,7 +8,7 @@ import { join } from 'node:path'
 
 const baseline = '0.0.0-fixture'
 const plugin = '@letar/nx'
-const steps = ['record-workspace-package-input', 'refresh-managed-agents']
+const steps = ['record-workspace-package-input', 'refresh-managed-agents-for-profiles']
 const agentsPath = '.letar/AGENTS.base.md'
 const manifestPath = '.letar/starter.json'
 const packageInput = '{workspaceRoot}/package.json'
@@ -169,7 +169,7 @@ export async function checkUpgrade({ workspace, archive, artifacts, dist, env, d
   }
   const tracked = ['nx.json', agentsPath, manifestPath]
   const snapshot = () => tracked.map(read)
-  for (const unsupported of ['неизвестная', '0.0.0', '0.3.0']) {
+  for (const unsupported of ['неизвестная', '0.0.0', '99.0.0']) {
     save(manifestPath, { ...original, starterVersion: unsupported, pluginVersion: unsupported })
     const before = snapshot()
     nxReject(runMigrations, /не поддерживается/)
@@ -215,6 +215,29 @@ export async function checkUpgrade({ workspace, archive, artifacts, dist, env, d
   nx(...runMigrations)
   nx(...finalize, '--checks-passed')
   assert.deepEqual(snapshot(), finished)
+  for (const [path, contents] of originals) { assert.equal(read(path), contents, path) }
+
+  // Уже обновлённый до 0.2.0 workspace должен выполнить новый шаг для снимка правил.
+  const agentsV020 = readFileSync(join(previousAssets, 'agents-0.2.0.base.md'))
+  write(agentsPath, agentsV020)
+  save(manifestPath, {
+    ...finalized,
+    starterVersion: '0.2.0',
+    pluginVersion: '0.2.0',
+    templateVersion: '0.1.6',
+    compatibility: { ...finalized.compatibility, [plugin]: '0.2.0' },
+    managedFiles: finalized.managedFiles.map((entry) =>
+      entry.path === agentsPath
+        ? { ...entry, sha256: hash(agentsV020) }
+        : entry
+    ),
+    completedMigrations: [steps[0], 'refresh-managed-agents'],
+  })
+  nx(...runMigrations)
+  nx(...finalize, '--checks-passed')
+  assert.equal(read(agentsPath), targetAgents)
+  assert.equal(json(manifestPath).starterVersion, targetVersion)
+  assert.equal(json(manifestPath).templateVersion, '0.1.6')
   for (const [path, contents] of originals) { assert.equal(read(path), contents, path) }
 
   if (database) { database('verify') }

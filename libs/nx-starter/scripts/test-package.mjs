@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { execFileSync, spawn } from 'node:child_process'
 import { once } from 'node:events'
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { createServer } from 'node:net'
 import { tmpdir } from 'node:os'
@@ -249,4 +249,64 @@ try {
   await closed
 }
 run(process.execPath, [nx, 'run', 'landing:format:check', '--output-style=static'])
+
+const presetWorkspace = mkdtempSync(join(tmpdir(), 'letar-nx-preset-'))
+copyFileSync(join(workspace, tarball), join(presetWorkspace, tarball))
+writeFileSync(join(presetWorkspace, 'nx.json'), '{}\n')
+writeFileSync(
+  join(presetWorkspace, 'package.json'),
+  JSON.stringify({
+    name: 'preset-check',
+    private: true,
+    devDependencies: { '@letar/nx': `file:./${tarball}`, nx: compatibility.dependencies.nx },
+  }),
+)
+run('bun', ['install'], presetWorkspace)
+run(process.execPath, [
+  join(presetWorkspace, 'node_modules/nx', nxPackage.bin.nx),
+  'g',
+  '@letar/nx:preset',
+  '--workspaceName=preset-check',
+  '--no-interactive',
+], presetWorkspace)
+const presetPath = (path) => join(presetWorkspace, path)
+const preset = JSON.parse(readFileSync(presetPath('package.json'), 'utf8'))
+assert.equal(preset.scripts.dev, 'nx run web:dev')
+assert.equal(preset.scripts.generate, undefined)
+assert.equal(preset.scripts['db:up'], undefined)
+assert.deepEqual(JSON.parse(readFileSync(presetPath('.letar/starter.json'), 'utf8')).generatedFiles, [])
+for (
+  const path of ['apps/game-library', 'libs/game-library-domain', 'compose.yaml', '.env.example', 'scripts/setup.mjs']
+) {
+  assert.equal(existsSync(presetPath(path)), false, path)
+}
+assert.doesNotMatch(readFileSync(presetPath('AGENTS.md'), 'utf8'), /game-library/)
+run('bun', ['install'], presetWorkspace)
+for (const script of ['format', 'format:check', 'lint', 'typecheck', 'test', 'build']) {
+  run('bun', ['run', script], presetWorkspace)
+}
+const presetAppRequire = createRequire(presetPath('apps/web/package.json'))
+const presetServer = spawn(process.execPath, [
+  presetAppRequire.resolve('next/dist/bin/next'),
+  'start',
+  '--hostname',
+  '127.0.0.1',
+  '--port',
+  String(port),
+], { cwd: presetPath('apps/web'), env, stdio: 'inherit' })
+const presetClosed = once(presetServer, 'close')
+try {
+  const deadline = Date.now() + 30_000
+  let response
+  while (Date.now() < deadline && presetServer.exitCode === null) {
+    response = await fetch(`http://127.0.0.1:${port}/`, { signal: AbortSignal.timeout(2000) }).catch(() => undefined)
+    if (response) { break }
+    await delay(200)
+  }
+  assert.equal(response?.status, 200, 'Нейтральное приложение должно отвечать по HTTP без Docker и БД')
+  assert.match(await response.text(), /<h1[^>]*>preset-check<\/h1>/)
+} finally {
+  presetServer.kill()
+  await presetClosed
+}
 console.log('Tarball и внешний workspace проверены. Артефакты сохранены во временном каталоге.')

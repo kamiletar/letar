@@ -1,12 +1,16 @@
 # @letar/nx
 
-Переносимая основа стартера, Nx-проект `letar-nx`, версия `0.2.0`.
+Переносимая основа стартера, Nx-проект `letar-nx`, версия `0.3.0`.
 Пакет пока не опубликован. Пресет создаёт standalone workspace через create-letar.
-Коллекция миграций пока пуста.
 
 Для создания самостоятельного workspace используй CLI `create-letar` той же версии.
 Сборка tarball и команда установки описаны в `libs/create-letar/README.md` исходного репозитория.
-Пресет добавляет Next.js-приложение и доменную библиотеку, которые связаны через `workspace:*`.
+При прямом вызове `nx g @letar/nx:preset --workspaceName=my-project` пресет создаёт
+`apps/web` на Next.js и Chakra UI. После установки зависимостей `bun run dev` запускает
+главную страницу без базы и Docker.
+
+Флаг `--example=games` создаёт учебное приложение с PostgreSQL и библиотеку домена,
+связанную с ним через `workspace:*`. Для этой версии CLI по умолчанию использует игры.
 
 ## Генерация библиотеки
 
@@ -101,9 +105,9 @@ Vitest — optional peer: runtime остальных конфигов его н�
 
 ## Обновление существующего стартера
 
-Политика поддержки и шаги входят в `@letar/nx/compatibility.json`. Первый переход
-`0.1.8 → 0.2.0` использует Node 24 от 24.22.1, Nx 24.0.6 и Bun 1.4.4.
-Соседние minor проверяются отдельно. `0.1.8` — версия workspace.
+Политика поддержки и шаги входят в `@letar/nx/compatibility.json`.
+Переходы с `0.1.8` или `0.2.0` на `0.3.0` используют Node 24 от 24.22.1,
+Nx 24.0.6 и Bun 1.4.4. Обе исходные версии выпущены внутри workspace.
 `0.0.0-fixture` — неопубликованный тестовый baseline. Список поддержанных переходов
 явный. При незнакомом манифесте или пропуске версии шаг останавливается.
 
@@ -112,7 +116,7 @@ Vitest — optional peer: runtime остальных конфигов его н�
 твоём registry, выполни из корня проекта:
 
 ```bash
-bun run nx migrate @letar/nx@0.2.0 --no-interactive
+bun run nx migrate @letar/nx@0.3.0 --no-interactive
 ```
 
 Просмотри изменения `package.json` и сформированный план `migrations.json`. Установи
@@ -134,8 +138,8 @@ bun run nx migrate --run-migrations --agentic=false --create-commits=false --ski
 Для отмены сохрани нужные правки, восстанови файлы обновления из своего checkpoint
 и переустанови зависимости по его lockfile.
 
-Выполни `bun run generate`, `bun run lint`, `bun run typecheck`, `bun run test` и
-`bun run build`. После зелёных проверок явно подтверди их:
+Проект с командой `generate` сначала обнови через `bun run generate`.
+Выполни проверки из README проекта и явно подтверди их:
 
 ```bash
 bun run nx g @letar/nx:upgrade-finalize --checks-passed
