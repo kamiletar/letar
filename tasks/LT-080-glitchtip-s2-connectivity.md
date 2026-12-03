@@ -1,16 +1,17 @@
 ---
 id: LT-080
 title: Восстановить доступность GlitchTip с сервера s2
-status: ready
+status: blocked
 size: M
 area: infra
 priority: 2
-blocked_by: []
+blocked_by:
+  - "upstream: восстановить доступность s3 для проверки доставки в GlitchTip"
 owner: ""
 stage: ""
 source: Деплой Studio 0.85.13/0.85.14, Agent Mail 2776/2781
 created: 2026-10-24
-updated: 2026-10-24
+updated: 2026-12-03
 ---
 
 ## Что и зачем

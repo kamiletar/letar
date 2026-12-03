@@ -1,11 +1,12 @@
 ---
 id: LT-088
 title: Устранить оставшиеся lint и test сбои после LT-086
-status: review
+status: blocked
 size: M
 area: quality
 priority: 2
-blocked_by: []
+blocked_by:
+  - "kami: одобрить отправку приватных коммитов Studio и Kami E2E, затем зафиксировать SHA и версии в Letar"
 owner: letar-dev-sourcemaps
 stage: ""
 source: LT-086
