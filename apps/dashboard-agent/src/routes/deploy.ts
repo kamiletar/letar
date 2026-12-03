@@ -389,7 +389,7 @@ export async function deployRoutes(fastify: FastifyInstance): Promise<void> {
   type DeployAppRequest = {
     Body: { appName: string; staging?: boolean; seed?: boolean; seedArgs?: string[]; targetSha?: string }
   }
-  const deployApp = async (request: FastifyRequest<DeployAppRequest>): Promise<
+  const deployApp = async (request: FastifyRequest<DeployAppRequest>, requireTargetSha: boolean): Promise<
     ApiResponse<{
       deployId: string
       appName: string
@@ -413,7 +413,7 @@ export async function deployRoutes(fastify: FastifyInstance): Promise<void> {
       return errorResponse('Invalid app name format')
     }
     if (
-      (request.routeOptions.url.endsWith('/pinned') || targetSha !== undefined)
+      (requireTargetSha || targetSha !== undefined)
       && (staging || typeof targetSha !== 'string' || !/^[a-f0-9]{40}$/.test(targetSha))
     ) {
       return errorResponse('Для production targetSha должен быть полным SHA коммита')
@@ -510,8 +510,8 @@ export async function deployRoutes(fastify: FastifyInstance): Promise<void> {
       timestamp: new Date().toISOString(),
     }
   }
-  fastify.post<DeployAppRequest>('/api/deploy/app', deployApp)
-  fastify.post<DeployAppRequest>('/api/deploy/app/pinned', deployApp)
+  fastify.post<DeployAppRequest>('/api/deploy/app', (request) => deployApp(request, false))
+  fastify.post<DeployAppRequest>('/api/deploy/app/pinned', (request) => deployApp(request, true))
 
   /**
    * POST /api/deploy/infra — деплой инфраструктурного сервиса infra/<service> через
