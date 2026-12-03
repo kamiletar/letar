@@ -1,16 +1,17 @@
 ---
 id: LT-013
 title: Расширения Postgres для Postgres MCP Pro
-status: ready
+status: dropped
 size: S
 area: tooling
 priority: 4
 blocked_by: []
-owner: ""
+owner: letar-dev-pg-extensions
 stage: ""
 source: PLAN-INFRA-4.md §71
 created: 2026-10-12
-updated: 2026-10-12
+updated: 2026-12-03
+closed: 2026-12-03
 ---
 
 ## Что и зачем
@@ -27,3 +28,5 @@ updated: 2026-10-12
 ## Журнал
 
 ## Итог
+
+Postgres MCP Pro снят с эксплуатации в c5bd63320. Проектный letar-db предоставляет dbs/sql/schema и не требует hypopg. В локальной БД Studio pg_stat_statements загружен, установлен и отвечает на SQL. От установки hypopg и изменения других dev-баз ради упразднённых инструментов отказались.
