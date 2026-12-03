@@ -3,32 +3,53 @@ import Link from 'next/link'
 import { notFound } from 'next/navigation'
 
 import { CodeBlock } from '@/app/_components/code-block'
-import { docs, packBash, packPowerShell, setupCommands, verificationCommands } from '@/app/_content'
+import {
+  createGames,
+  docs,
+  packBash,
+  packPowerShell,
+  runCommand,
+  setupGames,
+  starterVersion,
+  verificationCommands,
+} from '@/app/_content'
 
 function Quickstart() {
   return (
     <>
       <h2>Что понадобится</h2>
       <p>
-        Git, Node.js 24 от 24.22.1, ровно Bun 1.4.4 и запущенный Docker Compose v2. Для сборки пакетов нужен исходный
-        checkout Letar с установленными зависимостями.
+        Git, Node.js 24 от 24.22.1 и Bun 1.4.4 или 1.4.5. Для сборки пакетов нужен checkout Letar с установленными
+        зависимостями.
       </p>
       <p>
-        Перед созданием проекта проверьте <code>bun --version</code>. CLI 0.2.0 принимает только 1.4.4.
+        Чистый проект запускается без Docker и базы данных.
       </p>
-      <h2>1. Создайте проект из архивов</h2>
+      <h2>Соберите локальные архивы для разработки стартера</h2>
       <p>
-        Пакеты 0.2.0 пока собираются из исходников. Выберите команды для своей оболочки и запустите их из корня Letar.
-        Каталог <code>my-games</code> в папке временных файлов должен быть свободен.
+        Версия {starterVersion}{' '}
+        доступна из исходников. Выберите команды для своей оболочки и запустите их из корня Letar. Каталог{' '}
+        <code>my-app</code> в папке временных файлов должен быть свободен. Установщик сам поставит зависимости.
       </p>
       <CodeBlock label="PowerShell · Letar" code={packPowerShell} />
       <CodeBlock label="Bash · Letar" code={packBash} />
-      <h2>2. Запустите библиотеку</h2>
+      <h2>Запустите проект</h2>
+      <CodeBlock label="Терминал · my-app" code={runCommand} />
       <p>
-        В каталоге <code>my-games</code> настройте окружение, запустите PostgreSQL и заполните демоданные.
+        Откройте <a href="http://localhost:3000">главную страницу</a>. Для первой задачи откройте с агентом{' '}
+        <code>AGENTS.md</code> и <code>docs/working-with-agents.md</code> в новом проекте.
       </p>
-      <CodeBlock label="Терминал · my-games" code={setupCommands} />
-      <h2>3. Добавьте первую игру</h2>
+      <h2 id="games">Учебный пример с играми</h2>
+      <p>
+        Запустите Docker с Compose. В папке, где запускали установщик, создайте отдельный проект с флагом{' '}
+        <code>--example games</code>. Переменная <code>$artifacts</code> указывает на собранные выше архивы.
+      </p>
+      <CodeBlock label="Терминал · родительский каталог" code={createGames} />
+      <p>
+        Откройте созданный каталог <code>my-games</code>, подготовьте базу и запустите приложение.
+      </p>
+      <CodeBlock label="Терминал · my-games" code={setupGames} />
+      <h2>Добавьте первую игру</h2>
       <ol>
         <li>
           Откройте <a href="http://localhost:3000/account">страницу аккаунта</a> и зарегистрируйтесь с почтой и паролем.
@@ -67,7 +88,19 @@ function Quickstart() {
 function Project() {
   return (
     <>
-      <h2>Карта файлов</h2>
+      <h2>Новый проект</h2>
+      <p>
+        Страница чистого приложения находится в <code>apps/web/src/app/page.tsx</code>. Из корня работают{' '}
+        <code>bun run dev</code> и <code>bun run check</code>. Общие библиотеки можно подключать из <code>libs/</code>
+        {' '}
+        через <code>workspace:*</code>.
+      </p>
+      <p>
+        Откройте с агентом <code>AGENTS.md</code> и выберите ветку для задачи. В{' '}
+        <code>docs/working-with-agents.md</code>{' '}
+        есть шаблоны задания и отчёта. Попросите указать Git SHA, diff, результат проверок и адрес превью.
+      </p>
+      <h2>Карта файлов учебной библиотеки игр</h2>
       <dl className="file-map">
         <dt>
           <code>apps/game-library/src/app</code>
@@ -173,8 +206,8 @@ function Updates() {
       <h2>Проверьте путь обновления</h2>
       <p>
         Исходная версия указана в <code>.letar/starter.json</code>. Поддерживаемые переходы перечислены в{' '}
-        <code>@letar/nx/compatibility.json</code>{' '}
-        целевой версии. В 0.2.0 предусмотрен переход с 0.1.8 из workspace. Первый публичный выпуск ещё не опубликован.
+        <code>@letar/nx/compatibility.json</code> целевой версии. В {starterVersion}{' '}
+        предусмотрен переход с 0.1.8 и 0.2.0 из workspace.
       </p>
       <p>
         Миграции обновляют настройки Nx и снимок общих инструкций. Приложения, библиотеки, схема, SQL и ваши правила
@@ -185,7 +218,7 @@ function Updates() {
         Когда точная целевая версия будет доступна в вашем реестре, создайте план и просмотрите изменения{' '}
         <code>package.json</code> и <code>migrations.json</code>.
       </p>
-      <CodeBlock label="Терминал · my-games" code={'bun run nx migrate @letar/nx@0.2.0 --no-interactive'} />
+      <CodeBlock label="Терминал · проект" code={`bun run nx migrate @letar/nx@${starterVersion} --no-interactive`} />
       <CodeBlock
         label="Терминал · my-games"
         code={'bun install\nbun run nx g @letar/nx:upgrade-plan\nbun run nx migrate --run-migrations --agentic=false --create-commits=false --skip-install'}
@@ -197,8 +230,14 @@ function Updates() {
         <code>AGENTS.local.md</code>, восстановите исходный снимок из Git и повторите миграцию.
       </p>
       <h2>Проверьте проект и подтвердите обновление</h2>
-      <CodeBlock label="Терминал · my-games" code={verificationCommands} />
-      <CodeBlock label="Терминал · my-games" code={'bun run nx g @letar/nx:upgrade-finalize --checks-passed'} />
+      <p>
+        Если в проекте есть команда <code>generate</code>, выполните её перед проверками.
+      </p>
+      <CodeBlock label="Терминал · проект" code={'bun run check\nbun run build'} />
+      <p>
+        В ранее созданном проекте без команды <code>check</code> выполните проверки по его README.
+      </p>
+      <CodeBlock label="Терминал · проект" code={'bun run nx g @letar/nx:upgrade-finalize --checks-passed'} />
       <p>
         Просмотрите итоговые изменения и зафиксируйте их. SQL-миграции приложения применяются отдельно командой{' '}
         <code>bun run db:migrate</code>.

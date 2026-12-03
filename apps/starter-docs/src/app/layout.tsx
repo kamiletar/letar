@@ -5,7 +5,7 @@ import './site.css'
 
 export const metadata: Metadata = {
   title: { default: 'Letar Starter', template: '%s | Letar Starter' },
-  description: 'Русскоязычная документация стартера Letar для самостоятельных Nx-проектов.',
+  description: 'Letar Starter помогает создавать проекты и параллельно работать над ними с ИИ-агентами.',
 }
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

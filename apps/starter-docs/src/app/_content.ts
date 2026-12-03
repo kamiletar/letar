@@ -1,10 +1,11 @@
-export const setupCommands = `bun install --frozen-lockfile
-bun run setup
-bun run db:up
-bun run generate
-bun run db:migrate
-bun run db:seed
-bun run dev`
+export const starterVersion = '0.3.0'
+export const runCommand = 'bun run dev'
+export const setupGames = 'bun run setup:games\nbun run dev'
+
+const createFromArchives =
+  `bunx --package "$artifacts/create-letar-${starterVersion}.tgz" create-letar <project> --plugin-tarball "$artifacts/letar-nx-${starterVersion}.tgz"`
+const createApp = createFromArchives.replace('<project>', 'my-app')
+export const createGames = createFromArchives.replace('<project>', 'my-games --example games')
 
 export const packPowerShell = `nx run-many -t build:npm --projects=create-letar,letar-nx
 New-Item -ItemType Directory -Force .claude/artifacts/starter | Out-Null
@@ -12,8 +13,8 @@ npm pack ./libs/create-letar/dist --pack-destination .claude/artifacts/starter
 npm pack ./libs/nx-starter/dist --pack-destination .claude/artifacts/starter
 $artifacts = (Resolve-Path .claude/artifacts/starter).Path
 Set-Location $env:TEMP
-bunx --package "$artifacts/create-letar-0.2.0.tgz" create-letar my-games --plugin-tarball "$artifacts/letar-nx-0.2.0.tgz"
-Set-Location my-games`
+${createApp}
+Set-Location my-app`
 
 export const packBash = `nx run-many -t build:npm --projects=create-letar,letar-nx
 mkdir -p .claude/artifacts/starter
@@ -21,26 +22,23 @@ npm pack ./libs/create-letar/dist --pack-destination .claude/artifacts/starter
 npm pack ./libs/nx-starter/dist --pack-destination .claude/artifacts/starter
 artifacts="$(cd .claude/artifacts/starter && pwd)"
 cd "\${TMPDIR:-/tmp}"
-bunx --package "$artifacts/create-letar-0.2.0.tgz" create-letar my-games --plugin-tarball "$artifacts/letar-nx-0.2.0.tgz"
-cd my-games`
+${createApp}
+cd my-app`
 
 export const verificationCommands = `bun run generate
-bun run format:check
-bun run lint
-bun run typecheck
-bun run test
+bun run check
 bun run build`
 
 export const docs = [
-  { slug: 'quickstart', label: 'Быстрый старт', description: 'Соберите пакеты и запустите библиотеку игр локально.' },
+  { slug: 'quickstart', label: 'Быстрый старт', description: 'Создайте свой проект из локальной сборки стартера.' },
   {
     slug: 'project',
     label: 'Устройство проекта',
-    description: 'Разберитесь, где живут страницы, модели, формы и бизнес-правила.',
+    description: 'Разберитесь, как устроен репозиторий и где агент находит команды.',
   },
   {
     slug: 'tutorial',
-    label: 'Первое изменение',
+    label: 'Учебное изменение',
     description: 'Проведите новое поле от схемы базы данных до редактора игры.',
   },
   {

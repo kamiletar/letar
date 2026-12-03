@@ -1,7 +1,6 @@
 import Link from 'next/link'
 
-import { CodeBlock } from './_components/code-block'
-import { docs, setupCommands } from './_content'
+import { docs, starterVersion } from './_content'
 
 export default function HomePage() {
   return (
@@ -10,23 +9,46 @@ export default function HomePage() {
         <div className="shell hero-grid">
           <div>
             <p className="release">
-              <span aria-hidden="true" /> 0.2.0 · Локальная сборка
+              <span aria-hidden="true" /> {starterVersion} · Локальная сборка
             </p>
             <h1>
-              Ваш первый<br />проект на <em>Letar.</em>
+              Ведите несколько проектов <em>с ИИ</em>
             </h1>
             <p className="hero-description">
-              Самостоятельный Nx-проект с библиотекой игр, авторизацией и базой данных. Запустите пример и меняйте его
-              под свои задачи.
+              Поручайте агентам работу в разных репозиториях. У проектов общая структура и команды, а у каждого
+              изменения свой diff и превью. Вы решаете, что принять и что доработать.
             </p>
             <Link className="button" href="/docs/quickstart">
-              Быстрый старт <span aria-hidden="true">↗</span>
+              Попробовать локально <span aria-hidden="true">↗</span>
             </Link>
           </div>
-          <div className="hero-terminal">
-            <CodeBlock label="Терминал · my-games" code={setupCommands} />
-            <p>Команды выполняются в созданном проекте.</p>
+          <div className="project-preview">
+            <h2>Пример параллельной работы</h2>
+            <dl>
+              <div>
+                <dt>Каталог</dt>
+                <dd>Агент обновил главную. Вы посмотрели превью и приняли правку.</dd>
+              </div>
+              <div>
+                <dt>Запись на консультацию</dt>
+                <dd>Агент изменил страницу записи. Вы попросили уточнить условия в этой ветке.</dd>
+              </div>
+            </dl>
           </div>
+        </div>
+      </section>
+      <section className="shell starter-paths" aria-label="Сценарии использования">
+        <div>
+          <h2>Создайте свой проект</h2>
+          <p>Чистое приложение Next.js и Chakra UI запускается локально. В репозитории уже есть правила для агентов.</p>
+          <Link href="/docs/quickstart#games">Посмотреть учебную библиотеку игр</Link>
+        </div>
+        <div>
+          <h2>Передайте готовое приложение</h2>
+          <p>
+            Готовим перенос приложения к новому владельцу. Цель — передать код, данные и файлы вместе с инструкцией
+            запуска на VPS клиента. Настройка VPS и перенос пока в разработке.
+          </p>
         </div>
       </section>
       <section className="shell home-guides" aria-labelledby="guides">
@@ -34,7 +56,6 @@ export default function HomePage() {
         <div className="guide-grid">
           {docs.map((doc) => (
             <Link href={`/docs/${doc.slug}`} className="guide-card" key={doc.slug}>
-              <span className="guide-arrow" aria-hidden="true">↗</span>
               <h3>{doc.label}</h3>
               <p>{doc.description}</p>
             </Link>
