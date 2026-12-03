@@ -141,7 +141,7 @@ const Schema = z.object({
       end: z.string(),
     })
     .meta({ ui: { title: 'DateRange' } }),
-  appointmentAt: z.string().meta({ ui: { title: 'DateTimePicker' } }),
+  appointmentAt: z.string().meta({ ui: { title: 'DateTimePicker', description: 'Use your local time.' } }),
   workDuration: z.string().meta({ ui: { title: 'Duration (HH:MM)' } }),
   schedule: z.record(z.string(), z.any()).meta({ ui: { title: 'Schedule (weekly)' } }),
 
