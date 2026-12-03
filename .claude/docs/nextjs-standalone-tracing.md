@@ -340,3 +340,19 @@ COPY --chown=nextjs:nodejs apps/kami/src/content ./apps/kami/src/content
 
 Если у приложения есть похожий локальный file-based reader (Keystatic, любой другой FS-контент,
 читаемый динамически) — тот же паттерн проверить превентивно.
+
+## Go-маршруты в Next.js 16.5
+
+При `experimental.goRoutes` Turbopack собирает динамические `route.go` в отдельный
+исполняемый файл и копирует его в standalone. Сборка требует Go 1.24+ на `PATH`
+и совпадения ОС и архитектуры целевого рантайма со сборщиком. Штатный запуск через
+standalone `server.js` проксирует запросы к Go из Node.js и работает без Go-компилятора
+на `PATH`. Файлы, которые Go открывает по пути во время запроса, нужно включать
+в образ самостоятельно.
+
+`next start --experimental-new-server` запускает отдельный входной Go-сервер
+Switchyard. В проверенном npm-пакете Next.js 16.5.0 для Linux бинарника
+`switchyard-linux-amd64` не оказалось. Проверка на Windows возвращает прямой отказ
+поддержки Switchyard. Для локального запуска на Linux бинарник можно собрать из
+исходников того же тега и указать через `__NEXT_EXPERIMENTAL_SWITCHYARD_BINARY`.
+Webpack останавливает сборку `route.go` с ошибкой. [Документация Next.js](https://nextjs.org/docs/app/api-reference/file-conventions/route-go), [стенд LT-110](/scripts/research/lt-110/README.md).
