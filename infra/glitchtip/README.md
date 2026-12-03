@@ -117,6 +117,10 @@ GlitchTip им физически некуда — оставлены как е�
   видны в самом UI).
 - ✅ Загрузка sourcemaps в CI — сделано (2026-09-04). `scripts/glitchtip-upload-sourcemaps.mjs`
   (корень репо) + шаг в `deploy-affected.sh`, подробности — `PLAN-INFRA-4.md` §70 п.6.
+  У каждого вызова Sentry CLI (`inject` и `upload`) свой таймаут в 120 секунд. При необходимости
+  его можно изменить через `GLITCHTIP_SOURCEMAPS_TIMEOUT_MS`. При ненулевом коде, сигнале или
+  таймауте шаг пишет причину сбоя. Деплой предупреждает об ошибке, удаляет `.js.map` из
+  `.next/static` и продолжает сборку образа.
 - Прод (s2) частично тронут: `studio-app` на s2 получил `GLITCHTIP_DSN`/`GLITCHTIP_ENVIRONMENT` в
   `docker-compose.production.yml`, но сам GlitchTip-сервис живёт только на s3 — прод-контейнер
   studio шлёт события через интернет на s3, не в изолированный контур. Для одного

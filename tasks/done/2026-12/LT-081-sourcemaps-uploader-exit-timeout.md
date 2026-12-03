@@ -1,16 +1,17 @@
 ---
 id: LT-081
 title: Исправить ложный успех и таймаут загрузчика sourcemaps
-status: ready
+status: done
 size: S
 area: infra
 priority: 2
 blocked_by: []
-owner: ""
+owner: letar-dev-sourcemaps
 stage: ""
 source: Деплой Studio 0.85.14, Agent Mail 2781
 created: 2026-10-24
-updated: 2026-10-24
+updated: 2026-12-03
+closed: 2026-12-03
 ---
 
 ## Что и зачем
@@ -38,3 +39,5 @@ updated: 2026-10-24
 ## Журнал
 
 ## Итог
+
+Sentry CLI запускается напрямую с таймаутом на каждый шаг. Ненулевой код, SIGTERM и зависание возвращают отказ. Локально на Linux проверены успех, отказ, SIGTERM, таймаут и пропуск без токена через ветку деплоя: карты удалены во всех пяти случаях. Регрессии добавлены в CI.
