@@ -93,7 +93,7 @@ export async function presetGenerator(tree: Tree, { workspaceName, scope = works
     version: '0.0.0',
     private: true,
     type: 'module',
-    engines: { node: '>=24.22.1 <25', bun: compatibility.runtime.bun },
+    engines: { node: '>=24.22.1 <25', bun: compatibility.runtime.bunCompatible.join(' || ') },
     packageManager: `bun@${compatibility.runtime.bun}`,
     workspaces: ['apps/*', 'libs/*'],
     scripts: {
@@ -101,6 +101,7 @@ export async function presetGenerator(tree: Tree, { workspaceName, scope = works
       ...(games
         ? {
           setup: 'node scripts/setup.mjs',
+          'setup:games': 'node scripts/setup-games.mjs',
           generate: `nx run ${app}:generate`,
           'db:up': 'docker compose --env-file .env.local up --wait',
           'db:down': 'docker compose --env-file .env.local down',
@@ -138,7 +139,7 @@ export async function presetGenerator(tree: Tree, { workspaceName, scope = works
     userFiles: [
       'apps/**',
       'libs/**',
-      ...(games ? ['scripts/setup.mjs', 'compose.yaml', '.env.example', 'docs/**'] : []),
+      ...(games ? ['scripts/setup.mjs', 'scripts/setup-games.mjs', 'compose.yaml', '.env.example', 'docs/**'] : []),
       '.gitignore',
       'AGENTS.md',
       'AGENTS.local.md',

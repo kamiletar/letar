@@ -20,7 +20,7 @@ if (
 
 mkdirSync(dist, { recursive: true })
 const { eslint, typescript } = compatibility.dependencies
-writeFileSync(join(dist, 'compatibility.json'), JSON.stringify({ eslint, typescript }) + '\n')
+writeFileSync(join(dist, 'compatibility.json'), JSON.stringify({ eslint, typescript, ...compatibility.runtime }) + '\n')
 execFileSync(process.execPath, [require.resolve('typescript/bin/tsc'), '-p', 'tsconfig.lib.json'], {
   cwd: root,
   stdio: 'inherit',

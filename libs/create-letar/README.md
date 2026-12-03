@@ -1,7 +1,11 @@
 # create-letar
 
 CLI для самостоятельного workspace Nx и Bun. Версия 0.3.0. Требуются Node.js 24 от 24.22.1,
-Bun 1.4.4 и доступ к npm registry и plugins.dprint.dev. Глобальный Nx не требуется.
+Bun 1.4.4 или 1.4.5 и доступ к npm registry и plugins.dprint.dev. Глобальный Nx не требуется.
+
+После публикации новый проект можно будет создать командой `npx create-letar@next my-app`.
+Установщик сразу ставит зависимости. Затем открой созданный каталог, выполни
+`bun run dev` и перейди на [localhost:3000](http://localhost:3000).
 
 ## Создание workspace из локальных пакетов
 
@@ -14,14 +18,8 @@ npm pack ./libs/create-letar/dist --pack-destination .claude/artifacts/starter
 npm pack ./libs/nx-starter/dist --pack-destination .claude/artifacts/starter
 $artifacts = (Resolve-Path .claude/artifacts/starter).Path
 Set-Location $env:TEMP
-bunx --package "$artifacts/create-letar-0.3.0.tgz" create-letar my-games --plugin-tarball "$artifacts/letar-nx-0.3.0.tgz"
-Set-Location my-games
-bun install --frozen-lockfile
-bun run setup
-bun run db:up
-bun run generate
-bun run db:migrate
-bun run db:seed
+bunx --package "$artifacts/create-letar-0.3.0.tgz" create-letar my-app --plugin-tarball "$artifacts/letar-nx-0.3.0.tgz"
+Set-Location my-app
 bun run dev
 ```
 
@@ -30,10 +28,10 @@ bun run dev
 принимает другое имя в kebab-case без `@`. Для локального режима tarball пресета сохраняется
 в `.letar/packages` и остаётся доступным для повторных установок.
 
-Для локальной БД нужен Docker Compose. Подробности запуска и входа есть в README созданного проекта.
-
-После публикации команда будет `bunx create-letar@0.3.0 my-games`. При подключении к registry
-CLI выбирает точную версию плагина, совпадающую с собственной.
+Для игрового примера добавь `--example games`. Установи и запусти Docker с Compose,
+выполни `bun run setup:games` в созданном проекте, затем `bun run dev`. Подробности
+запуска и входа есть в README созданного проекта. При подключении к registry CLI
+выбирает точную версию плагина, совпадающую с собственной.
 
 Для пакетной проверки из Letar выполни `nx run create-letar:test:package`.
 Для перехода с неопубликованного baseline задай `$env:LETAR_STARTER_TEST_UPGRADE = '1'`.

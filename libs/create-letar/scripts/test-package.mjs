@@ -88,7 +88,10 @@ const archive = join(artifacts, `letar-nx-${version}.tgz`)
 console.log(`Пакеты: ${artifacts}\nВнешний workspace: ${workspace}`)
 reject([...args, 'Bad_Name'], /kebab-case/)
 assert.equal(existsSync(join(sandbox, 'Bad_Name')), false)
-run('bun', [...args, workspace, '--scope', 'outside', '--plugin-tarball', archive])
+reject([...args, 'unexpected', '--example', 'invalid'], /только games/)
+assert.equal(existsSync(join(sandbox, 'unexpected')), false)
+await checkMinimalApp()
+run('bun', [...args, workspace, '--scope', 'outside', '--example', 'games', '--plugin-tarball', archive])
 const locked = read('bun.lock')
 assert.match(locked, /workspace:\*/)
 assert.doesNotMatch(locked, /(?:github:|git\+|link:)/)
@@ -155,6 +158,16 @@ const localEnv = read('.env.local')
 assert.match(localEnv, /^BETTER_AUTH_SECRET=[a-f0-9]{64}$/m)
 run('bun', ['run', 'setup'], workspace)
 assert.equal(read('.env.local'), localEnv)
+assert.throws(
+  () =>
+    execFileSync('bun', ['run', 'setup:games'], {
+      cwd: workspace,
+      env: { ...env, DATABASE_URL: 'postgresql://example.invalid/game_library' },
+      stdio: 'pipe',
+    }),
+  (error) => error.status === 1 && String(error.stderr).includes('локальную БД game_library'),
+)
+assert.equal(read('.env.local'), localEnv)
 const appRoot = join(workspace, 'apps/game-library')
 const domainRoot = join(workspace, 'libs/game-library-domain')
 const dependencyPaths = new Map()
@@ -171,6 +184,7 @@ for (
 assert.equal(JSON.parse(readFileSync(dependencyPaths.get('nx'), 'utf8')).version, dependencies.nx)
 assert.equal(JSON.parse(readFileSync(dependencyPaths.get('@letar/nx'), 'utf8')).version, version)
 assert.equal(rootPackage.packageManager, `bun@${runtime.bun}`)
+assert.equal(rootPackage.engines.bun, runtime.bunCompatible.join(' || '))
 
 const server = createServer()
 server.listen(0, '127.0.0.1')
@@ -185,6 +199,56 @@ async function availablePort() {
   const address = socket.address()
   await new Promise((done) => socket.close(done))
   return address.port
+}
+
+async function checkMinimalApp() {
+  report('Нейтральное приложение: создание одной командой')
+  const parent = join(sandbox, 'starter checks')
+  mkdirSync(parent)
+  const project = join(parent, 'my-app')
+  run('bun', [...args, project, '--plugin-tarball', archive])
+  const manifest = JSON.parse(readFileSync(join(project, '.letar/starter.json'), 'utf8'))
+  assert.deepEqual(manifest.generatedFiles, [])
+  assert.ok(existsSync(join(project, 'bun.lock')), 'Установщик должен создать lockfile')
+  for (const path of ['compose.yaml', '.env.local', 'apps/game-library']) {
+    assert.equal(existsSync(join(project, path)), false)
+  }
+  const devPort = await availablePort()
+  const origin = `http://127.0.0.1:${devPort}`
+  const child = spawn('bun', ['run', 'dev', `--port=${devPort}`], {
+    cwd: project,
+    env,
+    detached: process.platform !== 'win32',
+    stdio: 'inherit',
+  })
+  const closed = once(child, 'close')
+  try {
+    const deadline = Date.now() + 60_000
+    let response
+    while (Date.now() < deadline && child.exitCode === null) {
+      response = await fetch(origin, { signal: AbortSignal.timeout(2000) }).catch(() => undefined)
+      if (response) { break }
+      await delay(250)
+    }
+    assert.equal(response?.status, 200, 'dev-сервер остановился или не запустился вовремя')
+    assert.match(await response.text(), /<h1[^>]*>my-app<\/h1>/)
+    report('Нейтральное приложение: bun run dev вернул HTTP 200')
+  } finally {
+    if (child.exitCode === null) {
+      if (process.platform === 'win32') {
+        try {
+          execFileSync('taskkill.exe', ['/pid', String(child.pid), '/T', '/F'], { stdio: 'ignore', windowsHide: true })
+        } catch {
+          child.kill()
+        }
+      } else {
+        process.kill(-child.pid, 'SIGTERM')
+      }
+    }
+    await closed
+  }
+  run('bun', ['install', '--frozen-lockfile'], project)
+  run('bun', ['run', 'format:check'], project)
 }
 
 async function checkAuth(origin) {
@@ -335,10 +399,12 @@ if (withDatabase) {
 }
 try {
   if (withDatabase) {
-    for (const task of ['db:up', 'db:migrate', 'db:migrate:dev', 'db:seed:platforms', 'db:seed', 'db:seed']) {
+    const envBeforeSetup = read('.env.local')
+    for (const task of ['setup:games', 'setup:games', 'db:migrate:dev', 'db:seed:platforms']) {
       report(`PostgreSQL: ${task}`)
       run('bun', ['run', task], workspace)
     }
+    assert.equal(read('.env.local'), envBeforeSetup)
     assert.throws(() =>
       execFileSync('bun', ['run', 'db:seed'], {
         cwd: workspace,

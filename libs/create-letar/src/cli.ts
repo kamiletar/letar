@@ -17,15 +17,18 @@ import { basename, dirname, join, resolve } from 'node:path'
 import { parseArgs } from 'node:util'
 
 const plugin = '@letar/nx'
-const bunVersion = '1.4.4'
 const { version } = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8'))
-const { eslint, typescript } = JSON.parse(readFileSync(new URL('./compatibility.json', import.meta.url), 'utf8'))
+const { eslint, typescript, bun, bunCompatible } = JSON.parse(
+  readFileSync(new URL('./compatibility.json', import.meta.url), 'utf8'),
+) as { eslint: string; typescript: string; bun: string; bunCompatible: string[] }
 const help = `create-letar ${version}
 
-Использование: create-letar <путь> [--scope имя]
-Пример: create-letar my-games
+Использование: create-letar <путь> [--scope имя] [--example games]
+Примеры:
+  create-letar my-app
+  create-letar my-games --example games
 Для локальной проверки: --plugin-tarball <путь-к-tgz>
-Требуются Node.js 24 (от 24.22.1) и Bun ${bunVersion}.`
+Требуются Node.js 24 (от 24.22.1) и Bun ${bunCompatible.join(' или ')}.`
 
 function validateName(value: string, label: string): void {
   if (
@@ -46,15 +49,21 @@ function assertAbsent(path: string): void {
 function checkPrerequisites(): void {
   const [major, minor, patch] = process.versions.node.split('.').map(Number)
   if (major !== 24 || minor < 22 || (minor === 22 && patch < 1)) {
-    throw new Error(`Требуется Node.js 24 от 24.22.1. Найдена версия ${process.versions.node}.`)
+    throw new Error(`Найдена Node.js ${process.versions.node}. Переключись на Node.js 24 от 24.22.1 и повтори команду.`)
   }
   let actual: string
   try {
     actual = execFileSync('bun', ['--version'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim()
   } catch {
-    throw new Error(`Установи Bun ${bunVersion} и добавь его в PATH.`)
+    throw new Error(`Bun не найден в PATH. Установи Bun ${bun}, добавь его в PATH и повтори команду.`)
   }
-  if (actual !== bunVersion) { throw new Error(`Требуется Bun ${bunVersion}. Найдена версия ${actual}.`) }
+  if (!bunCompatible.includes(actual)) {
+    throw new Error(
+      `Найдена версия Bun ${actual}. Установи Bun ${
+        bunCompatible.join(' или ')
+      }, проверь bun --version и повтори команду.`,
+    )
+  }
 }
 
 async function main(): Promise<void> {
@@ -64,6 +73,7 @@ async function main(): Promise<void> {
       help: { type: 'boolean', short: 'h' },
       version: { type: 'boolean', short: 'v' },
       scope: { type: 'string' },
+      example: { type: 'string' },
       'plugin-tarball': { type: 'string' },
     },
   })
@@ -76,6 +86,9 @@ async function main(): Promise<void> {
     return
   }
   if (positionals.length !== 1) { throw new Error(help) }
+  if (values.example !== undefined && values.example !== 'games') {
+    throw new Error('Для --example доступно только games. Без флага создаётся нейтральное приложение.')
+  }
   const destination = resolve(positionals[0])
   const name = basename(destination)
   const scope = values.scope ?? name
@@ -137,7 +150,7 @@ async function main(): Promise<void> {
       `${plugin}:preset`,
       `--workspaceName=${name}`,
       `--scope=${scope}`,
-      '--example=games',
+      ...(values.example ? [`--example=${values.example}`] : []),
       '--no-interactive',
     ], runOptions)
     // Bun устанавливает workspace-ссылки по конечному пути, включая junction на Windows.
@@ -155,7 +168,13 @@ async function main(): Promise<void> {
     throw new Error(`Файлы созданы в ${destination}. Исправь ошибку и повтори bun install.`, { cause: error })
   }
   execFileSync('bun', ['run', 'format'], { cwd: destination, stdio: 'inherit' })
-  process.stdout.write(`\nWorkspace создан: ${destination}\n\n  cd "${destination}"\n  bun run dev\n`)
+  const cd = process.platform === 'win32'
+    ? `Set-Location -LiteralPath '${destination.replaceAll("'", "''")}'`
+    : `cd '${destination.replaceAll("'", "'\\''")}'`
+  const setup = values.example ? '\n  bun run setup:games' : ''
+  process.stdout.write(
+    `\nWorkspace создан: ${destination}\n\n  ${cd}${setup}\n  bun run dev\n\nhttp://localhost:3000\n`,
+  )
 }
 
 main().catch((error: unknown) => {

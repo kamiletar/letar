@@ -1,0 +1,40 @@
+import { spawnSync } from 'node:child_process'
+import { readFileSync } from 'node:fs'
+import { parseEnv } from 'node:util'
+
+function run(step, env = process.env) {
+  const result = spawnSync('bun', ['run', step], { env, stdio: 'inherit' })
+  if (result.status !== 0) {
+    console.error(`Шаг bun run ${step} завершился ошибкой.`)
+    if (result.error) { console.error(result.error.message) }
+    console.error('Устрани причину и повтори bun run setup:games.')
+    process.exit(result.status ?? 1)
+  }
+}
+
+run('setup')
+const local = parseEnv(readFileSync(new URL('../.env.local', import.meta.url), 'utf8'))
+const port = local.POSTGRES_PORT || '55432'
+const password = local.POSTGRES_PASSWORD
+const database = `postgresql://game_library:${encodeURIComponent(password ?? '')}@127.0.0.1:${port}/game_library`
+const template = 'postgresql://game_library:${POSTGRES_PASSWORD}@127.0.0.1:${POSTGRES_PORT}/game_library'
+if (
+  process.env.NODE_ENV === 'production' || local.GAME_LIBRARY_DEMO_SEED !== 'true'
+  || !local.COMPOSE_PROJECT_NAME || !password || !/^\d{1,5}$/.test(port) || Number(port) < 1 || Number(port) > 65535
+  || ![template, database].includes(local.DATABASE_URL)
+  || (process.env.DATABASE_URL && process.env.DATABASE_URL !== database)
+) {
+  console.error('setup:games подготавливает локальную БД game_library из .env.local.')
+  console.error('Проверь выбранный DATABASE_URL, порт и разрешение демоданных. Секреты остаются в .env.local.')
+  process.exit(1)
+}
+
+const env = {
+  ...process.env,
+  COMPOSE_PROJECT_NAME: local.COMPOSE_PROJECT_NAME,
+  POSTGRES_PORT: port,
+  POSTGRES_PASSWORD: password,
+  DATABASE_URL: database,
+  GAME_LIBRARY_DEMO_SEED: local.GAME_LIBRARY_DEMO_SEED,
+}
+for (const step of ['db:up', 'generate', 'db:migrate', 'db:seed']) { run(step, env) }

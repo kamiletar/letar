@@ -5,7 +5,7 @@
 
 ## Запуск с чистого checkout
 
-Понадобятся Git, Node.js 24 (от 24.22.1), Bun 1.4.4 и запущенный Docker с Compose v2.
+Понадобятся Git, Node.js 24 (от 24.22.1), Bun из диапазона в `package.json` и запущенный Docker с Compose v2.
 Для установки зависимостей и первой загрузки образа PostgreSQL нужен интернет. Глобальный Nx,
 внешний сервер авторизации и учётная запись Letar не нужны. Для создания нового репозитория
 используй CLI `create-letar` той же версии, что и `@letar/nx`.
@@ -14,15 +14,13 @@
 
 ```sh
 bun install --frozen-lockfile
-bun run setup
-bun run db:up
-bun run generate
-bun run db:migrate
-bun run db:seed
+bun run setup:games
 bun run dev
 ```
 
-Открой [каталог](http://localhost:3000/catalog). Команда `setup` один раз создаёт
+Открой [каталог](http://localhost:3000/catalog). `setup:games` вызывает `setup`, `db:up`,
+`generate`, `db:migrate` и `db:seed`. При сбое команда сообщает, на каком шаге остановилась.
+После исправления ошибки запусти её снова. Команда `setup` один раз создаёт
 `.env.local` из [.env.example](.env.example). Каждый checkout получает свои
 `COMPOSE_PROJECT_NAME`, `POSTGRES_PASSWORD` и `BETTER_AUTH_SECRET`. По умолчанию
 `BETTER_AUTH_URL=http://localhost:3000`, PostgreSQL слушает `127.0.0.1:55432`,
