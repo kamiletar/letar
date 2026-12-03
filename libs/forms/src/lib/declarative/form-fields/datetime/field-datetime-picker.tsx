@@ -124,8 +124,8 @@ export const FieldDateTimePicker = createField<DateTimePickerFieldProps, string,
       >
         <FieldLabel label={resolved.label} tooltip={resolved.tooltip} required={resolved.required} />
         <HStack gap={2}>
-          <VisuallyHidden as="span" id={dateLabelId}>{dateLabel}</VisuallyHidden>
-          <VisuallyHidden as="span" id={timeLabelId}>{timeLabel}</VisuallyHidden>
+          <VisuallyHidden id={dateLabelId}>{dateLabel}</VisuallyHidden>
+          <VisuallyHidden id={timeLabelId}>{timeLabel}</VisuallyHidden>
           <Input
             type="date"
             aria-labelledby={`${labelPrefix}${dateLabelId}`}
