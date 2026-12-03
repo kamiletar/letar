@@ -32,6 +32,12 @@ domwellbes-assist ×2) слиты в один процесс `letar`; 8 Postgres
 | **letar-db**   | `.claude/mcp/letar-db.ts` (реестр `.claude/mcp/databases.json`) | SQL/схема ко всем Postgres-базам монорепо                                                  |
 | **agent-mail** | HTTP, `http://127.0.0.1:8765/mcp`                               | Координация нескольких Claude Code сессий (см. ниже)                                       |
 
+В Codex подключение задаётся в локальном `.codex/config.toml` секцией `[mcp_servers.letar-db]`.
+Укажи `command = "bun"` (или абсолютный путь к Bun), `args = [".claude/mcp/letar-db.ts"]`
+и `cwd` с абсолютным путём к корню Letar. Удали секции `postgres-*`, которые запускают удалённый
+`pg-wrapper.mjs`. Доступ к базам определяется реестром `databases.json`. После перезапуска Codex
+проверь, что сервер отдаёт инструменты `dbs`, `sql` и `schema`.
+
 Документация любых внешних библиотек (React, TanStack и т.п.) — desktop-расширение Context7
 (`mcp__Context7__resolve-library-id` + `get-library-docs`), не отдельный проектный сервер.
 
