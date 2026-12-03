@@ -32,6 +32,10 @@ export function inspectFile(path, root, source, add) {
 
   function recordImport(specifier, location) {
     const resolved = specifier && posix.relative(root, posix.join(posix.dirname(path), specifier))
+    const starterEslint = projectPath === 'eslint.config.mjs'
+      && specifier === posix.relative(root, 'eslint.config.mjs')
+      && source.trim() === `export { default } from '${specifier}'`
+    if (starterEslint) { return }
     if (!specifier) {
       add.issue('review', 'dynamic-import', location, 'Определи модули, которые загружаются при сборке и запуске.')
     } else if (

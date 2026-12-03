@@ -107,5 +107,22 @@ export function openRepository(directory, allowedPrivate = []) {
       const file = eligibility(path)
       return file ? readFileSync(file, 'utf8') : undefined
     },
+    readBytes(path) {
+      const file = eligibility(path)
+      return file ? readFileSync(file) : undefined
+    },
+    revision(path) {
+      const submodule = submodules.find((candidate) => within(path, candidate))
+      const directory = submodule ? physical(submodule) : root
+      if (!directory) { return null }
+      try {
+        return execFileSync('git', ['-C', directory, 'rev-parse', 'HEAD'], {
+          encoding: 'utf8',
+          stdio: ['ignore', 'pipe', 'pipe'],
+        }).trim()
+      } catch {
+        return null
+      }
+    },
   }
 }

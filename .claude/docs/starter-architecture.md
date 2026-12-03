@@ -421,8 +421,8 @@ subpaths, ESLint, TypeScript, Vitest и dprint через локальный Nx.
 
 План от 2026-12-04 для [LT-091](/tasks/LT-091-game-library-starter.md). Генерация проекта
 и локальная работа с агентами доступны в сборке стартера. Для существующего приложения
-доступен [план передачи](/scripts/starter-handoff/README.md). Экспорт и выпуск на VPS
-описаны ниже как следующие этапы. Production Letar использует свою инфраструктуру
+доступны [план и локальный экспорт исходников](/scripts/starter-handoff/README.md).
+Выпуск на VPS и передача данных описаны ниже как следующие этапы. Production Letar использует свою инфраструктуру
 и процесс выпуска. Основные переиспользуемые части уже есть в
 [генераторах @letar/nx](/libs/nx-starter/README.md) и
 [интерфейсе deploy-engine](/libs/deploy-engine/README.md).

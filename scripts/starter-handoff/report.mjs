@@ -104,6 +104,7 @@ export function planHandoff({ directory, graph, project, allowedPrivate = [] }) 
       )
       continue
     }
+    source.revision = repository.revision(root)
 
     const manifestPath = root + '/package.json'
     const manifest = loadManifest(repository, root)
@@ -205,7 +206,10 @@ export function planHandoff({ directory, graph, project, allowedPrivate = [] }) 
           const dependency = packageName(specifier)
           const local = byPackage.get(dependency)
           const adapter = Object.hasOwn(integrations, dependency)
+          const starterTool = dependency === '@letar/nx'
+            && /\/(?:eslint|vitest)\.config\.[cm]?[jt]s$/.test(location.path)
           if (adapter) { services.push({ project: name, type: integrations[dependency], ...location }) }
+          if (starterTool) { return }
           if (local && local !== name) { queue.push(local) }
           if ((local && local !== name || adapter || dependency?.startsWith('@letar/')) && !declared.has(dependency)) {
             issue('blocker', 'undeclared-import', location, `Объяви зависимость ${dependency} в package.json.`)

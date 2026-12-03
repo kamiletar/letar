@@ -8,7 +8,11 @@ import { fileURLToPath } from 'node:url'
 import { parseArgs } from 'node:util'
 import { formatReport, planHandoff } from './report.mjs'
 
-const usage = 'bun scripts/starter-handoff/plan.mjs plan <Nx-проект> [--json] [--allow-private apps/проект]'
+const usage = [
+  'bun scripts/starter-handoff/plan.mjs plan <Nx-проект> [--json] [--allow-private apps/проект]',
+  'bun scripts/starter-handoff/plan.mjs export <Nx-проект> --plan <отчёт.json> --include <проект> --output <каталог>',
+  '  [--include <ещё-проект>] [--allow-private apps/проект] [--plugin-tarball <архив.tgz>]',
+].join('\n')
 
 function nxGraph(directory) {
   const require = createRequire(join(directory, 'package.json'))
@@ -39,21 +43,38 @@ try {
       json: { type: 'boolean' },
       help: { type: 'boolean', short: 'h' },
       'allow-private': { type: 'string', multiple: true },
+      include: { type: 'string', multiple: true },
+      plan: { type: 'string' },
+      output: { type: 'string' },
+      'plugin-tarball': { type: 'string' },
     },
   })
   if (values.help) {
     process.stdout.write(usage + '\n')
   } else {
-    if (positionals.length !== 2 || positionals[0] !== 'plan') { throw new Error(usage) }
+    const [command, project] = positionals
+    if (positionals.length !== 2 || !['plan', 'export'].includes(command)) { throw new Error(usage) }
     const directory = fileURLToPath(new URL('../..', import.meta.url))
-    const report = planHandoff({
-      directory,
-      graph: nxGraph(directory),
-      project: positionals[1],
-      allowedPrivate: values['allow-private'],
-    })
-    process.stdout.write((values.json ? JSON.stringify(report, null, 2) : formatReport(report)) + '\n')
-    if (report.status === 'blocked') { process.exitCode = 2 }
+    const allowedPrivate = values['allow-private']
+    if (command === 'plan') {
+      const report = planHandoff({ directory, graph: nxGraph(directory), project, allowedPrivate })
+      process.stdout.write((values.json ? JSON.stringify(report, null, 2) : formatReport(report)) + '\n')
+      if (report.status === 'blocked') { process.exitCode = 2 }
+    } else {
+      if (!values.plan || !values.output || !values.include?.length) { throw new Error(usage) }
+      const { exportHandoff } = await import('./export.mjs')
+      const destination = await exportHandoff({
+        directory,
+        graph: nxGraph(directory),
+        project,
+        allowedPrivate,
+        approved: JSON.parse(readFileSync(values.plan, 'utf8')),
+        include: values.include,
+        output: values.output,
+        pluginTarball: values['plugin-tarball'],
+      })
+      console.log(`Репозиторий подготовлен в ${destination}. Проверь его по README перед передачей.`)
+    }
   }
 } catch (error) {
   if (error.code?.startsWith('ERR_PARSE_ARGS')) { console.error(usage) }
