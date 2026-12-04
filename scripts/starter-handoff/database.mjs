@@ -1,15 +1,12 @@
 import { execFile, spawn } from 'node:child_process'
-import { createHash } from 'node:crypto'
-import { createReadStream } from 'node:fs'
 import { lstat, mkdtemp, open, readFile, realpath, rename, rm, rmdir, stat, statfs, writeFile } from 'node:fs/promises'
 import { isIP } from 'node:net'
-import { basename, dirname, isAbsolute, join, relative, resolve } from 'node:path'
+import { dirname, join } from 'node:path'
 import { createInterface } from 'node:readline'
-import { fileURLToPath } from 'node:url'
 import { isDeepStrictEqual, promisify } from 'node:util'
+import { privatePath, requireNewPath, sha256 } from './private-artifacts.mjs'
 
 const execute = promisify(execFile)
-const repository = fileURLToPath(new URL('../..', import.meta.url))
 const digestPattern = /^[0-9a-f]{64}$/
 const identifier = /^[a-zA-Z_][a-zA-Z0-9_]{0,62}$/
 const snapshotPattern = /^[0-9a-f]{8}-[0-9a-f]{8}-[0-9]+$/i
@@ -131,31 +128,6 @@ async function snapshotSource(source, checks, useSnapshot) {
   }
 }
 
-async function sha256(file) {
-  const hash = createHash('sha256')
-  for await (const chunk of createReadStream(file)) { hash.update(chunk) }
-  return hash.digest('hex')
-}
-
-async function privatePath(requested) {
-  if (!requested) { throw new Error('Укажи путь в приватном каталоге.') }
-  const absolute = resolve(requested)
-  const parent = await realpath(dirname(absolute))
-  const output = join(parent, basename(absolute))
-  const local = relative(await realpath(repository), output).replaceAll('\\', '/')
-  if (!isAbsolute(local) && !local.startsWith('../') && !local.startsWith('.claude/artifacts/')) {
-    throw new Error('Закрытые артефакты и отчёты храни вне репозитория или в .claude/artifacts/.')
-  }
-  return output
-}
-
-async function requireNewFile(path) {
-  const existing = await lstat(path).catch((error) => {
-    if (error.code !== 'ENOENT') { throw error }
-  })
-  if (existing) { throw new Error('Каталог назначения уже существует. Выбери новый путь.') }
-}
-
 function checkedMetadata(database) {
   if (![15, 16, 17].includes(database?.major) || database.encoding !== 'UTF8') {
     throw new Error('Источник должен использовать PostgreSQL 15–17 и UTF8.')
@@ -178,7 +150,7 @@ export async function makeDatabaseBundle({ service, output, checks, sourceRevisi
   const source = connection(service)
   await clientVersion()
   const target = await privatePath(output)
-  await requireNewFile(target)
+  await requireNewPath(target)
   const staging = await mkdtemp(join(dirname(target), '.letar-db-bundle-'))
   const dump = join(staging, 'database.dump')
   const manifest = join(staging, 'bundle.json')
@@ -219,7 +191,7 @@ export async function makeDatabaseBundle({ service, output, checks, sourceRevisi
         modes,
       )
     })
-    await requireNewFile(target)
+    await requireNewPath(target)
     await rename(staging, target)
   } finally {
     await rm(dump, { force: true })

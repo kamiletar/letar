@@ -139,3 +139,30 @@ bun scripts/starter-handoff/database-cli.mjs restore --service target_admin \
 [Снимки и форматы pg_dump](https://www.postgresql.org/docs/17/app-pgdump.html) ·
 [Восстановление pg_restore](https://www.postgresql.org/docs/17/app-pgrestore.html) ·
 [Файлы сервисов libpq](https://www.postgresql.org/docs/17/libpq-pgservice.html)
+
+## Передача файлов и интеграций
+
+Для каталога или тома сначала запланируй окно без записей или используй готовый неизменяемый снимок.
+Укажи реальный корень медиа. Для именованного Docker volume запусти скрипт в контейнере
+с исходным томом в режиме read-only и отдельным каталогом для закрытого пакета.
+
+```sh
+bun scripts/starter-handoff/media-cli.mjs snapshot --source /private/source-media --output /private/media-bundle
+bun scripts/starter-handoff/media-cli.mjs restore --bundle /private/media-bundle \
+  --sha256 AGREED_MANIFEST_SHA256 --output /private/client-media
+```
+
+Снимок сохраняет относительные пути и пустые каталоги. В files.json содержатся количество, размер
+и SHA-256 каждого файла. Сверь SHA-256 самого манифеста по отдельному каналу.
+Восстановление создаёт новый каталог. После проверки назначь права UID/GID приложения,
+подключи каталог или том и проверь доступ через приложение. Ссылки, специальные файлы
+и имена с коллизией на другой платформе останавливают перенос.
+
+Заполни [чек-лист передачи и шаблон отчёта](CUTOVER.md) вместе с владельцем. Для объектного
+хранилища, внешних интеграций и финального переключения он задаёт отдельные проверки и точку приёмки.
+
+Проверка переноса и доступа к публичному и закрытому файлу с эмулятором подписанного callback:
+
+```sh
+bun test scripts/starter-handoff/media.test.mjs
+```
