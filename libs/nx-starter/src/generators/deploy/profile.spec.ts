@@ -71,7 +71,7 @@ describe('профиль VPS', () => {
       environment: 'production',
       ssh: { ...preview.ssh, identity: 'file', identityFile },
       access: { mode: 'domain', domain: 'app.example.test', proxy: 'external' },
-      database: 'postgres',
+      database: 'postgres-compose',
     }
     writeFileSync(source, JSON.stringify(production))
     expect(call('init', '--profile', 'production', '--from', source, '--yes').status).toBe(0)
@@ -82,7 +82,9 @@ describe('профиль VPS', () => {
       composeProject: 'portfolio-production',
       ssh: { identity: 'file' },
       access: production.access,
-      database: 'postgres',
+      database: 'postgres-compose',
+      databaseName: 'letar',
+      databaseMajor: 17,
     })
     expect(output.stdout).not.toContain('synthetic identity')
     expect(before).not.toContain('TEST_KEY_MATERIAL')
@@ -91,5 +93,27 @@ describe('профиль VPS', () => {
     expect(update.status).toBe(0)
     expect(update.stdout).toMatch(/До изменения:[\s\S]*порт 22,[\s\S]*Новые параметры:[\s\S]*порт 2222,/)
     expect(readFileSync(other, 'utf8')).toBe(before)
+  })
+
+  it('показывает имя внешней базы, ожидаемую версию и порядок миграции', () => {
+    const external = { ...preview, database: 'postgres-external', databaseName: 'customer_app' }
+    expect(planDeployment('web', external)).toMatchObject({
+      database: 'postgres-external',
+      databaseName: 'customer_app',
+      databaseMajor: 17,
+      steps: [
+        'ssh-preflight',
+        'build-image',
+        'upload-image',
+        'prepare-database',
+        'backup-database',
+        'migrate-database',
+        'start-compose',
+        'open-ssh-tunnel',
+        'check-health',
+      ],
+    })
+    expect(() => validateProfile({ ...external, databaseName: 'postgresql://test@localhost/app' })).toThrow('имя базы')
+    expect(validateProfile({ ...preview, database: 'postgres' }).database).toBe('postgres-compose')
   })
 })

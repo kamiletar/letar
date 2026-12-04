@@ -14,6 +14,19 @@ RUN set -eu; \
     cp -a "$app/.next/standalone/." /opt/standalone/; \
     cp -a "$app/.next/static" "/opt/standalone/$app/.next/static"; \
     if [ -d "$app/public" ]; then cp -a "$app/public" "/opt/standalone/$app/public"; fi
+RUN set -eu; \
+    mkdir -p /opt/standalone/deploy; \
+    if [ -f deploy/migrate.mjs ]; then \
+        cp deploy/migrate.mjs /opt/standalone/deploy/migrate.mjs; \
+    elif [ -f deploy/prisma-migrate.mjs ]; then \
+        app="<APP_DIRECTORY>"; target="/opt/standalone/deploy/workspace/$app"; \
+        mkdir -p "$target/src/generated"; \
+        cp deploy/prisma-migrate.mjs /opt/standalone/deploy/migrate.mjs; \
+        cp -a node_modules /opt/standalone/deploy/workspace/; \
+        if [ -d "$app/node_modules" ]; then cp -a "$app/node_modules" "$target/"; fi; \
+        cp -a "$app/prisma.config.ts" "$app/prisma" "$target/"; \
+        cp "$app/src/generated/schema.prisma" "$target/src/generated/"; \
+    fi
 
 FROM node:<NODE_VERSION>-bookworm-slim AS runtime
 WORKDIR /app

@@ -22,6 +22,7 @@ const templates: ReadonlyArray<[string, string]> = [
   ['vps.sh', 'scripts/deploy/vps.sh'],
   ['release.mjs', 'scripts/deploy/release.mjs'],
   ['release.sh', 'scripts/deploy/release.sh'],
+  ['database.sh', 'scripts/deploy/database.sh'],
 ]
 
 const read = (tree: Tree, path: string) => tree.read(path, 'utf8')?.replaceAll('\r\n', '\n')
@@ -35,7 +36,10 @@ export function deployGenerator(tree: Tree, { project }: { project: string }) {
     throw new Error('Укажи имя приложения Next.js с отдельным каталогом.')
   }
   const appDir = config.root
-  const pkg = readJson<{ dependencies?: Record<string, string> }>(tree, appDir + '/package.json')
+  const pkg = readJson<{ dependencies?: Record<string, string>; devDependencies?: Record<string, string> }>(
+    tree,
+    appDir + '/package.json',
+  )
   if (!pkg.dependencies?.next || !config.targets?.build) {
     throw new Error('Приложению нужны зависимость next и явный Nx target build.')
   }
@@ -66,15 +70,21 @@ export function deployGenerator(tree: Tree, { project }: { project: string }) {
     NODE_VERSION: compatibility.runtime.node,
     HEALTH_PATH: route,
   }
+  const render = (file: string) => {
+    const source = readFileSync(new URL('./files/' + file, import.meta.url), 'utf8')
+    return source.replace(/<([A-Z_]+)>/g, (original, key: keyof typeof replacements) => replacements[key] ?? original)
+  }
   const entries = templates.map(([template, path]) => {
-    const source = readFileSync(new URL('./files/' + template, import.meta.url), 'utf8')
-    return [
-      path,
-      source.replace(/<([A-Z_]+)>/g, (original, key: keyof typeof replacements) => replacements[key] ?? original),
-    ] as const
+    return [path, render(template)] as const
   })
   const healthPath = appRouter + route + '/route.ts'
   const files = new Map<string, string>(entries)
+  if (
+    (pkg.dependencies?.prisma || pkg.devDependencies?.prisma) && tree.exists(appDir + '/prisma.config.ts')
+    && tree.exists(appDir + '/schema.zmodel') && tree.children(appDir + '/prisma/migrations').length
+  ) {
+    files.set('deploy/prisma-migrate.mjs', render('prisma-migrate.mjs'))
+  }
   const manifestPath = 'deploy/deployment.json'
   files.set(
     manifestPath,

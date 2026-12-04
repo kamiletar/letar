@@ -40,6 +40,29 @@ describe('выпуск приложения без БД', () => {
     expect(() => releaseIdentity(source, imageId, composeHash, '0; id')).toThrow('Порт приложения')
   })
 
+  it('передаёт режим базы и подтверждение совместимости и читает результат миграции', async () => {
+    const backup = 'a'.repeat(64)
+    const active = 'd'.repeat(64)
+    const payload = status.replace(
+      'LETAR_RELEASE_END',
+      [
+        'dbPhase\tmigrated',
+        'dbRelease\t' + active,
+        'dbBackup\t' + backup,
+        'LETAR_RELEASE_END',
+      ].join('\n'),
+    )
+    const exec = vi.fn(async (_command: string, _args: string[]) => ({ code: 0, stdout: payload }))
+    const selected = { ...profile, database: 'postgres-external', databaseName: 'customer_app' }
+    const result = await runRelease(manifest, selected, { interactive: false }, 'status', undefined, exec)
+    expect(exec.mock.calls[0][1].at(-1)).toMatch(
+      /status portfolio-preview (?:- ){6}postgres-external customer_app - preview$/,
+    )
+    expect(result.database).toEqual({ phase: 'migrated', release: active, backupSha256: backup })
+    expect(releaseIdentity(source, imageId, composeHash, 3012, [selected.database, selected.databaseName, active]))
+      .not.toBe(releaseIdentity(source, imageId, composeHash, 3012, [selected.database, selected.databaseName, '-']))
+  })
+
   it('использует чистый Git SHA только из корня самостоятельного проекта', async () => {
     const root = mkdtempSync(join(tmpdir(), 'letar-release-git-'))
     const nested = join(root, 'nested')

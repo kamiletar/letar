@@ -104,14 +104,15 @@ function extractReport(stdout) {
   return { ...data, freeKiB: Number(data.freeKiB), dockerFreeKiB: Number(data.dockerFreeKiB) }
 }
 
-function composeSupported(value) {
+function composeSupported(value, minor) {
   const version = /^v?(\d+)\.(\d+)(?:\.|$)/.exec(value)
-  return Boolean(version && (Number(version[1]) > 2 || Number(version[1]) === 2 && Number(version[2]) >= 24))
+  return Boolean(version && (Number(version[1]) > 2 || Number(version[1]) === 2 && Number(version[2]) >= minor))
 }
 
-export function assessHost(check) {
+export function assessHost(check, database = 'none') {
   const issues = []
   const changes = []
+  const composeMinor = database === 'none' ? 24 : 30
   if (check.os !== 'ubuntu' || check.osVersion !== '24.04' || check.architecture !== 'x86_64') {
     issues.push('Поддерживается Ubuntu 24.04 amd64. Выбери совместимый VPS.')
   }
@@ -140,7 +141,9 @@ export function assessHost(check) {
       issues.push('Имя Compose уже используется другим проектом либо не удалось проверить его доступность.')
     }
     if (check.compose === 'missing') { changes.push('install-compose') }
-    else if (!composeSupported(check.compose)) { issues.push('Обнови Docker Compose до версии 2.24 или выше.') }
+    else if (!composeSupported(check.compose, composeMinor)) {
+      issues.push(`Обнови Docker Compose до версии 2.${composeMinor} или выше.`)
+    }
   }
   if (changes.length && check.sudo === 'none') {
     issues.push(
@@ -182,5 +185,5 @@ export async function inspectVps(value, options = {}, execute = runOpenSsh) {
     )
   }
   if (code !== 0) { throw new Error('Проверка или подготовка VPS завершилась ошибкой. Подробности выведены OpenSSH.') }
-  return assessHost(extractReport(stdout))
+  return assessHost(extractReport(stdout), profile.database)
 }

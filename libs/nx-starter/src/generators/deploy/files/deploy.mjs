@@ -14,8 +14,8 @@ const print = (line) => process.stdout.write(line + '\n')
 const help = `bun run deploy:init [--profile <имя>] [--from <JSON> --yes]
 bun run deploy:plan [--profile <имя> | --from <JSON>] [--remote] [--listen-port <порт>] [--json]
 bun run deploy:bootstrap [--profile <имя> | --from <JSON>] [--listen-port <порт>] [--yes]
-bun run deploy [--profile <имя>] [--listen-port <порт>]
-bun run deploy:apply [--profile <имя> | --from <JSON>] [--listen-port <порт>] [--dry-run | --confirm <id>]
+bun run deploy [--profile <имя>] [--listen-port <порт>] [--schema-compatible <id>]
+bun run deploy:apply [--profile <имя> | --from <JSON>] [--listen-port <порт>] [--schema-compatible <id>] [--dry-run | --confirm <id>]
 bun run deploy:status [--profile <имя> | --from <JSON>] [--json]
 bun run deploy:rollback [--profile <имя> | --from <JSON>] [--confirm <id>]
 
@@ -58,6 +58,7 @@ function describe(plan) {
     `Compose: ${plan.composeProject}`,
     `SSH: ${plan.ssh.user} @ ${plan.ssh.host}, порт ${plan.ssh.port}, режим ${plan.ssh.identity}`,
     `Доступ: ${plan.access.domain ?? 'SSH-туннель'}, прокси: ${plan.access.proxy}, база: ${plan.database}`,
+    ...(plan.databaseName === undefined ? [] : [`PostgreSQL ${plan.databaseMajor} · база ${plan.databaseName}`]),
     'Этапы выпуска: ' + plan.steps.map((step) => stageLabels[step]).join(' → '),
   ].join('\n')
 }
@@ -75,6 +76,8 @@ const stageLabels = {
   'build-image': 'сборка образа',
   'upload-image': 'передача образа',
   'prepare-database': 'подготовка БД',
+  'backup-database': 'проверка резервной копии PostgreSQL',
+  'migrate-database': 'одноразовая миграция PostgreSQL',
   'start-compose': 'запуск Compose',
   'verify-domain': 'проверка домена',
   'open-ssh-tunnel': 'SSH-туннель',
@@ -138,8 +141,16 @@ function printStatus(status, json) {
   }
   print([
     `Активная ревизия: ${status.active?.sha ?? 'нет'} · образ: ${status.active?.imageId ?? '—'}`,
+    ...(status.active ? ['ID активного релиза: ' + status.active.id] : []),
     `Предыдущая ревизия: ${status.previous?.sha ?? 'нет'} · образ: ${status.previous?.imageId ?? '—'}`,
     `Проверка: ${status.health} · обновление: ${status.updatedAt ?? '—'}`,
+    ...(status.database
+      ? [
+        `PostgreSQL: ${status.database.phase} · выпуск: ${status.database.release ?? '—'} · SHA-256 копии: ${
+          status.database.backupSha256 ?? '—'
+        }`,
+      ]
+      : []),
     ...(status.address ? [`Адрес на VPS: http://${status.address}`] : []),
   ].join('\n'))
 }
@@ -163,8 +174,8 @@ async function handleRelease(command, manifest, profile, options, values) {
   if (profile.environment === 'production' && !values.profile && !values.from) {
     throw new Error('Явно выбери production-профиль или файл настроек.')
   }
-  if (profile.database !== 'none') {
-    throw new Error('В текущем сценарии выпуск поддерживает приложения без базы данных.')
+  if (options.schemaCompatible && profile.database === 'none') {
+    throw new Error('--schema-compatible используется с PostgreSQL.')
   }
   if (command === 'status') {
     printStatus(await runRelease(manifest, profile, options, 'status'), values.json)
@@ -197,6 +208,9 @@ async function handleRelease(command, manifest, profile, options, values) {
   await withLocalRelease(root, manifest, profile, options, async (release, pack) => {
     print(describe(release.plan))
     print(`Ревизия: ${release.source}\nОбраз: ${release.imageId}\nID плана: ${release.id}`)
+    if (options.schemaCompatible) {
+      print('Подтверждена совместимость текущего образа с миграцией: ' + options.schemaCompatible)
+    }
     if (values['dry-run']) { return }
     if (
       !(await confirmRelease(
@@ -262,6 +276,7 @@ async function main() {
       remote: { type: 'boolean' },
       'listen-port': { type: 'string' },
       'dry-run': { type: 'boolean' },
+      'schema-compatible': { type: 'string' },
       confirm: { type: 'string' },
       help: { type: 'boolean', short: 'h' },
     },
@@ -280,10 +295,15 @@ async function main() {
       values.yes || values.remote || values.json && command !== 'status' || values['dry-run'] && command !== 'apply'
       || values.confirm && !['apply', 'rollback'].includes(command) || values.profile && values.from
       || values['listen-port'] !== undefined && !['apply', 'deploy'].includes(command)
+      || values['schema-compatible'] !== undefined && !['apply', 'deploy'].includes(command)
     ) { throw new Error(help) }
     const options = {
       interactive: Boolean(process.stdin.isTTY && !values.json),
       port: listenPort(values['listen-port']),
+      schemaCompatible: values['schema-compatible'],
+    }
+    if (options.schemaCompatible !== undefined && !/^[0-9a-f]{64}$/.test(options.schemaCompatible)) {
+      throw new Error('--schema-compatible ожидает полный ID активного релиза.')
     }
     if (command === 'deploy' && !options.interactive) {
       throw new Error('Для мастера нужен терминал. В автоматизации используй deploy:apply.')
@@ -296,7 +316,7 @@ async function main() {
     }
     return
   }
-  if (values.confirm || values['dry-run']) { throw new Error(help) }
+  if (values.confirm || values['dry-run'] || values['schema-compatible'] !== undefined) { throw new Error(help) }
   if (command === 'plan' || command === 'bootstrap') {
     if (values.profile && values.from) { throw new Error('Используй --profile или --from.') }
     const profile = await load(values.from ?? path)

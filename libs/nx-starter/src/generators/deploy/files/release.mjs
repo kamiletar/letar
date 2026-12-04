@@ -80,9 +80,6 @@ export async function sourceState(root) {
 
 function deployment(manifest, value) {
   const profile = validateProfile(value)
-  if (profile.database !== 'none') {
-    throw new Error('В текущем сценарии выпуск поддерживает приложения без базы данных.')
-  }
   if (
     manifest.schemaVersion !== 1 || manifest.dockerfile !== 'deploy/Dockerfile'
     || manifest.compose !== 'deploy/compose.yaml'
@@ -92,19 +89,28 @@ function deployment(manifest, value) {
   return planDeployment(manifest.project, profile)
 }
 
-export function releaseIdentity(source, imageId, composeHash, port) {
+export function releaseIdentity(source, imageId, composeHash, port, database = []) {
   if (
     !gitRevision.test(source) && !/^local-[0-9a-f]{64}$/.test(source) || !imageDigest.test(imageId)
     || !digest.test(composeHash)
   ) {
     throw new Error('Недопустимые метаданные ревизии или Docker-образа.')
   }
-  const values = [source, imageId, composeHash, listenPort(port)]
+  const values = [source, imageId, composeHash, listenPort(port), ...database]
   return createHash('sha256').update(JSON.stringify(values)).digest('hex')
 }
 
 export async function withLocalRelease(root, manifest, profile, options, takeRelease) {
   const plan = deployment(manifest, profile)
+  const database = plan.database === 'none' ? [] : [
+    plan.database,
+    plan.databaseName,
+    plan.composeProject,
+    plan.ssh.host,
+    plan.ssh.port,
+    plan.ssh.user,
+    options.schemaCompatible ?? '-',
+  ]
   const configuredSha = await sourceState(root)
   if (plan.environment === 'production' && !configuredSha) {
     throw new Error('Production требует чистый Git checkout и зафиксированный исходный SHA.')
@@ -158,7 +164,7 @@ export async function withLocalRelease(root, manifest, profile, options, takeRel
     const imageSignature = createHash('sha256').update(details).digest('hex')
     const source = configuredSha ?? 'local-' + imageId.slice(7)
     const port = listenPort(options.port)
-    const id = releaseIdentity(source, imageId, composeHash, port)
+    const id = releaseIdentity(source, imageId, composeHash, port, database)
     const tag = `letar-${plan.composeProject}:${imageId.slice(7)}`
     await command('docker', ['image', 'tag', imageId, tag], context)
     await copyFile(compose, join(staging, 'compose.yaml'))
@@ -185,7 +191,7 @@ export function parseReleaseStatus(stdout) {
   const pairs = payload[1].trimEnd().split('\n').map((line) => line.split('\t'))
   const fields = Object.fromEntries(pairs)
   if (
-    pairs.length !== 9 || pairs.some((pair) => pair.length !== 2)
+    ![9, 12].includes(pairs.length) || pairs.some((pair) => pair.length !== 2)
     || ![
       'active',
       'activeSha',
@@ -202,6 +208,9 @@ export function parseReleaseStatus(stdout) {
   ) {
     throw new Error('Неизвестный формат состояния релиза.')
   }
+  if (pairs.length === 12 && !['dbPhase', 'dbRelease', 'dbBackup'].every((key) => Object.hasOwn(fields, key))) {
+    throw new Error('VPS не вернул полное состояние PostgreSQL.')
+  }
   return {
     active: fields.active === '-' ? null : { id: fields.active, sha: fields.activeSha, imageId: fields.activeImage },
     previous: fields.previous === '-'
@@ -210,13 +219,23 @@ export function parseReleaseStatus(stdout) {
     updatedAt: fields.updatedAt === '-' ? null : fields.updatedAt,
     health: fields.health,
     address: fields.address === '-' ? null : fields.address,
+    ...(fields.dbPhase === undefined ? {} : {
+      database: {
+        phase: fields.dbPhase,
+        release: fields.dbRelease === '-' ? null : fields.dbRelease,
+        backupSha256: fields.dbBackup === '-' ? null : fields.dbBackup,
+      },
+    }),
   }
 }
 
 export async function runRelease(manifest, profile, options, action, data, exec = streamCommand) {
   const plan = deployment(manifest, profile)
   if (!['apply', 'status', 'rollback'].includes(action)) { throw new Error('Неизвестная операция выпуска.') }
-  const script = (await readFile(new URL('./release.sh', import.meta.url), 'utf8')).replaceAll('\r\n', '\n')
+  const [runner, database] = await Promise.all(
+    ['release.sh', 'database.sh'].map((file) => readFile(new URL(file, import.meta.url), 'utf8')),
+  )
+  const script = runner.replace('# DATABASE_FUNCTIONS', () => database).replaceAll('\r\n', '\n')
   const remote = ['bash', '--noprofile', '--norc', '-c', shellWord(script), '--', action, plan.composeProject]
   if (action === 'apply') {
     if (
@@ -237,6 +256,12 @@ export async function runRelease(manifest, profile, options, action, data, exec 
   if (action === 'rollback') {
     if (!digest.test(data.active.id) || !digest.test(data.previous.id)) { throw new Error('Некорректный план отката.') }
     remote.push(data.active.id, data.previous.id)
+  }
+  if (plan.database !== 'none') {
+    const compatible = options.schemaCompatible ?? '-'
+    if (compatible !== '-' && !digest.test(compatible)) { throw new Error('Некорректный ID совместимого релиза.') }
+    while (remote.length < 14) { remote.push('-') }
+    remote.push(plan.database, plan.databaseName, compatible, plan.environment)
   }
   const args = [...sshArgs(profile, options.interactive), remote.join(' ')]
   const result = await exec('ssh', args, action === 'apply' ? data.archive.file : undefined, undefined, true)

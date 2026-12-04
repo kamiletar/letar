@@ -7,6 +7,13 @@ umask 077
 action=${1:?}
 project=${2:?}
 [[ "$project" =~ ^[a-z][a-z0-9-]{1,60}$ ]]
+database=${9:-none}
+database_name=${10:--}
+schema_compatible=${11:--}
+environment=${12:-preview}
+[[ "$database" =~ ^(none|postgres-compose|postgres-external)$ ]]
+[[ "$database" = none || "$database_name" =~ ^[a-z][a-z0-9_]{0,62}$ ]]
+[[ "$environment" =~ ^(preview|production)$ ]]
 base="${HOME:?}/.local/share/letar/$project"
 lock="$base/.release-lock"
 state="$base/.release-state"
@@ -20,6 +27,7 @@ updated_at='-'
 port='0'
 
 fail() { printf '%s\n' "$*" >&2; exit 1; }
+# DATABASE_FUNCTIONS
 valid_id() { [[ "$1" =~ ^[0-9a-f]{64}$ ]]; }
 valid_port() { [[ "$1" =~ ^[0-9]{1,5}$ && "$1" -le 65535 ]]; }
 guard_workspace() {
@@ -72,22 +80,24 @@ compose() {
   shift
   local source_revision image_id port image_signature
   read_release "$release" || return 1
+  local files=(-f "$releases/$release/compose.yaml")
+  if [ "$database" != none ] && [ -f "$database_compose" ]; then files+=(-f "$database_compose"); fi
   docker_local compose --project-name "$project" --project-directory "$base" \
-    --env-file "$releases/$release/compose.env" -f "$releases/$release/compose.yaml" "$@"
+    --env-file "$releases/$release/compose.env" "${files[@]}" "$@"
 }
 
 check_release() {
   local release=$1 source_revision image_id port image_signature
   read_release "$release" || return 1
   [ "$(image_signature "$(image_tag "$image_id")")" = "$image_signature" ] || return 1
-  [ "$(compose "$release" config --images)" = "$(image_tag "$image_id")" ]
+  [ "$(compose "$release" config --images app)" = "$(image_tag "$image_id")" ]
 }
 
 activate() {
   local release=$1 source_revision image_id port image_signature container running_image address
   read_release "$release" || return 1
   check_release "$release" || return 1
-  compose "$release" up -d --no-build --pull never --wait --wait-timeout 60 >&2 || return 1
+  compose "$release" up -d --no-build --pull never --wait --wait-timeout 60 app >&2 || return 1
   container=$(compose "$release" ps -q app) || return 1
   [ -n "$container" ] || return 1
   running_image=$(docker_local inspect --format '{{.Image}}' "$container") || return 1
@@ -100,7 +110,10 @@ activate() {
 restore_active() {
   local attempted=$1
   if [ "$active" != '-' ]; then
+    database_supports "$active" || return 1
     activate "$active" || return 1
+  elif [ "$database" != none ]; then
+    compose "$attempted" rm --stop --force app >&2 || return 1
   else
     compose "$attempted" down >&2 || return 1
   fi
@@ -217,6 +230,10 @@ report() {
   printf '%s\t%s\n' active "$active" activeSha "$active_sha" activeImage "$active_image" \
     previous "$previous" previousSha "$previous_sha" previousImage "$previous_image" \
     updatedAt "$updated_at" health "$health" address "$address"
+  if [ "$database" != none ]; then
+    read_database_state
+    printf '%s\t%s\n' dbPhase "$db_phase" dbRelease "$db_release" dbBackup "$db_digest"
+  fi
   printf 'LETAR_RELEASE_END\n'
 }
 
@@ -233,6 +250,7 @@ if [ "$action" = status ]; then
     flock -s -w 120 9 || fail 'Выпуск в процессе. Повтори deploy:status.'
   fi
   read_state
+  guard_database
   report
   exit
 fi
@@ -241,15 +259,25 @@ exec 9>>"$lock"
 flock -w 120 9 || fail 'Другой выпуск занял окружение.'
 mkdir -p -- "$releases"
 read_state
+guard_database
 recover_pending
 case "$action" in
   apply)
     stage_release "${3:?}" "${4:?}" "${5:?}" "${6:?}" "${7:?}" "${8:?}"
+    if [ "$database" != none ]; then
+      check_release "$3" || fail 'Конфигурация Compose или образ релиза не прошли проверку.'
+      migrate_database "$3" "$schema_compatible"
+    fi
     switch_release "$3"
     ;;
   rollback)
     [ "$previous" != '-' ] || fail 'Предыдущий проверенный релиз отсутствует.'
     [ "$active" = "${3:?}" ] && [ "$previous" = "${4:?}" ] || fail 'Состояние изменилось. Проверь новый план отката.'
+    database_supports "$previous" || fail 'Совместимость предыдущего образа с текущей схемой не подтверждена.'
+    if [ "$database" != none ]; then
+      target=$(database_target "$active") || exit 1
+      [ "$target" = "$db_target" ] || fail 'Изменилась целевая база. Проверь окружение перед откатом.'
+    fi
     switch_release "$previous"
     ;;
   *) fail 'Неизвестная операция выпуска.' ;;

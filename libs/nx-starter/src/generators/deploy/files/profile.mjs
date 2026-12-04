@@ -32,7 +32,11 @@ function isHostname(value) {
 }
 
 export function validateProfile(value) {
-  const profile = object(value, ['schemaVersion', 'projectId', 'environment', 'ssh', 'access', 'database'], 'Профиль')
+  const profile = object(
+    value,
+    ['schemaVersion', 'projectId', 'environment', 'ssh', 'access', 'database', 'databaseName'],
+    'Профиль',
+  )
   if (profile.schemaVersion !== 1) { throw new Error('Поддерживается профиль schemaVersion 1.') }
   const projectId = validateName(profile.projectId, 'ID проекта')
   const environment = choice(profile.environment, ['preview', 'production'], 'Окружение')
@@ -69,7 +73,21 @@ export function validateProfile(value) {
   } else if (access.domain !== undefined) {
     throw new Error('В режиме tunnel домен не используется.')
   }
-  const database = choice(profile.database, ['none', 'postgres', 'external'], 'База данных')
+  const database = choice(
+    { postgres: 'postgres-compose', external: 'postgres-external' }[profile.database] ?? profile.database,
+    ['none', 'postgres-compose', 'postgres-external'],
+    'База данных',
+  )
+  const databaseName = database === 'postgres-compose' ? 'letar' : profile.databaseName
+  if (
+    database === 'postgres-external'
+    && (typeof databaseName !== 'string' || !/^[a-z][a-z0-9_]{0,62}$/.test(databaseName))
+  ) {
+    throw new Error('Внешняя БД: укажи имя базы из строчных латинских букв, цифр и подчёркиваний.')
+  }
+  if (profile.databaseName !== undefined && (database === 'none' || profile.databaseName !== databaseName)) {
+    throw new Error('Имя управляемой базы PostgreSQL задаётся автоматически.')
+  }
   return {
     schemaVersion: 1,
     projectId,
@@ -77,6 +95,7 @@ export function validateProfile(value) {
     ssh: { host: ssh.host, user: ssh.user, port: ssh.port, identity, ...(identity === 'file' ? { identityFile } : {}) },
     access: { mode, proxy, ...(mode === 'domain' ? { domain: access.domain.toLowerCase() } : {}) },
     database,
+    ...(databaseName !== undefined ? { databaseName } : {}),
   }
 }
 
@@ -92,11 +111,12 @@ export function planDeployment(app, value) {
     ssh: { host, user, port, identity },
     access: profile.access,
     database: profile.database,
+    ...(profile.databaseName !== undefined ? { databaseName: profile.databaseName, databaseMajor: 17 } : {}),
     steps: [
       'ssh-preflight',
       'build-image',
       'upload-image',
-      ...(profile.database === 'none' ? [] : ['prepare-database']),
+      ...(profile.database === 'none' ? [] : ['prepare-database', 'backup-database', 'migrate-database']),
       'start-compose',
       ...(profile.access.mode === 'domain' ? ['verify-domain'] : ['open-ssh-tunnel']),
       'check-health',
@@ -130,7 +150,13 @@ export async function collectProfile(ask, projectId, previous, defaultEnvironmen
       previous?.access.mode === 'domain' ? previous.access.proxy : 'managed',
     )
   }
-  const database = await answer('База (none / postgres / external)', previous?.database ?? 'none')
+  const database = await answer(
+    'База (none / postgres-compose / postgres-external)',
+    previous?.database ?? 'none',
+  )
+  const databaseName = ['external', 'postgres-external'].includes(database)
+    ? await answer('Имя внешней базы', previous?.databaseName ?? '')
+    : undefined
   return validateProfile({
     schemaVersion: 1,
     projectId: project,
@@ -138,5 +164,6 @@ export async function collectProfile(ask, projectId, previous, defaultEnvironmen
     ssh: { host, user, port, identity, ...(identity === 'file' ? { identityFile } : {}) },
     access,
     database,
+    databaseName,
   })
 }
