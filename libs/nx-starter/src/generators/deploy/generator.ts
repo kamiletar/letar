@@ -18,6 +18,8 @@ const templates: ReadonlyArray<[string, string]> = [
   ['next-standalone.mjs', 'deploy/next-standalone.mjs'],
   ['deploy.mjs', 'scripts/deploy/deploy.mjs'],
   ['profile.mjs', 'scripts/deploy/profile.mjs'],
+  ['vps.mjs', 'scripts/deploy/vps.mjs'],
+  ['vps.sh', 'scripts/deploy/vps.sh'],
 ]
 
 const read = (tree: Tree, path: string) => tree.read(path, 'utf8')?.replaceAll('\r\n', '\n')
@@ -104,6 +106,7 @@ export function deployGenerator(tree: Tree, { project }: { project: string }) {
   const scripts = {
     'deploy:init': 'node scripts/deploy/deploy.mjs init',
     'deploy:plan': 'node scripts/deploy/deploy.mjs plan',
+    'deploy:bootstrap': 'node scripts/deploy/deploy.mjs bootstrap',
   }
   const currentScripts = readJson<{ scripts?: Record<string, string> }>(tree, 'package.json').scripts ?? {}
   for (const [key, command] of Object.entries(scripts)) {

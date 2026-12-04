@@ -7,6 +7,7 @@
 - Команда `bun run check` проверяет проект. В обоих профилях есть шаблоны задания и отчёта для агента.
 - Опциональный генератор `@letar/nx:deploy` добавляет standalone Docker-образ, Compose и health endpoint.
 - Добавлены мастер профилей VPS и локальные планы через `deploy:init` и `deploy:plan`.
+- Добавлены проверка VPS по SSH и подготовка рабочей области Ubuntu 24.04 amd64 через `deploy:bootstrap`.
 
 ## 0.2.0 — 2026-11-25
 

@@ -50,7 +50,7 @@ describe('профиль VPS', () => {
     const scripts = join(root, 'scripts', 'deploy')
     mkdirSync(scripts, { recursive: true })
     mkdirSync(join(root, 'deploy'))
-    for (const file of ['deploy.mjs', 'profile.mjs']) {
+    for (const file of ['deploy.mjs', 'profile.mjs', 'vps.mjs', 'vps.sh']) {
       copyFileSync(new URL('./files/' + file, import.meta.url), join(scripts, file))
     }
     writeFileSync(join(root, 'deploy', 'deployment.json'), '{"project":"web"}')

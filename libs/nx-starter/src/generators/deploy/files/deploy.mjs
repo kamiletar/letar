@@ -4,18 +4,21 @@ import { createInterface } from 'node:readline/promises'
 import { fileURLToPath } from 'node:url'
 import { parseArgs } from 'node:util'
 import { collectProfile, planDeployment, validateName, validateProfile } from './profile.mjs'
+import { inspectVps, listenPort } from './vps.mjs'
 
 const root = fileURLToPath(new URL('../../', import.meta.url))
 const profiles = join(root, 'deploy', 'profiles')
 const print = (line) => process.stdout.write(line + '\n')
 
 const help = `bun run deploy:init [--profile <имя>] [--from <JSON> --yes]
-bun run deploy:plan [--profile <имя> | --from <JSON>] [--json]
+bun run deploy:plan [--profile <имя> | --from <JSON>] [--remote] [--listen-port <порт>] [--json]
+bun run deploy:bootstrap [--profile <имя> | --from <JSON>] [--listen-port <порт>] [--yes]
 
 По умолчанию профиль preview, файл deploy/profiles/preview.json.
 SSH: agent использует SSH-агент, config — настройки OpenSSH, file — путь к уже существующему файлу ключа.
 При запросе пароля OpenSSH принимает его в терминале. Профиль хранит только настройки и путь к ключу в режиме file.
-Мастер и локальный план выполняются без сетевого подключения.`
+Мастер и локальный план выполняются без сети. --remote проверяет VPS по SSH.
+bootstrap готовит рабочую область и устанавливает отсутствующие Docker/Compose после подтверждения.`
 
 async function load(path, optional = false) {
   let contents
@@ -73,6 +76,55 @@ const stageLabels = {
   'check-health': 'проверка HTTP',
 }
 
+const hostChanges = {
+  'install-docker': 'установить Docker Engine и Compose из официального apt-репозитория Docker',
+  'install-compose': 'установить Compose из уже настроенного официального apt-репозитория Docker',
+  'create-workspace': 'создать рабочую область в домашнем каталоге SSH-пользователя',
+}
+
+function describeHost(host) {
+  return [
+    `VPS: ${host.os} ${host.osVersion} ${host.architecture}`,
+    `Каталог: ${host.workspace} · ${host.workspaceStatus}`,
+    `Docker: ${host.docker} (${host.dockerAccess}), Compose: ${host.compose}, имя проекта: ${host.composeProject}`,
+    `Доступ для установки: ${host.sudo} · порт: ${host.port}`,
+    `Свободно: ${Math.floor(host.freeKiB / 1024)} МиБ в рабочей области, ${
+      Math.floor(host.dockerFreeKiB / 1024)
+    } МиБ для Docker`,
+    ...host.issues,
+    ...host.changes.map((change) => 'Нужно ' + hostChanges[change] + '.'),
+  ].join('\n')
+}
+
+async function prepareVps(profile, options, yes) {
+  const before = await inspectVps(profile, options)
+  print(describeHost(before))
+  if (!before.canBootstrap) { throw new Error('Сначала устрани найденные ограничения VPS.') }
+  if (before.ready) {
+    print('VPS уже готов.')
+    return
+  }
+  if (before.changes.some((change) => change.startsWith('install-'))) {
+    print('Для установки понадобятся root или sudo -n. Доступ к Docker даёт широкие права на хосте.')
+  }
+  if (!yes) {
+    if (!options.interactive) { throw new Error('Подтверди запуск в терминале или передай --yes.') }
+    const prompt = createInterface({ input: process.stdin, output: process.stdout })
+    try {
+      if ((await prompt.question('Подготовить VPS? Введи «да» [нет]: ')).trim().toLowerCase() !== 'да') {
+        print('Подготовка отменена.')
+        return
+      }
+    } finally {
+      prompt.close()
+    }
+  }
+  const after = await inspectVps(profile, { ...options, bootstrap: before.changes })
+  print(describeHost(after))
+  if (!after.ready) { throw new Error('VPS ещё не готов. Проверь результат установки и повтори deploy:plan --remote.') }
+  print('VPS готов к выпуску.')
+}
+
 async function save(name, value, previous, manifest) {
   const path = join(profiles, name + '.json')
   const next = planDeployment(manifest.project, value)
@@ -119,6 +171,8 @@ async function main() {
       from: { type: 'string' },
       json: { type: 'boolean' },
       yes: { type: 'boolean' },
+      remote: { type: 'boolean' },
+      'listen-port': { type: 'string' },
       help: { type: 'boolean', short: 'h' },
     },
   })
@@ -126,19 +180,40 @@ async function main() {
     print(help)
     return
   }
-  if (command !== 'init' && command !== 'plan') { throw new Error(help) }
+  if (!['init', 'plan', 'bootstrap'].includes(command)) { throw new Error(help) }
   const manifest = JSON.parse(await readFile(join(root, 'deploy', 'deployment.json'), 'utf8'))
   const name = validateName(values.profile ?? 'preview', 'Имя профиля')
   const path = join(profiles, name + '.json')
-  if (command === 'plan') {
-    if (values.yes || values.profile && values.from) {
-      throw new Error('Используй --profile или --from для deploy:plan.')
+  if (command === 'plan' || command === 'bootstrap') {
+    if (values.profile && values.from) { throw new Error('Используй --profile или --from.') }
+    const profile = await load(values.from ?? path)
+    if (command === 'plan' && values.yes || command === 'bootstrap' && (values.remote || values.json)) {
+      throw new Error(help)
     }
-    const plan = planDeployment(manifest.project, await load(values.from ?? path))
-    print(values.json ? JSON.stringify(plan, null, 2) : describe(plan))
+    const port = listenPort(values['listen-port'])
+    const options = { interactive: Boolean(process.stdin.isTTY && !values.json), port }
+    if (command === 'bootstrap') {
+      await verifyIdentity(profile)
+      await prepareVps(profile, options, values.yes)
+      return
+    }
+    if (!values.remote && values['listen-port'] !== undefined) {
+      throw new Error('--listen-port используется с --remote.')
+    }
+    const plan = planDeployment(manifest.project, profile)
+    if (!values.remote) {
+      print(values.json ? JSON.stringify(plan, null, 2) : describe(plan))
+      return
+    }
+    await verifyIdentity(profile)
+    const host = await inspectVps(profile, options)
+    print(values.json ? JSON.stringify({ ...plan, host }, null, 2) : describe(plan) + '\n\n' + describeHost(host))
+    if (!host.ready) { process.exitCode = 2 }
     return
   }
-  if (values.json || Boolean(values.from) !== Boolean(values.yes)) {
+  if (
+    values.json || values.remote || values['listen-port'] !== undefined || Boolean(values.from) !== Boolean(values.yes)
+  ) {
     throw new Error('Для автоматического сохранения передай --from <JSON> и --yes вместе.')
   }
   const previous = await load(path, true)

@@ -39,5 +39,30 @@ bun run deploy:plan --profile production --json
 Режим `file` сохраняет путь к существующему ключу. Сами ключи и пароли остаются в OpenSSH.
 Параметры подключения к БД и секреты приложения входят в runtime env на целевой стороне.
 
+## Проверка и подготовка VPS
+
+На Ubuntu 24.04 amd64 сначала запусти проверку по SSH.
+
+```sh
+bun run deploy:plan --remote
+bun run deploy:bootstrap
+bun run deploy:plan --remote --json
+```
+
+При первом подключении сверь отпечаток ключа хоста из панели провайдера с тем, который показывает OpenSSH.
+Для автоматизации сперва настрой доверие к хосту и ключ SSH. Удалённый план вернёт JSON и код 2,
+если сервер ещё требует подготовки. `--listen-port` проверяет конкретный loopback-порт, значение
+`0` по умолчанию позволяет Docker выбрать свободный порт.
+
+Подготовка использует текущего SSH-пользователя, создаёт его отдельную рабочую область и запрашивает
+подтверждение перед изменениями. Если отсутствуют Docker и Compose, она устанавливает их через официальный
+apt-репозиторий. Для установки нужны root или работающий `sudo -n`; на подготовленном сервере достаточно
+доступа к Docker. Bootstrap сохраняет SSH, прокси и правила firewall пользователя. Docker Engine
+управляет своими сетевыми правилами. При нестандартной установке попроси администратора подготовить
+Docker вручную и повтори проверку.
+
+[Установка Docker Engine на Ubuntu](https://docs.docker.com/engine/install/ubuntu/) ·
+[Проверка ключей хоста в OpenSSH](https://man.openbsd.org/ssh_config#StrictHostKeyChecking)
+
 [Next.js standalone](https://nextjs.org/docs/app/api-reference/config/next-config-js/output) ·
 [Имена проектов Compose](https://docs.docker.com/compose/how-tos/project-name/)
