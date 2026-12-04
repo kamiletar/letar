@@ -3,6 +3,7 @@ import Link from 'next/link'
 import { notFound } from 'next/navigation'
 
 import { CodeBlock } from '@/app/_components/code-block'
+import { VpsGuide } from '@/app/_components/vps-guide'
 import {
   createApp,
   createGames,
@@ -50,6 +51,10 @@ function Quickstart() {
       <p>
         <Link href="/docs/game-example">Учебная библиотека игр</Link> показывает PostgreSQL, авторизацию, формы и роли.
       </p>
+      <Link href="/docs/vps" className="guide-card">
+        <h3>Превью и выпуск на VPS</h3>
+        <p>Откройте проект через SSH и подтвердите выпуск на своём домене.</p>
+      </Link>
     </>
   )
 }
@@ -282,6 +287,7 @@ function Updates() {
 
 const articles = {
   quickstart: Quickstart,
+  vps: VpsGuide,
   project: Project,
   'game-example': Games,
   tutorial: Tutorial,
