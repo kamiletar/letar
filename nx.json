@@ -240,8 +240,5 @@
       "tagMessage": "{version}",
       "push": false
     }
-  },
-  "affected": {
-    "legacy": true
   }
 }
