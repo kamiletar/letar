@@ -116,7 +116,7 @@
         "cwd": "apps/animatrona-landing"
       },
       "cache": true,
-      "inputs": ["default", "{workspaceRoot}/tsconfig.base.json", "{projectRoot}/tsconfig.json"],
+      "inputs": ["default", "^production", "{workspaceRoot}/tsconfig.base.json", "{projectRoot}/tsconfig.json"],
       "metadata": {
         "description": "Type-check with tsgo (38x faster)",
         "technologies": ["typescript", "tsgo"]

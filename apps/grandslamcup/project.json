@@ -190,6 +190,7 @@
       "cache": true,
       "inputs": [
         "default",
+        "^production",
         "{workspaceRoot}/tsconfig.base.json",
         "{workspaceRoot}/tsconfig.next-app.json",
         "{projectRoot}/tsconfig.json"

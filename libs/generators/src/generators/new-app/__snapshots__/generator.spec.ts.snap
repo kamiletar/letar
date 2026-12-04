@@ -28,7 +28,7 @@ exports[`эталон вывода new-app Letar > auto-port 1`] = `
   ],
   [
     "apps/golden-app/project.json",
-    "fb1f01ff2521df59d81c402f9549cc51d9a11a229fb65001e03c5bdb89e26fc9",
+    "e3e4f9cbca4b2e42ad89ca533c6bb7073242b4ac9007a605e9e5fa05a21bba1c",
   ],
   [
     "apps/golden-app/public/.gitkeep",
@@ -137,7 +137,7 @@ exports[`эталон вывода new-app Letar > default 1`] = `
   ],
   [
     "apps/golden-app/project.json",
-    "fb1f01ff2521df59d81c402f9549cc51d9a11a229fb65001e03c5bdb89e26fc9",
+    "e3e4f9cbca4b2e42ad89ca533c6bb7073242b4ac9007a605e9e5fa05a21bba1c",
   ],
   [
     "apps/golden-app/public/.gitkeep",
@@ -246,7 +246,7 @@ exports[`эталон вывода new-app Letar > explicit-port 1`] = `
   ],
   [
     "apps/golden-app/project.json",
-    "fb1f01ff2521df59d81c402f9549cc51d9a11a229fb65001e03c5bdb89e26fc9",
+    "e3e4f9cbca4b2e42ad89ca533c6bb7073242b4ac9007a605e9e5fa05a21bba1c",
   ],
   [
     "apps/golden-app/public/.gitkeep",
@@ -363,7 +363,7 @@ exports[`эталон вывода new-app Letar > private-db 1`] = `
   ],
   [
     "apps/golden-app/project.json",
-    "0874ce26b7eea394c6f9318957a050afa593b5d383b3d56090977f149ac14a3f",
+    "f3732d1cbb5c7d21104aa3a233c3f9e54759fb5b4f5c484cdb7e73a999312f56",
   ],
   [
     "apps/golden-app/public/.gitkeep",
