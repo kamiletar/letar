@@ -4,10 +4,10 @@ import { notFound } from 'next/navigation'
 
 import { CodeBlock } from '@/app/_components/code-block'
 import {
+  createApp,
   createGames,
   docs,
-  packBash,
-  packPowerShell,
+  firstTask,
   runCommand,
   setupGames,
   starterVersion,
@@ -17,32 +17,51 @@ import {
 function Quickstart() {
   return (
     <>
-      <h2>Что понадобится</h2>
+      <h2>Создайте проект</h2>
       <p>
-        Git, Node.js 24 от 24.22.1 и Bun 1.4.4 или 1.4.5. Для сборки пакетов нужен checkout Letar с установленными
-        зависимостями.
+        Понадобятся Node.js 24 от 24.22.1 и Bun 1.4.4 или 1.4.5. Версия {starterVersion}{' '}
+        доступна из предварительной сборки. Положите оба архива <code>.tgz</code>{' '}
+        в пустую рабочую папку. Как получить архивы, описано в{' '}
+        <a href="https://github.com/kamiletar/letar/tree/main/libs/create-letar">README установщика</a>.
       </p>
       <p>
-        Чистый проект запускается без Docker и базы данных.
+        Запустите команду в PowerShell или Bash. Установщик создаст <code>my-app</code> и поставит зависимости.
       </p>
-      <h2>Соберите локальные архивы для разработки стартера</h2>
-      <p>
-        Версия {starterVersion}{' '}
-        доступна из исходников. Выберите команды для своей оболочки и запустите их из корня Letar. Каталог{' '}
-        <code>my-app</code> в папке временных файлов должен быть свободен. Установщик сам поставит зависимости.
-      </p>
-      <CodeBlock label="PowerShell · Letar" code={packPowerShell} />
-      <CodeBlock label="Bash · Letar" code={packBash} />
+      <CodeBlock label="Создание проекта" code={createApp} />
       <h2>Запустите проект</h2>
-      <CodeBlock label="Терминал · my-app" code={runCommand} />
+      <CodeBlock label="Локальный запуск" code={`cd my-app\n${runCommand}`} />
       <p>
-        Откройте <a href="http://localhost:3000">главную страницу</a>. Для первой задачи откройте с агентом{' '}
-        <code>AGENTS.md</code> и <code>docs/working-with-agents.md</code> в новом проекте.
+        <a href="http://localhost:3000">Главная страница</a> ответит HTTP 200 и покажет заголовок{' '}
+        <code>my-app</code>. Для этого проекта Docker и PostgreSQL не нужны.
       </p>
-      <h2 id="games">Учебный пример с играми</h2>
+      <h2 id="first-task">Дайте агенту первую задачу</h2>
       <p>
-        Запустите Docker с Compose. В папке, где запускали установщик, создайте отдельный проект с флагом{' '}
-        <code>--example games</code>. Переменная <code>$artifacts</code> указывает на собранные выше архивы.
+        Откройте у агента папку{' '}
+        <code>my-app</code>. Если Git ещё не настроен, создайте репозиторий и первый коммит, чтобы сравнить результат с
+        исходной версией.
+      </p>
+      <CodeBlock label="Задание агенту" code={firstTask} />
+      <p>
+        Откройте превью, проверьте абзац и сравните diff. Для двух проектов дайте одному агенту это задание, а другому
+        поручите изменить описание сайта в <code>apps/web/src/app/layout.tsx</code>{' '}
+        второго проекта. Используйте порты 3001 и 3002 и подтвердите каждое изменение отдельно.
+      </p>
+      <h2 id="games">Пример с базой данных</h2>
+      <p>
+        <Link href="/docs/game-example">Учебная библиотека игр</Link> показывает PostgreSQL, авторизацию, формы и роли.
+      </p>
+    </>
+  )
+}
+
+function Games() {
+  return (
+    <>
+      <h2>Создайте учебный проект</h2>
+      <p>
+        Запустите Docker с Compose и вернитесь в папку с архивами из{' '}
+        <Link href="/docs/quickstart">быстрого старта</Link>. Учебный проект создаётся с флагом{' '}
+        <code>--example games</code>.
       </p>
       <CodeBlock label="Терминал · родительский каталог" code={createGames} />
       <p>
@@ -80,25 +99,6 @@ function Quickstart() {
       </ul>
       <p>
         <code>bun run db:down</code> остановит PostgreSQL и сохранит данные в томе Docker.
-      </p>
-    </>
-  )
-}
-
-function Project() {
-  return (
-    <>
-      <h2>Новый проект</h2>
-      <p>
-        Страница чистого приложения находится в <code>apps/web/src/app/page.tsx</code>. Из корня работают{' '}
-        <code>bun run dev</code> и <code>bun run check</code>. Общие библиотеки можно подключать из <code>libs/</code>
-        {' '}
-        через <code>workspace:*</code>.
-      </p>
-      <p>
-        Откройте с агентом <code>AGENTS.md</code> и выберите ветку для задачи. В{' '}
-        <code>docs/working-with-agents.md</code>{' '}
-        есть шаблоны задания и отчёта. Попросите указать Git SHA, diff, результат проверок и адрес превью.
       </p>
       <h2>Карта файлов учебной библиотеки игр</h2>
       <dl className="file-map">
@@ -145,6 +145,40 @@ function Project() {
       </p>
       <h2>Команды проверки</h2>
       <CodeBlock label="Терминал · my-games" code={verificationCommands} />
+    </>
+  )
+}
+
+function Project() {
+  return (
+    <>
+      <h2>Карта репозитория</h2>
+      <dl className="file-map">
+        <dt>
+          <code>apps/web</code>
+        </dt>
+        <dd>Приложение Next.js с App Router и Chakra UI.</dd>
+        <dt>
+          <code>libs/</code>
+        </dt>
+        <dd>
+          Общие библиотеки. Приложения подключают их через <code>workspace:*</code>.
+        </dd>
+        <dt>
+          <code>AGENTS.md</code>
+        </dt>
+        <dd>Точка входа для разработчика и агента. Отсюда доступны правила проекта и шаблоны задач.</dd>
+        <dt>
+          <code>docs/working-with-agents.md</code>
+        </dt>
+        <dd>Шаблоны задания и отчёта с Git SHA, diff, результатами проверок и адресом превью.</dd>
+      </dl>
+      <h2>Запускайте проверки из корня</h2>
+      <CodeBlock label="Терминал · проект" code={'bun run check\nbun run build'} />
+      <p>
+        <Link href="/docs/quickstart#first-task">Возьмите первую задачу для своего проекта</Link> или изучите{' '}
+        <Link href="/docs/game-example">пример связей между приложением, базой и общей библиотекой</Link>.
+      </p>
     </>
   )
 }
@@ -246,7 +280,13 @@ function Updates() {
   )
 }
 
-const articles = { quickstart: Quickstart, project: Project, tutorial: Tutorial, updates: Updates }
+const articles = {
+  quickstart: Quickstart,
+  project: Project,
+  'game-example': Games,
+  tutorial: Tutorial,
+  updates: Updates,
+}
 type PageProps = { params: Promise<{ slug: string }> }
 
 export function generateStaticParams() {

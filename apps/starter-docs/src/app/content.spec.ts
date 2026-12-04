@@ -1,14 +1,24 @@
 import { expect, test } from 'vitest'
 
-import { createGames, docs, packBash, packPowerShell, runCommand, setupGames, starterVersion } from './_content'
+import { createApp, createGames, docs, firstTask, runCommand, setupGames, starterVersion } from './_content'
 
-test.each([packPowerShell, packBash])('локальная инструкция использует оба архива одной версии', (packCommands) => {
-  const versions = [...packCommands.matchAll(/(?:create-letar|letar-nx)-(\d+\.\d+\.\d+)\.tgz/g)]
+test.each([createApp, createGames])('команда создания использует оба локальных архива одной версии', (command) => {
+  const versions = [...command.matchAll(/\/(?:create-letar|letar-nx)-(\d+\.\d+\.\d+)\.tgz/g)]
   expect(versions).toHaveLength(2)
   expect(versions.map((match) => match[1])).toEqual([starterVersion, starterVersion])
-  expect(packCommands).toContain('--plugin-tarball')
-  expect(packCommands).toContain('create-letar my-app')
-  expect(packCommands).not.toContain('--example')
+  expect(command).toMatch(
+    /^bun x --package "\$PWD\/create-letar-.+" create-letar .+ --plugin-tarball "\.\/letar-nx-.+"$/,
+  )
+  expect(command).not.toContain('\n')
+})
+
+test('первая задача относится к чистому приложению и задаёт проверяемый результат', () => {
+  expect(createApp).toContain('create-letar my-app')
+  expect(createApp).not.toContain('--example')
+  expect(firstTask).toMatch(
+    /AGENTS\.md[\s\S]*apps\/web\/src\/app\/page\.tsx[\s\S]*bun run check[\s\S]*Git SHA[\s\S]*diff/,
+  )
+  expect(firstTask).toContain('bun run dev --port=3001')
 })
 
 test('игровой профиль выбирается явно и готовит БД перед запуском', () => {

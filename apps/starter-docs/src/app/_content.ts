@@ -3,38 +3,37 @@ export const runCommand = 'bun run dev'
 export const setupGames = 'bun run setup:games\nbun run dev'
 
 const createFromArchives =
-  `bunx --package "$artifacts/create-letar-${starterVersion}.tgz" create-letar <project> --plugin-tarball "$artifacts/letar-nx-${starterVersion}.tgz"`
-const createApp = createFromArchives.replace('<project>', 'my-app')
+  `bun x --package "$PWD/create-letar-${starterVersion}.tgz" create-letar <project> --plugin-tarball "./letar-nx-${starterVersion}.tgz"`
+export const createApp = createFromArchives.replace('<project>', 'my-app')
 export const createGames = createFromArchives.replace('<project>', 'my-games --example games')
 
-export const packPowerShell = `nx run-many -t build:npm --projects=create-letar,letar-nx
-New-Item -ItemType Directory -Force .claude/artifacts/starter | Out-Null
-npm pack ./libs/create-letar/dist --pack-destination .claude/artifacts/starter
-npm pack ./libs/nx-starter/dist --pack-destination .claude/artifacts/starter
-$artifacts = (Resolve-Path .claude/artifacts/starter).Path
-Set-Location $env:TEMP
-${createApp}
-Set-Location my-app`
-
-export const packBash = `nx run-many -t build:npm --projects=create-letar,letar-nx
-mkdir -p .claude/artifacts/starter
-npm pack ./libs/create-letar/dist --pack-destination .claude/artifacts/starter
-npm pack ./libs/nx-starter/dist --pack-destination .claude/artifacts/starter
-artifacts="$(cd .claude/artifacts/starter && pwd)"
-cd "\${TMPDIR:-/tmp}"
-${createApp}
-cd my-app`
+export const firstTask = [
+  'Прочитай AGENTS.md в этом проекте.',
+  'В apps/web/src/app/page.tsx добавь под заголовком абзац «Готово к первой задаче».',
+  'Сохрани заголовок. Ожидаю изменение только в page.tsx.',
+  'Выполни bun run check и запусти превью через bun run dev --port=3001.',
+  'Верни название проекта, Git SHA, diff, результат проверки и ссылку на превью.',
+].join('\n')
 
 export const verificationCommands = `bun run generate
 bun run check
 bun run build`
 
 export const docs = [
-  { slug: 'quickstart', label: 'Быстрый старт', description: 'Создайте свой проект из локальной сборки стартера.' },
+  {
+    slug: 'quickstart',
+    label: 'Быстрый старт',
+    description: 'Создайте проект одной командой и дайте агенту первое задание.',
+  },
   {
     slug: 'project',
     label: 'Устройство проекта',
     description: 'Разберитесь, как устроен репозиторий и где агент находит команды.',
+  },
+  {
+    slug: 'game-example',
+    label: 'Пример с играми',
+    description: 'Посмотрите, как в одном учебном проекте работают PostgreSQL, права и формы.',
   },
   {
     slug: 'tutorial',

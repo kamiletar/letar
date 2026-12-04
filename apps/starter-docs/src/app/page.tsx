@@ -41,7 +41,7 @@ export default function HomePage() {
         <div>
           <h2>Создайте свой проект</h2>
           <p>Чистое приложение Next.js и Chakra UI запускается локально. В репозитории уже есть правила для агентов.</p>
-          <Link href="/docs/quickstart#games">Посмотреть учебную библиотеку игр</Link>
+          <Link href="/docs/game-example">Посмотреть учебную библиотеку игр</Link>
         </div>
         <div>
           <h2>Передайте готовое приложение</h2>
