@@ -88,7 +88,8 @@
       "cache": true,
       "inputs": [
         "default",
-        "{workspaceRoot}/.eslintrc.json"
+        "^default",
+        "lintRules"
       ],
       "metadata": {
         "description": "Run ESLint",

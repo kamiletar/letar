@@ -62,7 +62,7 @@
       "inputs": [
         "default",
         "^default",
-        "{workspaceRoot}/eslint.config.mjs",
+        "eslintRules",
         "{projectRoot}/eslint.config.mjs",
         {
           "externalDependencies": [

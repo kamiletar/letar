@@ -52,7 +52,7 @@
         "cwd": "apps/kami-key-the-landing"
       },
       "cache": true,
-      "inputs": ["default", "{workspaceRoot}/.eslintrc.json"],
+      "inputs": ["default", "^default", "lintRules"],
       "metadata": {
         "description": "Run ESLint",
         "technologies": ["eslint"]
