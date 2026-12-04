@@ -77,3 +77,65 @@ bun scripts/starter-handoff/plan.mjs export client-web --plan transfer-plan.json
 bun test scripts/starter-handoff
 bun scripts/starter-handoff/export-smoke.mjs /path/to/letar-nx-0.3.0.tgz
 ```
+
+## Репетиция восстановления PostgreSQL
+
+Код приложения и закрытый снимок передаются раздельно. Для этих команд нужны клиентские
+утилиты PostgreSQL 17 в PATH, исходная БД на PostgreSQL 15–17 с UTF8 и целевой
+PostgreSQL 17. Создай закрытые записи libpq в файле из PGSERVICEFILE. Отдельно настрой
+файл паролей через PGPASSFILE с доступом только владельца. Сервисы из примера называются
+source_readonly и target_admin. Пароли, строки подключения и дампы в Git не добавляются.
+
+У источника нужны CONNECT, USAGE для используемых схем и SELECT через роль с доступом
+ко всем передаваемым данным, включая таблицы под RLS. На целевом кластере понадобятся
+администратор с CREATEDB и правом SET ROLE и отдельная роль приложения с LOGIN без superuser.
+Для управляемого PostgreSQL проверь доступность точных версий расширений и квоту в панели
+провайдера. Для Compose проверь свободное место именно на томе с данными, например df -PB1
+в контейнере PostgreSQL. Укажи измеренный доступный объём в --free-bytes. Проверка оставляет
+двойной объём исходной базы и запас для операций восстановления.
+
+Задай контрольные таблицы и журнал миграций по схеме приложения. Здесь пример Prisma.
+
+```json
+{
+  "tables": [
+    { "schema": "public", "table": "User" },
+    { "schema": "public", "table": "LibraryEntry" }
+  ],
+  "migrationHistory": { "schema": "public", "table": "_prisma_migrations" }
+}
+```
+
+Запусти snapshot с Git SHA передаваемого приложения. Объекты, счётчики и история читаются
+из одного согласованного снимка. Готовый закрытый каталог содержит database.dump и bundle.json
+с версией, кодировкой, расширениями, идентификатором ревизии, SHA-256 архива и результатами
+проверок. Отправь архив с манифестом по закрытому каналу. Контрольную сумму согласуй отдельно.
+
+```sh
+bun scripts/starter-handoff/database-cli.mjs snapshot --service source_readonly \
+  --output /private/db-bundle --checks /private/checks.json --revision SOURCE_GIT_SHA
+bun scripts/starter-handoff/database-cli.mjs plan --service target_admin \
+  --bundle /private/db-bundle --sha256 AGREED_SHA256 \
+  --database client_rehearsal --owner client_app --free-bytes 10737418240
+bun scripts/starter-handoff/database-cli.mjs restore --service target_admin \
+  --bundle /private/db-bundle --sha256 AGREED_SHA256 \
+  --database client_rehearsal --owner client_app --free-bytes 10737418240 \
+  --report /private/restore-rehearsal.json
+```
+
+Восстановление создаёт новую БД из template0 и загружает архив одной транзакцией от роли
+владельца. Исходные роли, ACL и пароли кластеров передаются отдельно. Если приложению нужны
+другие роли, гранты, недоверенные расширения или настройки провайдера, согласуй и проверь их
+явно. Демо-данные при восстановлении не добавляются. При сбое оставь базу для диагностики
+и выбери другое имя для повторной попытки. В приватном отчёте есть стадии, контрольная
+сумма, счётчики, отпечаток истории миграций и длительность.
+
+До переключения подключи отдельный экземпляр экспортированного приложения к восстановленной
+базе. Проверь вход существующей тестовой учёткой, доступ владельца, отказ доступа для обычного
+пользователя и ожидаемые записи. Запиши время снимка и восстановления вместе с этими результатами.
+Перед фактическим переключением согласуй окно без записей или финальную синхронизацию, повтори
+снимок, проверку SHA-256, контроль данных и вход. Исходная база остаётся доступной до приёмки.
+
+[Снимки и форматы pg_dump](https://www.postgresql.org/docs/17/app-pgdump.html) ·
+[Восстановление pg_restore](https://www.postgresql.org/docs/17/app-pgrestore.html) ·
+[Файлы сервисов libpq](https://www.postgresql.org/docs/17/libpq-pgservice.html)
