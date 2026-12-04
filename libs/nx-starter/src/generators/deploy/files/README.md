@@ -23,5 +23,21 @@ docker compose --env-file deploy/.env.example -f deploy/compose.yaml port app 30
 
 Проверка здоровья относится к HTTP-серверу. Настройку базы данных, DNS и HTTPS выполняют отдельно.
 
+## Профиль VPS
+
+Запусти `bun run deploy:init` и введи SSH host, пользователя и параметры проекта. По умолчанию выбран
+профиль `preview`, порт SSH 22, SSH-агент, доступ через туннель и запуск без базы.
+Для другого окружения передай `--profile production`. Мастер покажет параметры перед сохранением.
+
+```sh
+bun run deploy:plan
+bun run deploy:plan --profile production --json
+```
+
+Для автоматизации передай `--from /путь/к/profile.json` в `deploy:plan` или
+`--from /путь/к/profile.json --yes` в `deploy:init`. Обе команды работают без подключения к VPS.
+Режим `file` сохраняет путь к существующему ключу. Сами ключи и пароли остаются в OpenSSH.
+Параметры подключения к БД и секреты приложения входят в runtime env на целевой стороне.
+
 [Next.js standalone](https://nextjs.org/docs/app/api-reference/config/next-config-js/output) ·
 [Имена проектов Compose](https://docs.docker.com/compose/how-tos/project-name/)

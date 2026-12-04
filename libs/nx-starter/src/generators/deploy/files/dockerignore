@@ -25,3 +25,4 @@ backups
 **/*.sqlite-*
 **/*.sqlite3
 deploy/data
+deploy/profiles

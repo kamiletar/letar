@@ -1,4 +1,4 @@
-import { getProjects, output, readJson, type Tree } from '@nx/devkit'
+import { getProjects, output, readJson, type Tree, updateJson } from '@nx/devkit'
 import { readFileSync } from 'node:fs'
 import { posix } from 'node:path'
 import compatibility from '../../compatibility/compatibility.json' with { type: 'json' }
@@ -16,6 +16,8 @@ const templates: ReadonlyArray<[string, string]> = [
   ['env.example', 'deploy/.env.example'],
   ['README.md', 'deploy/README.md'],
   ['next-standalone.mjs', 'deploy/next-standalone.mjs'],
+  ['deploy.mjs', 'scripts/deploy/deploy.mjs'],
+  ['profile.mjs', 'scripts/deploy/profile.mjs'],
 ]
 
 const read = (tree: Tree, path: string) => tree.read(path, 'utf8')?.replaceAll('\r\n', '\n')
@@ -99,6 +101,16 @@ export function deployGenerator(tree: Tree, { project }: { project: string }) {
       if (tree.exists(root + file)) { incompatible.push(root + file) }
     }
   }
+  const scripts = {
+    'deploy:init': 'node scripts/deploy/deploy.mjs init',
+    'deploy:plan': 'node scripts/deploy/deploy.mjs plan',
+  }
+  const currentScripts = readJson<{ scripts?: Record<string, string> }>(tree, 'package.json').scripts ?? {}
+  for (const [key, command] of Object.entries(scripts)) {
+    if (Object.hasOwn(currentScripts, key) && currentScripts[key] !== command) {
+      incompatible.push('package.json → ' + key)
+    }
+  }
   if (incompatible.length) {
     throw new Error(
       'Сохрани пользовательские файлы и вручную согласуй их с шаблоном деплоя: ' + incompatible.join(', '),
@@ -106,6 +118,9 @@ export function deployGenerator(tree: Tree, { project }: { project: string }) {
   }
   for (const [path, value] of files) {
     if (!tree.exists(path)) { tree.write(path, value) }
+  }
+  if (Object.keys(scripts).some((key) => !Object.hasOwn(currentScripts, key))) {
+    updateJson(tree, 'package.json', (json) => ({ ...json, scripts: { ...currentScripts, ...scripts } }))
   }
   output.log({
     title: 'Комплект Docker подготовлен',

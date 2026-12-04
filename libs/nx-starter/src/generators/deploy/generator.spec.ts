@@ -16,6 +16,8 @@ describe('deploy', () => {
     deployGenerator(tree, { project: 'sample' })
     expect(tree.read('deploy/Dockerfile', 'utf8')).toContain('products/sample/server.js')
     expect(tree.read('deploy/compose.yaml', 'utf8')).toContain('127.0.0.1:')
+    expect(tree.read('package.json', 'utf8')).toContain('node scripts/deploy/deploy.mjs init')
+    expect(tree.exists('scripts/deploy/profile.mjs')).toBe(true)
     expect(tree.read('products/sample/src/app/api/letar-health/route.ts', 'utf8')).toContain("status: 'ok'")
     tree.write('deploy/compose.yaml', tree.read('deploy/compose.yaml', 'utf8')! + '# Локальная настройка\n')
     const before = tree.listChanges()

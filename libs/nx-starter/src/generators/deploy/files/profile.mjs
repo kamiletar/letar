@@ -1,0 +1,142 @@
+import { isIP } from 'node:net'
+import { posix, win32 } from 'node:path'
+
+const slug = /^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/
+const hostLabel = /^[a-z\d](?:[a-z\d-]{0,61}[a-z\d])?$/i
+const reservedName = /^(?:con|prn|aux|nul|com[1-9]|lpt[1-9])$/i
+
+export function validateName(value, field) {
+  if (typeof value !== 'string' || value.length > 40 || !slug.test(value) || reservedName.test(value)) {
+    throw new Error(`${field}: нужно имя до 40 символов из строчных латинских букв, цифр и дефисов.`)
+  }
+  return value
+}
+
+function object(value, fields, label) {
+  if (
+    !value || typeof value !== 'object' || Array.isArray(value)
+    || Object.keys(value).some((key) => !fields.includes(key))
+  ) {
+    throw new Error(`${label}: неизвестные поля или неверный тип. Пароли и ключи вводятся через OpenSSH.`)
+  }
+  return value
+}
+
+function choice(value, options, field) {
+  if (!options.includes(value)) { throw new Error(`${field}: доступно ${options.join(', ')}.`) }
+  return value
+}
+
+function isHostname(value) {
+  return typeof value === 'string' && value.length <= 253 && value.split('.').every((part) => hostLabel.test(part))
+}
+
+export function validateProfile(value) {
+  const profile = object(value, ['schemaVersion', 'projectId', 'environment', 'ssh', 'access', 'database'], 'Профиль')
+  if (profile.schemaVersion !== 1) { throw new Error('Поддерживается профиль schemaVersion 1.') }
+  const projectId = validateName(profile.projectId, 'ID проекта')
+  const environment = choice(profile.environment, ['preview', 'production'], 'Окружение')
+  const ssh = object(profile.ssh, ['host', 'user', 'port', 'identity', 'identityFile'], 'SSH')
+  if (typeof ssh.host !== 'string' || !(isIP(ssh.host) || isHostname(ssh.host))) {
+    throw new Error('SSH host: нужен домен, IP-адрес или имя из SSH config.')
+  }
+  if (typeof ssh.user !== 'string' || !/^[a-z_][a-z_0-9-]{0,31}$/.test(ssh.user)) {
+    throw new Error('SSH user: нужно имя пользователя сервера.')
+  }
+  if (!Number.isInteger(ssh.port) || ssh.port < 1 || ssh.port > 65535) {
+    throw new Error('SSH port: укажи целое число от 1 до 65535.')
+  }
+  const identity = choice(ssh.identity, ['agent', 'config', 'file'], 'SSH identity')
+  const identityFile = ssh.identityFile
+  if (identity === 'file') {
+    if (
+      typeof identityFile !== 'string' || identityFile.length > 1024 || /[\0\r\n]/.test(identityFile)
+      || !(win32.isAbsolute(identityFile) || posix.isAbsolute(identityFile))
+    ) {
+      throw new Error('SSH identity: укажи абсолютный путь к локальному файлу ключа.')
+    }
+  } else if (identityFile !== undefined) {
+    throw new Error('Путь к ключу используется только в режиме file.')
+  }
+
+  const access = object(profile.access, ['mode', 'domain', 'proxy'], 'Доступ')
+  const mode = choice(access.mode, environment === 'production' ? ['domain'] : ['tunnel', 'domain'], 'Доступ')
+  const proxy = choice(access.proxy, mode === 'tunnel' ? ['none'] : ['managed', 'external'], 'Прокси')
+  if (mode === 'domain') {
+    if (!isHostname(access.domain) || !access.domain.includes('.') || isIP(access.domain)) {
+      throw new Error('Домен: укажи полное доменное имя без схемы URL, порта или пути.')
+    }
+  } else if (access.domain !== undefined) {
+    throw new Error('В режиме tunnel домен не используется.')
+  }
+  const database = choice(profile.database, ['none', 'postgres', 'external'], 'База данных')
+  return {
+    schemaVersion: 1,
+    projectId,
+    environment,
+    ssh: { host: ssh.host, user: ssh.user, port: ssh.port, identity, ...(identity === 'file' ? { identityFile } : {}) },
+    access: { mode, proxy, ...(mode === 'domain' ? { domain: access.domain.toLowerCase() } : {}) },
+    database,
+  }
+}
+
+export function planDeployment(app, value) {
+  const profile = validateProfile(value)
+  const { host, user, port, identity } = profile.ssh
+  return {
+    schemaVersion: profile.schemaVersion,
+    application: app,
+    projectId: profile.projectId,
+    environment: profile.environment,
+    composeProject: `${profile.projectId}-${profile.environment}`,
+    ssh: { host, user, port, identity },
+    access: profile.access,
+    database: profile.database,
+    steps: [
+      'ssh-preflight',
+      'build-image',
+      'upload-image',
+      ...(profile.database === 'none' ? [] : ['prepare-database']),
+      'start-compose',
+      ...(profile.access.mode === 'domain' ? ['verify-domain'] : ['open-ssh-tunnel']),
+      'check-health',
+    ],
+  }
+}
+
+export async function collectProfile(ask, projectId, previous, defaultEnvironment = 'preview') {
+  async function answer(label, suggested) {
+    return (await ask(label, suggested)).trim() || suggested
+  }
+
+  const project = await answer('ID проекта', previous?.projectId ?? projectId)
+  const environment = await answer('Окружение (preview / production)', previous?.environment ?? defaultEnvironment)
+  const host = await answer('SSH host, IP или alias', previous?.ssh.host ?? '')
+  const user = await answer('SSH user', previous?.ssh.user ?? 'ubuntu')
+  const port = Number(await answer('SSH port', String(previous?.ssh.port ?? 22)))
+  const identity = await answer('SSH identity (agent / config / file)', previous?.ssh.identity ?? 'agent')
+  const identityFile = identity === 'file'
+    ? await answer('Путь к файлу SSH identity', previous?.ssh.identityFile ?? '')
+    : undefined
+  const mode = await answer(
+    'Доступ (tunnel / domain)',
+    environment === 'production' ? 'domain' : previous?.access.mode ?? 'tunnel',
+  )
+  const access = { mode, proxy: 'none' }
+  if (mode === 'domain') {
+    access.domain = await answer('Домен', previous?.access.domain ?? '')
+    access.proxy = await answer(
+      'Прокси (managed / external)',
+      previous?.access.mode === 'domain' ? previous.access.proxy : 'managed',
+    )
+  }
+  const database = await answer('База (none / postgres / external)', previous?.database ?? 'none')
+  return validateProfile({
+    schemaVersion: 1,
+    projectId: project,
+    environment,
+    ssh: { host, user, port, identity, ...(identity === 'file' ? { identityFile } : {}) },
+    access,
+    database,
+  })
+}
