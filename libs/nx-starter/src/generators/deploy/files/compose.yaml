@@ -1,0 +1,23 @@
+name: ${COMPOSE_PROJECT_NAME:?Укажи COMPOSE_PROJECT_NAME в файле настроек Compose}
+services:
+  app:
+    image: ${LETAR_IMAGE:?Укажи готовый образ в LETAR_IMAGE}
+    restart: unless-stopped
+    env_file:
+      - path: .env.runtime
+        required: false
+    environment:
+      HOSTNAME: 0.0.0.0
+      PORT: '3000'
+    ports:
+      - '127.0.0.1:${LETAR_PORT:-0}:3000'
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - "fetch('http://127.0.0.1:3000<HEALTH_PATH>').then(response => { if (!response.ok) process.exitCode = 1 }).catch(() => { process.exitCode = 1 })"
+      interval: 5s
+      timeout: 3s
+      retries: 5
+      start_period: 10s

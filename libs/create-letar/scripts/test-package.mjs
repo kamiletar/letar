@@ -228,13 +228,19 @@ async function checkMinimalApp() {
   try {
     const deadline = Date.now() + 60_000
     let response
+    let html
     while (Date.now() < deadline && child.exitCode === null) {
-      response = await fetch(origin, { signal: AbortSignal.timeout(2000) }).catch(() => undefined)
-      if (response) { break }
+      try {
+        response = await fetch(origin, { signal: AbortSignal.timeout(10_000) })
+        html = await response.text()
+        break
+      } catch {
+        response = undefined
+      }
       await delay(250)
     }
     assert.equal(response?.status, 200, 'dev-сервер остановился или не запустился вовремя')
-    assert.match(await response.text(), /<h1[^>]*>my-app<\/h1>/)
+    assert.match(html, /<h1[^>]*>my-app<\/h1>/)
     report('Нейтральное приложение: bun run dev вернул HTTP 200')
   } finally {
     if (child.exitCode === null) {
@@ -336,16 +342,17 @@ async function checkHttp(mode) {
     const end = Date.now() + 60_000
     while (Date.now() < end && child.exitCode === null) {
       let response
+      let html
       try {
         response = await fetch(origin + (withDatabase ? '/?q=Portal&page=2' : '/account'), {
-          signal: AbortSignal.timeout(5000),
+          signal: AbortSignal.timeout(10_000),
         })
+        html = await response.text()
       } catch {
         await delay(500)
         continue
       }
       assert.equal(response.status, 200)
-      const html = await response.text()
       if (withDatabase) {
         assert.match(html, /Библиотека игр/)
         assert.match(html, /value="Portal"/)

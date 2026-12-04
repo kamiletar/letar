@@ -1,5 +1,10 @@
 {
   "generators": {
+    "deploy": {
+      "factory": "./generators/deploy/generator#deployGenerator",
+      "schema": "./generators/deploy/schema.json",
+      "description": "Добавить Dockerfile и Compose для самостоятельного Next.js workspace"
+    },
     "new-app": {
       "factory": "./generators/new-app/generator#newAppGenerator",
       "schema": "./generators/new-app/schema.json",
