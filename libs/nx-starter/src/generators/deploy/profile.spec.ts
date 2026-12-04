@@ -43,6 +43,9 @@ describe('профиль VPS', () => {
     expect(() => validateProfile({ ...preview, ssh: { ...preview.ssh, port: 65536 } })).toThrow('SSH port')
     expect(() => validateProfile({ ...preview, ssh: { ...preview.ssh, host: '-oProxyCommand' } })).toThrow('SSH host')
     expect(() => validateProfile({ ...preview, environment: 'production' })).toThrow('Доступ')
+    expect(() =>
+      validateProfile({ ...preview, access: { mode: 'domain', domain: 'app.example.test', proxy: 'external' } })
+    ).toThrow('Доступ')
   })
 
   it('сохраняет два независимых профиля, отклоняет конфликт и не раскрывает путь к ключу в плане', () => {
@@ -50,7 +53,18 @@ describe('профиль VPS', () => {
     const scripts = join(root, 'scripts', 'deploy')
     mkdirSync(scripts, { recursive: true })
     mkdirSync(join(root, 'deploy'))
-    for (const file of ['deploy.mjs', 'profile.mjs', 'vps.mjs', 'vps.sh', 'release.mjs', 'release.sh']) {
+    for (
+      const file of [
+        'deploy.mjs',
+        'profile.mjs',
+        'vps.mjs',
+        'vps.sh',
+        'release.mjs',
+        'release.sh',
+        'preview.mjs',
+        'ingress.mjs',
+      ]
+    ) {
       copyFileSync(new URL('./files/' + file, import.meta.url), join(scripts, file))
     }
     writeFileSync(join(root, 'deploy', 'deployment.json'), '{"project":"web"}')

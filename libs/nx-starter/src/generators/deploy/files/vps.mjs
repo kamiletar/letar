@@ -1,4 +1,5 @@
 import { spawn } from 'node:child_process'
+import { createHash } from 'node:crypto'
 import { readFile } from 'node:fs/promises'
 import { validateProfile } from './profile.mjs'
 
@@ -28,12 +29,18 @@ export function listenPort(value) {
   return port
 }
 
-export function sshArgs(profile, interactive) {
+export function deploymentPort(profile, requested) {
+  const explicit = listenPort(requested)
+  if (explicit || profile.environment === 'preview') { return explicit }
+  return 32_000 + createHash('sha256').update(profile.projectId).digest().readUInt16BE() % 10_000
+}
+
+export function sshArgs(profile, interactive, { forwarding = false } = {}) {
   const { host, user, port, identity, identityFile } = validateProfile(profile).ssh
   const args = [
     '-T',
     '-o',
-    'ClearAllForwardings=yes',
+    forwarding ? 'ClearAllForwardings=no' : 'ClearAllForwardings=yes',
     '-o',
     'ForwardAgent=no',
     '-o',

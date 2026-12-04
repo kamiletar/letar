@@ -1,7 +1,7 @@
 import { execFile, spawn } from 'node:child_process'
 import { createHash, randomUUID } from 'node:crypto'
 import { createReadStream } from 'node:fs'
-import { copyFile, mkdir, mkdtemp, readFile, realpath, rm } from 'node:fs/promises'
+import { copyFile, mkdir, mkdtemp, readFile, realpath, rm, rmdir, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { promisify } from 'node:util'
@@ -231,11 +231,20 @@ export function parseReleaseStatus(stdout) {
 
 export async function runRelease(manifest, profile, options, action, data, exec = streamCommand) {
   const plan = deployment(manifest, profile)
-  if (!['apply', 'status', 'rollback'].includes(action)) { throw new Error('Неизвестная операция выпуска.') }
+  const ingress = ['route-plan', 'route-apply'].includes(action)
+  if (!ingress && !['apply', 'status', 'rollback'].includes(action)) {
+    throw new Error(
+      'Неизвестная операция выпуска.',
+    )
+  }
+  if (ingress && plan.environment !== 'production') { throw new Error('Для домена выбери production-профиль.') }
   const [runner, database] = await Promise.all(
     ['release.sh', 'database.sh'].map((file) => readFile(new URL(file, import.meta.url), 'utf8')),
   )
-  const script = runner.replace('# DATABASE_FUNCTIONS', () => database).replaceAll('\r\n', '\n')
+  const routing = ingress ? await readFile(new URL('./ingress.sh', import.meta.url), 'utf8') : ''
+  const script = runner.replace('# DATABASE_FUNCTIONS', () => database)
+    .replace('# INGRESS_FUNCTIONS', () => routing)
+    .replaceAll('\r\n', '\n')
   const remote = ['bash', '--noprofile', '--norc', '-c', shellWord(script), '--', action, plan.composeProject]
   if (action === 'apply') {
     if (
@@ -257,15 +266,50 @@ export async function runRelease(manifest, profile, options, action, data, exec 
     if (!digest.test(data.active.id) || !digest.test(data.previous.id)) { throw new Error('Некорректный план отката.') }
     remote.push(data.active.id, data.previous.id)
   }
-  if (plan.database !== 'none') {
+  if (plan.database !== 'none' || ingress) {
     const compatible = options.schemaCompatible ?? '-'
     if (compatible !== '-' && !digest.test(compatible)) { throw new Error('Некорректный ID совместимого релиза.') }
     while (remote.length < 14) { remote.push('-') }
-    remote.push(plan.database, plan.databaseName, compatible, plan.environment)
+    remote.push(plan.database, plan.databaseName ?? '-', compatible, plan.environment)
   }
-  const args = [...sshArgs(profile, options.interactive), remote.join(' ')]
-  const result = await exec('ssh', args, action === 'apply' ? data.archive.file : undefined, undefined, true)
+  if (ingress) {
+    const approval = data?.confirmation ?? '-'
+    if (action === 'route-apply' && !digest.test(approval)) { throw new Error('Некорректный ID плана маршрута.') }
+    remote.push(plan.access.domain, plan.access.proxy, plan.access.tls, approval)
+  }
+  let result
+  if (ingress) {
+    // Маршрутизация не передаёт архив, поэтому скрипт можно подать через stdin и не упереться в лимит Windows argv.
+    const workspace = await mkdtemp(join(tmpdir(), 'letar-ingress-'))
+    const file = join(workspace, 'ingress.sh')
+    try {
+      await writeFile(file, script, { mode: 0o600 })
+      remote.splice(3, 2, '-s')
+      result = await exec('ssh', [...sshArgs(profile, options.interactive), remote.join(' ')], file, undefined, true)
+    } finally {
+      await rm(file, { force: true })
+      await rmdir(workspace)
+    }
+  } else {
+    const args = [...sshArgs(profile, options.interactive), remote.join(' ')]
+    result = await exec('ssh', args, action === 'apply' ? data.archive.file : undefined, undefined, true)
+  }
   if (result.code === 255) { throw new Error('SSH-соединение прервано. Проверь deploy:status перед повтором.') }
   if (result.code !== 0) { throw new Error('Операция на VPS завершилась ошибкой. Проверь deploy:status.') }
-  return parseReleaseStatus(result.stdout)
+  return ingress ? parseRouteStatus(result.stdout) : parseReleaseStatus(result.stdout)
+}
+
+function parseRouteStatus(stdout) {
+  const payload =
+    /^LETAR_ROUTE_V1\nstate\t([a-z-]+)\nid\t(-|[0-9a-f]{64})\nport\t(-|[1-9][0-9]{0,4})\nrevision\t(-|[0-9a-f]{64})\ntls\t(-|verified|unverified)\nLETAR_ROUTE_END$/m
+      .exec(stdout.trim().replaceAll('\r\n', '\n'))
+  if (!payload) { throw new Error('VPS не вернул полный статус маршрута.') }
+  const [, state, id, port, revision, tls] = payload
+  return {
+    state,
+    id: id === '-' ? null : id,
+    upstream: port === '-' ? null : `http://127.0.0.1:${listenPort(port)}`,
+    revision: revision === '-' ? null : revision,
+    tls,
+  }
 }

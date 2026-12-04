@@ -3,9 +3,11 @@ import { join } from 'node:path'
 import { createInterface } from 'node:readline/promises'
 import { fileURLToPath } from 'node:url'
 import { parseArgs } from 'node:util'
+import { inspectRoute, routeText } from './ingress.mjs'
+import { openPreview } from './preview.mjs'
 import { collectProfile, planDeployment, validateName, validateProfile } from './profile.mjs'
 import { runRelease, sourceState, withLocalRelease } from './release.mjs'
-import { inspectVps, listenPort } from './vps.mjs'
+import { deploymentPort, inspectVps, listenPort } from './vps.mjs'
 
 const root = fileURLToPath(new URL('../../', import.meta.url))
 const profiles = join(root, 'deploy', 'profiles')
@@ -14,9 +16,11 @@ const print = (line) => process.stdout.write(line + '\n')
 const help = `bun run deploy:init [--profile <имя>] [--from <JSON> --yes]
 bun run deploy:plan [--profile <имя> | --from <JSON>] [--remote] [--listen-port <порт>] [--json]
 bun run deploy:bootstrap [--profile <имя> | --from <JSON>] [--listen-port <порт>] [--yes]
-bun run deploy [--profile <имя>] [--listen-port <порт>] [--schema-compatible <id>]
+bun run deploy [--profile <имя>] [--listen-port <порт>] [--local-port <порт>] [--schema-compatible <id>]
 bun run deploy:apply [--profile <имя> | --from <JSON>] [--listen-port <порт>] [--schema-compatible <id>] [--dry-run | --confirm <id>]
 bun run deploy:status [--profile <имя> | --from <JSON>] [--json]
+bun run deploy:open [--profile <имя> | --from <JSON>] [--local-port <порт>]
+bun run deploy:route [--profile <имя> | --from <JSON>] [--dry-run | --confirm <id>] [--json]
 bun run deploy:rollback [--profile <имя> | --from <JSON>] [--confirm <id>]
 
 По умолчанию профиль preview, файл deploy/profiles/preview.json.
@@ -58,6 +62,7 @@ function describe(plan) {
     `Compose: ${plan.composeProject}`,
     `SSH: ${plan.ssh.user} @ ${plan.ssh.host}, порт ${plan.ssh.port}, режим ${plan.ssh.identity}`,
     `Доступ: ${plan.access.domain ?? 'SSH-туннель'}, прокси: ${plan.access.proxy}, база: ${plan.database}`,
+    ...(plan.listenPort !== undefined ? [`Порт на VPS: ${plan.listenPort || 'выбирает Docker'}`] : []),
     ...(plan.databaseName === undefined ? [] : [`PostgreSQL ${plan.databaseMajor} · база ${plan.databaseName}`]),
     'Этапы выпуска: ' + plan.steps.map((step) => stageLabels[step]).join(' → '),
   ].join('\n')
@@ -152,6 +157,7 @@ function printStatus(status, json) {
       ]
       : []),
     ...(status.address ? [`Адрес на VPS: http://${status.address}`] : []),
+    ...(status.route ? [routeText(status.route)] : []),
   ].join('\n'))
 }
 
@@ -170,6 +176,24 @@ async function confirmRelease(release, options, confirmation, promptText) {
   }
 }
 
+async function handleRoute(manifest, profile, options, values, allowUnready = false) {
+  const route = await inspectRoute(manifest, profile, options)
+  print(values.json ? JSON.stringify(route, null, 2) : routeText(route))
+  if (values['dry-run'] || route.state === 'external' || route.state === 'configured') { return }
+  if (route.state !== 'ready') {
+    if (!allowUnready) { throw new Error('Для настройки маршрута сначала устрани найденный конфликт.') }
+    return
+  }
+  if (
+    !await confirmRelease({ id: route.id, sha: 'local-' + route.id }, options, values.confirm, 'Настроить Caddy?')
+  ) {
+    print('Настройка отменена.')
+    return
+  }
+  await runRelease(manifest, profile, options, 'route-apply', { confirmation: route.id })
+  print(routeText(await inspectRoute(manifest, profile, options)))
+}
+
 async function handleRelease(command, manifest, profile, options, values) {
   if (profile.environment === 'production' && !values.profile && !values.from) {
     throw new Error('Явно выбери production-профиль или файл настроек.')
@@ -178,7 +202,20 @@ async function handleRelease(command, manifest, profile, options, values) {
     throw new Error('--schema-compatible используется с PostgreSQL.')
   }
   if (command === 'status') {
-    printStatus(await runRelease(manifest, profile, options, 'status'), values.json)
+    const status = await runRelease(manifest, profile, options, 'status')
+    if (profile.environment === 'production' && status.active) {
+      status.route = await inspectRoute(manifest, profile, options)
+    }
+    printStatus(status, values.json)
+    return
+  }
+  if (command === 'open') {
+    const status = await runRelease(manifest, profile, options, 'status')
+    await openPreview(manifest, profile, options, status, print)
+    return
+  }
+  if (command === 'route') {
+    await handleRoute(manifest, profile, options, values)
     return
   }
   if (command === 'rollback') {
@@ -205,8 +242,8 @@ async function handleRelease(command, manifest, profile, options, values) {
       throw new Error('Выполни deploy:bootstrap или запусти bun run deploy в терминале.')
     }
   }
-  await withLocalRelease(root, manifest, profile, options, async (release, pack) => {
-    print(describe(release.plan))
+  const status = await withLocalRelease(root, manifest, profile, options, async (release, pack) => {
+    print(describe({ ...release.plan, listenPort: release.port }))
     print(`Ревизия: ${release.source}\nОбраз: ${release.imageId}\nID плана: ${release.id}`)
     if (options.schemaCompatible) {
       print('Подтверждена совместимость текущего образа с миграцией: ' + options.schemaCompatible)
@@ -223,8 +260,21 @@ async function handleRelease(command, manifest, profile, options, values) {
       print('Выпуск отменён.')
       return
     }
-    printStatus(await runRelease(manifest, profile, options, 'apply', { ...release, archive: await pack() }))
+    return runRelease(manifest, profile, options, 'apply', { ...release, archive: await pack() })
   })
+  if (!status) { return }
+  printStatus(status)
+  if (profile.environment === 'preview') {
+    if (command === 'deploy') {
+      await openPreview(manifest, profile, options, status, print)
+    } else {
+      print('Для локальной ссылки запусти bun run deploy:open с тем же профилем.')
+    }
+  } else if (command === 'deploy') {
+    await handleRoute(manifest, profile, options, values, true)
+  } else {
+    print('Для подключения домена запусти bun run deploy:route с тем же профилем.')
+  }
 }
 
 async function save(name, value, previous, manifest) {
@@ -275,6 +325,7 @@ async function main() {
       yes: { type: 'boolean' },
       remote: { type: 'boolean' },
       'listen-port': { type: 'string' },
+      'local-port': { type: 'string' },
       'dry-run': { type: 'boolean' },
       'schema-compatible': { type: 'string' },
       confirm: { type: 'string' },
@@ -285,21 +336,25 @@ async function main() {
     print(help)
     return
   }
-  const releaseCommand = ['deploy', 'apply', 'status', 'rollback'].includes(command)
+  const releaseCommand = ['deploy', 'apply', 'status', 'rollback', 'open', 'route'].includes(command)
   if (!releaseCommand && !['init', 'plan', 'bootstrap'].includes(command)) { throw new Error(help) }
   const manifest = JSON.parse(await readFile(join(root, 'deploy', 'deployment.json'), 'utf8'))
   const name = validateName(values.profile ?? 'preview', 'Имя профиля')
   const path = join(profiles, name + '.json')
   if (releaseCommand) {
     if (
-      values.yes || values.remote || values.json && command !== 'status' || values['dry-run'] && command !== 'apply'
-      || values.confirm && !['apply', 'rollback'].includes(command) || values.profile && values.from
+      values.yes || values.remote || values.json && !['status', 'route'].includes(command)
+      || values['dry-run'] && !['apply', 'route'].includes(command)
+      || values.confirm && !['apply', 'rollback', 'route'].includes(command) || values.profile && values.from
+      || values.json && command === 'route' && !values['dry-run']
       || values['listen-port'] !== undefined && !['apply', 'deploy'].includes(command)
+      || values['local-port'] !== undefined && !['open', 'deploy'].includes(command)
       || values['schema-compatible'] !== undefined && !['apply', 'deploy'].includes(command)
     ) { throw new Error(help) }
     const options = {
       interactive: Boolean(process.stdin.isTTY && !values.json),
       port: listenPort(values['listen-port']),
+      localPort: listenPort(values['local-port']),
       schemaCompatible: values['schema-compatible'],
     }
     if (options.schemaCompatible !== undefined && !/^[0-9a-f]{64}$/.test(options.schemaCompatible)) {
@@ -311,19 +366,26 @@ async function main() {
     let profile = await load(values.from ?? path, command === 'deploy' && !values.from)
     if (!profile) { profile = await initialize(path, name, manifest, values) }
     if (profile) {
+      options.port = deploymentPort(profile, values['listen-port'])
+      if (values['local-port'] !== undefined && profile.environment !== 'preview') {
+        throw new Error('--local-port используется с закрытым preview-профилем.')
+      }
       await verifyIdentity(profile)
       await handleRelease(command, manifest, profile, options, values)
     }
     return
   }
-  if (values.confirm || values['dry-run'] || values['schema-compatible'] !== undefined) { throw new Error(help) }
+  if (
+    values.confirm || values['dry-run'] || values['schema-compatible'] !== undefined
+    || values['local-port'] !== undefined
+  ) { throw new Error(help) }
   if (command === 'plan' || command === 'bootstrap') {
     if (values.profile && values.from) { throw new Error('Используй --profile или --from.') }
     const profile = await load(values.from ?? path)
     if (command === 'plan' && values.yes || command === 'bootstrap' && (values.remote || values.json)) {
       throw new Error(help)
     }
-    const port = listenPort(values['listen-port'])
+    const port = deploymentPort(profile, values['listen-port'])
     const options = { interactive: Boolean(process.stdin.isTTY && !values.json), port }
     if (command === 'bootstrap') {
       await verifyIdentity(profile)
@@ -333,7 +395,7 @@ async function main() {
     if (!values.remote && values['listen-port'] !== undefined) {
       throw new Error('--listen-port используется с --remote.')
     }
-    const plan = planDeployment(manifest.project, profile)
+    const plan = { ...planDeployment(manifest.project, profile), listenPort: port }
     if (!values.remote) {
       print(values.json ? JSON.stringify(plan, null, 2) : describe(plan))
       return

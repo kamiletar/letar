@@ -28,6 +28,7 @@ port='0'
 
 fail() { printf '%s\n' "$*" >&2; exit 1; }
 # DATABASE_FUNCTIONS
+# INGRESS_FUNCTIONS
 valid_id() { [[ "$1" =~ ^[0-9a-f]{64}$ ]]; }
 valid_port() { [[ "$1" =~ ^[0-9]{1,5}$ && "$1" -le 65535 ]]; }
 guard_workspace() {
@@ -244,14 +245,14 @@ if ! docker --context default info >/dev/null 2>&1; then
   docker_access=sudo
 fi
 
-if [ "$action" = status ]; then
+if [ "$action" = status ] || [ "$action" = route-plan ]; then
   if [ -f "$lock" ]; then
     exec 9<"$lock"
     flock -s -w 120 9 || fail 'Выпуск в процессе. Повтори deploy:status.'
   fi
   read_state
   guard_database
-  report
+  if [ "$action" = status ]; then report; else ingress; fi
   exit
 fi
 
@@ -262,6 +263,10 @@ read_state
 guard_database
 recover_pending
 case "$action" in
+  route-apply)
+    ingress
+    exit
+    ;;
   apply)
     stage_release "${3:?}" "${4:?}" "${5:?}" "${6:?}" "${7:?}" "${8:?}"
     if [ "$database" != none ]; then

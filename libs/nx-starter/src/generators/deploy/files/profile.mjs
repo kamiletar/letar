@@ -63,15 +63,25 @@ export function validateProfile(value) {
     throw new Error('Путь к ключу используется только в режиме file.')
   }
 
-  const access = object(profile.access, ['mode', 'domain', 'proxy'], 'Доступ')
-  const mode = choice(access.mode, environment === 'production' ? ['domain'] : ['tunnel', 'domain'], 'Доступ')
+  const access = object(profile.access, ['mode', 'domain', 'proxy', 'tls', 'publicIp'], 'Доступ')
+  const mode = choice(access.mode, environment === 'production' ? ['domain'] : ['tunnel'], 'Доступ')
   const proxy = choice(access.proxy, mode === 'tunnel' ? ['none'] : ['managed', 'external'], 'Прокси')
+  const tls = mode === 'domain'
+    ? choice(access.tls ?? 'public', proxy === 'managed' ? ['public', 'internal'] : ['public'], 'TLS')
+    : undefined
+  const publicIp = access.publicIp
   if (mode === 'domain') {
     if (!isHostname(access.domain) || !access.domain.includes('.') || isIP(access.domain)) {
       throw new Error('Домен: укажи полное доменное имя без схемы URL, порта или пути.')
     }
-  } else if (access.domain !== undefined) {
-    throw new Error('В режиме tunnel домен не используется.')
+    if (tls === 'internal' && !access.domain.toLowerCase().endsWith('.test')) {
+      throw new Error('Внутренний TLS поддерживается для тестовых доменов .test.')
+    }
+    if (publicIp !== undefined && (proxy !== 'managed' || tls !== 'public' || isIP(publicIp) !== 4)) {
+      throw new Error('Публичный IPv4 используется с управляемым прокси и публичным TLS.')
+    }
+  } else if (access.domain !== undefined || access.tls !== undefined || publicIp !== undefined) {
+    throw new Error('В режиме tunnel домен и настройки TLS не используются.')
   }
   const database = choice(
     { postgres: 'postgres-compose', external: 'postgres-external' }[profile.database] ?? profile.database,
@@ -93,7 +103,12 @@ export function validateProfile(value) {
     projectId,
     environment,
     ssh: { host: ssh.host, user: ssh.user, port: ssh.port, identity, ...(identity === 'file' ? { identityFile } : {}) },
-    access: { mode, proxy, ...(mode === 'domain' ? { domain: access.domain.toLowerCase() } : {}) },
+    access: {
+      mode,
+      proxy,
+      ...(mode === 'domain' ? { domain: access.domain.toLowerCase(), tls } : {}),
+      ...(publicIp === undefined ? {} : { publicIp }),
+    },
     database,
     ...(databaseName !== undefined ? { databaseName } : {}),
   }
@@ -138,10 +153,7 @@ export async function collectProfile(ask, projectId, previous, defaultEnvironmen
   const identityFile = identity === 'file'
     ? await answer('Путь к файлу SSH identity', previous?.ssh.identityFile ?? '')
     : undefined
-  const mode = await answer(
-    'Доступ (tunnel / domain)',
-    environment === 'production' ? 'domain' : previous?.access.mode ?? 'tunnel',
-  )
+  const mode = environment === 'production' ? 'domain' : 'tunnel'
   const access = { mode, proxy: 'none' }
   if (mode === 'domain') {
     access.domain = await answer('Домен', previous?.access.domain ?? '')
@@ -149,6 +161,15 @@ export async function collectProfile(ask, projectId, previous, defaultEnvironmen
       'Прокси (managed / external)',
       previous?.access.mode === 'domain' ? previous.access.proxy : 'managed',
     )
+    if (access.proxy === 'managed') {
+      access.tls = await answer('TLS (public / internal для .test)', previous?.access.tls ?? 'public')
+      if (access.tls === 'public') {
+        access.publicIp = await answer(
+          'Публичный IPv4 VPS',
+          previous?.access.publicIp ?? (isIP(host) === 4 ? host : ''),
+        )
+      }
+    }
   }
   const database = await answer(
     'База (none / postgres-compose / postgres-external)',
