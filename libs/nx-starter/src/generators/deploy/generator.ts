@@ -20,6 +20,8 @@ const templates: ReadonlyArray<[string, string]> = [
   ['profile.mjs', 'scripts/deploy/profile.mjs'],
   ['vps.mjs', 'scripts/deploy/vps.mjs'],
   ['vps.sh', 'scripts/deploy/vps.sh'],
+  ['release.mjs', 'scripts/deploy/release.mjs'],
+  ['release.sh', 'scripts/deploy/release.sh'],
 ]
 
 const read = (tree: Tree, path: string) => tree.read(path, 'utf8')?.replaceAll('\r\n', '\n')
@@ -107,6 +109,10 @@ export function deployGenerator(tree: Tree, { project }: { project: string }) {
     'deploy:init': 'node scripts/deploy/deploy.mjs init',
     'deploy:plan': 'node scripts/deploy/deploy.mjs plan',
     'deploy:bootstrap': 'node scripts/deploy/deploy.mjs bootstrap',
+    deploy: 'node scripts/deploy/deploy.mjs deploy',
+    'deploy:apply': 'node scripts/deploy/deploy.mjs apply',
+    'deploy:status': 'node scripts/deploy/deploy.mjs status',
+    'deploy:rollback': 'node scripts/deploy/deploy.mjs rollback',
   }
   const currentScripts = readJson<{ scripts?: Record<string, string> }>(tree, 'package.json').scripts ?? {}
   for (const [key, command] of Object.entries(scripts)) {
@@ -121,6 +127,13 @@ export function deployGenerator(tree: Tree, { project }: { project: string }) {
   }
   for (const [path, value] of files) {
     if (!tree.exists(path)) { tree.write(path, value) }
+  }
+  const gitignore = read(tree, '.gitignore') ?? ''
+  if (!gitignore.split('\n').includes('/deploy/profiles/')) {
+    tree.write(
+      '.gitignore',
+      (gitignore && !gitignore.endsWith('\n') ? gitignore + '\n' : gitignore) + '/deploy/profiles/\n',
+    )
   }
   if (Object.keys(scripts).some((key) => !Object.hasOwn(currentScripts, key))) {
     updateJson(tree, 'package.json', (json) => ({ ...json, scripts: { ...currentScripts, ...scripts } }))

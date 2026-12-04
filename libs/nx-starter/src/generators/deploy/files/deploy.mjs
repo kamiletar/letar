@@ -4,6 +4,7 @@ import { createInterface } from 'node:readline/promises'
 import { fileURLToPath } from 'node:url'
 import { parseArgs } from 'node:util'
 import { collectProfile, planDeployment, validateName, validateProfile } from './profile.mjs'
+import { runRelease, sourceState, withLocalRelease } from './release.mjs'
 import { inspectVps, listenPort } from './vps.mjs'
 
 const root = fileURLToPath(new URL('../../', import.meta.url))
@@ -13,6 +14,10 @@ const print = (line) => process.stdout.write(line + '\n')
 const help = `bun run deploy:init [--profile <имя>] [--from <JSON> --yes]
 bun run deploy:plan [--profile <имя> | --from <JSON>] [--remote] [--listen-port <порт>] [--json]
 bun run deploy:bootstrap [--profile <имя> | --from <JSON>] [--listen-port <порт>] [--yes]
+bun run deploy [--profile <имя>] [--listen-port <порт>]
+bun run deploy:apply [--profile <имя> | --from <JSON>] [--listen-port <порт>] [--dry-run | --confirm <id>]
+bun run deploy:status [--profile <имя> | --from <JSON>] [--json]
+bun run deploy:rollback [--profile <имя> | --from <JSON>] [--confirm <id>]
 
 По умолчанию профиль preview, файл deploy/profiles/preview.json.
 SSH: agent использует SSH-агент, config — настройки OpenSSH, file — путь к уже существующему файлу ключа.
@@ -102,7 +107,7 @@ async function prepareVps(profile, options, yes) {
   if (!before.canBootstrap) { throw new Error('Сначала устрани найденные ограничения VPS.') }
   if (before.ready) {
     print('VPS уже готов.')
-    return
+    return true
   }
   if (before.changes.some((change) => change.startsWith('install-'))) {
     print('Для установки понадобятся root или sudo -n. Доступ к Docker даёт широкие права на хосте.')
@@ -113,7 +118,7 @@ async function prepareVps(profile, options, yes) {
     try {
       if ((await prompt.question('Подготовить VPS? Введи «да» [нет]: ')).trim().toLowerCase() !== 'да') {
         print('Подготовка отменена.')
-        return
+        return false
       }
     } finally {
       prompt.close()
@@ -123,6 +128,89 @@ async function prepareVps(profile, options, yes) {
   print(describeHost(after))
   if (!after.ready) { throw new Error('VPS ещё не готов. Проверь результат установки и повтори deploy:plan --remote.') }
   print('VPS готов к выпуску.')
+  return true
+}
+
+function printStatus(status, json) {
+  if (json) {
+    print(JSON.stringify(status, null, 2))
+    return
+  }
+  print([
+    `Активная ревизия: ${status.active?.sha ?? 'нет'} · образ: ${status.active?.imageId ?? '—'}`,
+    `Предыдущая ревизия: ${status.previous?.sha ?? 'нет'} · образ: ${status.previous?.imageId ?? '—'}`,
+    `Проверка: ${status.health} · обновление: ${status.updatedAt ?? '—'}`,
+    ...(status.address ? [`Адрес на VPS: http://${status.address}`] : []),
+  ].join('\n'))
+}
+
+async function confirmRelease(release, options, confirmation, promptText) {
+  if (confirmation !== undefined) {
+    if (confirmation !== release.id) { throw new Error('Подтверждение относится к другой ревизии. Проверь ID плана.') }
+    return true
+  }
+  if (!options.interactive) { throw new Error('Для автоматического выпуска передай --confirm с ID показанного плана.') }
+  const prompt = createInterface({ input: process.stdin, output: process.stdout })
+  try {
+    const expected = release.sha.startsWith('local-') ? 'да' : release.sha.slice(0, 12)
+    return (await prompt.question(`${promptText} Введи «${expected}»: `)).trim().toLowerCase() === expected
+  } finally {
+    prompt.close()
+  }
+}
+
+async function handleRelease(command, manifest, profile, options, values) {
+  if (profile.environment === 'production' && !values.profile && !values.from) {
+    throw new Error('Явно выбери production-профиль или файл настроек.')
+  }
+  if (profile.database !== 'none') {
+    throw new Error('В текущем сценарии выпуск поддерживает приложения без базы данных.')
+  }
+  if (command === 'status') {
+    printStatus(await runRelease(manifest, profile, options, 'status'), values.json)
+    return
+  }
+  if (command === 'rollback') {
+    const status = await runRelease(manifest, profile, options, 'status')
+    if (!status.previous) { throw new Error('Предыдущий проверенный релиз отсутствует.') }
+    printStatus(status)
+    print('ID плана отката: ' + status.previous.id)
+    if (!(await confirmRelease(status.previous, options, values.confirm, 'Откатить релиз?'))) {
+      print('Откат отменён.')
+      return
+    }
+    printStatus(await runRelease(manifest, profile, options, 'rollback', status))
+    return
+  }
+  if (profile.environment === 'production' && !(await sourceState(root))) {
+    throw new Error('Production требует чистый Git checkout и зафиксированный исходный SHA.')
+  }
+  if (command === 'deploy') {
+    if (!(await prepareVps(profile, options, false))) { return }
+  } else {
+    const host = await inspectVps(profile, options)
+    if (!host.ready) {
+      print(describeHost(host))
+      throw new Error('Выполни deploy:bootstrap или запусти bun run deploy в терминале.')
+    }
+  }
+  await withLocalRelease(root, manifest, profile, options, async (release, pack) => {
+    print(describe(release.plan))
+    print(`Ревизия: ${release.source}\nОбраз: ${release.imageId}\nID плана: ${release.id}`)
+    if (values['dry-run']) { return }
+    if (
+      !(await confirmRelease(
+        { id: release.id, sha: release.source },
+        options,
+        values.confirm,
+        'Выпустить эту ревизию?',
+      ))
+    ) {
+      print('Выпуск отменён.')
+      return
+    }
+    printStatus(await runRelease(manifest, profile, options, 'apply', { ...release, archive: await pack() }))
+  })
 }
 
 async function save(name, value, previous, manifest) {
@@ -173,6 +261,8 @@ async function main() {
       yes: { type: 'boolean' },
       remote: { type: 'boolean' },
       'listen-port': { type: 'string' },
+      'dry-run': { type: 'boolean' },
+      confirm: { type: 'string' },
       help: { type: 'boolean', short: 'h' },
     },
   })
@@ -180,10 +270,33 @@ async function main() {
     print(help)
     return
   }
-  if (!['init', 'plan', 'bootstrap'].includes(command)) { throw new Error(help) }
+  const releaseCommand = ['deploy', 'apply', 'status', 'rollback'].includes(command)
+  if (!releaseCommand && !['init', 'plan', 'bootstrap'].includes(command)) { throw new Error(help) }
   const manifest = JSON.parse(await readFile(join(root, 'deploy', 'deployment.json'), 'utf8'))
   const name = validateName(values.profile ?? 'preview', 'Имя профиля')
   const path = join(profiles, name + '.json')
+  if (releaseCommand) {
+    if (
+      values.yes || values.remote || values.json && command !== 'status' || values['dry-run'] && command !== 'apply'
+      || values.confirm && !['apply', 'rollback'].includes(command) || values.profile && values.from
+      || values['listen-port'] !== undefined && !['apply', 'deploy'].includes(command)
+    ) { throw new Error(help) }
+    const options = {
+      interactive: Boolean(process.stdin.isTTY && !values.json),
+      port: listenPort(values['listen-port']),
+    }
+    if (command === 'deploy' && !options.interactive) {
+      throw new Error('Для мастера нужен терминал. В автоматизации используй deploy:apply.')
+    }
+    let profile = await load(values.from ?? path, command === 'deploy' && !values.from)
+    if (!profile) { profile = await initialize(path, name, manifest, values) }
+    if (profile) {
+      await verifyIdentity(profile)
+      await handleRelease(command, manifest, profile, options, values)
+    }
+    return
+  }
+  if (values.confirm || values['dry-run']) { throw new Error(help) }
   if (command === 'plan' || command === 'bootstrap') {
     if (values.profile && values.from) { throw new Error('Используй --profile или --from.') }
     const profile = await load(values.from ?? path)
@@ -216,9 +329,14 @@ async function main() {
   ) {
     throw new Error('Для автоматического сохранения передай --from <JSON> и --yes вместе.')
   }
+  await initialize(path, name, manifest, values)
+}
+
+async function initialize(path, name, manifest, values) {
   const previous = await load(path, true)
+  let profile
   if (values.from) {
-    const profile = await load(values.from)
+    profile = await load(values.from)
     await verifyIdentity(profile)
     showChanges(manifest, profile, previous)
     await save(name, profile, previous, manifest)
@@ -235,7 +353,7 @@ async function main() {
     }
     try {
       const workspace = JSON.parse(await readFile(join(root, 'package.json'), 'utf8'))
-      const profile = await collectProfile(
+      profile = await collectProfile(
         (label, suggested) => ask(label, suggested, label === 'Путь к файлу SSH identity'),
         workspace.name,
         previous,
@@ -259,6 +377,7 @@ async function main() {
     }
   }
   print(`Профиль сохранён в deploy/profiles/${name}.json.`)
+  return profile
 }
 
 main().catch((error) => {

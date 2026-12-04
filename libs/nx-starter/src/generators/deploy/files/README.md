@@ -64,5 +64,27 @@ Docker вручную и повтори проверку.
 [Установка Docker Engine на Ubuntu](https://docs.docker.com/engine/install/ubuntu/) ·
 [Проверка ключей хоста в OpenSSH](https://man.openbsd.org/ssh_config#StrictHostKeyChecking)
 
+## Выпуск и откат
+
+Для приложения без базы данных запусти `bun run deploy` из терминала. Он предложит профиль, если его
+ещё нет, проверит VPS и при необходимости отдельно спросит о подготовке сервера. После локальной сборки
+сверь ревизию, образ и план, затем подтверди передачу.
+
+```sh
+bun run deploy
+bun run deploy:status --json
+bun run deploy:rollback
+```
+
+Для production укажи `--profile production` и используй чистый коммит Git. Интерактивный режим просит
+подтверждение ревизии. Для автоматизации получи ID плана через `deploy:apply --dry-run` и передай его
+следующему вызову как `--confirm`. Для планов и релизов этого окружения передавай один и тот же профиль
+и при необходимости одинаковый `--listen-port`.
+
+Образ собирается локально. VPS получает архив по SSH и сверяет его SHA-256, состав слоёв и конфигурацию образа.
+Откат возвращает предыдущую проверенную версию. При переключении возможен короткий перезапуск.
+Адрес из `deploy:status` доступен на VPS через loopback. Публичный домен и HTTPS подготавливаются отдельно.
+Для runtime env используй файл `.env.runtime` в рабочей области VPS, которую показывает `deploy:plan --remote`.
+
 [Next.js standalone](https://nextjs.org/docs/app/api-reference/config/next-config-js/output) ·
 [Имена проектов Compose](https://docs.docker.com/compose/how-tos/project-name/)
