@@ -44,6 +44,9 @@ jobs:
     env:
       DATABASE_URL: postgresql://ci:ci@localhost:5432/ci
       VITE_CONFIG_NATIVE_IGNORE_WARNING: 'true'
+      # Публичный граф готов к выбору по входам задачи. Общий режим можно переключить
+      # после публикации исправленных конфигураций приватных подмодулей (LT-136).
+      NX_LEGACY_AFFECTED: 'false'
 
     # Часть unit-тестов (например animatrona-tracker/route.spec.ts) делает настоящие запросы
     # через ZenStack ORM, а не мокает БД — им нужен реальный Postgres, не просто синтаксически
