@@ -1533,7 +1533,7 @@
     },
     "libs/generators": {
       "name": "@letar/generators",
-      "version": "0.2.0",
+      "version": "0.2.1",
     },
     "libs/github-releases": {
       "name": "@letar/github-releases",
