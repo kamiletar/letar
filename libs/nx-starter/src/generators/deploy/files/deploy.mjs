@@ -24,6 +24,7 @@ bun run deploy:route [--profile <имя> | --from <JSON>] [--dry-run | --confirm
 bun run deploy:rollback [--profile <имя> | --from <JSON>] [--confirm <id>]
 
 По умолчанию профиль preview, файл deploy/profiles/preview.json.
+При первом bun run deploy мастер предложит закрытое превью с SSH-агентом, портом 22 и без базы.
 SSH: agent использует SSH-агент, config — настройки OpenSSH, file — путь к уже существующему файлу ключа.
 При запросе пароля OpenSSH принимает его в терминале. Профиль хранит только настройки и путь к ключу в режиме file.
 Мастер и локальный план выполняются без сети. --remote проверяет VPS по SSH.
@@ -363,8 +364,16 @@ async function main() {
     if (command === 'deploy' && !options.interactive) {
       throw new Error('Для мастера нужен терминал. В автоматизации используй deploy:apply.')
     }
+    if (command === 'apply' && !options.interactive) {
+      if (!values.profile && !values.from) {
+        throw new Error('Для автоматического выпуска явно укажи --profile или --from.')
+      }
+      if (!values['dry-run'] && !values.confirm) {
+        throw new Error('Для автоматического выпуска передай --confirm с ID показанного плана.')
+      }
+    }
     let profile = await load(values.from ?? path, command === 'deploy' && !values.from)
-    if (!profile) { profile = await initialize(path, name, manifest, values) }
+    if (!profile) { profile = await initialize(name, manifest, values, undefined, name === 'preview') }
     if (profile) {
       options.port = deploymentPort(profile, values['listen-port'])
       if (values['local-port'] !== undefined && profile.environment !== 'preview') {
@@ -411,11 +420,10 @@ async function main() {
   ) {
     throw new Error('Для автоматического сохранения передай --from <JSON> и --yes вместе.')
   }
-  await initialize(path, name, manifest, values)
+  await initialize(name, manifest, values, await load(path, true))
 }
 
-async function initialize(path, name, manifest, values) {
-  const previous = await load(path, true)
+async function initialize(name, manifest, values, previous, quickPreview = false) {
   let profile
   if (values.from) {
     profile = await load(values.from)
@@ -440,6 +448,7 @@ async function initialize(path, name, manifest, values) {
         workspace.name,
         previous,
         name === 'production' ? 'production' : 'preview',
+        quickPreview,
       )
       await verifyIdentity(profile)
       showChanges(manifest, profile, previous)

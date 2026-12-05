@@ -1,4 +1,4 @@
-export const starterVersion = '0.3.0'
+export const starterVersion = '0.3.1'
 export const runCommand = 'bun run dev'
 export const setupGames = 'bun run setup:games\nbun run dev'
 

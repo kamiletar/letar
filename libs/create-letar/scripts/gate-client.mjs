@@ -276,7 +276,7 @@ export async function testClientHandoff(gate) {
 
   const next = performance.now()
   const apply = async (compatibility) => {
-    const args = ['deploy:apply', '--schema-compatible', compatibility]
+    const args = ['deploy:apply', '--profile', 'preview', '--schema-compatible', compatibility]
     const plan = bun(cwd, 'run', ...args, '--dry-run').match(/^ID плана: ([a-f0-9]{64})$/m)?.[1]
     assert.ok(plan)
     bun(cwd, 'run', ...args, '--confirm', plan)

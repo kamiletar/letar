@@ -124,6 +124,13 @@ async function startVps() {
   )
   env.PATH = bin + ':' + env.PATH
   run('ssh-keygen', ['-q', '-t', 'ed25519', '-N', '', '-f', identity])
+  if (port === 22) {
+    env.SSH_AUTH_SOCK = join(sandbox, 'ssh-agent.sock')
+    const agent = run('ssh-agent', ['-s', '-a', env.SSH_AUTH_SOCK])
+    env.SSH_AGENT_PID = /SSH_AGENT_PID=(\d+)/.exec(agent)?.[1]
+    assert.ok(env.SSH_AGENT_PID)
+    run('ssh-add', [identity])
+  }
   const pub = readFileSync(identity + '.pub', 'utf8')
   run('docker', [
     'exec',
@@ -175,11 +182,21 @@ function profilePrompts(project, ssh, database = '', identityPath = identity) {
   ]
 }
 
-const profile = (cwd, project, ssh, database) => terminal(cwd, ['deploy:init'], profilePrompts(project, ssh, database))
+function firstPreviewPrompts(project, ssh, save = 'да') {
+  const [projectPrompt, , host, user, port, sshIdentity, key, database, savePrompt] = profilePrompts(project, ssh)
+  const useDefault = ssh.port === 22
+  return [
+    host,
+    user,
+    [/Изменить параметры превью\?[^\r\n]*: $/, useDefault ? '' : 'да'],
+    ...(useDefault ? [] : [projectPrompt, port, sshIdentity, key, database]),
+    [savePrompt[0], save],
+  ]
+}
 
 async function createApp(name) {
   const start = performance.now()
-  const cwd = join(sandbox, name)
+  const cwd = join(sandbox, id + '-' + name)
   bun(sandbox, 'x', '--package', cli, 'create-letar', cwd, '--plugin-tarball', nx)
   bun(cwd, 'x', 'nx', 'g', '@letar/nx:deploy', '--project=web', '--interactive=false')
   git(cwd, 'init', '-q')
@@ -256,46 +273,56 @@ try {
     '-ec',
     '! command -v docker && test ! -d /home/fixture/.local/share/letar',
   ])
-  const alphaPrompts = profilePrompts(id + '-alpha', ssh)
-  const initialCommands = [['deploy:init'], ['deploy']]
-  const cancelled = await inTerminal({
-    cwd: alpha.cwd,
-    env,
-    commands: initialCommands,
-    prompts: [...alphaPrompts, [confirmVps, 'нет']],
-  })
+  const alphaProfile = join(alpha.cwd, 'deploy/profiles/preview.json')
+  const wizardCancelled = await terminal(alpha.cwd, ['deploy'], firstPreviewPrompts(id + '-alpha', ssh, 'нет'))
+  assert.throws(() => readFileSync(alphaProfile), { code: 'ENOENT' })
+  report('cancel before saving profile', cancelStart, { nonEmptyAnswers: wizardCancelled.nonEmptyAnswers })
+
+  const alphaPrompts = firstPreviewPrompts(id + '-alpha', ssh)
+  const cancelled = await terminal(alpha.cwd, ['deploy'], [...alphaPrompts, [confirmVps, 'нет']])
   assert.equal(
     run('docker', ['exec', id, 'bash', '-ec', '! command -v docker && test ! -d /home/fixture/.local/share/letar']),
     before,
   )
-  rmSync(join(alpha.cwd, 'deploy/profiles/preview.json'))
-  report('cancel before bootstrap', cancelStart, { answers: cancelled.answered })
+  const saved = JSON.parse(readFileSync(alphaProfile, 'utf8'))
+  assert.equal(saved.environment, 'preview')
+  assert.equal(saved.ssh.port, ssh.port)
+  assert.equal(saved.ssh.identity, ssh.port === 22 ? 'agent' : 'file')
+  rmSync(alphaProfile)
+  report('cancel before bootstrap', cancelStart, { nonEmptyAnswers: cancelled.nonEmptyAnswers })
   const firstPreview = performance.now()
-  const first = await inTerminal({
-    cwd: alpha.cwd,
-    env,
-    commands: initialCommands,
-    prompts: [...alphaPrompts, [confirmVps, 'да'], [confirmRelease, (match) => match[1]]],
-    checkPreview: (url) => assertBody(url, alpha.label),
-  })
+  const first = await deploy(alpha, alpha.label, alpha.revision, [
+    ...alphaPrompts,
+    [confirmVps, 'да'],
+    [confirmRelease, (match) => match[1]],
+  ])
   const alphaBefore = status(alpha.cwd)
   assert.equal(alphaBefore.active.sha, alpha.revision)
   assert.equal(alphaBefore.health, 'healthy')
   report('first bootstrap and HTTP', firstPreview, {
     answers: first.answered,
-    commands: 2,
+    nonEmptyAnswers: first.nonEmptyAnswers,
+    commands: 1,
     revision: alphaBefore.active.sha,
   })
 
   const secondPreview = performance.now()
-  await profile(beta.cwd, id + '-beta', ssh)
   // Docker уже установлен. Для нового проекта подтверждается только его рабочая область.
-  const second = await deploy(beta, beta.label, beta.revision, [[confirmVps, 'да'], [
-    confirmRelease,
-    (match) => match[1],
-  ]])
+  const second = await deploy(beta, beta.label, beta.revision, [
+    ...firstPreviewPrompts(id + '-beta', ssh),
+    [confirmVps, 'да'],
+    [confirmRelease, (match) => match[1]],
+  ])
   const betaBefore = second.current
-  report('second workspace on ready VPS', secondPreview, { revision: betaBefore.active.sha })
+  report('second workspace on ready VPS', secondPreview, {
+    revision: betaBefore.active.sha,
+    commands: 1,
+    nonEmptyAnswers: second.nonEmptyAnswers,
+  })
+  const cancelReleaseStart = performance.now()
+  await terminal(beta.cwd, ['deploy'], [[confirmRelease, 'нет']])
+  assert.deepEqual(status(beta.cwd), betaBefore)
+  report('cancel release with existing profile', cancelReleaseStart)
 
   const simultaneous = performance.now()
   const openBoth = () => {
@@ -382,6 +409,9 @@ try {
   assert.deepEqual(status(beta.cwd), betaBefore)
   assert.equal(remote('sha256sum', betaData), betaDigest)
 } finally {
+  if (env.SSH_AGENT_PID && env.SSH_AUTH_SOCK === join(sandbox, 'ssh-agent.sock')) {
+    run('ssh-agent', ['-k'])
+  }
   try {
     docker('rm', '-f', '-v', id)
   } catch {

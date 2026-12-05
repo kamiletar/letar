@@ -15,6 +15,54 @@ const preview = {
 }
 
 describe('профиль VPS', () => {
+  it('для первого preview спрашивает только подключение, если приняты стандартные настройки', async () => {
+    const questions: string[] = []
+    const profile = await collectProfile(
+      async (label: string) => {
+        questions.push(label)
+        return label.startsWith('SSH host') ? preview.ssh.host : ''
+      },
+      'portfolio',
+      undefined,
+      'preview',
+      true,
+    )
+    expect(questions).toEqual(['SSH host, IP или alias', 'SSH user', 'Изменить параметры превью? Введи «да»'])
+    expect(profile).toEqual(preview)
+  })
+
+  it('в первом preview позволяет выбрать параметры SSH и PostgreSQL', async () => {
+    const answers: Record<string, string> = {
+      'SSH host, IP или alias': preview.ssh.host,
+      'SSH user': 'operator',
+      'Изменить параметры превью? Введи «да»': 'да',
+      'ID проекта': 'portfolio-second',
+      'SSH port': '2222',
+      'SSH identity (agent / config / file)': 'file',
+      'Путь к файлу SSH identity': '/tmp/preview-key',
+      'База (none / postgres-compose / postgres-external)': 'postgres-external',
+      'Имя внешней базы': 'customer',
+    }
+    const profile = await collectProfile(
+      async (label: string) => {
+        expect(answers).toHaveProperty(label)
+        return answers[label]!
+      },
+      'portfolio',
+      undefined,
+      'preview',
+      true,
+    )
+    expect(profile).toMatchObject({
+      projectId: 'portfolio-second',
+      environment: 'preview',
+      ssh: { host: preview.ssh.host, user: 'operator', port: 2222, identity: 'file', identityFile: '/tmp/preview-key' },
+      access: preview.access,
+      database: 'postgres-external',
+      databaseName: 'customer',
+    })
+  })
+
   it('передаёт значения мастера следующей стадии без редактирования JSON', async () => {
     const profile = await collectProfile(
       async (label: string) => label.startsWith('SSH host') ? preview.ssh.host : '',
@@ -74,6 +122,10 @@ describe('профиль VPS', () => {
     const call = (...args: string[]) =>
       spawnSync(process.execPath, [join(scripts, 'deploy.mjs'), ...args], { cwd: root, encoding: 'utf8' })
     writeFileSync(source, JSON.stringify(preview))
+    expect(call('deploy').stderr).toContain('Для мастера нужен терминал')
+    expect(call('apply', '--confirm', 'test').stderr).toContain('явно укажи --profile или --from')
+    expect(call('apply', '--from', source).stderr).toContain('передай --confirm')
+    expect(existsSync(selected)).toBe(false)
     expect(call('init', '--from', source).status).toBe(1)
     expect(existsSync(selected)).toBe(false)
     expect(call('init', '--from', source, '--yes').status).toBe(0)

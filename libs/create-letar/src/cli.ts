@@ -14,6 +14,7 @@ import {
 } from 'node:fs'
 import { createRequire } from 'node:module'
 import { basename, dirname, join, resolve } from 'node:path'
+import { setTimeout as delay } from 'node:timers/promises'
 import { parseArgs } from 'node:util'
 
 const plugin = '@letar/nx'
@@ -43,6 +44,23 @@ function validateName(value: string, label: string): void {
 function assertAbsent(path: string): void {
   if (lstatSync(path, { throwIfNoEntry: false })) {
     throw new Error(`Путь уже существует: ${path}. Выбери новый каталог.`)
+  }
+}
+
+async function moveWorkspace(directory: string, destination: string): Promise<void> {
+  for (let attempt = 0;; attempt++) {
+    assertAbsent(destination)
+    try {
+      renameSync(directory, destination)
+      return
+    } catch (error) {
+      const code = (error as NodeJS.ErrnoException).code
+      // На Windows индексатор или завершившийся процесс Nx может ненадолго удерживать каталог.
+      if (process.platform !== 'win32' || attempt >= 12 || !['EPERM', 'EBUSY', 'EACCES'].includes(code ?? '')) {
+        throw error
+      }
+      await delay(100 * (attempt + 1))
+    }
   }
 }
 
@@ -154,13 +172,18 @@ async function main(): Promise<void> {
       '--no-interactive',
     ], runOptions)
     // Bun устанавливает workspace-ссылки по конечному пути, включая junction на Windows.
-    rmSync(join(directory, 'node_modules'), { recursive: true, force: true })
-    assertAbsent(destination)
-    renameSync(directory, destination)
-  } finally {
-    // Временный каталог создан этой командой и находится внутри проверенного parent.
-    rmSync(staging, { recursive: true, force: true })
+    rmSync(join(directory, 'node_modules'), { recursive: true, force: true, maxRetries: 12 })
+    await moveWorkspace(directory, destination)
+  } catch (error) {
+    // Удаляем только временный каталог, сохраняя исходную причину сбоя.
+    try {
+      rmSync(staging, { recursive: true, force: true, maxRetries: 12 })
+    } catch {
+      console.error('Не удалось удалить временный каталог: ' + staging)
+    }
+    throw error
   }
+  rmSync(staging, { recursive: true, force: true, maxRetries: 12 })
   try {
     execFileSync('bun', ['install'], { cwd: destination, stdio: 'inherit' })
     if (!existsSync(join(destination, 'bun.lock'))) { throw new Error('Bun не создал bun.lock.') }

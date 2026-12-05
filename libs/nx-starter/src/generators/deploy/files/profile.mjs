@@ -139,15 +139,32 @@ export function planDeployment(app, value) {
   }
 }
 
-export async function collectProfile(ask, projectId, previous, defaultEnvironment = 'preview') {
+export async function collectProfile(ask, projectId, previous, defaultEnvironment = 'preview', quickPreview = false) {
   async function answer(label, suggested) {
     return (await ask(label, suggested)).trim() || suggested
   }
 
+  const hostLabel = 'SSH host, IP или alias'
+  const userLabel = 'SSH user'
+  const connection = quickPreview
+    ? { host: await answer(hostLabel, ''), user: await answer(userLabel, 'ubuntu') }
+    : undefined
+  if (connection && (await answer('Изменить параметры превью? Введи «да»', 'нет')).toLowerCase() !== 'да') {
+    return validateProfile({
+      schemaVersion: 1,
+      projectId,
+      environment: 'preview',
+      ssh: { ...connection, port: 22, identity: 'agent' },
+      access: { mode: 'tunnel', proxy: 'none' },
+      database: 'none',
+    })
+  }
   const project = await answer('ID проекта', previous?.projectId ?? projectId)
-  const environment = await answer('Окружение (preview / production)', previous?.environment ?? defaultEnvironment)
-  const host = await answer('SSH host, IP или alias', previous?.ssh.host ?? '')
-  const user = await answer('SSH user', previous?.ssh.user ?? 'ubuntu')
+  const environment = quickPreview
+    ? 'preview'
+    : await answer('Окружение (preview / production)', previous?.environment ?? defaultEnvironment)
+  const host = connection?.host ?? await answer(hostLabel, previous?.ssh.host ?? '')
+  const user = connection?.user ?? await answer(userLabel, previous?.ssh.user ?? 'ubuntu')
   const port = Number(await answer('SSH port', String(previous?.ssh.port ?? 22)))
   const identity = await answer('SSH identity (agent / config / file)', previous?.ssh.identity ?? 'agent')
   const identityFile = identity === 'file'

@@ -22,6 +22,7 @@ export async function inTerminal({ cwd, env, commands, prompts = [], checkPrevie
   const output = []
   let pending = ''
   let answered = 0
+  let nonEmptyAnswers = 0
   let preview
   const timer = setTimeout(stop, 12 * 60_000)
   try {
@@ -41,6 +42,7 @@ export async function inTerminal({ cwd, env, commands, prompts = [], checkPrevie
         answered += 1
         pending = pending.slice(match.index + match[0].length)
         const answer = typeof current[1] === 'function' ? current[1](match) : current[1]
+        if (answer.trim()) { nonEmptyAnswers += 1 }
         child.stdin.write(answer + '\n')
       }
       const url = /Превью: (http:\/\/127\.0\.0\.1:\d+)/.exec(pending)?.[1]
@@ -65,7 +67,7 @@ export async function inTerminal({ cwd, env, commands, prompts = [], checkPrevie
       const tasks = commands.map(([name]) => name).join(', ')
       throw new Error(`${tasks}: код ${code}, ответы ${answered}/${prompts.length}\n${tail}`)
     }
-    return { answered, url: result?.url }
+    return { answered, nonEmptyAnswers, url: result?.url }
   } finally {
     clearTimeout(timer)
     stop()
