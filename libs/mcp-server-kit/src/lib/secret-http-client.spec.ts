@@ -37,7 +37,7 @@ describe('createSecretHttpClient', () => {
 
     const [url, init] = fetchMock.mock.calls[0] ?? []
     expect(url).toBe('https://studio.example.com/api/x?clientId=c1')
-    expect((init?.headers as Record<string, string>)['X-Test-Secret']).toBe('s3cret')
+    expect(new Headers(init?.headers).get('X-Test-Secret')).toBe('s3cret')
   })
 
   it('HTTP-ошибку с JSON-телом возвращает как ok: false, а не бросает', async () => {
