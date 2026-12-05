@@ -1,0 +1,38 @@
+import { createHash, createHmac, timingSafeEqual } from 'node:crypto'
+import { readFile } from 'node:fs/promises'
+import { gateLabel } from '@gate-source/domain'
+import { Pool } from 'pg'
+
+export const dynamic = 'force-dynamic'
+
+const database = new Pool({ connectionString: process.env.DATABASE_URL })
+const json = (body: unknown, status = 200) => Response.json(body, { status })
+
+async function acceptsAccount(request: Request) {
+  const authorization = request.headers.get('authorization') ?? ''
+  const digest = createHash('sha256').update(authorization).digest('hex')
+  const found = await database.query('SELECT 1 FROM customer_accounts WHERE token_digest = $1', [digest])
+  return found.rowCount === 1
+}
+
+export async function GET(request: Request) {
+  const media = new URL(request.url).searchParams.get('media')
+  if (media === 'public') { return new Response(await readFile('/client-media/public.txt', 'utf8')) }
+  if (!(await acceptsAccount(request))) { return json({ status: 'unauthorized' }, 401) }
+  if (media === 'private') { return new Response(await readFile('/client-media/private.txt', 'utf8')) }
+  const { rows } = await database.query('SELECT title FROM customer_accounts ORDER BY title')
+  const events = await database.query('SELECT event_id FROM customer_events ORDER BY event_id')
+  return json({ label: gateLabel, version: 'one', title: rows[0].title, events: events.rows.length })
+}
+
+export async function POST(request: Request) {
+  const signature = request.headers.get('x-fixture-signature') ?? ''
+  const body = await request.text()
+  const expected = createHmac('sha256', process.env.FIXTURE_CALLBACK_KEY ?? '').update(body).digest()
+  if (!/^[a-f0-9]{64}$/.test(signature) || !timingSafeEqual(expected, Buffer.from(signature, 'hex'))) {
+    return json({ status: 'unauthorized' }, 401)
+  }
+  const { id } = JSON.parse(body)
+  await database.query('INSERT INTO customer_events (event_id) VALUES ($1) ON CONFLICT DO NOTHING', [id])
+  return json({ status: 'accepted' })
+}

@@ -101,6 +101,14 @@
           "target": "build:npm"
         }
       ]
+    },
+    "test:handoff": {
+      "executor": "nx:run-commands",
+      "cache": false,
+      "options": {
+        "command": "bun scripts/test-handoff.mjs",
+        "cwd": "libs/create-letar"
+      }
     }
   }
 }

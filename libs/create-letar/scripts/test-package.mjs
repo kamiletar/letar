@@ -92,7 +92,7 @@ if (suppliedCli) {
 }
 const args = ['x', '--package', resolve(suppliedCli || join(artifacts, `create-letar-${version}.tgz`)), 'create-letar']
 const archive = resolve(suppliedNx || join(artifacts, `letar-nx-${version}.tgz`))
-console.log(`Пакеты: ${artifacts}\nВнешний workspace: ${workspace}`)
+console.log(`Архивы npm: ${args[2]}, ${archive}\nВнешний workspace: ${workspace}`)
 reject([...args, 'Bad_Name'], /kebab-case/)
 assert.equal(existsSync(join(sandbox, 'Bad_Name')), false)
 reject([...args, 'unexpected', '--example', 'invalid'], /только games/)
@@ -209,6 +209,7 @@ async function availablePort() {
 }
 
 async function checkMinimalApp() {
+  const started = performance.now()
   report('Нейтральное приложение: создание одной командой')
   const parent = join(sandbox, 'starter checks')
   mkdirSync(parent)
@@ -248,7 +249,8 @@ async function checkMinimalApp() {
     }
     assert.equal(response?.status, 200, 'dev-сервер остановился или не запустился вовремя')
     assert.match(html, /<h1[^>]*>my-app<\/h1>/)
-    report('Нейтральное приложение: bun run dev вернул HTTP 200')
+    const seconds = ((performance.now() - started) / 1000).toFixed(1)
+    report(`Нейтральное приложение: bun run dev вернул HTTP 200 · ${seconds} с, 2 команды`)
   } finally {
     if (child.exitCode === null) {
       if (process.platform === 'win32') {
