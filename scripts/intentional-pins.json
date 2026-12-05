@@ -264,7 +264,7 @@
       "packages": [
         "react-native",
         "@react-native/babel-preset",
-        "@react-native/eslint-config",
+        "@react-native/eslint-plugin",
         "@react-native/metro-config",
         "@react-native/typescript-config"
       ],

@@ -260,7 +260,8 @@
       "cache": true,
       "inputs": [
         "default",
-        "{workspaceRoot}/.eslintrc.json"
+        "^default",
+        "lintRules"
       ],
       "metadata": {
         "description": "Run ESLint",
@@ -368,6 +369,7 @@
       "cache": true,
       "inputs": [
         "default",
+        "^production",
         "{workspaceRoot}/tsconfig.base.json",
         "{workspaceRoot}/tsconfig.next-app.json",
         "{projectRoot}/tsconfig.json"

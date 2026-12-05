@@ -16,7 +16,15 @@
       "!{projectRoot}/src/test-setup.[jt]s",
       "!{projectRoot}/test-setup.[jt]s"
     ],
-    "sharedGlobals": []
+    "sharedGlobals": [],
+    "eslintRules": [
+      "{workspaceRoot}/eslint.config.mjs",
+      "{workspaceRoot}/tools/eslint-rules/**/*"
+    ],
+    "lintRules": [
+      "eslintRules",
+      "{workspaceRoot}/.oxlintrc.json"
+    ]
   },
   "plugins": [
     {
@@ -111,6 +119,14 @@
     }
   ],
   "targetDefaults": {
+    "lint": {
+      "inputs": [
+        "default",
+        "^default",
+        "...",
+        "lintRules"
+      ]
+    },
     "test": {
       "dependsOn": [
         "^build"
@@ -123,7 +139,11 @@
       ],
       "inputs": [
         "production",
-        "^production"
+        "^production",
+        {
+          "dependentTasksOutputFiles": "**/*",
+          "transitive": true
+        }
       ]
     },
     "oxlint": {
@@ -220,8 +240,5 @@
       "tagMessage": "{version}",
       "push": false
     }
-  },
-  "affected": {
-    "legacy": true
   }
 }

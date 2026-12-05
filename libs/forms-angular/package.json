@@ -1,6 +1,6 @@
 {
   "name": "@letar/forms-angular",
-  "version": "0.5.1",
+  "version": "0.5.2",
   "description": "Разведочный пруф headless Angular-слоя @letar/forms поверх @angular/forms (Reactive Forms) — доказывает, что forms-core читается напрямую в третьем фреймворке, не только в React/Vue. Статус: proof-of-concept, не для продакшена",
   "type": "module",
   "main": "./src/index.ts",
@@ -34,9 +34,9 @@
     "@angular/platform-browser": "^22.1.2",
     "@angular/platform-browser-dynamic": "^22.1.2",
     "@tanstack/table-core": "^9.1.2",
-    "@tiptap/core": "^3.31.0",
-    "@tiptap/extension-placeholder": "^3.31.0",
-    "@tiptap/starter-kit": "^3.31.0",
+    "@tiptap/core": "^3.35.0",
+    "@tiptap/extension-placeholder": "^3.35.0",
+    "@tiptap/starter-kit": "^3.35.0",
     "@letar/forms-core": "workspace:*"
   },
   "license": "MIT",
