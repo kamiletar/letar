@@ -384,7 +384,9 @@ const escapeRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
  * @param {{ dist: string, srcVersion: string, useClient?: { neutral: string[] }, privateNames: string[], privateAllow?: string[], optionalPeerEntries?: string[] }} opts
  * @returns {string[]} список ошибок (пустой — всё в порядке)
  */
-export function checkDist({ dist, srcVersion, useClient, privateNames, privateAllow = [], optionalPeerEntries }) {
+export function checkDist(
+  { dist, srcVersion, expectedName, useClient, privateNames, privateAllow = [], optionalPeerEntries, binOnly },
+) {
   const errors = []
   const pjPath = path.join(dist, 'package.json')
   if (!fs.existsSync(pjPath)) { return ['нет dist/package.json — сначала build:npm или --build'] }
@@ -392,6 +394,11 @@ export function checkDist({ dist, srcVersion, useClient, privateNames, privateAl
   const pj = JSON.parse(raw)
 
   // 2. Манифест
+  if (expectedName && pj.name !== expectedName) { errors.push('имя dist не совпадает с реестром npm: ' + expectedName) }
+  if (pj.scripts && Object.keys(pj.scripts).length > 0) { errors.push('в dist/package.json найдены lifecycle-скрипты') }
+  if (binOnly && (!pj.bin || pj.exports || pj.main || pj.types)) {
+    errors.push('пакет CLI должен объявлять bin без точки импорта библиотеки')
+  }
   if (raw.includes('workspace:')) { errors.push('в dist/package.json остался протокол workspace:') }
   if (pj.publishConfig?.tag !== 'next') {
     errors.push(`publishConfig.tag = ${pj.publishConfig?.tag ?? 'нет'}, ожидается next`)
@@ -563,7 +570,7 @@ function main() {
   }
 
   if (wantBuild) {
-    const projects = packages.map((p) => readPackageJson(p.dir).name).join(',')
+    const projects = packages.map((p) => p.project ?? readPackageJson(p.dir).name).join(',')
     console.log(`сборка: nx run-many -t build:npm --projects=${projects} --skip-nx-cache`)
     const res = run(
       NX.cmd,
@@ -595,27 +602,35 @@ function main() {
     const errors = checkDist({
       dist,
       srcVersion: src.version,
+      expectedName: pkg.name,
+      binOnly: pkg.binOnly,
       useClient: pkg.useClient,
       privateNames,
       privateAllow: registry.privateNamesAllow ?? [],
       optionalPeerEntries: pkg.optionalPeerEntries,
     })
+    if (src.name !== pkg.name) { errors.push('имя package.json не совпадает с реестром npm: ' + pkg.name) }
 
     if (wantPublint && errors.length === 0) {
       const lint = run('bunx', [`publint@${PUBLINT_VERSION}`, dist], 'publint')
       if (!lint.ok || /^\s*(Errors|Warnings):/m.test(lint.out)) {
         errors.push(`publint ${PUBLINT_VERSION}:\n${indent(lint.out)}`)
       }
-      const attw = run('bunx', [
-        `@arethetypeswrong/cli@${ATTW_VERSION}`,
-        '--pack',
-        dist,
-        '--profile',
-        'esm-only',
-        '--format',
-        'table-flipped',
-      ], 'attw')
-      if (!attw.ok) { errors.push(`attw ${ATTW_VERSION}:\n${indent(attw.out)}`) }
+      if (!pkg.binOnly) {
+        // ATTW проверяет импорты JavaScript, а эти ресурсы читают как файлы.
+        const exclude = pkg.dataExports?.length ? ['--exclude-entrypoints', ...pkg.dataExports] : []
+        const attw = run('bunx', [
+          `@arethetypeswrong/cli@${ATTW_VERSION}`,
+          '--pack',
+          dist,
+          '--profile',
+          'esm-only',
+          '--format',
+          'table-flipped',
+          ...exclude,
+        ], 'attw')
+        if (!attw.ok) { errors.push(`attw ${ATTW_VERSION}:\n${indent(attw.out)}`) }
+      }
     }
 
     if (errors.length === 0) {

@@ -80,11 +80,18 @@ function read(path) {
 }
 
 const { version } = JSON.parse(readFileSync(join(cli, 'package.json'), 'utf8'))
-report('Сборка tarball и создание внешнего workspace')
-run('bun', ['pm', 'pack', '--destination', artifacts], join(cli, 'dist'))
-run('bun', ['pm', 'pack', '--destination', artifacts], join(repo, 'libs/nx-starter/dist'))
-const args = ['x', '--package', join(artifacts, `create-letar-${version}.tgz`), 'create-letar']
-const archive = join(artifacts, `letar-nx-${version}.tgz`)
+const suppliedCli = process.env.LETAR_STARTER_CLI_ARCHIVE
+const suppliedNx = process.env.LETAR_STARTER_NX_ARCHIVE
+assert.equal(Boolean(suppliedCli), Boolean(suppliedNx), 'Для проверки выпуска передай оба архива.')
+if (suppliedCli) {
+  report('Проверка подготовленных архивов npm и создание внешнего workspace')
+} else {
+  report('Сборка tarball и создание внешнего workspace')
+  run('bun', ['pm', 'pack', '--destination', artifacts], join(cli, 'dist'))
+  run('bun', ['pm', 'pack', '--destination', artifacts], join(repo, 'libs/nx-starter/dist'))
+}
+const args = ['x', '--package', resolve(suppliedCli || join(artifacts, `create-letar-${version}.tgz`)), 'create-letar']
+const archive = resolve(suppliedNx || join(artifacts, `letar-nx-${version}.tgz`))
 console.log(`Пакеты: ${artifacts}\nВнешний workspace: ${workspace}`)
 reject([...args, 'Bad_Name'], /kebab-case/)
 assert.equal(existsSync(join(sandbox, 'Bad_Name')), false)

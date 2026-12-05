@@ -6,7 +6,7 @@
 # (forms-core, forms-react → forms → forms-query; zenstack-form-plugin и form-mcp — отдельно).
 #
 # Два job: `build` собирает и проверяет пакет БЕЗ прав на публикацию (там исполняется `bun install` и код
-# из зависимостей), `publish` получает только готовый dist через artifact и держит id-token/contents:write.
+# из зависимостей), `publish` получает проверенный npm-архив через artifact и держит id-token/contents:write.
 #
 # Токена npm здесь нет: публикует OIDC-идентичность этого workflow (Trusted Publisher, настраивается на
 # npmjs.com для каждого пакета: репозиторий kamiletar/letar, workflow publish-npm.yml).
@@ -29,6 +29,8 @@ on:
       - 'forms-query-v*.*.*'
       - 'zenstack-form-plugin-v*.*.*'
       - 'form-mcp-v*.*.*'
+      - 'nx-starter-v*.*.*'
+      - 'create-letar-v*.*.*'
   workflow_dispatch:
     inputs:
       project:
@@ -42,6 +44,8 @@ on:
           - forms-query
           - zenstack-form-plugin
           - form-mcp
+          - nx-starter
+          - create-letar
       dry_run:
         description: 'Только проверка и npm publish --dry-run (без публикации)'
         required: true
@@ -69,11 +73,11 @@ jobs:
       INPUT_DRY_RUN: ${{ github.event.inputs.dry_run }}
 
     outputs:
-      dist: ${{ steps.preflight.outputs.dist }}
+      archive_name: ${{ steps.preflight.outputs.archive_name }}
+      sha256: ${{ steps.preflight.outputs.sha256 }}
       name: ${{ steps.preflight.outputs.name }}
       version: ${{ steps.preflight.outputs.version }}
       disttag: ${{ steps.preflight.outputs.disttag }}
-      dry_run: ${{ steps.target.outputs.dry_run }}
       release: ${{ steps.target.outputs.release }}
 
     steps:
@@ -88,7 +92,11 @@ jobs:
         id: target
         run: |
           if [ "$EVENT_NAME" = "workflow_dispatch" ]; then
-            echo "dry_run=$INPUT_DRY_RUN" >> "$GITHUB_OUTPUT"
+            if [ "$INPUT_DRY_RUN" != "true" ]; then
+              echo "Ручной запуск поддерживает только dry-run."
+              exit 1
+            fi
+            echo "dry_run=true" >> "$GITHUB_OUTPUT"
             echo "release=false" >> "$GITHUB_OUTPUT"
           else
             # Тег публикуется по-настоящему; пакет по префиксу тега определяет preflight
@@ -105,7 +113,7 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 24
+          node-version: 24.22.1
 
       # Без --frozen-lockfile, как в ci.yml: приватные submodule в CI не выкачиваются, и bun с замороженным
       # lockfile падает на «lockfile had changes» (см. комментарий у шага Install dependencies в ci.yml).
@@ -133,15 +141,36 @@ jobs:
           if [ "$DRY_RUN" = "true" ]; then ARGS+=(--skip-registry); fi
           node scripts/npm-release-preflight.mjs "${ARGS[@]}"
 
+      - name: Подготовить второй архив стартера
+        id: companion
+        if: steps.preflight.outputs.tag == 'nx-starter' || steps.preflight.outputs.tag == 'create-letar'
+        env:
+          TAG: ${{ steps.preflight.outputs.tag }}
+        run: |
+          COMPANION=nx-starter
+          if [ "$TAG" = "nx-starter" ]; then COMPANION=create-letar; fi
+          node scripts/npm-release-preflight.mjs --project "$COMPANION" --skip-registry
+
       # Установка собранного tarball в чистые проекты (Next.js/Vite/ZenStack/MCP) — то, что видит потребитель.
       # Фикстуры next/vite ставят всё семейство форм (forms-core, forms-react, forms, forms-query) из tarball,
       # а preflight собрал только выпускаемый пакет — поэтому для них `--build` собирает dist остальных.
       - name: Smoke-проверка в чистых проектах
         env:
           TAG: ${{ steps.preflight.outputs.tag }}
+          ARCHIVE: ${{ steps.preflight.outputs.archive }}
+          COMPANION: ${{ steps.companion.outputs.archive }}
         run: |
           BUILD=()
           case "$TAG" in
+            nx-starter|create-letar)
+              if [ "$TAG" = "nx-starter" ]; then
+                export LETAR_STARTER_NX_ARCHIVE="$ARCHIVE" LETAR_STARTER_CLI_ARCHIVE="$COMPANION"
+              else
+                export LETAR_STARTER_CLI_ARCHIVE="$ARCHIVE" LETAR_STARTER_NX_ARCHIVE="$COMPANION"
+              fi
+              LETAR_STARTER_TEST_DATABASE=1 LETAR_STARTER_TEST_UPGRADE=1 bun run nx run create-letar:test:package --output-style=stream
+              exit
+              ;;
             forms-core|forms-react|forms|forms-query) PARTS="next,vite"; BUILD=(--build) ;;
             zenstack-form-plugin) PARTS="zenstack" ;;
             form-mcp) PARTS="mcp" ;;
@@ -149,16 +178,24 @@ jobs:
           esac
           node scripts/npm-smoke.mjs "${BUILD[@]}" --only="$PARTS"
 
-      - name: Сохранить dist для публикации
+      - name: Публикация (dry-run)
+        if: steps.target.outputs.dry_run == 'true'
+        env:
+          ARCHIVE: ${{ steps.preflight.outputs.archive }}
+          DIST_TAG: ${{ steps.preflight.outputs.disttag }}
+        run: npm publish --ignore-scripts --offline --tag "$DIST_TAG" --dry-run "$ARCHIVE"
+
+      - name: Сохранить проверенный архив
         uses: actions/upload-artifact@v4
         with:
-          name: npm-dist
-          path: ${{ steps.preflight.outputs.dist }}
+          name: npm-release
+          path: ${{ steps.preflight.outputs.archive }}
           if-no-files-found: error
           retention-days: 7
 
   publish:
     needs: build
+    if: needs.build.outputs.release == 'true'
     runs-on: ubuntu-latest
 
     permissions:
@@ -172,34 +209,43 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 24
+          node-version: 24.22.1
           registry-url: 'https://registry.npmjs.org'
 
       # Trusted publishing требует npm не старше 11.5.1; версия закреплена, чтобы выпуск не менялся сам по себе.
       - name: Обновить npm до версии с trusted publishing
         run: npm install -g npm@11.6.2
 
-      - name: Получить собранный dist
+      - name: Получить проверенный архив
         uses: actions/download-artifact@v4
         with:
-          name: npm-dist
-          path: publish-dist
+          name: npm-release
+          path: publish-artifact
 
       # Публикующий job исполняет только `npm publish`: перед ним сверяем присланный dist с тем, что проверил build.
       # Скрипты жизненного цикла в манифесте запрещены, а `--ignore-scripts` ниже отключает их и на случай подмены.
-      - name: Проверить манифест dist
+      - name: Проверить контрольную сумму и манифест архива
         env:
           EXPECTED_NAME: ${{ needs.build.outputs.name }}
           EXPECTED_VERSION: ${{ needs.build.outputs.version }}
+          EXPECTED_SHA: ${{ needs.build.outputs.sha256 }}
+          ARCHIVE_NAME: ${{ needs.build.outputs.archive_name }}
           DIST_TAG: ${{ needs.build.outputs.disttag }}
         run: |
           node - <<'JS'
-          const pj = JSON.parse(require('fs').readFileSync('publish-dist/package.json', 'utf8'))
+          const {execFileSync} = require('node:child_process')
+          const {createHash} = require('node:crypto')
+          const fs = require('node:fs')
+          if (!/^[a-z0-9][a-z0-9.-]+\.tgz$/.test(process.env.ARCHIVE_NAME)) process.exit(1)
+          const archive = 'publish-artifact/' + process.env.ARCHIVE_NAME
+          const sha256 = createHash('sha256').update(fs.readFileSync(archive)).digest('hex')
+          if (sha256 !== process.env.EXPECTED_SHA) throw new Error('SHA-256 архива изменился')
+          const pj = JSON.parse(execFileSync('tar', ['-xOf', archive, 'package/package.json'], { encoding: 'utf8' }))
           const bad = []
-          if (pj.name !== process.env.EXPECTED_NAME || !/^@letar\/[a-z0-9-]+$/.test(pj.name)) bad.push('имя ' + pj.name)
+          if (pj.name !== process.env.EXPECTED_NAME) bad.push('имя ' + pj.name)
           if (pj.version !== process.env.EXPECTED_VERSION) bad.push('версия ' + pj.version)
           if (pj.scripts && Object.keys(pj.scripts).length > 0) bad.push('scripts в манифесте')
-          if (!/^[a-z][a-z0-9-]*$/.test(process.env.DIST_TAG)) bad.push('dist-tag ' + process.env.DIST_TAG)
+          if (process.env.DIST_TAG !== 'next' || pj.publishConfig?.tag !== 'next') bad.push('ожидается dist-tag next')
           if (bad.length) {
             console.error('✖ dist не прошёл проверку: ' + bad.join('; '))
             process.exit(1)
@@ -209,19 +255,11 @@ jobs:
 
       # dist-tag передаём явно: npm 11.6 не применяет publishConfig.tag из package.json (в dry-run пишет «with tag latest»),
       # и без --tag первая версия ушла бы в latest, а не в next.
-      - name: Публикация (dry-run)
-        if: needs.build.outputs.dry_run == 'true'
-        working-directory: publish-dist
-        env:
-          DIST_TAG: ${{ needs.build.outputs.disttag }}
-        run: npm publish --ignore-scripts --provenance --tag "$DIST_TAG" --dry-run
-
       - name: Публикация в npm
-        if: needs.build.outputs.dry_run != 'true'
-        working-directory: publish-dist
         env:
           DIST_TAG: ${{ needs.build.outputs.disttag }}
-        run: npm publish --ignore-scripts --provenance --tag "$DIST_TAG"
+          ARCHIVE_NAME: ${{ needs.build.outputs.archive_name }}
+        run: npm publish --ignore-scripts --provenance --tag "$DIST_TAG" "publish-artifact/$ARCHIVE_NAME"
 
       - name: GitHub release
         if: needs.build.outputs.release == 'true'

@@ -7,6 +7,9 @@ on:
       - 'libs/nx-starter/**'
       - 'scripts/write-publish-package-json.mjs'
       - 'scripts/check-lock-subset.mjs'
+      - 'scripts/check-npm-package-integrity.mjs'
+      - 'scripts/npm-release-*.mjs'
+      - 'scripts/data/npm-published-packages.json'
       - 'package.json'
       - 'bun.lock'
       - 'nx.json'
@@ -65,6 +68,16 @@ jobs:
       - name: Проверки пакетов стартера
         run: bun run nx run-many -t format:check,lint,typecheck:tsgo,test --projects=create-letar,letar-nx --output-style=static
 
+      - name: Проверить архив @letar/nx для npm
+        id: starter-nx
+        if: matrix.full == '1'
+        run: node scripts/npm-release-preflight.mjs --project nx-starter --skip-registry
+
+      - name: Проверить архив create-letar для npm
+        id: starter-cli
+        if: matrix.full == '1'
+        run: node scripts/npm-release-preflight.mjs --project create-letar --skip-registry
+
       - name: Установить Chromium
         if: matrix.full == '1'
         run: bun run playwright install --with-deps --only-shell chromium
@@ -75,6 +88,8 @@ jobs:
           LETAR_STARTER_TEST_BROWSER: ${{ matrix.full }}
           LETAR_STARTER_TEST_UPGRADE: ${{ matrix.full }}
           LETAR_STARTER_TEST_REPORT_DIR: ${{ runner.temp }}/letar-starter-report
+          LETAR_STARTER_NX_ARCHIVE: ${{ steps.starter-nx.outputs.archive }}
+          LETAR_STARTER_CLI_ARCHIVE: ${{ steps.starter-cli.outputs.archive }}
         run: bun run nx run create-letar:test:package --output-style=stream
 
       - name: Сохранить отчёт и снимок при сбое
