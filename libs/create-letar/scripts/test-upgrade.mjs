@@ -107,7 +107,8 @@ export async function checkUpgrade({ workspace, archive, artifacts, dist, env, d
   database?.('prepare')
 
   await withRegistry(archive, targetPkg, async (registry) => {
-    const registryEnv = { ...env, npm_config_registry: registry + '/' }
+    // Fixture проверяет миграции на Nx из lockfile. Временный реестр раздаёт архив только @letar/nx.
+    const registryEnv = { ...env, npm_config_registry: registry + '/', NX_MIGRATE_USE_LOCAL: 'true' }
     const run = async (args) => {
       const child = spawn('bun', args, { cwd: workspace, env: registryEnv, stdio: 'inherit' })
       const [code] = await once(child, 'exit')
