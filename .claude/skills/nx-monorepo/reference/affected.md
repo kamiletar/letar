@@ -1,235 +1,73 @@
-# Affected
+# Выбор затронутых задач Nx
 
-Запуск задач только для изменённых проектов.
+В Nx 24 Letar использует выбор по входам задач. При проверке миграции сначала
+сравни выборку старого и нового режимов на одинаковых файлах и ревизии. Затем
+проверь ожидаемые задачи и причину их включения. Nx может добавить зависимости
+выбранных задач в граф выполнения.
 
----
+## Сравнение режимов
 
-## Как работает affected
+Выполни команды из корня Letar в отдельном PowerShell. Первый проход показывает
+задачи старого режима, второй объясняет выбор по входам. Обе команды завершаются
+без запуска задач.
 
-1. Nx сравнивает Git коммиты (base vs head)
-2. Определяет изменённые файлы
-3. Через project graph находит затронутые проекты
-4. Запускает задачи только для них
+```powershell
+$env:NX_LEGACY_AFFECTED = 'true'
+nx affected -t test --files=libs/forms-core/src/lib/phone/format-phone.spec.ts --graph=stdout
 
-```
-Git diff → changed files → project graph → affected projects → run tasks
-```
+$env:NX_LEGACY_AFFECTED = 'false'
+nx affected -t test --files=libs/forms-core/src/lib/phone/format-phone.spec.ts --explain=stdout
 
----
-
-## Базовое использование
-
-```bash
-# Сравнение с main (по умолчанию)
-nx affected -t build
-nx affected -t test
-nx affected -t lint
-
-# Несколько задач
-nx affected -t lint test build
+Remove-Item Env:NX_LEGACY_AFFECTED
 ```
 
----
+В JSON графа смотри `tasks.tasks`, а в объяснении — `affected` и причины
+включения. Для сравнения графов выполнения запроси `--graph=stdout` в обоих
+режимах. Для конкретного PR можно передать `--base=<SHA> --head=<SHA>` вместо
+`--files`.
 
-## Указание base/head
+При миграции Letar повтори проверку на публичном чекауте и в полном чекауте с
+приватными подмодулями. Убедись, что оба используют одну ревизию суперпроекта,
+а полный — записанные в ней SHA подмодулей. Проверь состав через
+`git submodule status`. Сравни режимы внутри каждого чекаута. Публичный чекаут
+воспроизводит состав проектов GitHub Actions, полный покрывает приватных
+потребителей.
 
-```bash
-# Явное указание веток
-nx affected -t build --base=main --head=HEAD
+## Проверка входов
 
-# Сравнение с предыдущим коммитом
-nx affected -t build --base=HEAD~1 --head=HEAD
+- Проверь библиотечный исходник через
+  `nx affected -t lint,typecheck:tsgo --files=libs/forms-core/src/index.ts --explain`.
+  Явные входы `typecheck:tsgo` потребителей, компилирующих общие TS-исходники,
+  должны включать `^production`.
+- Проверь общие правила через
+  `nx affected -t lint --files=eslint.config.mjs --explain`.
+  `lintRules` описывает общие входы ESLint и Oxlint, `eslintRules` нужен задачам
+  только с ESLint. Для проверки Oxlint используй путь его общего файла из `nx.json`.
+- Проверь отдельный spec. Для `format-phone.spec.ts` на публичном чекауте
+  старый режим выбрал 32 задачи, а новый — `@letar/forms-core:test`. Число
+  зависит от файла, состава графа и ревизии.
 
-# Сравнение конкретных коммитов
-nx affected -t build --base=abc123 --head=def456
+## Проверка GitHub Actions
 
-# Сравнение с origin
-nx affected -t build --base=origin/main --head=origin/develop
+```powershell
+gh run view <run-id> --json status,conclusion,headSha
 ```
 
----
+Сверь `headSha` с проверяемым коммитом и дождись `completed/success`. Если уже
+было слияние, проверь отдельно прогон на merge-коммите. Для проверки содержимого
+слияния сравни хеши деревьев через `git show -s --format=%T <pr-head> <merge-sha>`.
 
-## Переменные окружения
+## Типичные ошибки и подводные камни
 
-Альтернатива флагам:
+- `nx show projects --affected` без таргета подтверждает связи проектов.
+  Для проверки конкретной задачи используй `nx affected -t <target> --explain`.
+- `dependsOn` задаёт порядок. Для выбора по изменённому файлу объяви его во
+  входах потребителя. Для распространения через результат другой задачи
+  нужен вход от её выходных файлов. У `oxlint` таких файлов нет.
+- Если Vitest проходит в полном чекауте, а публичный CI падает на отсутствующем
+  приватном `tsconfig`, проверь, какой конфиг выбирает Vite. В `notebook` помог
+  явный `tsconfig: './tsconfig.json'` в `vitest.config.mts`.
+- В LT-136 проверяли статические импорты и конкретные общие входы. Покрытие
+  динамических импортов и реэкспортов через промежуточный пакет отдельно не замеряли.
 
-```bash
-export NX_BASE=origin/main
-export NX_HEAD=HEAD
-nx affected -t test
-```
-
----
-
-## Визуализация
-
-```bash
-# Граф затронутых проектов
-nx affected:graph
-
-# Список затронутых проектов
-nx print-affected --select=projects
-
-# JSON с деталями
-nx print-affected
-```
-
----
-
-## CI конфигурация
-
-### GitHub Actions
-
-```yaml
-name: CI
-on: [push, pull_request]
-
-jobs:
-  test:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0 # Важно! Нужна полная история
-
-      - name: Setup Node
-        uses: actions/setup-node@v4
-        with:
-          node-version: 24
-
-      - name: Install dependencies
-        run: bun install
-
-      - name: Run affected tests
-        run: bunx nx affected -t test --base=origin/main --head=${{ github.sha }}
-```
-
-### GitLab CI
-
-```yaml
-test:
-  script:
-    - bunx nx affected -t test --base=origin/main --head=$CI_COMMIT_SHA
-```
-
----
-
-## Nx Cloud: последний успешный коммит
-
-Вместо сравнения с main, можно сравнивать с последним успешным CI run:
-
-```bash
-# Nx Cloud автоматически отслеживает успешные коммиты
-nx affected -t test --base=last-successful-commit
-
-# Или через переменную
-NX_BASE=last-successful-commit nx affected -t test
-```
-
-Преимущества:
-
-- Не пропускает изменения между успешными main коммитами
-- Более точное определение affected
-- Требует Nx Cloud
-
----
-
-## Affected vs Run-Many
-
-| Команда               | Когда использовать                 |
-| --------------------- | ---------------------------------- |
-| `nx affected -t test` | CI — тестировать только изменённое |
-| `nx run-many -t test` | Локально — тестировать всё         |
-
-### В CI
-
-```bash
-# ✅ Экономит время
-nx affected -t test --base=origin/main
-
-# ❌ Тестирует всё — долго
-nx run-many -t test
-```
-
-### Локально
-
-```bash
-# Быстрая проверка изменений
-nx affected -t lint test --base=HEAD~1
-
-# Полная проверка перед push
-nx run-many -t lint test
-```
-
----
-
-## Гранулярность проектов
-
-Эффективность affected зависит от структуры проектов:
-
-```
-❌ Один проект с 100 тестами:
-   Изменение → все 100 тестов запускаются
-
-✅ 10 проектов по 10 тестов:
-   Изменение → только 10 тестов затронутого проекта
-```
-
-### Best Practice
-
-- Выделяй библиотеки для переиспользуемого кода
-- Мелкие проекты = более точный affected
-- Используй `implicitDependencies` для невидимых зависимостей
-
----
-
-## implicitDependencies
-
-Nx не всегда может определить зависимости автоматически:
-
-```json
-// project.json
-{
-  "implicitDependencies": ["@letar/chakra-provider", "@letar/yandex-metrika"]
-}
-```
-
-Когда нужны:
-
-- Runtime зависимости (не импортируются напрямую)
-- Глобальные стили/конфиги
-- Shared environment variables
-
----
-
-## Отладка affected
-
-### Почему проект не в affected?
-
-```bash
-# 1. Проверь граф зависимостей
-nx graph
-
-# 2. Посмотри какие проекты affected
-nx print-affected --select=projects
-
-# 3. Проверь implicitDependencies
-```
-
-### Почему слишком много проектов в affected?
-
-```bash
-# 1. Возможно изменён глобальный файл
-git diff --name-only origin/main
-
-# 2. Проверь sharedGlobals в nx.json
-# Изменение tsconfig.base.json затрагивает всё
-```
-
----
-
-## См. также
-
-- [caching.md](caching.md) — Кэширование результатов
-- [project-structure.md](project-structure.md) — Структура проектов
-- [commands.md](commands.md) — Все команды
+См. [документацию Nx по affected](https://nx.dev/docs/features/ci-features/affected).

@@ -1,13 +1,6 @@
 ---
 name: nx-monorepo
-description: |
-  Управление Nx монорепо. Используй при:
-  - Запуске задач (build, test, lint, dev)
-  - Настройке кэширования и CI
-  - Работе с affected командами
-  - Добавлении проектов/библиотек
-  - Настройке зависимостей между проектами
-  - Troubleshooting Nx
+description: Используй этот скилл, когда запускаешь задачи Nx в Letar, настраиваешь граф, кэш или CI, добавляешь проекты и библиотеки, обновляешь Nx или выясняешь, почему affected выбрал или пропустил задачу.
 ---
 
 # Nx Monorepo
@@ -29,7 +22,7 @@ nx run-many -t format --projects=<project>
 
 # Множественные задачи
 nx run-many -t build       # Собрать все проекты
-nx affected -t test        # Тестировать только изменённые
+nx affected -t test        # Запустить тестовые задачи, затронутые изменениями
 
 # Утилиты
 nx graph                   # Визуализация зависимостей
@@ -46,7 +39,7 @@ nx show project <name>     # Информация о проекте
 
 ## Версия Nx
 
-- **Nx:** 23.x (точная версия — `package.json`)
+- **Nx:** версия пакета `nx` в корневом `package.json`
 - **Пакетный менеджер:** Bun
 
 ---
@@ -62,7 +55,7 @@ nx show project <name>     # Информация о проекте
 | **Target**         | Задача проекта (build, test, lint) |
 | **Executor**       | Исполнитель задачи                 |
 | **dependsOn**      | Зависимости между задачами         |
-| **affected**       | Только изменённые проекты          |
+| **affected**       | Выбор задач по изменениям          |
 | **inputs/outputs** | Контроль кэширования               |
 | **tags**           | Метки для module boundaries        |
 
@@ -83,7 +76,7 @@ nx typecheck:tsgo <project>                 # Проверка типов
 - [reference/commands.md](reference/commands.md) — Все команды
 - [reference/configuration.md](reference/configuration.md) — nx.json, project.json
 - [reference/caching.md](reference/caching.md) — Кэширование
-- [reference/affected.md](reference/affected.md) — Affected команды
+- [reference/affected.md](reference/affected.md) — читай при смене режима `affected`, пропуске задач или проверке CI миграции.
 - [reference/plugins.md](reference/plugins.md) — Плагины
 - [reference/project-structure.md](reference/project-structure.md) — Теги, boundaries
 - [reference/troubleshooting.md](reference/troubleshooting.md) — Проблемы
