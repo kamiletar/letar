@@ -3,6 +3,7 @@ import Link from 'next/link'
 import { notFound } from 'next/navigation'
 
 import { CodeBlock } from '@/app/_components/code-block'
+import { HandoffGuide } from '@/app/_components/handoff-guide'
 import { VpsGuide } from '@/app/_components/vps-guide'
 import {
   createApp,
@@ -288,6 +289,7 @@ function Updates() {
 const articles = {
   quickstart: Quickstart,
   vps: VpsGuide,
+  handoff: HandoffGuide,
   project: Project,
   'game-example': Games,
   tutorial: Tutorial,
