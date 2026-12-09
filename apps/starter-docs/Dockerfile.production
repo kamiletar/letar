@@ -1,0 +1,14 @@
+FROM letar-node-runtime:24 AS runner
+WORKDIR /app
+
+COPY --chown=nextjs:nodejs apps/starter-docs/.next/standalone ./
+COPY --chown=nextjs:nodejs apps/starter-docs/.next/static ./apps/starter-docs/.next/static
+COPY --chown=nextjs:nodejs apps/starter-docs/public ./apps/starter-docs/public
+
+USER nextjs
+
+EXPOSE 3130
+ENV PORT=3130
+ENV HOSTNAME=0.0.0.0
+
+CMD ["node", "apps/starter-docs/server.js"]

@@ -1,0 +1,31 @@
+services:
+  app:
+    image: starter-docs:${DEPLOY_TAG:-latest}
+    container_name: starter-docs-app
+    restart: unless-stopped
+    healthcheck:
+      test: ['CMD', 'wget', '-q', '--spider', 'http://127.0.0.1:3130/docs/quickstart']
+      interval: 5s
+      timeout: 3s
+      retries: 12
+      start_period: 10s
+    labels:
+      traefik.enable: 'true'
+      traefik.docker.network: 'kami-network'
+      traefik.http.routers.starter-docs.rule: 'Host(`starter.letar.best`)'
+      traefik.http.routers.starter-docs.entrypoints: 'websecure'
+      traefik.http.routers.starter-docs.tls.certresolver: 'dns'
+      traefik.http.routers.starter-docs.tls.domains[0].main: 'letar.best'
+      traefik.http.routers.starter-docs.tls.domains[0].sans[0]: '*.letar.best'
+      traefik.http.services.starter-docs.loadbalancer.server.port: '3130'
+    networks:
+      - kami-network
+    logging:
+      driver: json-file
+      options:
+        max-size: '10m'
+        max-file: '3'
+
+networks:
+  kami-network:
+    external: true
