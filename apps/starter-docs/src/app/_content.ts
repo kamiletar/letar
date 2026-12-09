@@ -2,10 +2,8 @@ export const starterVersion = '0.3.1'
 export const runCommand = 'bun run dev'
 export const setupGames = 'bun run setup:games\nbun run dev'
 
-const createFromArchives =
-  `bun x --package "$PWD/create-letar-${starterVersion}.tgz" create-letar <project> --plugin-tarball "./letar-nx-${starterVersion}.tgz"`
-export const createApp = createFromArchives.replace('<project>', 'my-app')
-export const createGames = createFromArchives.replace('<project>', 'my-games --example games')
+export const createApp = 'npx create-letar@next my-app'
+export const createGames = 'npx create-letar@next my-games --example games'
 
 export const firstTask = [
   'Прочитай AGENTS.md в этом проекте.',

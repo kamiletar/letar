@@ -24,7 +24,8 @@ nx dev starter-docs
 в `src/app/_content.ts`. При выпуске новой версии сверьте их с
 [README CLI](../../libs/create-letar/README.md) и
 [манифестом совместимости](../../libs/nx-starter/src/compatibility/compatibility.json).
-Публичную команду установки добавляйте после проверки обоих пакетов в npm.
+Быстрый старт использует `npx create-letar@next my-app`. При обновлении версии проверьте,
+что тег `next` в npm указывает на одну и ту же версию `create-letar` и `@letar/nx`.
 
 ```powershell
 nx run-many -t lint,typecheck:tsgo,test,build --projects=starter-docs
