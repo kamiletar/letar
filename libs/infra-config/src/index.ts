@@ -103,6 +103,7 @@ export const SERVER_APPS: Record<string, InfraServer> = {
   aprel8008: 's2',
   'kami-key-the-landing': 's2',
   'letar-landing': 's2',
+  'starter-docs': 's2',
   domwellbes: 's2',
   mugcup: 's2',
   mera: 's2',
@@ -346,6 +347,7 @@ export const APP_PORTS: Record<string, number> = {
   'auth-hub': 3010,
   'animatrona-tracker': 3010,
   mera: 3131,
+  'starter-docs': 3130,
 }
 
 /** HTTP-порт приложения из канона, если известен. */
@@ -387,6 +389,7 @@ export const APP_HOSTS: Record<string, string> = {
   'auth-hub': 'auth-hub-app',
   'animatrona-tracker': 'animatrona-tracker-app',
   mera: 'mera-app',
+  'starter-docs': 'starter-docs-app',
 }
 
 /** Docker container name/alias приложения из канона. Fallback — `localhost` (dev-режим). */
