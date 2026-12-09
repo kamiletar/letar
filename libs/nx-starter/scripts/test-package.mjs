@@ -149,6 +149,16 @@ run(process.execPath, [
 ])
 assert.equal(JSON.parse(readFileSync(join(workspace, 'libs/plain/package.json'))).name, '@external/plain')
 assert.equal(JSON.parse(readFileSync(join(workspace, 'packages/domain/widgets/package.json'))).name, '@another/widgets')
+const plainSkills = 'skills/project-plain/SKILL.md'
+const codexSkill = join(workspace, 'libs/plain/.agents', plainSkills)
+const claudeSkill = join(workspace, 'libs/plain/.claude', plainSkills)
+const customized = readFileSync(codexSkill, 'utf8') + '\nПравило внешней команды.\n'
+writeFileSync(codexSkill, customized)
+run(process.execPath, [nx, 'g', '@letar/nx:skills', '--project=plain', '--no-interactive'])
+assert.equal(readFileSync(codexSkill, 'utf8'), customized)
+assert.notEqual(readFileSync(claudeSkill, 'utf8'), customized)
+run(process.execPath, [nx, 'g', '@letar/nx:skills', '--no-interactive'])
+assert.match(readFileSync(join(workspace, '.agents/skills/end-session/SKILL.md'), 'utf8'), /name: end-session/)
 // Проверка CLI-схемы: внутренний профиль недоступен, некорректное имя не создаёт файлов.
 for (
   const [args, reason] of [

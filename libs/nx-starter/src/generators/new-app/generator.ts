@@ -2,6 +2,7 @@ import { generateFiles, type Tree } from '@nx/devkit'
 import { fileURLToPath } from 'node:url'
 import compatibility from '../../compatibility/compatibility.json' with { type: 'json' }
 import { assertProjectIsFree, projectLocation } from '../../utils/tree.js'
+import { installProjectSkill } from '../skills/generator.js'
 
 export interface NewAppOptions {
   name: string
@@ -43,6 +44,7 @@ export function generateApplication(tree: Tree, options: NewAppOptions, context:
     descriptionLiteral: JSON.stringify(description),
     versions: compatibility.dependencies,
   })
+  installProjectSkill(tree, appDir, name)
 }
 
 export function newAppGenerator(tree: Tree, options: NewAppOptions): void {

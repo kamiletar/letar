@@ -28,8 +28,10 @@ const toolingPaths = new Set([
   '.gitignore',
   '.letar/AGENTS.base.md',
   '.letar/starter.json',
+  'CLAUDE.md',
   'docs/working-with-agents.md',
 ])
+const workspaceSkill = /^\.(?:agents|claude)\/skills\/[a-z0-9-]+\/SKILL\.md$/
 const plugin = '@letar/nx'
 const ignoredSegments = new Set(['.git', '.claude', '.codex', '.agents', '.nx', '.next', 'node_modules', 'coverage'])
 const ignoredNames = new Set(['.gitmodules', '.gitconfig', '.env.example', 'agents.local.md', '.npmrc', '.yarnrc.yml'])
@@ -134,7 +136,7 @@ async function writeStarter(stage, name, report, archive, manifests) {
   const nx = JSON.parse(tree.read('nx.json', 'utf8'))
   nx.defaultProject = report.project
   for (const { path, content } of tree.listChanges()) {
-    if (!toolingPaths.has(path) || !content) { continue }
+    if (!content || (!toolingPaths.has(path) && !workspaceSkill.test(path))) { continue }
     const file = join(stage, path)
     mkdirSync(dirname(file), { recursive: true })
     if (path === 'nx.json') {

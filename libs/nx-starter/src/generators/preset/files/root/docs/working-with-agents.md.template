@@ -5,6 +5,28 @@
 папки и меняет свою ветку. Попроси его показать результат с Git SHA. Проверь diff и страницу
 этой версии, затем подтверди изменения или напиши, что поправить.
 
+## Навыки workspace и проекта
+
+В корне есть навыки `repo`, `new-app`, `new-lib`, `project-skill`, `end-session`, `zenstack`,
+`better-auth` и `forms`. Codex читает `.agents/skills/`, Claude Code — `.claude/skills/`.
+Навыки приложения и библиотеки находятся рядом с их исходниками. Открой сессию из каталога
+проекта или прочитай его `AGENTS.md` из корня workspace.
+
+```sh
+bun run nx g @letar/nx:new-app catalog --scope=my-team --port=3100 --no-interactive
+bun run nx g @letar/nx:new-lib catalog-domain --scope=my-team --no-interactive
+bun run nx g @letar/nx:skills --project=catalog --no-interactive
+bun install
+```
+
+`new-app` и `new-lib` сразу создают навыки проекта. `skills --project` добавляет недостающие
+файлы существующего проекта. Команда `skills` без параметров восстанавливает отсутствующие
+навыки workspace. Существующие файлы остаются под управлением команды.
+
+Если вы подключили одно приложение как submodule в двух монорепозиториях, ведите его навыки,
+задачи и PR в общем приватном репозитории. В каждом workspace могут быть свои остальные проекты,
+настройки и lockfile. Перед слиянием проверьте изменение на той же ревизии в обоих окружениях.
+
 ## Задание для агента
 
 ```md

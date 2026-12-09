@@ -6,6 +6,7 @@ import { agentsPath, manifestPath, packageName as plugin, sha256, targetCompatib
 import { assertProjectIsFree, projectLocation } from '../../utils/tree.js'
 import { generateApplication } from '../new-app/generator.js'
 import { generateLibrary } from '../new-lib/generator.js'
+import { installWorkspaceSkills } from '../skills/generator.js'
 
 interface PresetOptions {
   workspaceName: string
@@ -15,7 +16,7 @@ interface PresetOptions {
 
 const gamesApp = 'game-library'
 const domain = 'game-library-domain'
-const templateVersion = '0.1.7'
+const templateVersion = '0.1.8'
 const tooling = ['nx', 'eslint', 'typescript', 'vitest', 'dprint', '@types/node'] as const
 const runtime = [
   '@next/env',
@@ -70,6 +71,7 @@ export async function presetGenerator(tree: Tree, { workspaceName, scope = works
 
   if (tree.read('packages/.gitkeep')?.length === 0) { tree.delete('packages/.gitkeep') }
   generateFiles(tree, fileURLToPath(new URL('root', templates)), '', values)
+  installWorkspaceSkills(tree)
   const projectPaths = [appDir]
   if (games) {
     const libDir = `libs/${domain}`
@@ -141,10 +143,13 @@ export async function presetGenerator(tree: Tree, { workspaceName, scope = works
       'apps/**',
       'libs/**',
       'docs/**',
+      '.agents/skills/**',
+      '.claude/skills/**',
       ...(games ? ['scripts/setup.mjs', 'scripts/setup-games.mjs', 'compose.yaml', '.env.example'] : []),
       '.gitignore',
       'AGENTS.md',
       'AGENTS.local.md',
+      'CLAUDE.md',
       'README.md',
     ],
     generatedFiles: games ? [`${appDir}/src/generated/**`] : [],

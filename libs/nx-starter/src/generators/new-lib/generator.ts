@@ -1,6 +1,7 @@
 import { formatFiles, generateFiles, type Tree } from '@nx/devkit'
 import { fileURLToPath } from 'node:url'
 import { assertProjectIsFree, projectLocation } from '../../utils/tree.js'
+import { installProjectSkill } from '../skills/generator.js'
 
 export interface NewLibOptions {
   name: string
@@ -45,6 +46,7 @@ export async function generateLibrary(tree: Tree, options: NewLibOptions, contex
   }
   // Сохраняем прежний формат внутреннего генератора. Публичные шаблоны форматируются dprint.
   if (context.profile === 'internal') { await formatFiles(tree) }
+  else { installProjectSkill(tree, location.directory, name) }
 }
 
 export async function newLibGenerator(tree: Tree, options: NewLibOptions): Promise<void> {

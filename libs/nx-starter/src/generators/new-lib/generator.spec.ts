@@ -16,7 +16,9 @@ describe('публичный new-lib', () => {
     expect(tree.exists(`${root}/src/lib/feature.${react ? 'tsx' : 'ts'}`)).toBe(true)
     expect(tree.exists(`${root}/src/lib/feature.${react ? 'ts' : 'tsx'}`)).toBe(false)
     expect(tree.read(`${root}/dprint.json`, 'utf8')).toContain('../../../node_modules/@letar/nx/')
-    expect(JSON.stringify(contents(tree))).not.toMatch(/@letar\/(?:ui|source|generators)|\.claude|tsgo|oxlint/)
+    expect(JSON.stringify(contents(tree))).not.toMatch(
+      /@letar\/(?:ui|source|generators)|\.claude\/(?!skills\/)|tsgo|oxlint/,
+    )
   })
 
   it.each([
