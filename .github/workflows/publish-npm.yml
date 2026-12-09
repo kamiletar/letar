@@ -259,7 +259,7 @@ jobs:
         env:
           DIST_TAG: ${{ needs.build.outputs.disttag }}
           ARCHIVE_NAME: ${{ needs.build.outputs.archive_name }}
-        run: npm publish --ignore-scripts --provenance --tag "$DIST_TAG" "publish-artifact/$ARCHIVE_NAME"
+        run: npm publish --ignore-scripts --provenance --tag "$DIST_TAG" "./publish-artifact/$ARCHIVE_NAME"
 
       - name: GitHub release
         if: needs.build.outputs.release == 'true'
