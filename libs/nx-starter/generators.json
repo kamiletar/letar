@@ -15,6 +15,11 @@
       "schema": "./generators/new-lib/schema.json",
       "description": "Создать TypeScript/React библиотеку с публичными presets"
     },
+    "skills": {
+      "factory": "./generators/skills/generator#skillsGenerator",
+      "schema": "./generators/skills/schema.json",
+      "description": "Добавить недостающие навыки workspace или существующего проекта"
+    },
     "upgrade-plan": {
       "factory": "./upgrade/generator#upgradePlan",
       "schema": "./upgrade/plan.schema.json",

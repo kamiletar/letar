@@ -42,6 +42,7 @@ export function upgradePlan(tree: Tree) {
       ...steps.map(([step, description]) =>
         `${manifest.completedMigrations.includes(step) ? 'Готово' : 'Ожидает'}: ${step} — ${description}`
       ),
+      'install-workspace-skills добавляет отсутствующие навыки и сохраняет существующие правила команды.',
       'Сохрани рабочий checkpoint. Проверь изменения package.json и порядок в migrations.json.',
       'Выполни bun run nx migrate --run-migrations --agentic=false --create-commits=false --skip-install.',
       'При конфликте сохрани локальные правки, выполни указанный ручной шаг и повтори ту же команду.',

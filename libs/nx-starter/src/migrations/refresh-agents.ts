@@ -22,7 +22,7 @@ export function normalizeLines(content: Buffer) {
 
 export function refreshAgents(tree: Tree) {
   const manifest = readStarter(tree)
-  if (manifest.starterVersion === targetVersion || manifest.completedMigrations.includes(agentsStep)) { return }
+  if (manifest.starterVersion === targetVersion) { return }
   if (!manifest.completedMigrations.includes(configStep)) {
     throw new Error(`Сначала выполни миграцию ${configStep} из migrations.json.`)
   }
@@ -31,6 +31,7 @@ export function refreshAgents(tree: Tree) {
   const current = tree.read(agentsPath)
   const target = targetAgents()
   const matchesTarget = current?.equals(target) || current && normalizeLines(current).equals(normalizeLines(target))
+  if (matchesTarget && manifest.completedMigrations.includes(agentsStep)) { return }
   const normalized = current && normalizeLines(current)
   const matchesBaseline = normalized && [
     sha256(normalized),

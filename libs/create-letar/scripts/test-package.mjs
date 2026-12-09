@@ -220,6 +220,20 @@ async function checkMinimalApp() {
   assert.ok(manifest.userFiles.includes('docs/**'))
   assert.match(readFileSync(join(project, 'AGENTS.md'), 'utf8'), /docs\/working-with-agents\.md/)
   assert.match(readFileSync(join(project, 'docs/working-with-agents.md'), 'utf8'), /Git SHA/)
+  for (
+    const path of [
+      'skills/end-session/SKILL.md',
+      'skills/zenstack/SKILL.md',
+      'skills/better-auth/SKILL.md',
+      'skills/forms/SKILL.md',
+    ]
+  ) {
+    assert.equal(
+      readFileSync(join(project, '.agents', path), 'utf8'),
+      readFileSync(join(project, '.claude', path), 'utf8'),
+    )
+  }
+  assert.match(readFileSync(join(project, 'apps/web/.agents/skills/project-web/SKILL.md'), 'utf8'), /name: project-web/)
   assert.ok(existsSync(join(project, 'bun.lock')), 'Установщик должен создать lockfile')
   for (const path of ['compose.yaml', '.env.local', 'apps/game-library']) {
     assert.equal(existsSync(join(project, path)), false)
@@ -465,5 +479,5 @@ try {
     run('docker', ['compose', '--env-file', '.env.local', 'down', '--volumes'], workspace)
   }
 }
-assert.equal(existsSync(join(appRoot, 'AGENTS.md')), false)
+assert.match(readFileSync(join(appRoot, 'AGENTS.md'), 'utf8'), /\.agents\/skills\/project-game-library\/SKILL.md/)
 report('Все включённые проверки пройдены')

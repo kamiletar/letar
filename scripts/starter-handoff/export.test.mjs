@@ -30,6 +30,7 @@ function fixture() {
   put('apps/web/.env.example', 'DATABASE_URL=never-copy-value\n')
   put('apps/web/.env.local', 'REAL_CREDENTIAL=never-copy-value\n')
   put('apps/web/AGENTS.local.md', 'never-copy-value')
+  put('apps/web/.agents/skills/private/SKILL.md', 'never-copy-value')
   put('apps/web/backup.sql', 'never-copy-value')
   put('apps/web/uploads/avatar.png', 'never-copy-value')
   put('apps/web/LICENSE', 'Текст лицензии')
@@ -73,6 +74,9 @@ test('экспорт закрепляет исходную ревизию, со�
   expect(load('.env.example')).toBe('DATABASE_URL=\n')
   expect(load('apps/web/LICENSE')).toBe('Текст лицензии')
   expect(load('apps/web/prisma/migrations/initial/migration.sql')).toMatch(/CREATE TABLE/)
+  expect(load('.agents/skills/end-session/SKILL.md')).toContain('name: end-session')
+  expect(load('.claude/skills/end-session/SKILL.md')).toBe(load('.agents/skills/end-session/SKILL.md'))
+  expect(load('CLAUDE.md')).toBe('@AGENTS.md\n')
   expect(JSON.parse(load('package.json')).workspaces).toEqual(['apps/web', 'libs/core'])
   expect(JSON.parse(load('apps/web/package.json')).dependencies['@fixture/core']).toBe('workspace:*')
   for (
@@ -81,6 +85,7 @@ test('экспорт закрепляет исходную ревизию, со�
       'apps/web/.env.local',
       'apps/web/.env.example',
       'apps/web/AGENTS.local.md',
+      'apps/web/.agents',
       'apps/web/uploads',
       'apps/web/backup.sql',
     ]

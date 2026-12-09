@@ -84,6 +84,6 @@ export function assertTargetInstalled(tree: Tree) {
 
 export function recordStep(tree: Tree, manifest: StarterManifest, file: ManagedFile, step: string) {
   file.sha256 = sha256(tree.read(file.path)!)
-  manifest.completedMigrations.push(step)
+  if (!manifest.completedMigrations.includes(step)) { manifest.completedMigrations.push(step) }
   writeJson(tree, manifestPath, manifest)
 }

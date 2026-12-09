@@ -1,0 +1,81 @@
+import { createTreeWithEmptyWorkspace } from '@nx/devkit/testing'
+import { readFileSync } from 'node:fs'
+import { describe, expect, it } from 'vitest'
+import { newAppGenerator } from '../new-app/generator.js'
+import { newLibGenerator } from '../new-lib/generator.js'
+import { presetGenerator } from '../preset/generator.js'
+import { skillsGenerator } from './generator.js'
+
+const workspaceSkills = [
+  'repo',
+  'new-app',
+  'new-lib',
+  'project-skill',
+  'end-session',
+  'zenstack',
+  'better-auth',
+  'forms',
+]
+const clients = ['.agents', '.claude']
+
+describe('навыки стартера', () => {
+  it.each([undefined, 'games'] as const)('устанавливает навыки в пресет %s', async (example) => {
+    const tree = createTreeWithEmptyWorkspace()
+    await presetGenerator(tree, { workspaceName: 'outside', example })
+    for (const client of clients) {
+      for (const name of workspaceSkills) {
+        expect(tree.read(`${client}/skills/${name}/SKILL.md`, 'utf8')).toContain(`name: ${name}\n`)
+      }
+      const app = example === 'games' ? 'game-library' : 'web'
+      expect(tree.exists(`apps/${app}/${client}/skills/project-${app}/SKILL.md`)).toBe(true)
+      if (example === 'games') {
+        expect(tree.exists(`libs/game-library-domain/${client}/skills/project-game-library-domain/SKILL.md`)).toBe(true)
+      }
+    }
+    expect(tree.read('CLAUDE.md', 'utf8')).toBe('@AGENTS.md\n')
+  })
+
+  it('добавляет переносимые навыки при создании приложения и библиотеки', async () => {
+    const tree = createTreeWithEmptyWorkspace()
+    newAppGenerator(tree, { name: 'catalog', scope: 'outside' })
+    await newLibGenerator(tree, { name: 'catalog-domain', scope: 'outside', react: true })
+
+    for (
+      const [root, name] of [['apps/catalog', 'project-catalog'], ['libs/catalog-domain', 'project-catalog-domain']]
+    ) {
+      const skill = `skills/${name}/SKILL.md`
+      const codex = tree.read(`${root}/.agents/${skill}`, 'utf8')
+      expect(codex).toContain(`name: ${name}\n`)
+      expect(tree.read(`${root}/.claude/${skill}`, 'utf8')).toBe(codex)
+      expect(tree.read(`${root}/AGENTS.md`, 'utf8')).toContain(`.agents/${skill}`)
+    }
+  })
+
+  it('дооснащает существующий проект и сохраняет собственные правила и навыки', () => {
+    const tree = createTreeWithEmptyWorkspace()
+    const app = 'products/catalog'
+    const codex = `${app}/.agents/skills/project-catalog/SKILL.md`
+    const claude = `${app}/.claude/skills/project-catalog/SKILL.md`
+    const customSkill = '---\nname: project-catalog\ndescription: Правила команды.\n---\n'
+    tree.write(`${app}/project.json`, JSON.stringify({ name: 'catalog', projectType: 'application' }))
+    tree.write(`${app}/AGENTS.md`, '# Правила проекта\n')
+    tree.write(claude, customSkill)
+    tree.write('AGENTS.md', '# Правила workspace\n')
+    tree.write('CLAUDE.md', '# Правила Claude Code\n')
+
+    skillsGenerator(tree, {})
+    skillsGenerator(tree, { project: 'catalog' })
+    const changes = tree.listChanges()
+    skillsGenerator(tree, {})
+    skillsGenerator(tree, { project: 'catalog' })
+
+    expect(tree.listChanges()).toEqual(changes)
+    expect(tree.read(codex, 'utf8')).toBe(customSkill)
+    expect(tree.read(claude, 'utf8')).toBe(customSkill)
+    expect(tree.read(`${app}/AGENTS.md`, 'utf8')).toBe('# Правила проекта\n')
+    expect(tree.read('CLAUDE.md', 'utf8')).toBe('# Правила Claude Code\n')
+    expect(tree.read('.agents/skills/end-session/SKILL.md', 'utf8')).toBe(
+      readFileSync(new URL('./files-workspace/end-session/SKILL.md', import.meta.url), 'utf8'),
+    )
+  })
+})

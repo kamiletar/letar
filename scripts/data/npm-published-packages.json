@@ -25,7 +25,13 @@
       "tag": "nx-starter",
       "name": "@letar/nx",
       "project": "letar-nx",
-      "requiredArchiveFiles": ["generators.json", "migrations.json", "compatibility/compatibility.json"],
+      "requiredArchiveFiles": [
+        "generators.json",
+        "migrations.json",
+        "compatibility/compatibility.json",
+        "generators/skills/files-workspace/end-session/SKILL.md",
+        "generators/skills/files-project/SKILL.md"
+      ],
       "archiveTemplates": ["generators/preset/files/games-root/.env.example.template"],
       "dataExports": ["./agents/base.md"]
     },
