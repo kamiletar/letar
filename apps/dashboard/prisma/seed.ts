@@ -223,6 +223,14 @@ async function main() {
       type: 'WEB' as const,
       domain: 'studio.letar.best',
     },
+    {
+      name: 'mera',
+      displayName: 'Мера',
+      containerName: 'mera-app',
+      port: 3131,
+      type: 'WEB' as const,
+      domain: 'mera.letar.best',
+    },
   ]
 
   for (const app of s2Apps) {

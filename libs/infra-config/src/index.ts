@@ -105,6 +105,7 @@ export const SERVER_APPS: Record<string, InfraServer> = {
   'letar-landing': 's2',
   domwellbes: 's2',
   mugcup: 's2',
+  mera: 's2',
 }
 
 /** Сервер, обслуживающий приложение в production. Fallback — s2. */
@@ -281,6 +282,7 @@ export const BUILD_ON_S1_APPS: string[] = [
   'form-example',
   'kami-key-the-landing',
   'pravda',
+  'mera',
 ]
 
 /**
@@ -343,6 +345,7 @@ export const APP_PORTS: Record<string, number> = {
   'dashboard-agent': 3100,
   'auth-hub': 3010,
   'animatrona-tracker': 3010,
+  mera: 3131,
 }
 
 /** HTTP-порт приложения из канона, если известен. */
@@ -383,6 +386,7 @@ export const APP_HOSTS: Record<string, string> = {
   'dashboard-agent': 'dashboard-agent',
   'auth-hub': 'auth-hub-app',
   'animatrona-tracker': 'animatrona-tracker-app',
+  mera: 'mera-app',
 }
 
 /** Docker container name/alias приложения из канона. Fallback — `localhost` (dev-режим). */
