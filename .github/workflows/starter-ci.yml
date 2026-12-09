@@ -15,6 +15,7 @@ on:
       - 'bun.lock'
       - 'nx.json'
       - 'dprint.json*'
+      - '.gitattributes'
       - '.github/workflows/starter-ci.yml'
   push:
     tags:
