@@ -21,13 +21,12 @@ function Quickstart() {
     <>
       <h2>Создайте проект</h2>
       <p>
-        Понадобятся Node.js 24 от 24.22.1 и Bun 1.4.4 или 1.4.5. Версия {starterVersion}{' '}
-        доступна из предварительной сборки. Положите оба архива <code>.tgz</code>{' '}
-        в пустую рабочую папку. Как получить архивы, описано в{' '}
-        <a href="https://github.com/kamiletar/letar/tree/main/libs/create-letar">README установщика</a>.
+        Понадобятся Node.js 24 от 24.22.1 и Bun 1.4.4 или 1.4.5. Версия {starterVersion} доступна в npm под тегом{' '}
+        <code>next</code>.
       </p>
       <p>
-        Запустите команду в PowerShell или Bash. Установщик создаст <code>my-app</code> и поставит зависимости.
+        Запустите команду в PowerShell или Bash из каталога, в котором хотите создать проект. Установщик создаст{' '}
+        <code>my-app</code> и поставит зависимости.
       </p>
       <CodeBlock label="Создание проекта" code={createApp} />
       <h2>Запустите проект</h2>
@@ -65,9 +64,8 @@ function Games() {
     <>
       <h2>Создайте учебный проект</h2>
       <p>
-        Запустите Docker с Compose и вернитесь в папку с архивами из{' '}
-        <Link href="/docs/quickstart">быстрого старта</Link>. Учебный проект создаётся с флагом{' '}
-        <code>--example games</code>.
+        Установите Node.js и Bun по <Link href="/docs/quickstart">быстрому старту</Link>{' '}
+        и запустите Docker с Compose. Создайте проект из npm с флагом <code>--example games</code>.
       </p>
       <CodeBlock label="Терминал · родительский каталог" code={createGames} />
       <p>

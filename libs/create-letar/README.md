@@ -3,13 +3,23 @@
 CLI для самостоятельного workspace Nx и Bun. Версия 0.3.1. Требуются Node.js 24 от 24.22.1,
 Bun 1.4.4 или 1.4.5 и доступ к npm registry и plugins.dprint.dev. Глобальный Nx не требуется.
 
-После публикации новый проект можно будет создать командой `npx create-letar@next my-app`.
+## Создание workspace из npm
+
+```sh
+npx create-letar@next my-app
+```
+
 Установщик сразу ставит зависимости. Затем открой созданный каталог, выполни
 `bun run dev` и перейди на [localhost:3000](http://localhost:3000).
 
+Для игрового примера выполни `npx create-letar@next my-games --example games`. Запусти Docker с Compose,
+выполни `bun run setup:games` в созданном проекте, затем `bun run dev`. Подробности
+запуска и входа есть в README созданного проекта. При подключении к npm CLI
+выбирает точную версию плагина, совпадающую с собственной.
+
 ## Создание workspace из локальных пакетов
 
-До публикации собери пакеты из корня Letar и упакуй оба артефакта:
+Для проверки локальной сборки собери пакеты из корня Letar и упакуй оба артефакта:
 
 ```powershell
 nx run-many -t build:npm --projects=create-letar,letar-nx
@@ -27,11 +37,6 @@ bun run dev
 конечный — ещё отсутствовать. Имя каталога задаёт npm scope по умолчанию. Опция `--scope`
 принимает другое имя в kebab-case без `@`. Для локального режима tarball пресета сохраняется
 в `.letar/packages` и остаётся доступным для повторных установок.
-
-Для игрового примера добавь `--example games`. Установи и запусти Docker с Compose,
-выполни `bun run setup:games` в созданном проекте, затем `bun run dev`. Подробности
-запуска и входа есть в README созданного проекта. При подключении к registry CLI
-выбирает точную версию плагина, совпадающую с собственной.
 
 Для пакетной проверки из Letar выполни `nx run create-letar:test:package`.
 Для перехода с неопубликованного baseline задай `$env:LETAR_STARTER_TEST_UPGRADE = '1'`.

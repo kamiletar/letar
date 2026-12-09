@@ -9,7 +9,7 @@ export default function HomePage() {
         <div className="shell hero-grid">
           <div>
             <p className="release">
-              <span aria-hidden="true" /> {starterVersion} · Локальная сборка
+              <span aria-hidden="true" /> {starterVersion} · Публичное превью
             </p>
             <h1>
               Ведите несколько проектов <em>с ИИ</em>
