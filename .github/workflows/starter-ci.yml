@@ -122,7 +122,6 @@ jobs:
       NX_DAEMON: 'false'
       NX_NO_CLOUD: 'true'
       NEXT_TELEMETRY_DISABLED: '1'
-      LETAR_STARTER_TEST_REPORT_DIR: ${{ runner.temp }}/letar-handoff-report
     steps:
       - uses: actions/checkout@v4
         with:
@@ -142,6 +141,7 @@ jobs:
         run: node scripts/npm-release-preflight.mjs --project create-letar --skip-registry
       - name: Два независимых проекта и передача
         env:
+          LETAR_STARTER_TEST_REPORT_DIR: ${{ runner.temp }}/letar-handoff-report
           LETAR_STARTER_NX_ARCHIVE: ${{ steps.starter-nx.outputs.archive }}
           LETAR_STARTER_CLI_ARCHIVE: ${{ steps.starter-cli.outputs.archive }}
         run: bun run nx run create-letar:test:handoff --output-style=stream
