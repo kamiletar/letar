@@ -1,4 +1,4 @@
-export const starterVersion = '0.3.1'
+export const starterVersion = '0.4.0'
 export const runCommand = 'bun run dev'
 export const setupGames = 'bun run setup:games\nbun run dev'
 
@@ -27,6 +27,11 @@ export const docs = [
     slug: 'project',
     label: 'Устройство проекта',
     description: 'Разберитесь, как устроен репозиторий и где агент находит команды.',
+  },
+  {
+    slug: 'agents',
+    label: 'Навыки и командная работа',
+    description: 'Создавайте приложения и библиотеки и работайте над общим проектом из разных монорепозиториев.',
   },
   {
     slug: 'vps',

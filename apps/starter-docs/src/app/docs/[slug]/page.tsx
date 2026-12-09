@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 
+import { AgentsGuide } from '@/app/_components/agents-guide'
 import { CodeBlock } from '@/app/_components/code-block'
 import { HandoffGuide } from '@/app/_components/handoff-guide'
 import { VpsGuide } from '@/app/_components/vps-guide'
@@ -47,6 +48,10 @@ function Quickstart() {
         поручите изменить описание сайта в <code>apps/web/src/app/layout.tsx</code>{' '}
         второго проекта. Используйте порты 3001 и 3002 и подтвердите каждое изменение отдельно.
       </p>
+      <Link href="/docs/agents" className="guide-card">
+        <h3>Навыки и командная работа</h3>
+        <p>Выберите проект, добавьте приложение или библиотеку и завершите сессию с проверками и Git SHA.</p>
+      </Link>
       <h2 id="games">Пример с базой данных</h2>
       <p>
         <Link href="/docs/game-example">Учебная библиотека игр</Link> показывает PostgreSQL, авторизацию, формы и роли.
@@ -245,11 +250,11 @@ function Updates() {
       <p>
         Исходная версия указана в <code>.letar/starter.json</code>. Поддерживаемые переходы перечислены в{' '}
         <code>@letar/nx/compatibility.json</code> целевой версии. В {starterVersion}{' '}
-        предусмотрен переход с 0.1.8 и 0.2.0 из workspace.
+        предусмотрен переход с 0.3.1 из npm и с версий 0.1.8 и 0.2.0 из workspace.
       </p>
       <p>
-        Миграции обновляют настройки Nx и снимок общих инструкций. Приложения, библиотеки, схема, SQL и ваши правила
-        остаются в вашем репозитории. Сохраните исходное состояние в Git перед запуском.
+        Миграции обновляют настройки Nx и снимок общих инструкций и добавляют недостающие навыки монорепозитория. Ваши
+        инструкции и отредактированные навыки сохраняются. Перед запуском зафиксируйте исходное состояние в Git.
       </p>
       <h2>Выполните миграции</h2>
       <p>
@@ -266,6 +271,11 @@ function Updates() {
         <code>.letar/AGENTS.base.md</code>, сравните его с версией из пакета. Перенесите собственные дополнения в{' '}
         <code>AGENTS.md</code> или{' '}
         <code>AGENTS.local.md</code>, восстановите исходный снимок из Git и повторите миграцию.
+      </p>
+      <p>
+        Для существующего приложения или библиотеки добавьте навык командой{' '}
+        <code>bun run nx g @letar/nx:skills --project=catalog</code>, указав имя своего Nx-проекта. Подробнее в{' '}
+        <Link href="/docs/agents">руководстве по навыкам</Link>.
       </p>
       <h2>Проверьте проект и подтвердите обновление</h2>
       <p>
@@ -289,6 +299,7 @@ const articles = {
   vps: VpsGuide,
   handoff: HandoffGuide,
   project: Project,
+  agents: AgentsGuide,
   'game-example': Games,
   tutorial: Tutorial,
   updates: Updates,
