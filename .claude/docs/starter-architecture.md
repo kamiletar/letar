@@ -4,7 +4,7 @@
 LT-093 разделена до старта на LT-103 (пакет/конфиги), LT-104 (общий new-lib),
 LT-105 (minimal/internal new-app). LT-094 добавляет CLI и самостоятельный workspace.
 Дальнейшее развитие зафиксировано в [разделе 11](#11-самостоятельные-проекты-и-vps)
-и [LT-091](/tasks/LT-091-game-library-starter.md).
+и [LT-091](/tasks/done/2026-12/LT-091-game-library-starter.md).
 
 ## 1. Пакеты и владение исходниками
 
@@ -448,7 +448,7 @@ subpaths, ESLint, TypeScript, Vitest и dprint через локальный Nx.
 
 ## 11. Самостоятельные проекты и VPS
 
-План от 2026-12-04 для [LT-091](/tasks/LT-091-game-library-starter.md). Генерация проекта
+План от 2026-12-04 для [LT-091](/tasks/done/2026-12/LT-091-game-library-starter.md). Генерация проекта
 и локальная работа с агентами доступны в сборке стартера. Для существующего приложения
 доступны [план и локальный экспорт исходников](/scripts/starter-handoff/README.md).
 Оба пути используют `@letar/nx:deploy` для получения production-образа и изолированного Compose-проекта.

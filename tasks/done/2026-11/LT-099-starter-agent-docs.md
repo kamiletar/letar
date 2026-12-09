@@ -17,7 +17,7 @@ closed: 2026-11-25
 
 ## Что и зачем
 
-Часть [LT-091](/tasks/LT-091-game-library-starter.md), решения — [LT-092](/tasks/done/2026-11/LT-092-starter-design.md).
+Часть [LT-091](/tasks/done/2026-12/LT-091-game-library-starter.md), решения — [LT-092](/tasks/done/2026-11/LT-092-starter-design.md).
 Подготовить инструкции, с которыми новичок и его агент понимают проект и могут безопасно его развивать.
 
 ## Приёмка
