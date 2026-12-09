@@ -1,10 +1,11 @@
-import { formatFiles, generateFiles, joinPathFragments, logger, type Tree } from '@nx/devkit'
+import { generateApplication } from '@letar/nx'
+import { formatFiles, joinPathFragments, logger, type Tree } from '@nx/devkit'
 import { buildFaviconIco, iconTsxSource } from '../../utils/favicon'
 import { buildAppTsconfigPaths, buildTranspilePackages } from '../../utils/lib-paths'
 import { toCamelCase, toDisplayName } from '../../utils/naming'
 import { resolveNextFreePort } from '../../utils/ports'
 import { pickTaskPrefix } from '../../utils/task-prefix'
-import { assertTargetIsFree, templatesDirFor } from '../../utils/tree'
+import { templatesDirFor } from '../../utils/tree'
 import type { NewAppGeneratorSchema } from './schema'
 
 /**
@@ -112,38 +113,32 @@ function writeTaskQueue(
   )
 }
 
-export default async function newAppGenerator(tree: Tree, options: NewAppGeneratorSchema): Promise<void> {
+export async function newAppGenerator(tree: Tree, options: NewAppGeneratorSchema): Promise<void> {
   const { name } = options
   const appDir = joinPathFragments('apps', name)
-
-  assertTargetIsFree(tree, appDir, 'приложения')
 
   const port = options.port ?? resolveNextFreePort(tree)
   const displayName = options.displayName ?? toDisplayName(name)
   const description = options.description ?? `${displayName} — Next.js приложение`
   const withDb = options.withDb ?? false
 
-  if (options.private) {
-    generateFiles(tree, privateTemplatesDir, appDir, { name, withDb })
-  }
-
-  generateFiles(tree, templatesDir, appDir, {
-    name,
-    camelCaseName: toCamelCase(name),
-    port,
-    displayName,
-    description,
-    date: todayIso(),
-    withDb,
-    tsconfigPaths: JSON.stringify(buildAppTsconfigPaths(), null, 2),
-    transpilePackages: buildTranspilePackages(),
+  generateApplication(tree, { name, scope: 'letar', port, displayName, description }, {
+    profile: 'internal',
+    templatesDirectory: templatesDir,
+    overlays: [
+      ...(options.private ? [privateTemplatesDir] : []),
+      ...(withDb ? [dbTemplatesDir] : []),
+    ],
+    templateValues: () => ({
+      camelCaseName: toCamelCase(name),
+      date: todayIso(),
+      withDb,
+      tsconfigPaths: JSON.stringify(buildAppTsconfigPaths(), null, 2),
+      transpilePackages: buildTranspilePackages(),
+    }),
   })
 
   writeTaskQueue(tree, appDir, { name, displayName, prefix: pickTaskPrefix(tree, name) })
-
-  if (withDb) {
-    generateFiles(tree, dbTemplatesDir, appDir, { name, displayName })
-  }
 
   const faviconOptions = { ...DEFAULT_FAVICON, letter: name.charAt(0) }
   tree.write(joinPathFragments(appDir, 'src/app/favicon.ico'), await buildFaviconIco(faviconOptions))

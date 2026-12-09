@@ -1,0 +1,71 @@
+{
+  "schemaVersion": 1,
+  "pluginVersion": "0.3.1",
+  "status": "workspace",
+  "runtime": {
+    "node": "24.22.1",
+    "bun": "1.4.4",
+    "bunCompatible": ["1.4.4", "1.4.5"]
+  },
+  "dependencies": {
+    "nx": "24.0.6",
+    "@nx/devkit": "24.0.6",
+    "@eslint/js": "10.0.1",
+    "typescript-eslint": "8.73.0",
+    "eslint": "10.15.0",
+    "typescript": "6.0.3",
+    "vitest": "5.1.1",
+    "dprint": "0.64.3",
+    "@types/node": "24.19.2",
+    "next": "16.4.6",
+    "@chakra-ui/react": "3.38.0",
+    "@emotion/react": "11.14.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "@types/react": "19.3.0",
+    "@types/react-dom": "19.3.0",
+    "create-nx-workspace": "24.0.6",
+    "zod": "4.6.7",
+    "@next/env": "16.4.6",
+    "@prisma/adapter-pg": "7.10.1",
+    "@prisma/client": "7.10.1",
+    "prisma": "7.10.1",
+    "@zenstackhq/cli": "3.10.3",
+    "@zenstackhq/orm": "3.10.3",
+    "@zenstackhq/plugin-policy": "3.10.3",
+    "@zenstackhq/schema": "3.10.3",
+    "@zenstackhq/sdk": "3.10.3",
+    "@zenstackhq/zod": "3.10.3",
+    "better-auth": "1.7.27",
+    "kysely": "0.29.9",
+    "pg": "8.23.1",
+    "@types/pg": "8.23.1",
+    "@letar/forms": "3.1.1",
+    "@letar/forms-core": "0.31.0",
+    "@letar/forms-query": "0.4.1",
+    "@tanstack/react-query": "5.108.2",
+    "@letar/zenstack-form-plugin": "4.4.5",
+    "server-only": "0.0.1"
+  },
+  "upgrade": {
+    "node": ">=24.22.1 <25",
+    "nx": ">=24.0.6 <25",
+    "from": [
+      { "version": "0.2.0", "status": "workspace" },
+      { "version": "0.1.8", "status": "workspace" },
+      { "version": "0.0.0-fixture", "status": "unpublished-fixture" }
+    ],
+    "steps": ["record-workspace-package-input", "refresh-managed-agents-for-profiles"],
+    "managedFiles": [
+      { "path": "package.json", "strategy": "merge" },
+      { "path": "nx.json", "strategy": "merge" },
+      { "path": "tsconfig.base.json", "strategy": "merge" },
+      { "path": "eslint.config.mjs", "strategy": "merge" },
+      { "path": "dprint.json", "strategy": "merge" },
+      { "path": ".letar/AGENTS.base.md", "strategy": "replace-if-unmodified" }
+    ]
+  },
+  "verification": {
+    "scope": "Tooling, TS/React new-lib, minimal Next/Chakra new-app, and standalone Bun workspace."
+  }
+}

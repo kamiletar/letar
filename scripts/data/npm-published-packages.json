@@ -1,10 +1,11 @@
 {
   "packages": [
-    { "dir": "libs/forms-core", "tag": "forms-core" },
-    { "dir": "libs/forms-react", "tag": "forms-react", "useClient": { "neutral": [] } },
+    { "dir": "libs/forms-core", "tag": "forms-core", "name": "@letar/forms-core" },
+    { "dir": "libs/forms-react", "tag": "forms-react", "name": "@letar/forms-react", "useClient": { "neutral": [] } },
     {
       "dir": "libs/forms",
       "tag": "forms",
+      "name": "@letar/forms",
       "useClient": { "neutral": ["server-errors.js", "captcha/server.js", "validators/ru.js"] },
       "optionalPeerEntries": [
         "./rich-text",
@@ -16,9 +17,26 @@
         "./offline"
       ]
     },
-    { "dir": "libs/forms-query", "tag": "forms-query" },
-    { "dir": "libs/zenstack-form-plugin", "tag": "zenstack-form-plugin" },
-    { "dir": "libs/form-mcp", "tag": "form-mcp" }
+    { "dir": "libs/forms-query", "tag": "forms-query", "name": "@letar/forms-query" },
+    { "dir": "libs/zenstack-form-plugin", "tag": "zenstack-form-plugin", "name": "@letar/zenstack-form-plugin" },
+    { "dir": "libs/form-mcp", "tag": "form-mcp", "name": "@letar/form-mcp" },
+    {
+      "dir": "libs/nx-starter",
+      "tag": "nx-starter",
+      "name": "@letar/nx",
+      "project": "letar-nx",
+      "requiredArchiveFiles": ["generators.json", "migrations.json", "compatibility/compatibility.json"],
+      "archiveTemplates": ["generators/preset/files/games-root/.env.example.template"],
+      "dataExports": ["./agents/base.md"]
+    },
+    {
+      "dir": "libs/create-letar",
+      "tag": "create-letar",
+      "name": "create-letar",
+      "binOnly": true,
+      "requiresSameVersion": "nx-starter",
+      "requiredArchiveFiles": ["cli.js"]
+    }
   ],
   "privateNamesExtra": ["premium-rosstil", "imot"],
   "privateNamesAllow": ["kami"]

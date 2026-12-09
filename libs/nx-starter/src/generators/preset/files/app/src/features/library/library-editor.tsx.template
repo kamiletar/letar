@@ -1,0 +1,123 @@
+'use client'
+
+import { Button, HStack, NativeSelect, Stack, Text } from '@chakra-ui/react'
+import { useActionFormErrors, useFieldActions } from '@letar/forms'
+import { unwrapActionResult } from '@letar/forms/server-errors'
+import { useQueryClient } from '@tanstack/react-query'
+import { useRef, useState } from 'react'
+import { authClient } from '../../lib/auth-client'
+import { AppForm } from '../../components/app-form'
+import { LibraryStatusFormSchema } from '../../generated/form-schemas/enums/LibraryStatus.form'
+import { libraryKey } from '../catalog/list-keys'
+import { deleteLibraryAction, saveLibraryAction } from './library-actions'
+import { LibraryFormInput, type LibraryRecord, type LibraryValues, statusLabels } from './library-schema'
+
+function LibraryStatusField() {
+  const field = useFieldActions<LibraryValues['status']>('status')
+  return (
+    <label>
+      Статус
+      <NativeSelect.Root>
+        <NativeSelect.Field value={field.value} onChange={(event) => field.onChange(LibraryStatusFormSchema.parse(event.currentTarget.value))}>
+          {LibraryStatusFormSchema.options.map((status) => <option value={status} key={status}>{statusLabels[status]}</option>)}
+        </NativeSelect.Field>
+        <NativeSelect.Indicator />
+      </NativeSelect.Root>
+    </label>
+  )
+}
+
+export function LibraryEditor({ gameId, releaseId, entry, userId }: { gameId: string; releaseId: string; entry?: LibraryRecord; userId: string }) {
+  const session = authClient.useSession()
+  const { formRef, middleware } = useActionFormErrors()
+  const client = useQueryClient()
+  const [open, setOpen] = useState(false)
+  const [feedback, setFeedback] = useState('')
+  const [deleteError, setDeleteError] = useState('')
+  const [pending, setPending] = useState(false)
+  const [confirmDelete, setConfirmDelete] = useState(false)
+  const submission = useRef<Promise<void> | null>(null)
+  const target = { gameId, releaseId, id: entry?.id }
+
+  function submit(values: LibraryValues) {
+    if (submission.current) { return submission.current }
+    setPending(true)
+    submission.current = saveLibraryAction(values, target, userId).then(async (result) => {
+      unwrapActionResult(result)
+      await client.invalidateQueries({ queryKey: libraryKey })
+      setFeedback(entry ? 'Изменения сохранены.' : 'Версия добавлена в библиотеку.')
+      setOpen(false)
+    }).finally(() => {
+      submission.current = null
+      setPending(false)
+    })
+    return submission.current
+  }
+
+  async function remove() {
+    if (pending || submission.current) { return }
+    setPending(true)
+    setDeleteError('')
+    try {
+      unwrapActionResult(await deleteLibraryAction(target, userId))
+      await client.invalidateQueries({ queryKey: libraryKey })
+      setConfirmDelete(false)
+      setFeedback('Версия убрана из библиотеки.')
+    } catch (error) {
+      setDeleteError(error instanceof Error ? error.message : 'Не удалось убрать версию.')
+    } finally {
+      setPending(false)
+    }
+  }
+
+  if (!session.isPending && session.data?.user.id !== userId) { return null }
+  return (
+    <Stack gap="2" align="start">
+      {entry && <Text>{statusLabels[entry.status]}{entry.rating != null && ` · ${entry.rating}/10`}</Text>}
+      {entry?.note && <Text whiteSpace="pre-wrap">{entry.note}</Text>}
+      {open ? (
+        <AppForm
+          schema={LibraryFormInput} formRef={formRef} middleware={middleware} onSubmit={submit}
+          initialValue={{ status: entry?.status ?? 'PLANNED', rating: entry?.rating ?? undefined, note: entry?.note ?? '' }}
+        >
+          <Stack gap="3" asChild>
+            <fieldset disabled={pending} aria-busy={pending}>
+              <LibraryStatusField />
+              <AppForm.Field.Number name="rating" hideControls />
+              <AppForm.Field.Textarea name="note" />
+              <AppForm.Errors />
+              <HStack wrap="wrap">
+                <AppForm.Button.Submit>{entry ? 'Сохранить запись' : 'Добавить версию'}</AppForm.Button.Submit>
+                <Button type="button" variant="ghost" onClick={() => setOpen(false)}>Отмена</Button>
+              </HStack>
+            </fieldset>
+          </Stack>
+        </AppForm>
+      ) : (
+        <HStack wrap="wrap">
+          <Button type="button" size="sm" variant="outline" disabled={pending} onClick={() => {
+            setOpen(true)
+            setFeedback('')
+            setConfirmDelete(false)
+          }}>{entry ? 'Изменить запись' : 'Добавить в библиотеку'}</Button>
+          {entry && !confirmDelete && <Button type="button" size="sm" variant="ghost" onClick={() => {
+            setDeleteError('')
+            setConfirmDelete(true)
+          }}>Убрать из библиотеки</Button>}
+        </HStack>
+      )}
+      {entry && confirmDelete && (
+        <HStack wrap="wrap">
+          <Text>Убрать эту версию и её заметку?</Text>
+          <Button type="button" size="sm" colorPalette="red" loading={pending} onClick={remove}>Убрать версию</Button>
+          <Button type="button" size="sm" variant="ghost" disabled={pending} onClick={() => {
+            setDeleteError('')
+            setConfirmDelete(false)
+          }}>Отмена</Button>
+        </HStack>
+      )}
+      {feedback && <Text role="status">{feedback}</Text>}
+      {deleteError && <Text role="alert">{deleteError}</Text>}
+    </Stack>
+  )
+}

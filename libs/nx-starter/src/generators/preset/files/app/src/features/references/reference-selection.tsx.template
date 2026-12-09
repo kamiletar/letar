@@ -1,0 +1,50 @@
+'use client'
+
+import { Stack, Text } from '@chakra-ui/react'
+import { useState } from 'react'
+import { z } from 'zod/v4'
+import { AppForm } from '../../components/app-form'
+import { PlatformReleaseCreateFormSchema } from '../../generated/form-schemas/PlatformRelease.form'
+import { ReferenceArray } from './reference-array'
+import { referenceId } from './reference-schema'
+import { ReferenceSelectionProvider } from './reference-selection-provider'
+
+const referenceIds = z.array(referenceId).max(20)
+const selectionSchema = PlatformReleaseCreateFormSchema.pick({ platformId: true }).extend({
+  genres: referenceIds,
+  studios: referenceIds,
+}).strip().superRefine((data, context) => {
+  for (const kind of ['genres', 'studios'] as const) {
+    const seen = new Set<string>()
+    for (const [index, id] of data[kind].entries()) {
+      if (seen.has(id)) { context.addIssue({ code: 'custom', path: [kind, index], message: 'Эта запись уже выбрана.' }) }
+      seen.add(id)
+    }
+  }
+})
+
+export function ReferenceSelection({ canCreate }: { canCreate: boolean }) {
+  const [selection, setSelection] = useState<z.output<typeof selectionSchema>>()
+  return (
+    <ReferenceSelectionProvider canCreate={canCreate}>
+      <AppForm
+        schema={selectionSchema}
+        initialValue={{ genres: [], studios: [], platformId: '' }}
+        onSubmit={async (value) => { setSelection(value) }}
+      >
+        <Stack gap="4" align="start">
+          <ReferenceArray kind="genres" />
+          <ReferenceArray kind="studios" />
+          <AppForm.Select.Platform name="platformId" />
+          <AppForm.Errors />
+          <AppForm.Button.Submit>Проверить выбор</AppForm.Button.Submit>
+        </Stack>
+      </AppForm>
+      {selection && (
+        <Text role="status">
+          Выбрано жанров: {selection.genres.length}. Студий: {selection.studios.length}. Платформа выбрана.
+        </Text>
+      )}
+    </ReferenceSelectionProvider>
+  )
+}

@@ -1,0 +1,155 @@
+name: Starter package gate
+
+on:
+  pull_request:
+    paths:
+      - 'libs/create-letar/**'
+      - 'libs/nx-starter/**'
+      - 'scripts/write-publish-package-json.mjs'
+      - 'scripts/check-lock-subset.mjs'
+      - 'scripts/check-npm-package-integrity.mjs'
+      - 'scripts/npm-release-*.mjs'
+      - 'scripts/starter-handoff/**'
+      - 'scripts/data/npm-published-packages.json'
+      - 'package.json'
+      - 'bun.lock'
+      - 'nx.json'
+      - 'dprint.json*'
+      - '.github/workflows/starter-ci.yml'
+  push:
+    tags:
+      - 'create-letar-v*.*.*'
+      - 'nx-starter-v*.*.*'
+  workflow_call:
+    inputs:
+      full_handoff:
+        type: boolean
+        default: false
+  workflow_dispatch:
+    inputs:
+      full_handoff:
+        description: 'Прогнать два проекта и репетицию передачи на одноразовом Linux VPS'
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    name: ${{ matrix.os }} · Bun ${{ matrix.bun }} · ${{ matrix.coverage }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-24.04
+            bun: '1.4.4'
+            coverage: PostgreSQL, Chromium and upgrade
+            full: '1'
+          - os: windows-2025
+            bun: '1.4.5'
+            coverage: tarball and HTTP smoke
+            full: '0'
+    env:
+      NX_DAEMON: 'false'
+      NX_NO_CLOUD: 'true'
+      NX_SKIP_NX_CACHE: 'true'
+      NEXT_TELEMETRY_DISABLED: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: false
+          persist-credentials: false
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24.22.1
+
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: ${{ matrix.bun }}
+
+      # Сверяем публичную часть lockfile после удаления зависимостей приватных submodule.
+      - run: bun install
+      - run: node scripts/check-lock-subset.mjs
+
+      - name: Проверки пакетов стартера
+        run: bun run nx run-many -t format:check,lint,typecheck:tsgo,test --projects=create-letar,letar-nx --output-style=static
+
+      - name: Проверить архив @letar/nx для npm
+        id: starter-nx
+        if: matrix.full == '1'
+        run: node scripts/npm-release-preflight.mjs --project nx-starter --skip-registry
+
+      - name: Проверить архив create-letar для npm
+        id: starter-cli
+        if: matrix.full == '1'
+        run: node scripts/npm-release-preflight.mjs --project create-letar --skip-registry
+
+      - name: Установить Chromium
+        if: matrix.full == '1'
+        run: bun run playwright install --with-deps --only-shell chromium
+
+      - name: Внешний workspace из tarball
+        env:
+          LETAR_STARTER_TEST_DATABASE: ${{ matrix.full }}
+          LETAR_STARTER_TEST_BROWSER: ${{ matrix.full }}
+          LETAR_STARTER_TEST_UPGRADE: ${{ matrix.full }}
+          LETAR_STARTER_TEST_REPORT_DIR: ${{ runner.temp }}/letar-starter-report
+          LETAR_STARTER_NX_ARCHIVE: ${{ steps.starter-nx.outputs.archive }}
+          LETAR_STARTER_CLI_ARCHIVE: ${{ steps.starter-cli.outputs.archive }}
+        run: bun run nx run create-letar:test:package --output-style=stream
+
+      - name: Сохранить отчёт и снимок при сбое
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: starter-report-${{ matrix.os }}
+          path: |
+            ${{ runner.temp }}/letar-starter-report/progress.log
+            ${{ runner.temp }}/letar-starter-report/browser-failure.png
+          if-no-files-found: ignore
+          retention-days: 7
+
+  handoff:
+    name: Одноразовый SSH VPS и передача
+    if: inputs.full_handoff == true
+    runs-on: ubuntu-24.04
+    timeout-minutes: 50
+    env:
+      NX_DAEMON: 'false'
+      NX_NO_CLOUD: 'true'
+      NEXT_TELEMETRY_DISABLED: '1'
+      LETAR_STARTER_TEST_REPORT_DIR: ${{ runner.temp }}/letar-handoff-report
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: false
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24.22.1
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: '1.4.4'
+      - run: bun install
+      - run: node scripts/check-lock-subset.mjs
+      - id: starter-nx
+        run: node scripts/npm-release-preflight.mjs --project nx-starter --skip-registry
+      - id: starter-cli
+        run: node scripts/npm-release-preflight.mjs --project create-letar --skip-registry
+      - name: Два независимых проекта и передача
+        env:
+          LETAR_STARTER_NX_ARCHIVE: ${{ steps.starter-nx.outputs.archive }}
+          LETAR_STARTER_CLI_ARCHIVE: ${{ steps.starter-cli.outputs.archive }}
+        run: bun run nx run create-letar:test:handoff --output-style=stream
+      - name: Сохранить отчёт без данных и SSH-ключей
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: starter-handoff-report
+          path: ${{ runner.temp }}/letar-handoff-report/handoff.jsonl
+          if-no-files-found: ignore
+          retention-days: 7

@@ -1,0 +1,527 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`new-lib generator > сохраняет полный golden output (react=false) 1`] = `
+{
+  "libs/golden-lib/README.md": "# @letar/golden-lib
+
+golden-lib — shared-библиотека монорепо letar
+
+## Установка
+
+Библиотека уже включена в монорепозиторий.
+
+\`\`\`typescript
+import { feature } from '@letar/golden-lib'
+\`\`\`
+
+## API
+
+### \`feature()\`
+
+<!-- Опиши публичный API здесь -->
+
+## Команды
+
+\`\`\`bash
+nx test golden-lib
+nx lint golden-lib
+nx typecheck:tsgo golden-lib
+\`\`\`
+
+## Подключение к приложению
+
+Обязательное — одно: добавь \`@letar/golden-lib\` в реальные \`dependencies\` приложения
+(\`workspace:*\`) и запусти \`bun install\` — только так bun создаст симлинк в его
+\`node_modules/@letar/golden-lib\`, без которого не резолвится \`typecheck:tsgo\`/vitest.
+\`nx.implicitDependencies\` — необязательный резервный канал, не замена \`dependencies\`.
+
+Когда дополнительно нужны \`paths\` в его \`tsconfig.json\` и почему \`nx sync\` здесь не поможет —
+[libs.md](/.claude/rules/libs.md#подключение-к-приложению).
+",
+  "libs/golden-lib/eslint.config.mjs": "import baseConfig from '../../eslint.config.mjs'
+
+export default [...baseConfig]
+",
+  "libs/golden-lib/package.json": "{
+  "name": "@letar/golden-lib",
+  "version": "0.1.0",
+  "main": "./src/index.ts",
+  "types": "./src/index.ts",
+  "exports": {
+    ".": {
+      "types": "./src/index.ts",
+      "import": "./src/index.ts",
+      "default": "./src/index.ts"
+    },
+    "./package.json": "./package.json"
+  }
+}
+",
+  "libs/golden-lib/project.json": "{
+  "name": "@letar/golden-lib",
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "libs/golden-lib/src",
+  "projectType": "library",
+  "tags": ["scope:shared", "type:util", "owner:letar"],
+  "targets": {
+    "typecheck": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "tsc --build tsconfig.lib.json --emitDeclarationOnly",
+        "cwd": "libs/golden-lib"
+      },
+      "dependsOn": ["^typecheck"],
+      "cache": true,
+      "inputs": [
+        "default",
+        "^production",
+        "{projectRoot}/tsconfig.json",
+        "{projectRoot}/tsconfig.lib.json",
+        "{workspaceRoot}/tsconfig.base.json"
+      ],
+      "outputs": [
+        "{projectRoot}/dist/**/*.d.ts",
+        "{projectRoot}/dist/**/*.d.ts.map",
+        "{projectRoot}/dist/tsconfig.lib.tsbuildinfo"
+      ],
+      "metadata": {
+        "description": "Type-check library and generate declarations",
+        "technologies": ["typescript"]
+      }
+    },
+    "typecheck:tsgo": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "tsgo --build tsconfig.lib.json --emitDeclarationOnly",
+        "cwd": "libs/golden-lib"
+      },
+      "dependsOn": ["^typecheck:tsgo"],
+      "cache": true,
+      "inputs": [
+        "default",
+        "^production",
+        "{projectRoot}/tsconfig.json",
+        "{projectRoot}/tsconfig.lib.json",
+        "{workspaceRoot}/tsconfig.base.json"
+      ],
+      "outputs": [
+        "{projectRoot}/dist/**/*.d.ts",
+        "{projectRoot}/dist/**/*.d.ts.map",
+        "{projectRoot}/dist/tsconfig.lib.tsbuildinfo"
+      ],
+      "metadata": {
+        "description": "Type-check library with tsgo (faster)",
+        "technologies": ["typescript", "tsgo"]
+      }
+    },
+    "test": {
+      "options": {
+        "config": "vitest.config.mts"
+      }
+    },
+    "oxlint": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "bunx oxlint src --config ../../.oxlintrc.json",
+        "cwd": "libs/golden-lib"
+      },
+      "cache": true,
+      "inputs": ["default", "{workspaceRoot}/.oxlintrc.json"],
+      "metadata": {
+        "description": "Fast lint with oxlint",
+        "technologies": ["oxlint"]
+      }
+    },
+    "lint": {
+      "executor": "@nx/eslint:lint",
+      "dependsOn": ["oxlint"]
+    },
+    "format": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "bunx dprint fmt \\"**/*.{ts,tsx,js,jsx,json,md}\\"",
+        "cwd": "libs/golden-lib"
+      },
+      "cache": false,
+      "metadata": {
+        "description": "Format files with dprint (~30x faster than Prettier)",
+        "technologies": ["dprint"]
+      }
+    },
+    "format:check": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "bunx dprint check \\"**/*.{ts,tsx,js,jsx,json,md}\\"",
+        "cwd": "libs/golden-lib"
+      },
+      "cache": true,
+      "inputs": ["default", "{workspaceRoot}/dprint.json"],
+      "metadata": {
+        "description": "Check file formatting with dprint",
+        "technologies": ["dprint"]
+      }
+    }
+  }
+}
+",
+  "libs/golden-lib/src/index.ts": "export { feature } from './lib/feature'
+
+",
+  "libs/golden-lib/src/lib/feature.spec.ts": "import { describe, expect, it } from 'vitest'
+import { feature } from './feature'
+
+describe('feature', () => {
+  it('возвращает имя библиотеки', () => {
+    expect(feature()).toBe('golden-lib')
+  })
+})
+",
+  "libs/golden-lib/src/lib/feature.ts": "export function feature(): string {
+  return 'golden-lib'
+}
+",
+  "libs/golden-lib/tsconfig.json": "{
+  "files": [],
+  "include": [],
+  "references": [
+    {
+      "path": "./tsconfig.lib.json"
+    },
+    {
+      "path": "./tsconfig.spec.json"
+    }
+  ],
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "ignoreDeprecations": "6.0"
+  }
+}
+",
+  "libs/golden-lib/tsconfig.lib.json": "{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "outDir": "dist",
+    "types": ["node"],
+    "rootDir": "src",
+    "tsBuildInfoFile": "dist/tsconfig.lib.tsbuildinfo",
+    "ignoreDeprecations": "6.0"
+  },
+  "exclude": [
+    "out-tsc",
+    "dist",
+    "jest.config.ts",
+    "src/**/*.spec.ts",
+    "src/**/*.test.ts",
+    "eslint.config.js",
+    "eslint.config.cjs",
+    "eslint.config.mjs"
+  ],
+  "include": ["src/**/*.ts"]
+}
+",
+  "libs/golden-lib/tsconfig.spec.json": "{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "outDir": "./out-tsc/spec",
+    "types": ["vitest/globals", "node"],
+    "rootDir": "."
+  },
+  "include": ["vitest.config.mts", "src/**/*.ts", "src/**/*.d.ts"]
+}
+",
+  "libs/golden-lib/vitest.config.mts": "/// <reference types="vitest" />
+import { defineConfig } from 'vitest/config'
+
+export default defineConfig({
+  cacheDir: '../../node_modules/.vitest/golden-lib',
+  test: {
+    name: '@letar/golden-lib',
+    environment: 'node',
+    globals: true,
+    include: ['src/**/*.{test,spec}.{ts,tsx}'],
+    exclude: ['node_modules', 'dist'],
+    coverage: {
+      provider: 'v8',
+      reportsDirectory: '../../coverage/libs/golden-lib',
+      reporter: ['text', 'json', 'html'],
+    },
+    clearMocks: true,
+    restoreMocks: true,
+  },
+})
+",
+}
+`;
+
+exports[`new-lib generator > сохраняет полный golden output (react=true) 1`] = `
+{
+  "libs/golden-lib/README.md": "# @letar/golden-lib
+
+golden-lib — shared-библиотека монорепо letar
+
+## Установка
+
+Библиотека уже включена в монорепозиторий.
+
+\`\`\`typescript
+import { Feature } from '@letar/golden-lib'
+\`\`\`
+
+## API
+
+### \`<Feature />\`
+
+<!-- Опиши публичный API здесь -->
+
+## Команды
+
+\`\`\`bash
+nx test golden-lib
+nx lint golden-lib
+nx typecheck:tsgo golden-lib
+\`\`\`
+
+## Подключение к приложению
+
+Обязательное — одно: добавь \`@letar/golden-lib\` в реальные \`dependencies\` приложения
+(\`workspace:*\`) и запусти \`bun install\` — только так bun создаст симлинк в его
+\`node_modules/@letar/golden-lib\`, без которого не резолвится \`typecheck:tsgo\`/vitest.
+\`nx.implicitDependencies\` — необязательный резервный канал, не замена \`dependencies\`.
+
+Когда дополнительно нужны \`paths\` в его \`tsconfig.json\` и почему \`nx sync\` здесь не поможет —
+[libs.md](/.claude/rules/libs.md#подключение-к-приложению).
+",
+  "libs/golden-lib/eslint.config.mjs": "import baseConfig from '../../eslint.config.mjs'
+
+export default [...baseConfig]
+",
+  "libs/golden-lib/package.json": "{
+  "name": "@letar/golden-lib",
+  "version": "0.1.0",
+  "main": "./src/index.ts",
+  "types": "./src/index.ts",
+  "exports": {
+    ".": {
+      "types": "./src/index.ts",
+      "import": "./src/index.ts",
+      "default": "./src/index.ts"
+    },
+    "./package.json": "./package.json"
+  },
+  "peerDependencies": {
+    "react": ">=18.0.0"
+  }
+}
+",
+  "libs/golden-lib/project.json": "{
+  "name": "@letar/golden-lib",
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "libs/golden-lib/src",
+  "projectType": "library",
+  "tags": ["scope:shared", "type:util", "owner:letar"],
+  "targets": {
+    "typecheck": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "tsc --build tsconfig.lib.json --emitDeclarationOnly",
+        "cwd": "libs/golden-lib"
+      },
+      "dependsOn": ["^typecheck"],
+      "cache": true,
+      "inputs": [
+        "default",
+        "^production",
+        "{projectRoot}/tsconfig.json",
+        "{projectRoot}/tsconfig.lib.json",
+        "{workspaceRoot}/tsconfig.base.json"
+      ],
+      "outputs": [
+        "{projectRoot}/dist/**/*.d.ts",
+        "{projectRoot}/dist/**/*.d.ts.map",
+        "{projectRoot}/dist/tsconfig.lib.tsbuildinfo"
+      ],
+      "metadata": {
+        "description": "Type-check library and generate declarations",
+        "technologies": ["typescript"]
+      }
+    },
+    "typecheck:tsgo": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "tsgo --build tsconfig.lib.json --emitDeclarationOnly",
+        "cwd": "libs/golden-lib"
+      },
+      "dependsOn": ["^typecheck:tsgo"],
+      "cache": true,
+      "inputs": [
+        "default",
+        "^production",
+        "{projectRoot}/tsconfig.json",
+        "{projectRoot}/tsconfig.lib.json",
+        "{workspaceRoot}/tsconfig.base.json"
+      ],
+      "outputs": [
+        "{projectRoot}/dist/**/*.d.ts",
+        "{projectRoot}/dist/**/*.d.ts.map",
+        "{projectRoot}/dist/tsconfig.lib.tsbuildinfo"
+      ],
+      "metadata": {
+        "description": "Type-check library with tsgo (faster)",
+        "technologies": ["typescript", "tsgo"]
+      }
+    },
+    "test": {
+      "options": {
+        "config": "vitest.config.mts"
+      }
+    },
+    "oxlint": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "bunx oxlint src --config ../../.oxlintrc.json",
+        "cwd": "libs/golden-lib"
+      },
+      "cache": true,
+      "inputs": ["default", "{workspaceRoot}/.oxlintrc.json"],
+      "metadata": {
+        "description": "Fast lint with oxlint",
+        "technologies": ["oxlint"]
+      }
+    },
+    "lint": {
+      "executor": "@nx/eslint:lint",
+      "dependsOn": ["oxlint"]
+    },
+    "format": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "bunx dprint fmt \\"**/*.{ts,tsx,js,jsx,json,md}\\"",
+        "cwd": "libs/golden-lib"
+      },
+      "cache": false,
+      "metadata": {
+        "description": "Format files with dprint (~30x faster than Prettier)",
+        "technologies": ["dprint"]
+      }
+    },
+    "format:check": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "bunx dprint check \\"**/*.{ts,tsx,js,jsx,json,md}\\"",
+        "cwd": "libs/golden-lib"
+      },
+      "cache": true,
+      "inputs": ["default", "{workspaceRoot}/dprint.json"],
+      "metadata": {
+        "description": "Check file formatting with dprint",
+        "technologies": ["dprint"]
+      }
+    }
+  }
+}
+",
+  "libs/golden-lib/src/index.ts": "export { Feature } from './lib/feature'
+
+",
+  "libs/golden-lib/src/lib/feature.spec.tsx": "import { render, screen } from '@testing-library/react'
+import { describe, expect, it } from 'vitest'
+import { Feature } from './feature'
+
+describe('Feature', () => {
+  it('отображает имя библиотеки', () => {
+    render(<Feature />)
+    expect(screen.getByText('golden-lib')).toBeInTheDocument()
+  })
+})
+",
+  "libs/golden-lib/src/lib/feature.tsx": "export interface FeatureProps {
+  name?: string
+}
+
+export function Feature({ name = 'golden-lib' }: FeatureProps) {
+  return <span>{name}</span>
+}
+",
+  "libs/golden-lib/tsconfig.json": "{
+  "files": [],
+  "include": [],
+  "references": [
+    {
+      "path": "./tsconfig.lib.json"
+    },
+    {
+      "path": "./tsconfig.spec.json"
+    }
+  ],
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "ignoreDeprecations": "6.0"
+  }
+}
+",
+  "libs/golden-lib/tsconfig.lib.json": "{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "lib": ["es2022", "dom", "dom.iterable"],
+    "outDir": "dist",
+    "types": ["node"],
+    "rootDir": "src",
+    "jsx": "react-jsx",
+    "tsBuildInfoFile": "dist/tsconfig.lib.tsbuildinfo",
+    "ignoreDeprecations": "6.0"
+  },
+  "exclude": [
+    "out-tsc",
+    "dist",
+    "jest.config.ts",
+    "src/**/*.spec.ts",
+    "src/**/*.test.ts",
+    "src/**/*.spec.tsx",
+    "src/**/*.test.tsx",
+    "eslint.config.js",
+    "eslint.config.cjs",
+    "eslint.config.mjs"
+  ],
+  "include": ["src/**/*.ts", "src/**/*.tsx"]
+}
+",
+  "libs/golden-lib/tsconfig.spec.json": "{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "outDir": "./out-tsc/spec",
+    "types": ["vitest/globals", "node"],
+    "rootDir": ".",
+    "jsx": "react-jsx"
+  },
+  "include": ["vitest.config.mts", "src/**/*.ts", "src/**/*.d.ts", "src/**/*.tsx", "vitest.setup.ts"]
+}
+",
+  "libs/golden-lib/vitest.config.mts": "/// <reference types="vitest" />
+import react from '@vitejs/plugin-react'
+import { defineConfig } from 'vitest/config'
+
+export default defineConfig({
+  plugins: [react()],
+  cacheDir: '../../node_modules/.vitest/golden-lib',
+  test: {
+    name: '@letar/golden-lib',
+    environment: 'jsdom',
+    globals: true,
+    setupFiles: ['./vitest.setup.ts'],
+    include: ['src/**/*.{test,spec}.{ts,tsx}'],
+    exclude: ['node_modules', 'dist'],
+    coverage: {
+      provider: 'v8',
+      reportsDirectory: '../../coverage/libs/golden-lib',
+      reporter: ['text', 'json', 'html'],
+    },
+    clearMocks: true,
+    restoreMocks: true,
+  },
+})
+",
+  "libs/golden-lib/vitest.setup.ts": "// Расширенные матчеры для DOM тестирования
+import '@testing-library/jest-dom/vitest'
+",
+}
+`;

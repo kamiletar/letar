@@ -1,0 +1,95 @@
+import { loadEnvConfig } from '@next/env'
+import { PrismaPg } from '@prisma/adapter-pg'
+import { fileURLToPath } from 'node:url'
+import { PrismaClient } from '../src/generated/prisma/client'
+import { getDatabaseUrl } from '../src/lib/database-url'
+
+loadEnvConfig(fileURLToPath(new URL('../../../', import.meta.url)), process.env.NODE_ENV !== 'production')
+
+const platformsOnly = process.argv.includes('--platforms-only')
+const databaseUrl = getDatabaseUrl()
+const target = new URL(databaseUrl)
+if (!platformsOnly && (
+  process.env.NODE_ENV === 'production' || process.env.GAME_LIBRARY_DEMO_SEED !== 'true'
+  || target.hostname !== '127.0.0.1' || target.pathname !== '/game_library'
+)) { throw new Error('Демо-данные доступны только для локальной базы game_library.') }
+
+const db = new PrismaClient({ adapter: new PrismaPg({ connectionString: databaseUrl }) })
+try {
+  await db.$transaction(async (tx) => {
+    const pc = await tx.platform.upsert({
+      where: { code: 'pc' },
+      create: { id: 'platform-pc', code: 'pc', name: 'PC', family: 'PC' },
+      update: {},
+    })
+    const ps5 = await tx.platform.upsert({
+      where: { code: 'ps5' },
+      create: { id: 'platform-ps5', code: 'ps5', name: 'PlayStation 5', family: 'PLAYSTATION', generation: 5 },
+      update: {},
+    })
+    const xbox = await tx.platform.upsert({
+      where: { code: 'xbox-series' },
+      create: { id: 'platform-xbox-series', code: 'xbox-series', name: 'Xbox Series', family: 'XBOX', generation: 4 },
+      update: {},
+    })
+    if (platformsOnly) { return }
+
+    // Вымышленные данные CC0. Стабильные ключи сохраняют пользовательские изменения при повторном запуске.
+    const adventure = await tx.genre.upsert({
+      where: { nameKey: 'приключение' },
+      create: { id: 'demo-adventure', name: 'Приключение', nameKey: 'приключение' },
+      update: {},
+    })
+    const puzzle = await tx.genre.upsert({
+      where: { nameKey: 'головоломка' },
+      create: { id: 'demo-puzzle', name: 'Головоломка', nameKey: 'головоломка' },
+      update: {},
+    })
+    const orbit = await tx.studio.upsert({
+      where: { nameKey: 'тихая орбита' },
+      create: { id: 'demo-orbit', name: 'Тихая орбита', nameKey: 'тихая орбита' },
+      update: {},
+    })
+    const kite = await tx.studio.upsert({
+      where: { nameKey: 'бумажный змей' },
+      create: { id: 'demo-kite', name: 'Бумажный змей', nameKey: 'бумажный змей' },
+      update: {},
+    })
+    if ([adventure, puzzle, orbit, kite].some((item) => item.ownerId !== null)) {
+      throw new Error('Демо-справочник пересекается с пользовательскими названиями.')
+    }
+
+    const archive = await tx.game.upsert({
+      where: { id: 'demo-archive' },
+      create: { id: 'demo-archive', title: 'Архив полярной ночи', description: 'Экспедиция за потерянными картами.' },
+      update: {},
+    })
+    const lighthouse = await tx.game.upsert({
+      where: { id: 'demo-lighthouse' },
+      create: { id: 'demo-lighthouse', title: 'Маяк в облаках', description: 'Головоломки в городе на аэростатах.' },
+      update: {},
+    })
+    if (archive.ownerId !== null || lighthouse.ownerId !== null) {
+      throw new Error('Демо-игра пересекается с пользовательским идентификатором.')
+    }
+
+    await tx.gameGenre.createMany({
+      data: [{ gameId: archive.id, genreId: adventure.id }, { gameId: lighthouse.id, genreId: puzzle.id }],
+      skipDuplicates: true,
+    })
+    await tx.gameStudio.createMany({
+      data: [{ gameId: archive.id, studioId: orbit.id }, { gameId: lighthouse.id, studioId: kite.id }],
+      skipDuplicates: true,
+    })
+    await tx.platformRelease.createMany({
+      data: [
+        { id: 'demo-archive-pc', gameId: archive.id, platformId: pc.id, year: 2001, localCoop: false },
+        { id: 'demo-archive-ps5', gameId: archive.id, platformId: ps5.id, year: 2024, localCoop: true, localMaxPlayers: 4 },
+        { id: 'demo-lighthouse-xbox', gameId: lighthouse.id, platformId: xbox.id, onlineCoop: true, onlineMaxPlayers: 2 },
+      ],
+      skipDuplicates: true,
+    })
+  })
+} finally {
+  await db.$disconnect()
+}

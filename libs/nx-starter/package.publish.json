@@ -1,0 +1,58 @@
+{
+  "name": "@letar/nx",
+  "description": "Portable Nx generators and shared tooling for Letar starters",
+  "license": "MIT",
+  "type": "module",
+  "main": "./index.js",
+  "types": "./index.d.ts",
+  "generators": "./generators.json",
+  "nx-migrations": "./migrations.json",
+  "exports": {
+    ".": {
+      "types": "./index.d.ts",
+      "import": "./index.js",
+      "default": "./index.js"
+    },
+    "./eslint": {
+      "types": "./configs/eslint.d.ts",
+      "import": "./configs/eslint.js"
+    },
+    "./vitest": {
+      "types": "./configs/vitest.d.ts",
+      "import": "./configs/vitest.js"
+    },
+    "./typescript/base.json": "./configs/typescript/base.json",
+    "./dprint.json": "./configs/dprint.json",
+    "./agents/base.md": "./agents/base.md",
+    "./compatibility.json": "./compatibility/compatibility.json",
+    "./package.json": "./package.json"
+  },
+  "dependencies": {
+    "@eslint/js": "10.0.1",
+    "typescript-eslint": "8.73.0",
+    "@nx/devkit": "24.0.6"
+  },
+  "peerDependencies": {
+    "eslint": ">=10.0.0 <11",
+    "nx": ">=24.0.6 <25",
+    "typescript": ">=6.0.3 <7",
+    "vitest": ">=5.1.1 <6"
+  },
+  "peerDependenciesMeta": {
+    "vitest": {
+      "optional": true
+    }
+  },
+  "engines": {
+    "node": ">=24 <25"
+  },
+  "publishConfig": {
+    "access": "public",
+    "tag": "next"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/kamiletar/letar.git",
+    "directory": "libs/nx-starter"
+  }
+}

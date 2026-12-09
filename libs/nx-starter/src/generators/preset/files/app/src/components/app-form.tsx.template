@@ -1,0 +1,9 @@
+'use client'
+
+import { createForm } from '@letar/forms'
+import { GenreSelect, PlatformSelect, StudioSelect } from '../features/references/reference-selects'
+
+export const AppForm = createForm({
+  dirtyGuard: true,
+  extraSelects: { Genre: GenreSelect, Studio: StudioSelect, Platform: PlatformSelect },
+})

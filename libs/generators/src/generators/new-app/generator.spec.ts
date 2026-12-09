@@ -1,10 +1,11 @@
 import type { Tree } from '@nx/devkit'
 import { createTreeWithEmptyWorkspace } from '@nx/devkit/testing'
+import { createHash } from 'node:crypto'
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { beforeEach, describe, expect, it } from 'vitest'
-import newAppGenerator from './generator'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { newAppGenerator } from './generator'
 
 /** Корень монорепо: libs/generators/src/generators/new-app → ../../../../.. */
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../../..')
@@ -375,6 +376,36 @@ describe('new-app generator', () => {
       const f of ['README.md', 'CHANGELOG.md', 'PLAN_TESTING.md', 'tasks/README.md', 'tasks/MA-001-define-purpose.md']
     ) {
       expect(read(f)).not.toContain('<%')
+    }
+  })
+})
+
+describe('эталон вывода new-app Letar', () => {
+  it.each(
+    [
+      ['default', {}, undefined],
+      ['auto-port', {}, 3024],
+      ['explicit-port', { port: 3050 }, 3024],
+      ['private-db', { private: true, withDb: true }, undefined],
+    ] as const,
+  )('%s', async (_case, options, existingPort) => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date(2026, 10, 23, 12))
+    try {
+      const tree = createTreeWithEmptyWorkspace()
+      if (existingPort) { tree.write('apps/existing/.env', 'PORT=' + existingPort) }
+      await newAppGenerator(tree, { name: 'golden-app', ...options })
+      const files = tree.listChanges().filter(({ path }) => path.startsWith('apps/golden-app/'))
+        .sort((a, b) => a.path.localeCompare(b.path, 'en'))
+        .map(({ path, content }) => {
+          const hash = createHash('sha256')
+          if (path.endsWith('.ico')) { hash.update(content!) }
+          else { hash.update(content!.toString('utf8').replace(/\r\n/g, '\n')) }
+          return [path, hash.digest('hex')]
+        })
+      expect(files).toMatchSnapshot()
+    } finally {
+      vi.useRealTimers()
     }
   })
 })

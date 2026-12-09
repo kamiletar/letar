@@ -1,0 +1,6 @@
+import type { ListPageProps } from '../../features/catalog/list-filters'
+import { ListPage } from '../../features/catalog/list-page'
+
+export default function LibraryPage(props: ListPageProps) {
+  return <ListPage {...props} scope="library" />
+}

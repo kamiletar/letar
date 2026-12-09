@@ -1,0 +1,47 @@
+# <%= workspaceName %>
+
+Приложение Next.js с Chakra UI. Команды запускаются из корня workspace.
+
+## Запуск
+
+Понадобятся Node.js 24 (от 24.22.1) и Bun версии из `package.json`.
+При первом запуске после клонирования установи зависимости.
+
+```sh
+bun install --frozen-lockfile
+bun run dev
+```
+
+Открой [главную страницу](http://localhost:3000). Её исходник находится в
+[`<%= appDir %>/src/app/page.tsx`](<%= appDir %>/src/app/page.tsx).
+
+## Проверки и сборка
+
+```sh
+bun run check
+bun run build
+```
+
+`check` запускает проверку форматирования, линт, типизацию и тесты. `bun run format`
+применяет dprint. `bun run start` запускает готовую сборку.
+
+## Правила и обновления
+
+Начни работу с [AGENTS.md](AGENTS.md). Используй [шаблоны для работы с агентами](docs/working-with-agents.md).
+[Манифест стартера](.letar/starter.json)
+хранит версию и список управляемых файлов. Исходники и правила команды храни в Git.
+Перед обновлением сохрани изменения и сверь поддержанные переходы в
+`@letar/nx/compatibility.json` целевого выпуска.
+
+Когда выбранная версия доступна в твоём registry, выполни
+`bun run nx migrate @letar/nx@<версия> --no-interactive` и проверь изменения
+`package.json` и `migrations.json`. Установи зависимости и выполни план.
+
+```sh
+bun install
+bun run nx g @letar/nx:upgrade-plan
+bun run nx migrate --run-migrations --agentic=false --create-commits=false --skip-install
+```
+
+Запусти проверки и сборку из предыдущего раздела. Если они прошли, обнови манифест
+командой `bun run nx g @letar/nx:upgrade-finalize --checks-passed`.

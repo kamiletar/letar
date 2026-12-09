@@ -1,0 +1,15 @@
+{
+  "$schema": "https://json-schema.org/schema",
+  "title": "Letar Docker deployment",
+  "type": "object",
+  "properties": {
+    "project": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+      "$default": { "$source": "argv", "index": 0 },
+      "description": "Имя приложения Next.js в Nx"
+    }
+  },
+  "required": ["project"],
+  "additionalProperties": false
+}

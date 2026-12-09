@@ -1,0 +1,40 @@
+import { Container, Heading, HStack, Stack } from '@chakra-ui/react'
+import type { ListScope } from '<%= domainPackage %>'
+import Link from 'next/link'
+import { redirect } from 'next/navigation'
+import { getRequestDatabase } from '../../lib/db'
+import { listCatalog, listFilterOptions, listLibrary } from './list-data'
+import { listFilterError, parseListFilters, readSearchParams, type ListPageProps } from './list-filters'
+import { GameList } from './list-view'
+
+export async function ListPage({ searchParams, scope }: ListPageProps & { scope: ListScope }) {
+  const context = await getRequestDatabase()
+  if (scope === 'library' && !context.userId) { redirect('/account') }
+  const params = await readSearchParams(searchParams)
+  let filters
+  try {
+    filters = parseListFilters(params, scope)
+  } catch (error) {
+    listFilterError(error)
+  }
+  const [options, initialData] = await Promise.all([
+    listFilterOptions(context),
+    filters ? (scope === 'catalog' ? listCatalog(context, filters) : listLibrary(context, filters)) : undefined,
+  ])
+  return (
+    <Container as="main" py="8" maxW="4xl">
+      <Stack gap="5">
+        <HStack as="nav" wrap="wrap" gap="4" aria-label="Разделы">
+          <Link href={scope === 'catalog' ? '/library' : '/catalog'} prefetch={false}>
+            {scope === 'catalog' ? 'Моя библиотека' : 'Каталог'}
+          </Link>
+          <Link href="/account">Учётная запись</Link>
+          <Link href="/references/genres">Справочники</Link>
+          {scope === 'catalog' && context.userId && <Link href="/games/new">Добавить игру</Link>}
+        </HStack>
+        <Heading as="h1">{scope === 'catalog' ? 'Библиотека игр' : 'Моя библиотека'}</Heading>
+        <GameList scope={scope} userId={context.userId} options={options} initialData={initialData} initialFilters={filters} />
+      </Stack>
+    </Container>
+  )
+}

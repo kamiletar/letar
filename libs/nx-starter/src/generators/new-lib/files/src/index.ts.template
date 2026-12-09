@@ -1,0 +1,4 @@
+<% if (react) { %>export { Feature } from './lib/feature'
+export type { FeatureProps } from './lib/feature'
+<% } else { %>export { feature } from './lib/feature'
+<% } %>

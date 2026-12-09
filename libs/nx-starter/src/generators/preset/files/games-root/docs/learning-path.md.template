@@ -1,0 +1,103 @@
+# Учебный маршрут
+
+Пройди [запуск и первые действия](../README.md) и создай свою игру с двумя платформенными
+версиями. В этом упражнении ты добавишь необязательный размер установки в ГиБ. Итоговый
+фильтр должен искать игры с версией заданного размера и учитывать платформу той же версии.
+
+## От схемы до поля и сохранения
+
+1. В [schema.zmodel](../apps/game-library/schema.zmodel) добавь поле в `PlatformRelease`.
+
+   ```zmodel
+   installSizeGiB Int? @gte(0) @lte(10000) @meta("form.title", "Размер установки, ГиБ")
+   ```
+
+   Nullable-поле сохраняет совместимость со старыми версиями игр. Пустое значение означает
+   «неизвестно», а 0 — известный размер, округлённый до нуля.
+
+2. Выполни команды с локальной PostgreSQL из README.
+
+   ```sh
+   bun run generate
+   bun run db:migrate:dev --name release_install_size
+   ```
+
+   Проверь, что новая SQL-миграция в `apps/game-library/prisma/migrations` добавляет
+   nullable-колонку. Для ограничения на уровне PostgreSQL можно добавить в SQL
+   `CHECK ("installSizeGiB" BETWEEN 0 AND 10000)`. Если добавляешь его, создай миграцию
+   с дополнительным `--create-only`, затем проверь SQL и примени `bun run db:migrate`.
+   Миграцию сохрани в Git. Сгенерированные файлы в `src/generated/` получаются из схемы.
+
+3. В [catalog-input.ts](../apps/game-library/src/lib/catalog-input.ts) добавь
+   `installSizeGiB: true` в `ReleaseFields`. Он выбирает поля из
+   `PlatformReleaseCreateFormSchema`. [game-schema.ts](../apps/game-library/src/features/games/game-schema.ts)
+   уже использует `ReleaseFields` для каждой строки формы и для строгого серверного контракта.
+4. В `ReleaseFieldsRow` файла [game-form.tsx](../apps/game-library/src/features/games/game-form.tsx)
+   рядом с годом добавь `<AppForm.Field.Number name="installSizeGiB" hideControls />`.
+   `AppForm.Group.List` привязывает имя к текущей строке `releases`.
+5. В [game-data.ts](../apps/game-library/src/features/games/game-data.ts) дополни
+   общий объект записи версии свойством `installSizeGiB: release.installSizeGiB ?? null`.
+   В [странице редактирования](../apps/game-library/src/app/games/%5Bid%5D/edit/page.tsx)
+   добавь поле в обе части маппинга `game.releases.map`, чтобы сохранённый размер
+   возвращался в форму.
+
+Server Action в [game-actions.ts](../apps/game-library/src/features/games/game-actions.ts)
+получает сеанс. `saveGame` проверяет входные данные и сохраняет игру с версиями в одной
+транзакции через клиент ZenStack с политиками. Для нового поля действует право владельца
+игры на изменение версии. Сохраняй эту проверку при расширении формы.
+
+## Фильтр по версии
+
+1. В [libs/game-library-domain/src/index.ts](../libs/game-library-domain/src/index.ts) добавь в объект `fields`
+   параметр `minSizeGiB: z.number().int().min(0).max(10000).optional()`. Добавь имя в
+   список `numbers` для разбора URL и в список необязательных параметров внутри
+   `serializeCatalogFilters`. Добавь тест разбора и обратной сериализации значения `0`
+   и тест отклонения дробного значения в [filters.spec.ts](../libs/game-library-domain/src/filters.spec.ts).
+2. В [filter-panel.tsx](../apps/game-library/src/features/catalog/filter-panel.tsx) добавь
+   `minSizeGiB: 'Размер установки от, ГиБ'` в `bounds`. В числовом `Input` у этого
+   поля должны быть границы 0 и 10000. Для года и числа игроков сохрани прежние границы.
+3. В [list-data.ts](../apps/game-library/src/features/catalog/list-data.ts) возьми
+   `minSizeGiB` из `filters` в `releaseWhere`. Если значение отличается от `undefined`,
+   добавь условие `installSizeGiB: { gte: minSizeGiB }`. У записей с неизвестным
+   размером нет совпадения с этим фильтром. Одна функция уже используется в
+   `releases.some` каталога и в условии на сохранённую версию библиотеки.
+
+Запусти проверки из README. В редакторе своей игры сохрани две версии, например ПК с
+размером 20 ГиБ и PS5 с размером 80 ГиБ. Снова открой редактирование и проверь оба
+значения. Сочетание фильтров «ПК» и «от 50 ГиБ» исключает игру, «PS5» и «от 50 ГиБ» —
+находит. Сохрани обе версии в библиотеку и проверь, что размер от 50 ГиБ оставляет
+только PS5. Убедись, что URL сохраняет фильтр при перезагрузке, а очистка поля размера
+в редакторе сохраняет неизвестное значение. Открой тот же адрес редактирования из второго
+аккаунта и без входа. Убедись, что оба не могут сохранить изменения. Снова войди владельцем
+и проверь, что сохранённая версия игры не изменилась.
+
+## Как выбрать форму
+
+- **AutoFields.** Для короткой однообразной формы начни с
+  [reference-form.tsx](../apps/game-library/src/features/references/reference-form.tsx).
+  `AppForm.AutoFields` выбирает стандартные поля и подписи по метаданным Zod-схемы.
+- **Явная форма.** Для собственного порядка, раскладки или зависимых полей перечисли
+  `AppForm.Field.*` в JSX. Редактор игры так показывает максимум игроков только
+  при включённом кооперативе.
+- **Справочник.** Для связи передавай идентификатор записи. Поля `AppForm.Select.*`
+  получают варианты и подписи выбранных значений через `@letar/forms-query`. Посмотри
+  [реализацию](../apps/game-library/src/features/references) и страницу `/references/selection`.
+- **Повторяемая группа.** Используй `AppForm.Group.List` для массивов объектов, как
+  `releases` в редакторе. Передай стартовое значение при добавлении строки и привязывай
+  серверные ошибки к конкретному индексу и полю.
+
+## Необязательные расширения
+
+- **Форматированный текст.** Для описания игры подключи экспорт `FieldRichText` из
+  `@letar/forms/rich-text` и требуемые peer-зависимости TipTap. Зарегистрируй поле через
+  `extraFields: { RichText: FieldRichText }` в `createForm`, затем отрисуй
+  `AppForm.Field.RichText`. Ограничивай и очищай содержимое на сервере, перед
+  сохранением и выводом HTML. Выбирай peer-версии по установленному пакету.
+- **Файлы.** Для обложки начни с `AppForm.Field.FileUpload`. Добавь собственный
+  серверный обработчик, проверяющий сеанс, право менять игру, размер и содержимое
+  файла. В модели храни ключ загруженного объекта. Хранилище можно выбрать при
+  добавлении фичи. Клиентские ограничения помогают при выборе файла.
+- **Несколько шагов.** Раздели редактор на «Карточку» и «Версии» через
+  `AppForm.Steps`, `AppForm.Steps.Step` и `AppForm.Steps.Navigation`.
+  `validateOnNext` проверяет текущий шаг. Финальная отправка использует общий
+  серверный контракт и сохраняет игру одной транзакцией.

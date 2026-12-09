@@ -1,0 +1,15 @@
+# <%= name %>
+
+Минимальное приложение на Next.js и Chakra UI.
+
+Добавьте каталог, содержащий это приложение, в корневые Bun workspaces (шаблон `<%= appDir.slice(0, appDir.lastIndexOf('/')) %>/*`).
+Установите зависимости из корня командой `bun install`. Для команд ниже нужны установленные в workspace
+`@letar/nx`, Nx, ESLint, TypeScript, Vitest, dprint и `@types/node`.
+
+- `nx dev <%= name %>` — http://localhost:<%= port %>
+- `nx build <%= name %>`, затем `nx start <%= name %>` — локальный запуск production-сборки.
+- `nx run-many -t lint,typecheck,test --projects=<%= name %>` — проверки.
+- `nx run <%= name %>:format` — форматирование.
+
+Тема, провайдер и toaster находятся в `src/app`. Dev и build используют webpack для совместимости
+первой отрисовки Chakra и Emotion с Next.js.

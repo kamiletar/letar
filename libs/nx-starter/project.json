@@ -1,0 +1,158 @@
+{
+  "name": "letar-nx",
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "libs/nx-starter/src",
+  "projectType": "library",
+  "tags": [
+    "scope:shared",
+    "type:util",
+    "owner:letar"
+  ],
+  "targets": {
+    "typecheck": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "tsc --project tsconfig.build.json --noEmit",
+        "cwd": "libs/nx-starter"
+      },
+      "dependsOn": [
+        "^typecheck"
+      ],
+      "cache": true,
+      "inputs": [
+        "default",
+        "{projectRoot}/tsconfig.build.json"
+      ],
+      "outputs": [],
+      "metadata": {
+        "description": "Type-check library and generate declarations",
+        "technologies": [
+          "typescript"
+        ]
+      }
+    },
+    "typecheck:tsgo": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "tsgo --project tsconfig.build.json --noEmit",
+        "cwd": "libs/nx-starter"
+      },
+      "dependsOn": [
+        "^typecheck:tsgo"
+      ],
+      "cache": true,
+      "inputs": [
+        "default",
+        "^production",
+        "{projectRoot}/tsconfig.build.json"
+      ],
+      "outputs": [],
+      "metadata": {
+        "description": "Type-check library with tsgo (faster)",
+        "technologies": [
+          "typescript",
+          "tsgo"
+        ]
+      }
+    },
+    "test": {
+      "options": {
+        "config": "vitest.config.mts"
+      }
+    },
+    "oxlint": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "bunx oxlint src --config ../../.oxlintrc.json",
+        "cwd": "libs/nx-starter"
+      },
+      "cache": true,
+      "inputs": [
+        "default",
+        "{workspaceRoot}/.oxlintrc.json"
+      ],
+      "metadata": {
+        "description": "Fast lint with oxlint",
+        "technologies": [
+          "oxlint"
+        ]
+      }
+    },
+    "lint": {
+      "executor": "nx:run-commands",
+      "dependsOn": [
+        "oxlint"
+      ],
+      "options": {
+        "command": "eslint .",
+        "cwd": "libs/nx-starter"
+      }
+    },
+    "format": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "dprint fmt",
+        "cwd": "libs/nx-starter"
+      },
+      "cache": false,
+      "metadata": {
+        "description": "Format files with dprint (~30x faster than Prettier)",
+        "technologies": [
+          "dprint"
+        ]
+      }
+    },
+    "format:check": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "dprint check",
+        "cwd": "libs/nx-starter"
+      },
+      "cache": true,
+      "inputs": [
+        "default",
+        "{workspaceRoot}/dprint.json"
+      ],
+      "metadata": {
+        "description": "Check file formatting with dprint",
+        "technologies": [
+          "dprint"
+        ]
+      }
+    },
+    "build:npm": {
+      "executor": "nx:run-commands",
+      "cache": true,
+      "inputs": [
+        "default",
+        "{projectRoot}/scripts/build.mjs",
+        "{projectRoot}/tsconfig.build.json",
+        "{projectRoot}/package.publish.json",
+        "{workspaceRoot}/scripts/write-publish-package-json.mjs"
+      ],
+      "outputs": [
+        "{projectRoot}/dist"
+      ],
+      "options": {
+        "command": "node scripts/build.mjs",
+        "cwd": "libs/nx-starter"
+      }
+    },
+    "build": {
+      "dependsOn": [
+        "build:npm"
+      ]
+    },
+    "test:package": {
+      "executor": "nx:run-commands",
+      "dependsOn": [
+        "build:npm"
+      ],
+      "cache": false,
+      "options": {
+        "command": "node scripts/test-package.mjs",
+        "cwd": "libs/nx-starter"
+      }
+    }
+  }
+}

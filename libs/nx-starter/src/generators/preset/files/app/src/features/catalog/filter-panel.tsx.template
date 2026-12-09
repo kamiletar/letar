@@ -1,0 +1,155 @@
+'use client'
+
+import { Box, Button, Grid, HStack, Input, NativeSelect, Stack, Text } from '@chakra-ui/react'
+import { type CatalogFilters, type ListScope } from '<%= domainPackage %>'
+import { type FormEvent, useEffect, useRef, useState } from 'react'
+import { PlatformFamilyFormSchema } from '../../generated/form-schemas/enums/PlatformFamily.form'
+import { listFilterError, parseListFilters } from './list-filters'
+
+type Option = { id: string; name: string }
+export type FilterOptions = Record<'genre' | 'studio' | 'platform', Option[]>
+const familyLabels = { PC: 'ПК', XBOX: 'Xbox', PLAYSTATION: 'PlayStation' } satisfies Record<
+  (typeof PlatformFamilyFormSchema.options)[number], string
+>
+const family = PlatformFamilyFormSchema.options.map((id) => ({ id, name: familyLabels[id] }))
+const lists = { genre: 'Жанры', studio: 'Студии', platform: 'Платформы', family: 'Семейства платформ' } as const
+const modes = { localCoop: 'Локальный кооператив', onlineCoop: 'Сетевой кооператив' } as const
+const bounds = { yearFrom: 'Год от', yearTo: 'Год до', localPlayers: 'Локальных игроков от', onlinePlayers: 'Сетевых игроков от' } as const
+const modeLabels = { yes: 'Есть', no: 'Нет', unknown: 'Неизвестно' } as const
+const sorts = {
+  catalog: { 'title-asc': 'Название А–Я', 'title-desc': 'Название Я–А', newest: 'Новые игры' },
+  library: { 'added-desc': 'Недавно добавленные', 'title-asc': 'Название А–Я', 'rating-desc': 'Высокая оценка' },
+}
+
+interface PanelProps {
+  scope: ListScope
+  filters: CatalogFilters
+  filterKey: string
+  options: FilterOptions
+  onChange: (filters: CatalogFilters, replace?: boolean) => void
+  onReset: () => void
+}
+
+export function FilterPanel({ scope, filters, filterKey, options, onChange, onReset }: PanelProps) {
+  const [search, setSearch] = useState({ source: filters.q, value: filters.q })
+  const [error, setError] = useState<{ url: string; message: string } | undefined>(undefined)
+  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
+  if (search.source !== filters.q) {
+    setSearch({ source: filters.q, value: filters.q })
+  }
+  const value = search.source === filters.q ? search.value : filters.q
+  useEffect(() => () => clearTimeout(timer.current), [filterKey])
+  const allOptions = { ...options, family }
+  const active = [
+    ...Object.keys(lists).flatMap((name) => {
+      const key = name as keyof typeof lists
+      return filters[key].map((id) => allOptions[key].find((option) => option.id === id)?.name ?? id)
+    }),
+    ...Object.entries(bounds).flatMap(([name, label]) => {
+      const amount = filters[name as keyof typeof bounds]
+      return amount === undefined ? [] : [`${label} ${amount}`]
+    }),
+    ...Object.entries(modes).flatMap(([name, label]) => {
+      const mode = filters[name as keyof typeof modes]
+      return mode === undefined ? [] : [`${label}: ${modeLabels[mode]}`]
+    }),
+  ]
+
+  function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    clearTimeout(timer.current)
+    const params = new URLSearchParams()
+    for (const [key, field] of new FormData(event.currentTarget)) {
+      if (typeof field === 'string') { params.append(key, field) }
+    }
+    try {
+      onChange(parseListFilters(params, scope))
+      setError(undefined)
+    } catch (cause) {
+      setError({ url: filterKey, message: listFilterError(cause) })
+    }
+  }
+
+  return (
+    <form onSubmit={submit}>
+      <Stack gap="3">
+        <label>
+          Поиск по названию
+          <Input name="q" value={value} maxLength={120} onChange={(event) => {
+            const next = event.target.value
+            setSearch({ source: filters.q, value: next })
+            clearTimeout(timer.current)
+            timer.current = setTimeout(() => onChange({ ...filters, q: next, page: 1 }, true), 300)
+          }} />
+        </label>
+        <Stack key={JSON.stringify({ ...filters, q: '', page: 1 })} gap="3">
+          <Grid templateColumns={{ base: '1fr', sm: 'repeat(2, minmax(0, 1fr))' }} gap="3">
+            {Object.entries(lists).map(([name, label]) => {
+              const key = name as keyof typeof lists
+              const choices = new Map(allOptions[key].map((option) => [option.id, option.name]))
+              for (const selected of filters[key]) {
+                if (!choices.has(selected)) { choices.set(selected, selected) }
+              }
+              return (
+                <Box as="details" key={key} borderWidth="1px" rounded="md" p="2">
+                  <summary>{label}{filters[key].length > 0 && ` (${filters[key].length})`}</summary>
+                  <Stack maxH="40" overflowY="auto" gap="1" mt="2">
+                    {[...choices].map(([id, text]) => (
+                      <label key={id}><input type="checkbox" name={key} value={id} defaultChecked={filters[key].includes(id)} /> {text}</label>
+                    ))}
+                    {choices.size === 0 && <Text>Нет вариантов.</Text>}
+                  </Stack>
+                </Box>
+              )
+            })}
+            {Object.entries(bounds).map(([name, label]) => {
+              const key = name as keyof typeof bounds
+              const isYear = key.startsWith('year')
+              return (
+                <label key={key}>
+                  {label}
+                  <Input type="number" name={key} min={isYear ? 1970 : 2} max={isYear ? 2100 : 64} defaultValue={filters[key]} />
+                </label>
+              )
+            })}
+            {Object.entries(modes).map(([name, label]) => {
+              const key = name as keyof typeof modes
+              return (
+                <label key={key}>
+                  {label}
+                  <NativeSelect.Root><NativeSelect.Field name={key} defaultValue={filters[key] ?? ''}>
+                    <option value="">Любой</option>
+                    {Object.entries(modeLabels).map(([id, text]) => <option key={id} value={id}>{text}</option>)}
+                  </NativeSelect.Field><NativeSelect.Indicator /></NativeSelect.Root>
+                </label>
+              )
+            })}
+            <label>
+              Сортировка
+              <NativeSelect.Root><NativeSelect.Field name="sort" defaultValue={filters.sort}>
+                {Object.entries(sorts[scope]).map(([id, text]) => <option key={id} value={id}>{text}</option>)}
+              </NativeSelect.Field><NativeSelect.Indicator /></NativeSelect.Root>
+            </label>
+            <label>
+              На странице
+              <NativeSelect.Root><NativeSelect.Field name="pageSize" defaultValue={filters.pageSize}>
+                {[12, 24, 48].map((size) => <option key={size}>{size}</option>)}
+              </NativeSelect.Field><NativeSelect.Indicator /></NativeSelect.Root>
+            </label>
+          </Grid>
+        </Stack>
+        {active.length > 0 && <Text>Фильтры: {active.join(' · ')}</Text>}
+        {error?.url === filterKey && <Text role="alert">{error.message}</Text>}
+        <HStack wrap="wrap">
+          <Button type="submit">Применить фильтры</Button>
+          <Button type="button" variant="outline" onClick={() => {
+            clearTimeout(timer.current)
+            setSearch({ source: '', value: '' })
+            setError(undefined)
+            onReset()
+          }}>Сбросить</Button>
+        </HStack>
+      </Stack>
+    </form>
+  )
+}

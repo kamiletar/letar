@@ -1,0 +1,19 @@
+import { expect, it } from 'vitest'
+import { parseCatalogFilters, serializeCatalogFilters } from './index'
+
+it('удаляет повторы и пустые значения, канонизирует URL', () => {
+  const parsed = parseCatalogFilters(new URLSearchParams('q=++Portal+&genre=b&genre=a&genre=b&genre=&page=2&page=2&unknown=1'))
+  expect(parsed).toMatchObject({ q: 'Portal', genre: ['a', 'b'], page: 2, pageSize: 24, sort: 'title-asc' })
+  expect(serializeCatalogFilters(parsed).toString()).toBe('q=Portal&genre=a&genre=b&page=2')
+})
+
+it.each(['page=1e2', 'page=0', 'pageSize=25', 'page=1&page=2', 'yearFrom=2024&yearTo=2018', 'localCoop=unknown&localPlayers=4', 'onlineCoop=false', 'sort=rating-desc'])(
+  'отклоняет неверный фильтр %s',
+  (value) => expect(() => parseCatalogFilters(new URLSearchParams(value))).toThrow(),
+)
+
+it('сохраняет нулевое множество фильтров и сортировку библиотеки', () => {
+  expect(serializeCatalogFilters({}, 'library').toString()).toBe('')
+  const params = new URLSearchParams('family=PC&yearTo=2024&onlineCoop=unknown&sort=rating-desc&pageSize=12')
+  expect(serializeCatalogFilters(parseCatalogFilters(params, 'library'), 'library').toString()).toBe(params.toString())
+})

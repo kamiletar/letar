@@ -1,0 +1,12 @@
+import 'server-only'
+import { getSession } from './auth'
+import { getDatabaseUrl } from './database-url'
+import { createPolicyDatabase } from './db-policy'
+
+let database: ReturnType<typeof createPolicyDatabase> | undefined
+
+export async function getRequestDatabase() {
+  const session = await getSession()
+  database ??= createPolicyDatabase(getDatabaseUrl())
+  return { userId: session?.user.id, db: database.forUser(session?.user.id) }
+}

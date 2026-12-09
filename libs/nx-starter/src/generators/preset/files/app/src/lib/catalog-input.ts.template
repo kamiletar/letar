@@ -1,0 +1,27 @@
+import { z } from 'zod/v4'
+import { GameCreateFormSchema } from '../generated/form-schemas/Game.form'
+import { PlatformReleaseCreateFormSchema } from '../generated/form-schemas/PlatformRelease.form'
+import { referenceId } from '../features/references/reference-schema'
+
+export const CreateGameInput = GameCreateFormSchema.pick({ title: true, description: true }).strict().extend({
+  title: GameCreateFormSchema.shape.title.trim().min(1, 'Введите название игры.'),
+})
+
+export const ReleaseFields = PlatformReleaseCreateFormSchema.pick({
+  platformId: true,
+  year: true,
+  localCoop: true,
+  onlineCoop: true,
+  localMaxPlayers: true,
+  onlineMaxPlayers: true,
+}).extend({ platformId: referenceId.meta(PlatformReleaseCreateFormSchema.shape.platformId.meta() ?? {}) })
+
+export function checkCoop(release: z.output<typeof ReleaseFields>, context: z.RefinementCtx) {
+  for (const [coop, max] of [['localCoop', 'localMaxPlayers'], ['onlineCoop', 'onlineMaxPlayers']] as const) {
+    if (release[max] != null && release[coop] !== true) {
+      context.addIssue({ code: 'custom', path: [max], message: 'Включите кооператив для этого режима.' })
+    }
+  }
+}
+
+export const CreateReleaseInput = ReleaseFields.strict().superRefine(checkCoop)

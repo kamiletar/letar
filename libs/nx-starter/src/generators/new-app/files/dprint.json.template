@@ -1,0 +1,5 @@
+{
+  "extends": "<%= '../'.repeat(appDir.split('/').length) %>node_modules/@letar/nx/configs/dprint.json",
+  "includes": ["**/*.{ts,tsx,mts,mjs,json,md}"],
+  "excludes": ["node_modules/**", "dist/**", ".next/**", "next-env.d.ts"]
+}

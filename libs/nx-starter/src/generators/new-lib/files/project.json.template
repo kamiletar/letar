@@ -1,0 +1,13 @@
+{
+  "name": "<%= name %>",
+  "sourceRoot": "<%= libDir %>/src",
+  "projectType": "library",
+  "tags": ["scope:<%= scope %>", "type:util"],
+  "targets": {
+    "lint": { "executor": "nx:run-commands", "options": { "command": "eslint src", "cwd": "<%= libDir %>" } },
+    "typecheck": { "executor": "nx:run-commands", "options": { "command": "tsc -p tsconfig.json --noEmit", "cwd": "<%= libDir %>" } },
+    "test": { "executor": "nx:run-commands", "options": { "command": "vitest run", "cwd": "<%= libDir %>" } },
+    "format": { "executor": "nx:run-commands", "options": { "command": "dprint fmt", "cwd": "<%= libDir %>" } },
+    "format:check": { "executor": "nx:run-commands", "options": { "command": "dprint check", "cwd": "<%= libDir %>" } }
+  }
+}

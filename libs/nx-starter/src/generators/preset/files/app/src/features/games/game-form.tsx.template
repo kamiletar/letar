@@ -1,0 +1,150 @@
+'use client'
+
+import { Field, NativeSelect, SimpleGrid, Stack, Text } from '@chakra-ui/react'
+import { useActionFormErrors, useDeclarativeForm, useFieldActions, useFormGroup } from '@letar/forms'
+import { unwrapActionResult } from '@letar/forms/server-errors'
+import { useQueryClient } from '@tanstack/react-query'
+import { useRouter } from 'next/navigation'
+import { useId, useRef, useState } from 'react'
+import { AppForm } from '../../components/app-form'
+import { ReleaseFields } from '../../lib/catalog-input'
+import { ReferenceArray } from '../references/reference-array'
+import { ReferenceSelectionProvider } from '../references/reference-selection-provider'
+import { catalogKey, libraryKey } from '../catalog/list-keys'
+import { saveGameAction } from './game-actions'
+import { GameEditorInput, type GameEditorValues, type GameTarget, type ReleaseInput } from './game-schema'
+
+const emptyRelease: ReleaseInput = { platformId: '', localCoop: null, onlineCoop: null }
+const coopTitles = { local: 'Локальный кооператив', online: 'Сетевой кооператив' }
+
+function CoopFields({ mode }: { mode: 'local' | 'online' }) {
+  const name = `${mode}Coop` as const
+  const maxName = `${mode}MaxPlayers` as const
+  const id = useId()
+  const coop = useFieldActions<boolean | null | undefined>(name)
+  const max = useFieldActions<number | null | undefined>(maxName)
+  return (
+    <Stack gap="2">
+      <Field.Root>
+        <Field.Label htmlFor={id}>{(ReleaseFields.shape[name].meta()?.ui as { title?: string } | undefined)?.title ?? coopTitles[mode]}</Field.Label>
+        <NativeSelect.Root>
+          <NativeSelect.Field
+            id={id}
+            value={coop.value == null ? 'unknown' : String(coop.value)}
+            onChange={(event) => {
+              const selected = event.currentTarget.value
+              coop.onChange(selected === 'unknown' ? null : selected === 'true')
+              if (selected !== 'true') { max.onChange(null); max.clearError() }
+            }}
+          >
+            <option value="unknown">Неизвестно</option>
+            <option value="true">Есть</option>
+            <option value="false">Нет</option>
+          </NativeSelect.Field>
+          <NativeSelect.Indicator />
+        </NativeSelect.Root>
+      </Field.Root>
+      {coop.value === true && <AppForm.Field.Number name={maxName} hideControls />}
+    </Stack>
+  )
+}
+
+function ReleaseValidationErrors() {
+  const { form } = useDeclarativeForm()
+  const group = useFormGroup()
+  const path = group?.name.replace(/\.(\d+)$/, '[$1]')
+  return (
+    <form.Subscribe selector={(state: { errors: unknown[]; submissionAttempts: number }) => (
+      state.submissionAttempts > 0 ? state.errors : undefined
+    )}>
+      {(errors: unknown[] | undefined) => {
+        if (!errors || !path) { return null }
+        // Zod-ошибки массива приходят с индексом в скобках, а Group.List привязывает поля через точки.
+        const messages = new Set<string>()
+        for (const error of errors) {
+          if (!error || typeof error !== 'object') { continue }
+          for (const [field, issues] of Object.entries(error)) {
+            if (!field.startsWith(`${path}.`) || !Array.isArray(issues)) { continue }
+            for (const issue of issues) {
+              if (typeof issue?.message === 'string') { messages.add(issue.message) }
+            }
+          }
+        }
+        return Array.from(messages, (message) => <Text role="alert" color="fg.error" key={message}>{message}</Text>)
+      }}
+    </form.Subscribe>
+  )
+}
+
+function ReleaseFieldsRow() {
+  const { value: id } = useFieldActions<string | undefined>('id')
+  return (
+    <Stack as="fieldset" gap="3" borderWidth="1px" borderRadius="md" p="4">
+      <legend>Платформенная версия</legend>
+      <SimpleGrid columns={{ base: 1, md: 2 }} gap="3" alignItems="start">
+        <AppForm.Select.Platform name="platformId" disabled={Boolean(id)} />
+        <AppForm.Field.Number name="year" hideControls />
+        <CoopFields mode="local" />
+        <CoopFields mode="online" />
+      </SimpleGrid>
+      <ReleaseValidationErrors />
+      <AppForm.Group.List.Button.Remove>Убрать версию</AppForm.Group.List.Button.Remove>
+    </Stack>
+  )
+}
+
+export function GameForm({ initialValue, target }: { initialValue: GameEditorValues; target?: GameTarget }) {
+  const router = useRouter()
+  const queryClient = useQueryClient()
+  const { formRef, middleware } = useActionFormErrors()
+  const submission = useRef<Promise<void> | null>(null)
+  const [pending, setPending] = useState(false)
+
+  function submit(values: GameEditorValues) {
+    if (submission.current) { return submission.current }
+    setPending(true)
+    submission.current = saveGameAction(values, target).then(async (result) => {
+      const game = unwrapActionResult(result)
+      await Promise.all([queryClient.invalidateQueries({ queryKey: catalogKey }), queryClient.invalidateQueries({ queryKey: libraryKey })])
+      router.replace(`/games/${game.id}`)
+    }).catch((error: unknown) => {
+      submission.current = null
+      setPending(false)
+      throw error
+    })
+    return submission.current
+  }
+
+  return (
+    <ReferenceSelectionProvider canCreate>
+      <AppForm
+        schema={GameEditorInput}
+        initialValue={initialValue}
+        formRef={formRef}
+        middleware={middleware}
+        onSubmit={submit}
+      >
+        <Stack gap="5" asChild>
+          <fieldset disabled={pending} aria-busy={pending}>
+            <AppForm.Field.String name="title" />
+            <AppForm.Field.Textarea name="description" />
+            <SimpleGrid columns={{ base: 1, md: 2 }} gap="4">
+              <ReferenceArray kind="genres" />
+              <ReferenceArray kind="studios" />
+            </SimpleGrid>
+            <AppForm.Group.List name="releases" wrapper={({ children }) => (
+              <Stack gap="3" align="stretch">
+                {children}
+                <AppForm.Group.List.Button.Add defaultValue={emptyRelease}>Добавить версию</AppForm.Group.List.Button.Add>
+              </Stack>
+            )}>
+              <ReleaseFieldsRow />
+            </AppForm.Group.List>
+            <AppForm.Errors title="Проверьте данные игры" />
+            <AppForm.Button.Submit>Сохранить игру</AppForm.Button.Submit>
+          </fieldset>
+        </Stack>
+      </AppForm>
+    </ReferenceSelectionProvider>
+  )
+}

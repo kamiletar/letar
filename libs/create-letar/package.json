@@ -1,0 +1,9 @@
+{
+  "name": "create-letar",
+  "version": "0.3.1",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "create-nx-workspace": "24.0.6"
+  }
+}

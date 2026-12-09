@@ -1,0 +1,24 @@
+{
+  "generators": {
+    "record-workspace-package-input": {
+      "version": "0.3.0",
+      "description": "Добавить корневой package.json в общие входы кэша",
+      "factory": "./migrations/record-package-input#recordPackageInput"
+    },
+    "refresh-managed-agents-for-profiles": {
+      "version": "0.3.0",
+      "description": "Обновить снимок общих инструкций после сверки baseline",
+      "factory": "./migrations/refresh-agents#refreshAgents"
+    }
+  },
+  "packageJsonUpdates": {
+    "starter-0.3.0": {
+      "version": "0.3.0",
+      "packages": {
+        "nx": {
+          "version": "24.0.6"
+        }
+      }
+    }
+  }
+}

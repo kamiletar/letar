@@ -1,0 +1,18 @@
+# @<%= scope %>/<%= name %>
+
+<%= description %>
+
+```typescript
+<% if (react) { %>import { Feature } from '@<%= scope %>/<%= name %>'
+<% } else { %>import { feature } from '@<%= scope %>/<%= name %>'
+<% } %>```
+
+Добавьте пакет в `dependencies` потребителя как `workspace:*` и выполните `bun install`.
+Корневой `package.json` должен включать каталог библиотеки в `workspaces`.
+Инструменты `typescript`, `vitest`, `eslint`, `dprint`, `@types/node` и `@letar/nx`
+устанавливаются в корне workspace.
+
+```bash
+nx run-many -t lint,typecheck,test --projects=<%= name %>
+nx run <%= name %>:format
+```

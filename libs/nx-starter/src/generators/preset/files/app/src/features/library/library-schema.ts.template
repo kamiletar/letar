@@ -1,0 +1,17 @@
+import { z } from 'zod/v4'
+import { LibraryEntryCreateFormSchema } from '../../generated/form-schemas/LibraryEntry.form'
+import type { LibraryStatus } from '../../generated/models'
+import { referenceId } from '../references/reference-schema'
+
+const editable = LibraryEntryCreateFormSchema.pick({ status: true, rating: true, note: true })
+export const LibraryFormInput = editable.strip()
+export const LibrarySaveInput = editable.strict()
+export const LibraryTarget = z.strictObject({ gameId: referenceId, releaseId: referenceId, id: referenceId.optional() })
+
+export type LibraryTarget = z.input<typeof LibraryTarget>
+export type LibraryValues = z.input<typeof LibraryFormInput>
+export type LibraryRecord = LibraryValues & { id: string }
+
+export const statusLabels = {
+  PLANNED: 'В планах', PLAYING: 'Играю', COMPLETED: 'Пройдено', ON_HOLD: 'Отложено',
+} satisfies Record<LibraryStatus, string>

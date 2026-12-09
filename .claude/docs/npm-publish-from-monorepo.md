@@ -16,17 +16,19 @@ grep -l '"build:npm"' libs/*/project.json apps/*/project.json
 <!-- doc-count: {"cmd": "grep -l '\"build:npm\"' libs/*/project.json apps/*/project.json | wc -l", "expect": 19} -->
 
 Отдельно: наличие `build:npm` ≠ пакет опубликован. Что реально уходит на npm, задаёт реестр
-[scripts/data/npm-published-packages.json](/scripts/data/npm-published-packages.json) — шесть пакетов
-волны 1 (решение владельца, 2026-10-18), порядок в файле — порядок публикации:
+[scripts/data/npm-published-packages.json](/scripts/data/npm-published-packages.json). В нём шесть
+пакетов волны 1 и два пакета стартера. Порядок в файле учитывает зависимости при публикации.
 
-| Пакет (тег)            | Зависит от (опубликованного) | Что проверяет smoke |
-| ---------------------- | ---------------------------- | ------------------- |
-| `forms-core`           | —                            | Next, Vite          |
-| `forms-react`          | `forms-core`                 | Next, Vite          |
-| `forms`                | `forms-core`, `forms-react`  | Next, Vite          |
-| `forms-query`          | `forms-core`                 | Vite                |
-| `zenstack-form-plugin` | —                            | ZenStack-генерация  |
-| `form-mcp`             | —                            | MCP по stdio        |
+| Пакет (тег)            | Зависит от (опубликованного) | Что проверяет smoke                                  |
+| ---------------------- | ---------------------------- | ---------------------------------------------------- |
+| `forms-core`           | —                            | Next, Vite                                           |
+| `forms-react`          | `forms-core`                 | Next, Vite                                           |
+| `forms`                | `forms-core`, `forms-react`  | Next, Vite                                           |
+| `forms-query`          | `forms-core`                 | Vite                                                 |
+| `zenstack-form-plugin` | —                            | ZenStack-генерация                                   |
+| `form-mcp`             | —                            | MCP по stdio                                         |
+| `nx-starter`           | —                            | `@letar/nx`, нейтральное приложение и игровой пример |
+| `create-letar`         | `@letar/nx` той же версии    | CLI `create-letar`, установка обоих профилей         |
 
 Остальные библиотеки с `build:npm` (скины shadcn/Vue/Angular, `number-words` и др.) в волну не входят:
 тегов у них нет, публиковать их пока нельзя. Список тегов в [publish-npm.yml](/.github/workflows/publish-npm.yml)
@@ -41,7 +43,7 @@ grep -l '"build:npm"' libs/*/project.json apps/*/project.json
 
 ## Как выпустить версию
 
-Публикует только CI по тегу, из `libs/<пакет>/dist` — по OIDC, без токена npm. Тег ставит владелец
+После настройки Trusted Publisher версии публикует CI по тегу через OIDC. Тег ставит владелец
 (решение D5): агент до push и тега не доходит.
 
 1. **Версия и журнал.** Поднять `version` в `libs/<пакет>/package.json`, добавить запись в `libs/<пакет>/CHANGELOG.md`.
@@ -64,8 +66,9 @@ grep -l '"build:npm"' libs/*/project.json apps/*/project.json
    Порядок тегов — по таблице выше: зависимость должна быть уже в npm, иначе preflight откажет с текстом
    «сначала опубликуй @letar/forms-core …». Для `forms` порядок такой: `forms-core` → `forms-react` → `forms`.
 5. **CI** (`publish-npm.yml`, два job): `build` без прав на публикацию — сборка, `check-npm-package-integrity
-   --build --publint`, проверка реестра npm, smoke в чистых проектах; `publish` получает только готовый dist,
-   сверяет манифест и делает `npm publish --provenance --tag next`, затем GitHub release.
+   --build --publint`, проверка реестра npm, создание и проверка архива `npm pack`, smoke в чистых проектах.
+   Для стартера smoke устанавливает именно проверенные архивы. `publish` сверяет SHA-256 и манифест архива,
+   публикует его с `--provenance --tag next` и создаёт GitHub release.
 6. **Проверить** страницу пакета на npmjs.com: значок provenance, dist-tag `next`.
 
 **Канал `next`.** Все версии волны 1 выходят в dist-tag `next` (решение D3). Перевод в стабильный канал — вручную:
@@ -78,7 +81,7 @@ npm dist-tag add @letar/forms-core@0.31.0 latest
 (в `--dry-run` пишет «with tag latest»). Без явного `--tag` первая публикация ушла бы в `latest`.
 
 **Ручной запуск** (`workflow_dispatch`, поля `project` и `dry_run`). По умолчанию `dry_run: true`: сборка, проверки,
-smoke и `npm publish --dry-run`; реестр npm в этом режиме не опрашивается (зависимости могут быть не опубликованы).
+smoke и `npm publish --dry-run --offline`. Проверку реестра можно пропустить, пока зависимости готовятся к первой публикации.
 Реальную публикацию делает только тег.
 
 **Проверки на PR** — workflow `npm-packages.yml` (пути шести пакетов и скриптов выпуска): целостность + smoke,
@@ -118,6 +121,31 @@ smoke и `npm publish --dry-run`; реестр npm в этом режиме не
    прогон в работе и один в очереди, третий вытесняет ожидающий (`cancelled`). Так 2026-10-20 отменился выпуск
    `zenstack-form-plugin`; лечится `gh run rerun <id>` после окончания остальных, тег заново ставить не нужно.
    Сразу после публикации npm пишет «package is being processed» — `dist-tag next` появляется через несколько минут.
+
+### Первый выпуск стартера
+
+1. Запусти ручной dry run для `nx-starter` и `create-letar`. Для локальной проверки ниже каждая команда
+   печатает путь к архиву и его SHA-256.
+
+   ```bash
+   node scripts/npm-release-preflight.mjs --project nx-starter --skip-registry
+   node scripts/npm-release-preflight.mjs --project create-letar --skip-registry
+   npm publish --dry-run --offline --ignore-scripts --access public --tag next "<путь к .tgz>"
+   ```
+
+2. Для первой публикации нужны двухфакторный вход, право публикации в scope `@letar` и возможность
+   зарегистрировать имя `create-letar`. Перед выпуском сверь SHA-256 и опубликуй проверенные архивы с
+   `--ignore-scripts --access public --tag next`. Сначала `@letar/nx`, затем `create-letar` той же версии.
+   Дождись, пока `npm view @letar/nx@<версия> version` вернёт точную версию.
+   [Создание публичного пакета в scope](https://docs.npmjs.com/creating-and-publishing-scoped-public-packages),
+   [параметры npm publish](https://docs.npmjs.com/cli/v11/commands/npm-publish/).
+3. Настрой Trusted Publisher для обоих пакетов на `kamiletar/letar`, workflow `publish-npm.yml`,
+   поле environment оставь пустым. npm даёт два дня на первую успешную публикацию через новую
+   настройку. Для уже опубликованной первой версии повторный тег выпуска не нужен.
+   [Trusted Publishing в npm](https://docs.npmjs.com/trusted-publishers/).
+4. Проверь внешнюю установку с каналом `next` и только после приёмки перенеси обе версии в `latest`
+   через `npm dist-tag add`, начиная с `@letar/nx`. Для последующих версий используй теги
+   `nx-starter-v<V>` и `create-letar-v<V>` в том же порядке.
 
 ## Что проверяют `check-npm-package-integrity` и smoke
 

@@ -1,0 +1,114 @@
+{
+  "name": "create-letar",
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "libs/create-letar/src",
+  "projectType": "library",
+  "tags": [
+    "scope:shared",
+    "type:util",
+    "owner:letar"
+  ],
+  "targets": {
+    "lint": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "eslint .",
+        "cwd": "libs/create-letar"
+      },
+      "dependsOn": [
+        "oxlint"
+      ]
+    },
+    "oxlint": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "bunx oxlint src --config ../../.oxlintrc.json",
+        "cwd": "libs/create-letar"
+      },
+      "cache": true,
+      "inputs": [
+        "default",
+        "{workspaceRoot}/.oxlintrc.json"
+      ],
+      "metadata": {
+        "description": "Fast lint with oxlint",
+        "technologies": [
+          "oxlint"
+        ]
+      }
+    },
+    "typecheck:tsgo": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "tsgo -p tsconfig.lib.json --noEmit",
+        "cwd": "libs/create-letar"
+      }
+    },
+    "typecheck": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "tsc -p tsconfig.lib.json --noEmit",
+        "cwd": "libs/create-letar"
+      }
+    },
+    "format": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "dprint fmt",
+        "cwd": "libs/create-letar"
+      }
+    },
+    "format:check": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "dprint check",
+        "cwd": "libs/create-letar"
+      }
+    },
+    "build:npm": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "node scripts/build.mjs",
+        "cwd": "libs/create-letar"
+      },
+      "cache": true,
+      "outputs": [
+        "{projectRoot}/dist"
+      ],
+      "inputs": [
+        "default",
+        "{workspaceRoot}/libs/nx-starter/src/compatibility/compatibility.json",
+        "{workspaceRoot}/scripts/write-publish-package-json.mjs"
+      ]
+    },
+    "build": {
+      "dependsOn": [
+        "build:npm"
+      ]
+    },
+    "test:package": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "node scripts/test-package.mjs",
+        "cwd": "libs/create-letar"
+      },
+      "dependsOn": [
+        "build:npm",
+        {
+          "projects": [
+            "letar-nx"
+          ],
+          "target": "build:npm"
+        }
+      ]
+    },
+    "test:handoff": {
+      "executor": "nx:run-commands",
+      "cache": false,
+      "options": {
+        "command": "bun scripts/test-handoff.mjs",
+        "cwd": "libs/create-letar"
+      }
+    }
+  }
+}
