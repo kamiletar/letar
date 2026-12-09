@@ -73,7 +73,7 @@ jobs:
 
     steps:
       - name: Checkout (без приватных submodule — см. шапку файла)
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
         with:
           fetch-depth: 0
           submodules: false
@@ -82,7 +82,7 @@ jobs:
       # этот workflow был зелёным, а не HEAD~1. Иначе после красного прогона
       # сломанные проекты выпадают из affected и ошибка «зарастает».
       - name: Derive SHAs for nx affected
-        uses: nrwl/nx-set-shas@v4
+        uses: nrwl/nx-set-shas@v5
 
       - name: Setup Bun
         uses: oven-sh/setup-bun@v2
@@ -92,7 +92,7 @@ jobs:
           bun-version: 1.4.4
 
       - name: Setup Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v5
         with:
           node-version: 24
 
