@@ -1,17 +1,17 @@
 ---
 id: LT-091
 title: Стартер Letar для параллельной разработки и передачи приложений
-status: blocked
+status: done
 size: L
 area: tooling
 priority: 3
-blocked_by:
-  - LT-102
+blocked_by: []
 owner: ""
 stage: ""
 source: Обсуждение с Kami, 2026-11-22
 created: 2026-11-22
-updated: 2026-12-05
+updated: 2026-12-09
+closed: 2026-12-09
 ---
 
 ## Что и зачем
@@ -79,7 +79,7 @@ updated: 2026-12-05
 - [x] Проверены платформенные фильтры на контрпримере с разными годами/режимами одной игры.
 - [x] В наличии рабочее приложение, используемая им собственная библиотека и учебные инструкции.
 - [x] Реальное обновление сохраняет пользовательские изменения и сообщает ручные шаги.
-- [ ] Кандидат опубликован с одобрения владельца, установка с публичного npm подтверждена на Windows и Linux.
+- [x] Кандидат опубликован с одобрения владельца, установка с публичного npm подтверждена на Windows и Linux.
 
 ## План
 
@@ -90,7 +90,7 @@ updated: 2026-12-05
 | Направление           | Порядок выполнения                                                                                                                                                                                                                                                                                                                                                                                |
 | --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Новый проект          | [LT-121](/tasks/done/2026-12/LT-121-starter-default-preset.md) → [LT-122](/tasks/done/2026-12/LT-122-starter-one-command.md) и [LT-123](/tasks/done/2026-12/LT-123-starter-agent-workflow.md)                                                                                                                                                                                                     |
-| Публичный preview CLI | [LT-135](/tasks/done/2026-12/LT-135-starter-npm-pipeline.md) → [LT-102](/tasks/LT-102-starter-first-release.md)                                                                                                                                                                                                                                                                                   |
+| Публичный preview CLI | [LT-135](/tasks/done/2026-12/LT-135-starter-npm-pipeline.md) → [LT-102](/tasks/done/2026-12/LT-102-starter-first-release.md)                                                                                                                                                                                                                                                                      |
 | Самостоятельный VPS   | [LT-126](/tasks/done/2026-12/LT-126-starter-deploy-artifacts.md) → [LT-127](/tasks/done/2026-12/LT-127-starter-deploy-setup.md) → [LT-128](/tasks/done/2026-12/LT-128-starter-deploy-host.md) → [LT-129](/tasks/done/2026-12/LT-129-starter-deploy-release.md) → [LT-130](/tasks/done/2026-12/LT-130-starter-deploy-database.md) и [LT-131](/tasks/done/2026-12/LT-131-starter-deploy-ingress.md) |
 | Передача приложения   | [LT-124](/tasks/done/2026-12/LT-124-starter-app-export-plan.md) → [LT-125](/tasks/done/2026-12/LT-125-starter-app-export.md) → [LT-132](/tasks/done/2026-12/LT-132-starter-handoff-database.md) → [LT-133](/tasks/done/2026-12/LT-133-starter-handoff-cutover.md)                                                                                                                                 |
 | Сквозная проверка     | [LT-134](/tasks/done/2026-12/LT-134-starter-multi-project-gate.md) после CLI, превью и передачи                                                                                                                                                                                                                                                                                                   |
@@ -122,8 +122,8 @@ updated: 2026-12-05
 7. [LT-098 — личная библиотека](/tasks/done/2026-11/LT-098-starter-library-filters.md): записи, выдача, фильтры и URL.
 8. [LT-099 — инструкции](/tasks/done/2026-11/LT-099-starter-agent-docs.md): контекст агентов и учебный маршрут.
 9. [LT-100 — обновления](/tasks/done/2026-11/LT-100-starter-upgrades.md): миграции, совместимость и сохранение правок.
-10. [LT-101 — CI](done/2026-11/LT-101-starter-ci-gate.md): создание/CRUD/обновление из npm-артефактов.
-11. [LT-102 — первый релиз](LT-102-starter-first-release.md): чистая проверка и reviewable release.
+10. [LT-101 — CI](/tasks/done/2026-11/LT-101-starter-ci-gate.md): создание/CRUD/обновление из npm-артефактов.
+11. [LT-102 — первый релиз](/tasks/done/2026-12/LT-102-starter-first-release.md): чистая проверка и reviewable release.
 
 В каждой сессии: прочитать эту задачу, LT-092 и свою задачу; проверить зависимости, Agent Mail
 и резервации; записать точные пути владения; выполнить проверки; коммитить только свои файлы.
@@ -152,5 +152,6 @@ updated: 2026-12-05
 Проверки использовали синтетический одноразовый стенд.
 
 Первое SSH-превью открывается одной командой по
-[LT-137](done/2026-12/LT-137-starter-one-command-preview.md).
-Остался первый публичный выпуск и повторный запуск из npm по [LT-102](LT-102-starter-first-release.md).
+[LT-137](/tasks/done/2026-12/LT-137-starter-one-command-preview.md).
+Версия 0.3.1 опубликована в npm под тегом `next`. На Windows и Linux проверено создание обоих
+профилей из публичного реестра. Подробности в [LT-102](/tasks/done/2026-12/LT-102-starter-first-release.md).
