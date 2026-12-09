@@ -11,6 +11,14 @@ const workspaceRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)),
 const nextConfig = {
   agentRules: false,
   devIndicators: false,
+  output: 'standalone',
+  outputFileTracingRoot: workspaceRoot,
+  // Фотографии портфолио уже сжаты в WebP, повторная обработка на сервере не нужна.
+  images: { unoptimized: true },
+  // Трейсер Bun может скопировать package.json без ESM-модулей, которые Next.js загружает при старте.
+  outputFileTracingIncludes: {
+    '/**/*': ['../../node_modules/.bun/@swc+helpers*/node_modules/@swc/helpers/**/*'],
+  },
   pageExtensions: ['js', 'jsx', 'ts', 'tsx', 'md', 'mdx'],
   turbopack: { root: workspaceRoot },
 
