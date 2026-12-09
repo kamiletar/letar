@@ -1,0 +1,6 @@
+import { expect, it } from 'vitest'
+import { feature } from './feature'
+
+it('возвращает имя библиотеки', () => {
+  expect(feature()).toBe('<%= name %>')
+})

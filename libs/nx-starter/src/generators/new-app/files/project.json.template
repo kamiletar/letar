@@ -1,0 +1,70 @@
+{
+  "name": "<%= name %>",
+  "sourceRoot": "<%= appDir %>/src",
+  "projectType": "application",
+  "tags": [
+    "scope:<%= scope %>",
+    "type:app"
+  ],
+  "targets": {
+    "dev": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "next dev --webpack --port <%= port %>",
+        "cwd": "<%= appDir %>"
+      }
+    },
+    "build": {
+      "executor": "nx:run-commands",
+      "outputs": [
+        "{projectRoot}/.next"
+      ],
+      "options": {
+        "command": "next build --webpack",
+        "cwd": "<%= appDir %>"
+      }
+    },
+    "start": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "next start --port <%= port %>",
+        "cwd": "<%= appDir %>"
+      }
+    },
+    "lint": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "eslint src",
+        "cwd": "<%= appDir %>"
+      }
+    },
+    "typecheck": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "tsc -p tsconfig.json --noEmit",
+        "cwd": "<%= appDir %>"
+      }
+    },
+    "test": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "vitest run",
+        "cwd": "<%= appDir %>"
+      }
+    },
+    "format": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "dprint fmt",
+        "cwd": "<%= appDir %>"
+      }
+    },
+    "format:check": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "dprint check",
+        "cwd": "<%= appDir %>"
+      }
+    }
+  }
+}

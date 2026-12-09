@@ -1,10 +1,11 @@
 import type { Tree } from '@nx/devkit'
 import { createTreeWithEmptyWorkspace } from '@nx/devkit/testing'
+import { createHash } from 'node:crypto'
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { beforeEach, describe, expect, it } from 'vitest'
-import newAppGenerator from './generator'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { newAppGenerator } from './generator'
 
 /** Корень монорепо: libs/generators/src/generators/new-app → ../../../../.. */
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../../..')
@@ -375,6 +376,49 @@ describe('new-app generator', () => {
       const f of ['README.md', 'CHANGELOG.md', 'PLAN_TESTING.md', 'tasks/README.md', 'tasks/MA-001-define-purpose.md']
     ) {
       expect(read(f)).not.toContain('<%')
+    }
+  })
+})
+
+describe('эталон вывода new-app Letar', () => {
+  it.each(
+    [
+      ['default', {}, undefined],
+      ['auto-port', {}, 3024],
+      ['explicit-port', { port: 3050 }, 3024],
+      ['private-db', { private: true, withDb: true }, undefined],
+    ] as const,
+  )('%s', async (_case, options, existingPort) => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date(2026, 10, 23, 12))
+    try {
+      const tree = createTreeWithEmptyWorkspace()
+      if (existingPort) { tree.write('apps/existing/.env', 'PORT=' + existingPort) }
+      await newAppGenerator(tree, { name: 'golden-app', ...options })
+      const files = tree.listChanges().filter(({ path }) => path.startsWith('apps/golden-app/'))
+        .sort((a, b) => a.path.localeCompare(b.path, 'en'))
+        .map(({ path, content }) => {
+          const bytes = content!
+          if (path.endsWith('.ico')) {
+            // Системный шрифт влияет на пиксели PNG, но не на формат и размеры кадров.
+            expect([bytes.readUInt16LE(0), bytes.readUInt16LE(2), bytes.readUInt16LE(4)]).toEqual([0, 1, 3])
+            let offset = 6 + 3 * 16
+            for (const [index, size] of [16, 32, 48].entries()) {
+              const entry = 6 + index * 16
+              expect([bytes[entry], bytes[entry + 1]]).toEqual([size, size])
+              expect(bytes.readUInt32LE(entry + 12)).toBe(offset)
+              expect(bytes.subarray(offset, offset + 8).toString('hex')).toBe('89504e470d0a1a0a')
+              expect([bytes.readUInt32BE(offset + 16), bytes.readUInt32BE(offset + 20)]).toEqual([size, size])
+              offset += bytes.readUInt32LE(entry + 8)
+            }
+            expect(offset).toBe(bytes.length)
+            return [path, 'ICO: 16, 32, 48']
+          }
+          return [path, createHash('sha256').update(bytes.toString('utf8').replace(/\r\n/g, '\n')).digest('hex')]
+        })
+      expect(files).toMatchSnapshot()
+    } finally {
+      vi.useRealTimers()
     }
   })
 })

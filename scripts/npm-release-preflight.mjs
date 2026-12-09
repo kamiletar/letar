@@ -19,6 +19,7 @@ import { spawnSync } from 'node:child_process'
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { packReleaseArchive, sameVersionPrerequisite } from './npm-release-archive.mjs'
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 
@@ -99,8 +100,13 @@ function main() {
     console.error(`✖ пакета «${tag}» нет в реестре; есть: ${registry.packages.map((p) => p.tag).join(', ')}`)
     process.exit(1)
   }
-  const src = readJson(path.join(REPO_ROOT, pkg.dir, 'package.json'))
+  const source = (item) => readJson(path.join(REPO_ROOT, item.dir, 'package.json'))
+  const src = source(pkg)
   const errors = []
+  if (src.name !== pkg.name) {
+    throw new Error('Имя пакета должно точно совпадать с записью реестра: ' + pkg.name)
+  }
+  const prerequisite = sameVersionPrerequisite(registry.packages, pkg, (item) => source(item).version)
 
   // 1. Версия тега
   if (tagVersion && tagVersion !== src.version) {
@@ -134,6 +140,7 @@ function main() {
       Object.entries(built.peerDependenciesMeta ?? {}).filter(([, m]) => m?.optional).map(([n]) => n),
     )
     const deps = { ...built.peerDependencies, ...built.dependencies }
+    if (prerequisite) { deps[prerequisite.name] = src.version }
     for (const [name, range] of Object.entries(deps)) {
       const found = registryVersions(name, range)
       if (found.length > 0) {
@@ -163,7 +170,14 @@ function main() {
   console.log(`\n✅ ${built.name}@${built.version} готов к публикации`)
   console.log(`   dist: ${dist}`)
   console.log(`   dist-tag: ${built.publishConfig?.tag ?? '—'}`)
+  const archive = packReleaseArchive(dist, pkg, src.version)
+  console.log('   архив: ' + archive.archive)
+  console.log('   SHA-256: ' + archive.sha256)
   if (process.env.GITHUB_OUTPUT) {
+    fs.appendFileSync(
+      process.env.GITHUB_OUTPUT,
+      'archive=' + archive.archive + '\narchive_name=' + archive.name + '\nsha256=' + archive.sha256 + '\n',
+    )
     fs.appendFileSync(
       process.env.GITHUB_OUTPUT,
       `dist=${pkg.dir}/dist\nname=${built.name}\nversion=${built.version}\ntag=${tag}\ndisttag=${
@@ -174,5 +188,10 @@ function main() {
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  main()
+  try {
+    main()
+  } catch (error) {
+    console.error(error.message)
+    process.exitCode = 1
+  }
 }

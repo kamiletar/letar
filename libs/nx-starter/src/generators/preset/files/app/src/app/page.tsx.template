@@ -1,0 +1,7 @@
+import { redirect } from 'next/navigation'
+import { type ListPageProps, readSearchParams } from '../features/catalog/list-filters'
+
+export default async function HomePage({ searchParams }: ListPageProps) {
+  const query = (await readSearchParams(searchParams)).toString()
+  redirect(query ? `/catalog?${query}` : '/catalog')
+}

@@ -1,0 +1,20 @@
+import { randomBytes } from 'node:crypto'
+import { readFileSync, writeFileSync } from 'node:fs'
+
+const env = new URL('../.env.local', import.meta.url)
+const example = readFileSync(new URL('../.env.example', import.meta.url), 'utf8')
+const values = {
+  BETTER_AUTH_SECRET: randomBytes(32).toString('hex'),
+  COMPOSE_PROJECT_NAME: `game-library-${randomBytes(6).toString('hex')}`,
+  POSTGRES_PASSWORD: randomBytes(24).toString('hex'),
+}
+const contents = example.replace(/^(BETTER_AUTH_SECRET|COMPOSE_PROJECT_NAME|POSTGRES_PASSWORD)=.*$/gm,
+  (_, key) => `${key}=${values[key]}`)
+
+try {
+  writeFileSync(env, contents, { flag: 'wx', mode: 0o600 })
+  console.log('Создан .env.local.')
+} catch (error) {
+  if (error.code !== 'EEXIST') { throw error }
+  console.log('.env.local уже существует.')
+}

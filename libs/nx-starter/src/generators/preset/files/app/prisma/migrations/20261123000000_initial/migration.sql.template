@@ -1,0 +1,290 @@
+-- CreateSchema
+CREATE SCHEMA IF NOT EXISTS "public";
+
+-- CreateEnum
+CREATE TYPE "PlatformFamily" AS ENUM ('PC', 'XBOX', 'PLAYSTATION');
+
+-- CreateEnum
+CREATE TYPE "LibraryStatus" AS ENUM ('PLANNED', 'PLAYING', 'COMPLETED', 'ON_HOLD');
+
+-- CreateTable
+CREATE TABLE "User" (
+    "id" TEXT NOT NULL,
+    "name" TEXT NOT NULL,
+    "email" TEXT NOT NULL,
+    "emailVerified" BOOLEAN NOT NULL DEFAULT false,
+    "image" TEXT,
+    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "updatedAt" TIMESTAMP(3) NOT NULL,
+
+    CONSTRAINT "User_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateTable
+CREATE TABLE "Session" (
+    "id" TEXT NOT NULL,
+    "token" TEXT NOT NULL,
+    "userId" TEXT NOT NULL,
+    "expiresAt" TIMESTAMP(3) NOT NULL,
+    "ipAddress" TEXT,
+    "userAgent" TEXT,
+    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "updatedAt" TIMESTAMP(3) NOT NULL,
+
+    CONSTRAINT "Session_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateTable
+CREATE TABLE "Account" (
+    "id" TEXT NOT NULL,
+    "accountId" TEXT NOT NULL,
+    "providerId" TEXT NOT NULL,
+    "userId" TEXT NOT NULL,
+    "accessToken" TEXT,
+    "refreshToken" TEXT,
+    "idToken" TEXT,
+    "accessTokenExpiresAt" TIMESTAMP(3),
+    "refreshTokenExpiresAt" TIMESTAMP(3),
+    "scope" TEXT,
+    "password" TEXT,
+    "issuer" TEXT,
+    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "updatedAt" TIMESTAMP(3) NOT NULL,
+
+    CONSTRAINT "Account_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateTable
+CREATE TABLE "Verification" (
+    "id" TEXT NOT NULL,
+    "identifier" TEXT NOT NULL,
+    "value" TEXT NOT NULL,
+    "expiresAt" TIMESTAMP(3) NOT NULL,
+    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "updatedAt" TIMESTAMP(3) NOT NULL,
+
+    CONSTRAINT "Verification_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateTable
+CREATE TABLE "Game" (
+    "id" TEXT NOT NULL,
+    "title" TEXT NOT NULL,
+    "description" TEXT,
+    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "updatedAt" TIMESTAMP(3) NOT NULL,
+    "ownerId" TEXT,
+
+    CONSTRAINT "Game_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateTable
+CREATE TABLE "Genre" (
+    "id" TEXT NOT NULL,
+    "name" TEXT NOT NULL,
+    "nameKey" TEXT NOT NULL,
+    "ownerId" TEXT,
+
+    CONSTRAINT "Genre_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateTable
+CREATE TABLE "Studio" (
+    "id" TEXT NOT NULL,
+    "name" TEXT NOT NULL,
+    "nameKey" TEXT NOT NULL,
+    "ownerId" TEXT,
+
+    CONSTRAINT "Studio_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateTable
+CREATE TABLE "Platform" (
+    "id" TEXT NOT NULL,
+    "code" TEXT NOT NULL,
+    "name" TEXT NOT NULL,
+    "family" "PlatformFamily" NOT NULL,
+    "generation" INTEGER,
+
+    CONSTRAINT "Platform_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateTable
+CREATE TABLE "PlatformRelease" (
+    "id" TEXT NOT NULL,
+    "gameId" TEXT NOT NULL,
+    "platformId" TEXT NOT NULL,
+    "year" INTEGER,
+    "localCoop" BOOLEAN,
+    "onlineCoop" BOOLEAN,
+    "localMaxPlayers" INTEGER,
+    "onlineMaxPlayers" INTEGER,
+
+    CONSTRAINT "PlatformRelease_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateTable
+CREATE TABLE "GameGenre" (
+    "id" TEXT NOT NULL,
+    "gameId" TEXT NOT NULL,
+    "genreId" TEXT NOT NULL,
+
+    CONSTRAINT "GameGenre_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateTable
+CREATE TABLE "GameStudio" (
+    "id" TEXT NOT NULL,
+    "gameId" TEXT NOT NULL,
+    "studioId" TEXT NOT NULL,
+
+    CONSTRAINT "GameStudio_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateTable
+CREATE TABLE "LibraryEntry" (
+    "id" TEXT NOT NULL,
+    "userId" TEXT NOT NULL,
+    "releaseId" TEXT NOT NULL,
+    "status" "LibraryStatus" NOT NULL DEFAULT 'PLANNED',
+    "rating" INTEGER,
+    "note" TEXT,
+    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "updatedAt" TIMESTAMP(3) NOT NULL,
+
+    CONSTRAINT "LibraryEntry_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateIndex
+CREATE UNIQUE INDEX "User_email_key" ON "User"("email");
+
+-- CreateIndex
+CREATE UNIQUE INDEX "Session_token_key" ON "Session"("token");
+
+-- CreateIndex
+CREATE INDEX "Session_userId_idx" ON "Session"("userId");
+
+-- CreateIndex
+CREATE INDEX "Account_userId_idx" ON "Account"("userId");
+
+-- CreateIndex
+CREATE UNIQUE INDEX "Account_providerId_accountId_key" ON "Account"("providerId", "accountId");
+
+-- CreateIndex
+CREATE INDEX "Verification_identifier_idx" ON "Verification"("identifier");
+
+-- CreateIndex
+CREATE INDEX "Game_ownerId_idx" ON "Game"("ownerId");
+
+-- CreateIndex
+CREATE UNIQUE INDEX "Genre_nameKey_key" ON "Genre"("nameKey");
+
+-- CreateIndex
+CREATE INDEX "Genre_ownerId_idx" ON "Genre"("ownerId");
+
+-- CreateIndex
+CREATE UNIQUE INDEX "Studio_nameKey_key" ON "Studio"("nameKey");
+
+-- CreateIndex
+CREATE INDEX "Studio_ownerId_idx" ON "Studio"("ownerId");
+
+-- CreateIndex
+CREATE UNIQUE INDEX "Platform_code_key" ON "Platform"("code");
+
+-- CreateIndex
+CREATE INDEX "PlatformRelease_platformId_idx" ON "PlatformRelease"("platformId");
+
+-- CreateIndex
+CREATE UNIQUE INDEX "PlatformRelease_gameId_platformId_key" ON "PlatformRelease"("gameId", "platformId");
+
+-- CreateIndex
+CREATE INDEX "GameGenre_genreId_idx" ON "GameGenre"("genreId");
+
+-- CreateIndex
+CREATE UNIQUE INDEX "GameGenre_gameId_genreId_key" ON "GameGenre"("gameId", "genreId");
+
+-- CreateIndex
+CREATE INDEX "GameStudio_studioId_idx" ON "GameStudio"("studioId");
+
+-- CreateIndex
+CREATE UNIQUE INDEX "GameStudio_gameId_studioId_key" ON "GameStudio"("gameId", "studioId");
+
+-- CreateIndex
+CREATE INDEX "LibraryEntry_releaseId_idx" ON "LibraryEntry"("releaseId");
+
+-- CreateIndex
+CREATE UNIQUE INDEX "LibraryEntry_userId_releaseId_key" ON "LibraryEntry"("userId", "releaseId");
+
+-- AddForeignKey
+ALTER TABLE "Session" ADD CONSTRAINT "Session_userId_fkey" FOREIGN KEY ("userId") REFERENCES "User"("id") ON DELETE CASCADE ON UPDATE RESTRICT;
+
+-- AddForeignKey
+ALTER TABLE "Account" ADD CONSTRAINT "Account_userId_fkey" FOREIGN KEY ("userId") REFERENCES "User"("id") ON DELETE CASCADE ON UPDATE RESTRICT;
+
+-- AddForeignKey
+ALTER TABLE "Game" ADD CONSTRAINT "Game_ownerId_fkey" FOREIGN KEY ("ownerId") REFERENCES "User"("id") ON DELETE RESTRICT ON UPDATE RESTRICT;
+
+-- AddForeignKey
+ALTER TABLE "Genre" ADD CONSTRAINT "Genre_ownerId_fkey" FOREIGN KEY ("ownerId") REFERENCES "User"("id") ON DELETE RESTRICT ON UPDATE RESTRICT;
+
+-- AddForeignKey
+ALTER TABLE "Studio" ADD CONSTRAINT "Studio_ownerId_fkey" FOREIGN KEY ("ownerId") REFERENCES "User"("id") ON DELETE RESTRICT ON UPDATE RESTRICT;
+
+-- AddForeignKey
+ALTER TABLE "PlatformRelease" ADD CONSTRAINT "PlatformRelease_gameId_fkey" FOREIGN KEY ("gameId") REFERENCES "Game"("id") ON DELETE CASCADE ON UPDATE RESTRICT;
+
+-- AddForeignKey
+ALTER TABLE "PlatformRelease" ADD CONSTRAINT "PlatformRelease_platformId_fkey" FOREIGN KEY ("platformId") REFERENCES "Platform"("id") ON DELETE RESTRICT ON UPDATE RESTRICT;
+
+-- AddForeignKey
+ALTER TABLE "GameGenre" ADD CONSTRAINT "GameGenre_gameId_fkey" FOREIGN KEY ("gameId") REFERENCES "Game"("id") ON DELETE CASCADE ON UPDATE RESTRICT;
+
+-- AddForeignKey
+ALTER TABLE "GameGenre" ADD CONSTRAINT "GameGenre_genreId_fkey" FOREIGN KEY ("genreId") REFERENCES "Genre"("id") ON DELETE RESTRICT ON UPDATE RESTRICT;
+
+-- AddForeignKey
+ALTER TABLE "GameStudio" ADD CONSTRAINT "GameStudio_gameId_fkey" FOREIGN KEY ("gameId") REFERENCES "Game"("id") ON DELETE CASCADE ON UPDATE RESTRICT;
+
+-- AddForeignKey
+ALTER TABLE "GameStudio" ADD CONSTRAINT "GameStudio_studioId_fkey" FOREIGN KEY ("studioId") REFERENCES "Studio"("id") ON DELETE RESTRICT ON UPDATE RESTRICT;
+
+-- AddForeignKey
+ALTER TABLE "LibraryEntry" ADD CONSTRAINT "LibraryEntry_userId_fkey" FOREIGN KEY ("userId") REFERENCES "User"("id") ON DELETE RESTRICT ON UPDATE RESTRICT;
+
+-- AddForeignKey
+ALTER TABLE "LibraryEntry" ADD CONSTRAINT "LibraryEntry_releaseId_fkey" FOREIGN KEY ("releaseId") REFERENCES "PlatformRelease"("id") ON DELETE RESTRICT ON UPDATE RESTRICT;
+
+-- Ограничения, которые Prisma не выражает в schema.prisma.
+ALTER TABLE "Game" ADD CONSTRAINT "Game_title_length" CHECK (char_length(btrim("title")) BETWEEN 1 AND 160 AND char_length("title") <= 160);
+ALTER TABLE "Game" ADD CONSTRAINT "Game_description_length" CHECK (char_length("description") <= 5000);
+ALTER TABLE "Genre" ADD CONSTRAINT "Genre_name_length" CHECK (char_length(btrim("name")) BETWEEN 1 AND 100 AND char_length("name") <= 100);
+ALTER TABLE "Studio" ADD CONSTRAINT "Studio_name_length" CHECK (char_length(btrim("name")) BETWEEN 1 AND 100 AND char_length("name") <= 100);
+ALTER TABLE "Platform" ADD CONSTRAINT "Platform_generation" CHECK (("family" = 'PC' AND "generation" IS NULL) OR ("family" <> 'PC' AND "generation" IS NOT NULL AND "generation" > 0));
+ALTER TABLE "PlatformRelease" ADD CONSTRAINT "PlatformRelease_year" CHECK ("year" BETWEEN 1970 AND 2100);
+ALTER TABLE "PlatformRelease" ADD CONSTRAINT "PlatformRelease_local_players" CHECK ("localMaxPlayers" IS NULL OR ("localCoop" IS TRUE AND "localMaxPlayers" BETWEEN 2 AND 64));
+ALTER TABLE "PlatformRelease" ADD CONSTRAINT "PlatformRelease_online_players" CHECK ("onlineMaxPlayers" IS NULL OR ("onlineCoop" IS TRUE AND "onlineMaxPlayers" BETWEEN 2 AND 64));
+ALTER TABLE "LibraryEntry" ADD CONSTRAINT "LibraryEntry_rating" CHECK ("rating" BETWEEN 0 AND 10);
+ALTER TABLE "LibraryEntry" ADD CONSTRAINT "LibraryEntry_note_length" CHECK (char_length("note") <= 5000);
+
+-- Инварианты владельца и связей действуют для любого клиента БД.
+CREATE FUNCTION "game_library_check_immutable"() RETURNS trigger
+LANGUAGE plpgsql AS $$
+DECLARE
+    column_name text;
+BEGIN
+    FOREACH column_name IN ARRAY TG_ARGV LOOP
+        IF (to_jsonb(OLD) -> column_name) IS DISTINCT FROM (to_jsonb(NEW) -> column_name) THEN
+            RAISE EXCEPTION 'Immutable column %.%', TG_TABLE_NAME, column_name USING ERRCODE = '23514';
+        END IF;
+    END LOOP;
+    RETURN NEW;
+END;
+$$;
+
+CREATE TRIGGER "Game_immutable" BEFORE UPDATE ON "Game" FOR EACH ROW EXECUTE FUNCTION "game_library_check_immutable"('id', 'ownerId');
+CREATE TRIGGER "Genre_immutable" BEFORE UPDATE ON "Genre" FOR EACH ROW EXECUTE FUNCTION "game_library_check_immutable"('id', 'ownerId');
+CREATE TRIGGER "Studio_immutable" BEFORE UPDATE ON "Studio" FOR EACH ROW EXECUTE FUNCTION "game_library_check_immutable"('id', 'ownerId');
+CREATE TRIGGER "PlatformRelease_immutable" BEFORE UPDATE ON "PlatformRelease" FOR EACH ROW EXECUTE FUNCTION "game_library_check_immutable"('id', 'gameId', 'platformId');
+CREATE TRIGGER "GameGenre_immutable" BEFORE UPDATE ON "GameGenre" FOR EACH ROW EXECUTE FUNCTION "game_library_check_immutable"('id', 'gameId', 'genreId');
+CREATE TRIGGER "GameStudio_immutable" BEFORE UPDATE ON "GameStudio" FOR EACH ROW EXECUTE FUNCTION "game_library_check_immutable"('id', 'gameId', 'studioId');
+CREATE TRIGGER "LibraryEntry_immutable" BEFORE UPDATE ON "LibraryEntry" FOR EACH ROW EXECUTE FUNCTION "game_library_check_immutable"('id', 'userId', 'releaseId');

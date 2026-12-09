@@ -1,0 +1,296 @@
+import assert from 'node:assert/strict'
+import { isActionFailure } from '@letar/forms/server-errors'
+import { loadEnvConfig } from '@next/env'
+import { Pool } from 'pg'
+import { listCatalog, listLibrary } from './src/features/catalog/list-data'
+import { parseListFilters } from './src/features/catalog/list-filters'
+import { deleteLibraryEntry, saveLibraryEntry } from './src/features/library/library-data'
+import { deleteGame, findGame, saveGame } from './src/features/games/game-data'
+import { deleteNamedReference, findReference, listPlatforms, listReferences, saveNamedReference } from './src/features/references/reference-data'
+import { createPolicyDatabase } from './src/lib/db-policy'
+import { getDatabaseUrl } from './src/lib/database-url'
+
+loadEnvConfig(import.meta.dir + '/../..', true)
+const [first, second] = process.argv.slice(2)
+assert.ok(first && second && first !== second)
+const connectionString = getDatabaseUrl()
+const fixture = createPolicyDatabase(connectionString)
+const sql = new Pool({ connectionString })
+const a = fixture.forUser(first)
+const b = fixture.forUser(second)
+const guest = fixture.forUser()
+const policy = { reason: 'rejected-by-policy' }
+const privateRow = (error: unknown) => {
+  assert.ok(error && typeof error === 'object' && 'reason' in error)
+  assert.ok(error.reason === 'not-found' || error.reason === policy.reason, String(error.reason))
+  return true
+}
+
+try {
+  assert.equal(await guest.game.count({ where: { ownerId: null } }), 2)
+  assert.equal(await guest.platform.count(), 3)
+  const ownerContext = { db: a, userId: first }
+  const otherContext = { db: b, userId: second }
+  const guestContext = { db: guest, userId: undefined }
+
+  const catalog = (query = '') => listCatalog(guestContext, parseListFilters(new URLSearchParams(query), 'catalog'))
+  const library = (query = '', context = ownerContext) => listLibrary(context, parseListFilters(new URLSearchParams(query), 'library'))
+  assert.equal((await catalog('platform=platform-pc&yearFrom=2024&localCoop=yes')).total, 0)
+  const filtered = await catalog('platform=platform-ps5&family=PLAYSTATION&yearFrom=2024&yearTo=2024&localPlayers=4')
+  assert.equal(filtered.total, 1)
+  assert.deepEqual(filtered.rows.map(({ id, releases }) => [id, releases.map((release) => release.id)]), [
+    ['demo-archive', ['demo-archive-ps5']],
+  ])
+  assert.equal((await catalog('platform=platform-ps5&family=PC')).total, 0)
+  assert.deepEqual((await catalog('genre=demo-puzzle&genre=demo-adventure&studio=demo-orbit')).rows.map(({ id }) => id), ['demo-archive'])
+  assert.equal((await catalog('platform=platform-pc&platform=platform-ps5')).total, 1)
+  assert.equal((await catalog('localCoop=unknown&yearTo=2100')).total, 0)
+  assert.equal((await catalog('localCoop=unknown&onlineCoop=yes')).rows[0]?.id, 'demo-lighthouse')
+  assert.deepEqual(await catalog('page=2&pageSize=12'), { rows: [], total: 2 })
+
+  const sortedTitle = 'Одинаковое название для страниц'
+  const paginationIds = Array.from({ length: 13 }, (_, index) => 'pagination-' + String(index).padStart(2, '0'))
+  await a.game.createMany({ data: paginationIds.toReversed().map((id) => ({ id, ownerId: first, title: sortedTitle })) })
+  const firstPage = await catalog('pageSize=12&q=' + encodeURIComponent(sortedTitle))
+  const secondPage = await catalog('pageSize=12&page=2&q=' + encodeURIComponent(sortedTitle))
+  assert.equal(firstPage.total, 13)
+  assert.equal(secondPage.total, 13)
+  assert.deepEqual([...firstPage.rows, ...secondPage.rows].map(({ id }) => id), paginationIds)
+  await a.game.deleteMany({ where: { id: { in: paginationIds } } })
+
+  // Контрпример с новой платформой отдельно от неизменяемого демо-набора.
+  const ps4 = 'fixture-ps4'
+  await sql.query(
+    'INSERT INTO "Platform" ("id", "code", "name", "family", "generation") VALUES ($1, $1, $2, $3, $4)',
+    [ps4, 'PlayStation 4 (fixture)', 'PLAYSTATION', 4],
+  )
+  const crossRelease = await saveGame(ownerContext, {
+    title: 'Версии 2018 и 2020', genres: [], studios: [],
+    releases: [
+      { platformId: 'platform-pc', year: 2020, localCoop: true, localMaxPlayers: 2 },
+      { platformId: ps4, year: 2018, localCoop: false },
+    ],
+  })
+  assert.ok(!isActionFailure(crossRelease))
+  assert.equal((await catalog('platform=fixture-ps4&yearFrom=2020&yearTo=2020&localCoop=yes')).total, 0)
+  assert.equal((await catalog('platform=fixture-ps4&yearFrom=2018&yearTo=2018&localCoop=no')).total, 1)
+  const crossCard = await findGame(guestContext, crossRelease.id)
+  assert.ok(crossCard)
+  assert.ok(!isActionFailure(await deleteGame(ownerContext, { id: crossCard.id, updatedAt: crossCard.updatedAt.toISOString() })))
+  await sql.query('DELETE FROM "Platform" WHERE "id" = $1', [ps4])
+
+  const archivePc = { gameId: 'demo-archive', releaseId: 'demo-archive-pc' }
+  const archivePs = { gameId: 'demo-archive', releaseId: 'demo-archive-ps5' }
+  assert.ok(isActionFailure(await saveLibraryEntry(guestContext, { status: 'PLANNED' }, archivePc)))
+  assert.ok(isActionFailure(await saveLibraryEntry(ownerContext, { status: 'PLANNED' }, { ...archivePc, gameId: 'demo-lighthouse' })))
+  const [saved, duplicate] = await Promise.all([
+    saveLibraryEntry(ownerContext, { status: 'PLAYING', rating: 0, note: 'Приватная заметка' }, archivePc),
+    saveLibraryEntry(ownerContext, { status: 'PLAYING', rating: 0, note: 'Приватная заметка' }, archivePc),
+  ])
+  assert.ok(!isActionFailure(saved) && !isActionFailure(duplicate))
+  assert.equal(saved.id, duplicate.id)
+  const ownedPc = { ...archivePc, id: saved.id }
+  assert.equal(saved.rating, 0)
+  assert.deepEqual(await library('', otherContext), { rows: [], total: 0, empty: true })
+  assert.deepEqual(await library('platform=platform-ps5'), { rows: [], total: 0, empty: false })
+  assert.ok(isActionFailure(await saveLibraryEntry(otherContext, { status: 'PLANNED' }, ownedPc)))
+  assert.ok(isActionFailure(await deleteLibraryEntry(otherContext, ownedPc)))
+  assert.ok(isActionFailure(await saveLibraryEntry(ownerContext, { status: 'PLANNED', releaseId: archivePs.releaseId }, ownedPc)))
+  assert.ok(isActionFailure(await saveLibraryEntry(ownerContext, { status: 'PLANNED' }, { ...archivePs, id: saved.id })))
+  assert.ok(isActionFailure(await saveLibraryEntry(ownerContext, { status: 'PLANNED', rating: 11 }, ownedPc)))
+  const edited = await saveLibraryEntry(ownerContext, { status: 'COMPLETED', rating: 0, note: 'Обновлено' }, ownedPc)
+  assert.ok(!isActionFailure(edited))
+  assert.equal(edited.note, 'Обновлено')
+  const secondRelease = await saveLibraryEntry(ownerContext, { status: 'PLANNED' }, archivePs)
+  assert.ok(!isActionFailure(secondRelease))
+  assert.equal((await library()).total, 2)
+  assert.deepEqual((await library('sort=rating-desc')).rows.map(({ id }) => id), [saved.id, secondRelease.id])
+  assert.deepEqual((await library('sort=title-asc')).rows.map(({ id }) => id), [saved.id, secondRelease.id].sort())
+  assert.ok(!isActionFailure(await deleteLibraryEntry(ownerContext, ownedPc)))
+  assert.ok(!isActionFailure(await deleteLibraryEntry(ownerContext, { ...archivePs, id: secondRelease.id })))
+  console.log('PostgreSQL: составные фильтры, totals, сортировка и приватная библиотека.')
+
+  const gameInput = {
+    title: 'Составная игра',
+    description: 'Две платформы',
+    genres: ['demo-adventure', 'demo-puzzle'],
+    studios: ['demo-orbit', 'demo-kite'],
+    releases: [
+      { platformId: 'platform-pc', year: 2024, localCoop: false, onlineCoop: true, onlineMaxPlayers: 8 },
+      { platformId: 'platform-ps5', localCoop: true, localMaxPlayers: 4, onlineCoop: null },
+    ],
+  }
+  assert.ok(isActionFailure(await saveGame(guestContext, gameInput)))
+  const invalid = await saveGame(ownerContext, {
+    ...gameInput, releases: [gameInput.releases[0], { ...gameInput.releases[1], onlineMaxPlayers: 8 }],
+  })
+  assert.ok(isActionFailure(invalid))
+  assert.equal(invalid.field, 'releases.1.onlineMaxPlayers')
+  const badLink = await saveGame(ownerContext, { ...gameInput, genres: ['unknown-genre'] })
+  assert.ok(isActionFailure(badLink))
+  assert.equal(badLink.field, 'genres.0')
+  assert.equal((await catalog('q=составная+игра')).total, 0)
+
+  const created = await saveGame(ownerContext, gameInput)
+  assert.ok(!isActionFailure(created))
+  assert.deepEqual((await catalog('q=составная+игра&genre=demo-puzzle&genre=demo-adventure&studio=demo-orbit')).rows.map(({ id, title }) => ({ id, title })), [{ id: created.id, title: gameInput.title }])
+  const fullGame = await findGame(guestContext, created.id)
+  assert.ok(fullGame)
+  assert.equal(fullGame.genres.length, 2)
+  assert.equal(fullGame.studios.length, 2)
+  const [pc, ps] = fullGame.releases
+  assert.ok(pc && ps)
+  assert.equal(pc.localCoop, false)
+  assert.equal(pc.onlineMaxPlayers, 8)
+  assert.equal(ps.onlineCoop, null)
+  assert.equal(ps.localMaxPlayers, 4)
+  const target = { id: created.id, updatedAt: fullGame.updatedAt.toISOString() }
+  const edit = { ...gameInput, title: 'Изменённая составная игра', genres: ['demo-puzzle'], studios: [] }
+  const pcInput = { ...gameInput.releases[0], id: pc.id, platformId: pc.platformId }
+  const psInput = { ...gameInput.releases[1], id: ps.id, platformId: ps.platformId }
+  assert.ok(isActionFailure(await saveGame(otherContext, edit, target)))
+  assert.ok(isActionFailure(await deleteGame(otherContext, target)))
+  assert.ok(isActionFailure(await saveGame(ownerContext, { ...edit, releases: [{ ...pcInput, id: 'demo-archive-pc' }] }, target)))
+  assert.ok(isActionFailure(await saveGame(ownerContext, { ...edit, releases: [{ ...pcInput, platformId: ps.platformId }] }, target)))
+  const held = await b.libraryEntry.create({ data: { releaseId: ps.id, userId: second } })
+  const blocked = await saveGame(ownerContext, { ...edit, releases: [pcInput] }, target)
+  assert.ok(isActionFailure(blocked))
+  assert.equal(blocked.error, 'Версия используется в библиотеке.')
+  assert.deepEqual(await findGame(guestContext, created.id), fullGame)
+  assert.ok(isActionFailure(await deleteGame(ownerContext, target)))
+  assert.ok(await b.libraryEntry.findUnique({ where: { id: held.id } }))
+
+  const updated = await saveGame(ownerContext, { ...edit, releases: [pcInput, { ...psInput, localCoop: null, localMaxPlayers: null }] }, target)
+  assert.ok(!isActionFailure(updated))
+  assert.ok(isActionFailure(await saveGame(ownerContext, gameInput, target)))
+  const updatedGame = await findGame(guestContext, created.id)
+  assert.ok(updatedGame)
+  assert.equal(updatedGame.title, edit.title)
+  assert.deepEqual(updatedGame.genres.map(({ genre }) => genre.id), ['demo-puzzle'])
+  assert.equal(updatedGame.studios.length, 0)
+  assert.equal(updatedGame.releases.find((row) => row.id === ps.id)?.localCoop, null)
+  assert.equal(updatedGame.releases.find((row) => row.id === ps.id)?.localMaxPlayers, null)
+  await b.libraryEntry.delete({ where: { id: held.id } })
+  const withOneRelease = await saveGame(ownerContext, { ...edit, releases: [pcInput] }, {
+    id: created.id, updatedAt: updatedGame.updatedAt.toISOString(),
+  })
+  assert.ok(!isActionFailure(withOneRelease))
+  const finalGame = await findGame(guestContext, created.id)
+  assert.ok(finalGame)
+  assert.equal(finalGame.releases.length, 1)
+  assert.deepEqual(await deleteGame(ownerContext, { id: created.id, updatedAt: finalGame.updatedAt.toISOString() }), created)
+  assert.equal(await findGame(guestContext, created.id), null)
+
+  const platforms = await listPlatforms(guestContext)
+  assert.equal(platforms.find((row) => row.family === 'PC')?.generation, null)
+  assert.equal(platforms.find((row) => row.family === 'PLAYSTATION')?.generation, 5)
+  for (const [kind, seedId] of [['genres', 'demo-adventure'], ['studios', 'demo-orbit']] as const) {
+    assert.ok(isActionFailure(await saveNamedReference(guestContext, kind, { name: 'Гость' })))
+    const row = await saveNamedReference(ownerContext, kind, { name: ' Ａrcade ', ownerId: second })
+    assert.ok(!isActionFailure(row))
+    assert.equal(row.name, 'Arcade')
+    assert.equal(row.editable, true)
+    assert.ok(isActionFailure(await saveNamedReference(ownerContext, kind, { name: '\u3000' }, row.id)))
+    assert.deepEqual(await saveNamedReference(otherContext, kind, { name: ' ARCADE ' }), {
+      success: false, error: 'Это название уже занято.', field: 'name',
+    })
+    assert.deepEqual((await listReferences(guestContext, kind, ' Ａrcade '.trim())).rows, [{ ...row, editable: false }])
+    assert.deepEqual(await findReference(otherContext, kind, row.id), { ...row, editable: false })
+    assert.ok(isActionFailure(await saveNamedReference(otherContext, kind, { name: 'Чужая запись' }, row.id)))
+    assert.ok(isActionFailure(await deleteNamedReference(otherContext, kind, row.id)))
+    assert.ok(isActionFailure(await saveNamedReference(ownerContext, kind, { name: 'Системная' }, seedId)))
+    assert.ok(isActionFailure(await deleteNamedReference(ownerContext, kind, seedId)))
+    const updated = await saveNamedReference(ownerContext, kind, { name: 'Аркадный сборник' }, row.id)
+    assert.ok(!isActionFailure(updated))
+    assert.equal(updated.name, 'Аркадный сборник')
+    const linked = await a.game.create({
+      data: {
+        title: 'Связанная игра',
+        ownerId: first,
+        ...(kind === 'genres' ? { genres: { create: { genreId: row.id } } } : { studios: { create: { studioId: row.id } } }),
+      },
+    })
+    const used = await deleteNamedReference(ownerContext, kind, row.id)
+    assert.ok(isActionFailure(used))
+    assert.match(used.error, /используется в играх/)
+    assert.ok(await findReference(ownerContext, kind, row.id))
+    await a.game.delete({ where: { id: linked.id } })
+    assert.deepEqual(await deleteNamedReference(ownerContext, kind, row.id), { id: row.id })
+    assert.equal(await findReference(guestContext, kind, row.id), null)
+  }
+  assert.equal(await a.user.count(), 0)
+  assert.equal(await a.account.count(), 0)
+  assert.equal(await a.session.count(), 0)
+  assert.equal(await a.verification.count(), 0)
+  const demo = await guest.game.findUniqueOrThrow({
+    where: { id: 'demo-archive' },
+    include: { releases: true, genres: true, studios: true },
+  })
+  assert.equal(demo.releases.length, 2)
+  assert.equal(demo.genres.length, 1)
+  assert.equal(demo.studios.length, 1)
+  assert.equal(demo.releases.some((r) => r.platformId === 'platform-pc' && r.year === 2024 && r.localCoop === true), false)
+  assert.equal(demo.releases.some((r) => r.platformId === 'platform-ps5' && r.year === 2024 && r.localCoop === true), true)
+
+  await assert.rejects(guest.game.create({ data: { title: 'Гостевая игра', ownerId: first } }), policy)
+  await assert.rejects(a.game.create({ data: { title: 'Без автора' } }), policy)
+  await assert.rejects(a.game.create({ data: { title: 'Игра пользователя B', ownerId: second } }), policy)
+  const game = await a.game.create({
+    data: {
+      title: 'Тестовая игра A',
+      ownerId: first,
+      releases: { create: { platformId: 'platform-pc', year: 2023, localCoop: false } },
+      genres: { create: { genreId: 'demo-adventure' } },
+      studios: { create: { studioId: 'demo-orbit' } },
+    },
+    include: { releases: true },
+  })
+  const release = game.releases[0]!
+  assert.equal((await guest.game.findUnique({ where: { id: game.id } }))?.title, game.title)
+  assert.equal((await a.game.update({ where: { id: game.id }, data: { title: 'Изменённая игра A' } })).ownerId, first)
+  await assert.rejects(b.game.update({ where: { id: game.id }, data: { title: 'Переименование' } }), privateRow)
+  await assert.rejects(a.game.update({ where: { id: demo.id }, data: { title: 'Переименование' } }), privateRow)
+  await assert.rejects(a.game.update({ where: { id: game.id }, data: { ownerId: second } }), policy)
+  await assert.rejects(a.game.update({ where: { id: game.id }, data: { ownerId: null } }), policy)
+  await assert.rejects(a.platformRelease.update({ where: { id: release.id }, data: { platformId: 'platform-ps5' } }), policy)
+  await assert.rejects(a.platformRelease.update({ where: { id: release.id }, data: { gameId: demo.id } }), policy)
+  await assert.rejects(b.platformRelease.create({ data: { gameId: game.id, platformId: 'platform-ps5' } }), policy)
+  await assert.rejects(b.gameGenre.create({ data: { gameId: game.id, genreId: 'demo-puzzle' } }), policy)
+  await assert.rejects(b.gameStudio.create({ data: { gameId: game.id, studioId: 'demo-kite' } }), policy)
+  await assert.rejects(b.game.update({
+    where: { id: game.id },
+    data: { releases: { create: { platformId: 'platform-ps5' } } },
+  }), privateRow)
+  await assert.rejects(a.platform.update({ where: { id: 'platform-ps5' }, data: { name: 'Имя' } }), privateRow)
+
+  const entry = await b.libraryEntry.create({
+    data: { releaseId: release.id, userId: second, status: 'PLAYING', rating: 8, note: 'Личная запись' },
+  })
+  await assert.rejects(a.libraryEntry.create({ data: { releaseId: release.id, userId: second } }), policy)
+  assert.equal(await guest.libraryEntry.count(), 0)
+  assert.equal(await a.libraryEntry.findUnique({ where: { id: entry.id } }), null)
+  assert.equal((await b.libraryEntry.findUnique({ where: { id: entry.id } }))?.note, 'Личная запись')
+  await assert.rejects(a.libraryEntry.update({ where: { id: entry.id }, data: { rating: 7 } }), privateRow)
+  await assert.rejects(a.libraryEntry.delete({ where: { id: entry.id } }), privateRow)
+  await assert.rejects(b.libraryEntry.update({ where: { id: entry.id }, data: { userId: first } }), policy)
+  await assert.rejects(b.libraryEntry.update({ where: { id: entry.id }, data: { releaseId: 'demo-archive-pc' } }), policy)
+  const visibleRelease = await a.platformRelease.findUnique({ where: { id: release.id }, include: { library: true } })
+  assert.deepEqual(visibleRelease?.library, [])
+  await assert.rejects(a.game.delete({ where: { id: game.id } }), { reason: 'db-query-error', dbErrorCode: '23503' })
+  assert.equal(await a.platformRelease.count({ where: { gameId: game.id } }), 1)
+
+  await assert.rejects(sql.query('UPDATE "PlatformRelease" SET "localMaxPlayers" = $1 WHERE "id" = $2', [4, release.id]),
+    { code: '23514', constraint: 'PlatformRelease_local_players' })
+  await assert.rejects(sql.query('UPDATE "Game" SET "ownerId" = $1 WHERE id = $2', [second, game.id]), { code: '23514' })
+
+  const repeat = Bun.spawnSync(['bun', 'run', 'scripts/seed.ts'], { stdout: 'inherit', stderr: 'inherit' })
+  assert.equal(repeat.exitCode, 0)
+  assert.equal(await guest.game.count({ where: { ownerId: null } }), 2)
+  assert.equal((await b.libraryEntry.findUniqueOrThrow({ where: { id: entry.id } })).rating, 8)
+  assert.equal((await a.game.findUniqueOrThrow({ where: { id: game.id } })).title, 'Изменённая игра A')
+  await b.libraryEntry.delete({ where: { id: entry.id } })
+  await a.game.delete({ where: { id: game.id } })
+  assert.equal(await guest.platformRelease.count({ where: { gameId: game.id } }), 0)
+} finally {
+  await Promise.all([fixture.close(), sql.end()])
+}

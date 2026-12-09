@@ -1,0 +1,92 @@
+'use client'
+
+import { Button, Input, Stack, Text } from '@chakra-ui/react'
+import { useQueryClient } from '@tanstack/react-query'
+import { useRouter } from 'next/navigation'
+import { type FormEvent, useState } from 'react'
+
+import { libraryKey } from '../../features/catalog/list-keys'
+import { authClient as auth } from '../../lib/auth-client'
+
+export function AccountForm() {
+  const session = auth.useSession()
+  const queryClient = useQueryClient()
+  const router = useRouter()
+
+  async function refreshAccount() {
+    await queryClient.cancelQueries({ queryKey: libraryKey })
+    queryClient.removeQueries({ queryKey: libraryKey })
+    router.refresh()
+  }
+  const [register, setRegister] = useState(false)
+  const [message, setMessage] = useState('')
+  const [busy, setBusy] = useState(false)
+
+  async function authenticate(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    const fields = new FormData(event.currentTarget)
+    const email = String(fields.get('email') ?? '').trim()
+    const password = String(fields.get('password') ?? '')
+    const name = String(fields.get('name') ?? '').trim()
+    setBusy(true)
+    setMessage('')
+    try {
+      const result = register
+        ? await auth.signUp.email({ name, email, password })
+        : await auth.signIn.email({ email, password })
+      if (result.error) { setMessage(register ? 'Не удалось зарегистрироваться.' : 'Не удалось войти.') }
+      else { await refreshAccount() }
+    } catch {
+      setMessage('Сервис входа временно недоступен.')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  async function signOut() {
+    setBusy(true)
+    setMessage('')
+    try {
+      const { error } = await auth.signOut()
+      if (error) { setMessage('Не удалось выйти.') }
+      else { await refreshAccount() }
+    } catch {
+      setMessage('Сервис входа временно недоступен.')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <>
+      {session.isPending
+        ? <p>Проверяем сеанс…</p>
+        : session.data
+        ? (
+          <>
+            <Text>{session.data.user.name}</Text>
+            <Button type="button" loading={busy} onClick={signOut}>Выйти</Button>
+          </>
+        )
+        : (
+          <>
+            <Stack gap="3" w="full">
+              <form method="post" onSubmit={authenticate}>
+                <Stack gap="3">
+                  {register && <label>Имя <Input name="name" autoComplete="name" required maxLength={100} /></label>}
+                  <label>Почта <Input name="email" type="email" autoComplete="email" required /></label>
+                  <label>Пароль <Input name="password" type="password" minLength={register ? 12 : undefined}
+                    autoComplete={register ? 'new-password' : 'current-password'} required /></label>
+                  <Button type="submit" loading={busy}>{register ? 'Зарегистрироваться' : 'Войти'}</Button>
+                </Stack>
+              </form>
+              <Button variant="ghost" type="button" disabled={busy} onClick={() => { setRegister(!register); setMessage('') }}>
+                {register ? 'У меня уже есть аккаунт' : 'Создать аккаунт'}
+              </Button>
+            </Stack>
+          </>
+        )}
+      {message && <p role="alert">{message}</p>}
+    </>
+  )
+}

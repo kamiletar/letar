@@ -1,0 +1,58 @@
+import { Container, Heading, HStack, Stack, Text } from '@chakra-ui/react'
+import Link from 'next/link'
+import { notFound } from 'next/navigation'
+import { DeleteGameButton } from '../../../features/games/delete-game-button'
+import { findGame } from '../../../features/games/game-data'
+import { findGameEntries } from '../../../features/library/library-data'
+import { LibraryEditor } from '../../../features/library/library-editor'
+import { referenceId } from '../../../features/references/reference-schema'
+import { getRequestDatabase } from '../../../lib/db'
+
+function coopLabel(enabled: boolean | null, maxPlayers: number | null) {
+  if (enabled === null) { return 'неизвестно' }
+  if (!enabled) { return 'нет' }
+  return maxPlayers === null ? 'есть, максимум неизвестен' : `до ${maxPlayers} игроков`
+}
+
+export default async function GamePage({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params
+  if (!referenceId.safeParse(id).success) { notFound() }
+  const context = await getRequestDatabase()
+  const game = await findGame(context, id)
+  if (!game) { notFound() }
+  const entries = await findGameEntries(context, id)
+  const byRelease = new Map(entries.map((entry) => [entry.releaseId, entry]))
+  return (
+    <Container as="main" py="8" maxW="3xl">
+      <Stack gap="4" overflowWrap="anywhere">
+        <Link href="/catalog">Каталог</Link>
+        <Heading as="h1">{game.title}</Heading>
+        {game.description && <Text whiteSpace="pre-wrap">{game.description}</Text>}
+        {game.genres.length > 0 && <Text>Жанры: {game.genres.map(({ genre }) => genre.name).join(', ')}</Text>}
+        {game.studios.length > 0 && <Text>Студии: {game.studios.map(({ studio }) => studio.name).join(', ')}</Text>}
+        <Heading as="h2" size="md">Платформенные версии</Heading>
+        {game.releases.length === 0
+          ? <Text>Версии пока не добавлены.</Text>
+          : (
+            <Stack as="ul" listStyleType="none" gap="3">
+              {game.releases.map((release) => (
+                <Stack as="li" key={release.id} borderWidth="1px" borderRadius="md" p="3" gap="1">
+                  <Heading as="h3" size="sm">{release.platform.name}</Heading>
+                  <Text>Год: {release.year ?? 'неизвестно'}</Text>
+                  <Text>Локальный кооператив: {coopLabel(release.localCoop, release.localMaxPlayers)}</Text>
+                  <Text>Сетевой кооператив: {coopLabel(release.onlineCoop, release.onlineMaxPlayers)}</Text>
+                  {context.userId && <LibraryEditor gameId={id} releaseId={release.id} entry={byRelease.get(release.id)} userId={context.userId} />}
+                </Stack>
+              ))}
+            </Stack>
+          )}
+        {context.userId && game.ownerId === context.userId && (
+          <HStack wrap="wrap">
+            <Link href={`/games/${id}/edit`}>Редактировать игру</Link>
+            <DeleteGameButton target={{ id, updatedAt: game.updatedAt.toISOString() }} title={game.title} />
+          </HStack>
+        )}
+      </Stack>
+    </Container>
+  )
+}

@@ -1,0 +1,10 @@
+import { renderToStaticMarkup } from 'react-dom/server'
+import { expect, it } from 'vitest'
+import HomePage from './page'
+import { Providers } from './providers'
+
+it('выводит заголовок приложения с провайдером Chakra', () => {
+  const html = renderToStaticMarkup(<Providers><HomePage /></Providers>)
+  expect(html).toMatch(/<main\b/)
+  expect(html).toMatch(/<h1\b[^>]*>.+<\/h1>/)
+})

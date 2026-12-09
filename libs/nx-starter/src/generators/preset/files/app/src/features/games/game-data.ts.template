@@ -1,0 +1,129 @@
+import { actionFailure, isDbErrorCode, UserFacingError } from '@letar/forms/server-errors'
+import type { createPolicyDatabase } from '../../lib/db-policy'
+import { GameTarget, type ReleaseInput, SaveGameInput } from './game-schema'
+
+type Database = ReturnType<ReturnType<typeof createPolicyDatabase>['forUser']>
+interface GameContext { db: Database; userId: string | undefined }
+
+export function findGame({ db }: GameContext, id: string) {
+  return db.game.findUnique({
+    where: { id },
+    include: {
+      genres: { select: { genre: { select: { id: true, name: true } } }, orderBy: { genreId: 'asc' } },
+      studios: { select: { studio: { select: { id: true, name: true } } }, orderBy: { studioId: 'asc' } },
+      releases: { include: { platform: { select: { name: true } } }, orderBy: { platformId: 'asc' } },
+    },
+  })
+}
+
+function writeFailure(error: unknown) {
+  if (error instanceof UserFacingError) { return actionFailure(error.message, error.field) }
+  if (isDbErrorCode(error, '23503')) { return actionFailure('Версия используется в библиотеке.') }
+  if (error && typeof error === 'object' && 'reason' in error
+    && (error.reason === 'not-found' || error.reason === 'rejected-by-policy')) {
+    return actionFailure('Игра недоступна для изменения или уже была обновлена. Откройте её заново.')
+  }
+  console.error('Не удалось изменить игру', error)
+  return actionFailure('Не удалось изменить игру. Повторите попытку.')
+}
+
+function releaseDetails(release: ReleaseInput) {
+  return {
+    year: release.year ?? null,
+    localCoop: release.localCoop ?? null,
+    onlineCoop: release.onlineCoop ?? null,
+    localMaxPlayers: release.localMaxPlayers ?? null,
+    onlineMaxPlayers: release.onlineMaxPlayers ?? null,
+  }
+}
+
+async function link<T>(write: PromiseLike<T>, field: string) {
+  try {
+    return await write
+  } catch (error) {
+    if (isDbErrorCode(error, '23503')) {
+      throw new UserFacingError('Запись больше недоступна. Выберите другую.', field)
+    }
+    throw error
+  }
+}
+
+export async function saveGame({ db, userId }: GameContext, input: unknown, target?: unknown) {
+  if (!userId) { return actionFailure('Войдите, чтобы сохранить игру.') }
+  const parsed = SaveGameInput.safeParse(input)
+  if (!parsed.success) {
+    const issue = parsed.error.issues[0]
+    return actionFailure(issue?.message ?? 'Проверьте данные игры.', issue?.path.map(String).join('.'))
+  }
+  const edit = target === undefined ? undefined : GameTarget.safeParse(target)
+  if (edit && !edit.success) { return actionFailure('Некорректная версия карточки игры.') }
+  const { title, description, genres, studios, releases } = parsed.data
+  try {
+    return await db.$transaction(async (tx) => {
+      const fields = { title, description: description || null }
+      const game = edit
+        ? await tx.game.update({
+          where: { id: edit.data.id, ownerId: userId, updatedAt: new Date(edit.data.updatedAt) },
+          data: { ...fields, updatedAt: new Date(Math.max(Date.now(), Date.parse(edit.data.updatedAt) + 1)) },
+          select: { id: true },
+        })
+        : await tx.game.create({ data: { ...fields, ownerId: userId }, select: { id: true } })
+      const gameId = game.id
+      const existing = edit ? await tx.platformRelease.findMany({ where: { gameId }, select: { id: true, platformId: true } }) : []
+      const byId = new Map(existing.map((row) => [row.id, row.platformId]))
+      const retained = new Set<string>()
+      for (const [index, release] of releases.entries()) {
+        if (!release.id) { continue }
+        const field = `releases.${index}.platformId`
+        if (!byId.has(release.id)) { throw new UserFacingError('Версия не принадлежит этой игре.', field) }
+        if (byId.get(release.id) !== release.platformId) {
+          throw new UserFacingError('Платформу сохранённой версии изменить нельзя.', field)
+        }
+        retained.add(release.id)
+      }
+      for (const row of existing) {
+        if (!retained.has(row.id)) { await tx.platformRelease.delete({ where: { id: row.id, gameId } }) }
+      }
+      for (const [index, release] of releases.entries()) {
+        const data = releaseDetails(release)
+        if (release.id) {
+          await tx.platformRelease.update({ where: { id: release.id, gameId }, data })
+        } else {
+          await link(tx.platformRelease.create({ data: { ...data, gameId, platformId: release.platformId } }), `releases.${index}.platformId`)
+        }
+      }
+
+      if (edit) {
+        await tx.gameGenre.deleteMany({ where: { gameId, ...(genres.length > 0 ? { genreId: { notIn: genres } } : {}) } })
+        await tx.gameStudio.deleteMany({ where: { gameId, ...(studios.length > 0 ? { studioId: { notIn: studios } } : {}) } })
+      }
+      const oldGenres = new Set((await tx.gameGenre.findMany({ where: { gameId }, select: { genreId: true } })).map((row) => row.genreId))
+      const oldStudios = new Set((await tx.gameStudio.findMany({ where: { gameId }, select: { studioId: true } })).map((row) => row.studioId))
+      for (const [index, genreId] of genres.entries()) {
+        if (!oldGenres.has(genreId)) {
+          await link(tx.gameGenre.create({ data: { gameId, genreId } }), `genres.${index}`)
+        }
+      }
+      for (const [index, studioId] of studios.entries()) {
+        if (!oldStudios.has(studioId)) {
+          await link(tx.gameStudio.create({ data: { gameId, studioId } }), `studios.${index}`)
+        }
+      }
+      return game
+    })
+  } catch (error) {
+    return writeFailure(error)
+  }
+}
+
+export async function deleteGame({ db, userId }: GameContext, target: unknown) {
+  if (!userId) { return actionFailure('Войдите, чтобы удалить игру.') }
+  const parsed = GameTarget.safeParse(target)
+  if (!parsed.success) { return actionFailure('Некорректная версия карточки игры.') }
+  const { id, updatedAt } = parsed.data
+  try {
+    return await db.game.delete({ where: { id, ownerId: userId, updatedAt: new Date(updatedAt) }, select: { id: true } })
+  } catch (error) {
+    return writeFailure(error)
+  }
+}

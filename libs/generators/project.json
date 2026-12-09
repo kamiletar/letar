@@ -79,6 +79,17 @@
       "dependsOn": [
         "oxlint"
       ]
+    },
+    "typecheck:tsgo": {
+      "executor": "nx:run-commands",
+      "dependsOn": [
+        "^typecheck:tsgo"
+      ],
+      "cache": true,
+      "options": {
+        "command": "tsgo --build tsconfig.lib.json --emitDeclarationOnly",
+        "cwd": "libs/generators"
+      }
     }
   }
 }

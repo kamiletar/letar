@@ -1,0 +1,87 @@
+import { z } from 'zod/v4'
+
+const list = (item: z.ZodString) => z.array(item).max(50).default([])
+  .transform((values) => [...new Set(values)].sort())
+const id = z.string().max(128).regex(/^[\w-]+$/)
+const coop = z.enum(['yes', 'no', 'unknown']).optional()
+const year = z.number().int().min(1970).max(2100).optional()
+const players = z.number().int().min(2).max(64).optional()
+const catalogSort = z.enum(['title-asc', 'title-desc', 'newest'])
+const librarySort = z.enum(['added-desc', 'title-asc', 'rating-desc'])
+
+export type ListScope = 'catalog' | 'library'
+
+const fields = z.object({
+  q: z.string().trim().max(120).default(''),
+  genre: list(id),
+  studio: list(id),
+  platform: list(id),
+  family: list(z.string().max(32).regex(/^[A-Z][A-Z_0-9]*$/)),
+  yearFrom: year,
+  yearTo: year,
+  localCoop: coop,
+  onlineCoop: coop,
+  localPlayers: players,
+  onlinePlayers: players,
+  page: z.number().int().min(1).max(1_000_000).default(1),
+  pageSize: z.union([z.literal(12), z.literal(24), z.literal(48)]).default(24),
+})
+
+export type CatalogFilters = z.output<typeof fields> & {
+  sort: z.output<typeof catalogSort> | z.output<typeof librarySort>
+}
+
+export const defaultSort = { catalog: 'title-asc', library: 'added-desc' } as const
+
+export function normalizeCatalogFilters(filters: Partial<CatalogFilters>, scope: ListScope = 'catalog'): CatalogFilters {
+  const schema = fields.extend({ sort: scope === 'catalog' ? catalogSort.default(defaultSort.catalog) : librarySort.default(defaultSort.library) })
+  return schema.superRefine((value, ctx) => {
+    if (value.yearFrom !== undefined && value.yearTo !== undefined && value.yearFrom > value.yearTo) {
+      ctx.addIssue({ code: 'custom', path: ['yearTo'], message: 'Конец диапазона раньше начала.' })
+    }
+    if (value.localPlayers && value.localCoop && value.localCoop !== 'yes') {
+      ctx.addIssue({ code: 'custom', path: ['localPlayers'], message: 'Количество игроков требует локального кооператива.' })
+    }
+    if (value.onlinePlayers && value.onlineCoop && value.onlineCoop !== 'yes') {
+      ctx.addIssue({ code: 'custom', path: ['onlinePlayers'], message: 'Количество игроков требует сетевого кооператива.' })
+    }
+  }).parse(filters)
+}
+
+const arrays = ['genre', 'studio', 'platform', 'family'] as const
+const numbers = ['yearFrom', 'yearTo', 'localPlayers', 'onlinePlayers', 'page', 'pageSize'] as const
+const strings = ['q', 'localCoop', 'onlineCoop', 'sort'] as const
+
+export function parseCatalogFilters(params: URLSearchParams, scope: ListScope = 'catalog'): CatalogFilters {
+  const input: Record<string, unknown> = {}
+  for (const key of arrays) {
+    input[key] = params.getAll(key).map((value) => value.trim()).filter(Boolean)
+  }
+  for (const key of [...strings, ...numbers]) {
+    const values = [...new Set(params.getAll(key).map((value) => value.trim()).filter(Boolean))]
+    if (values.length > 1) {
+      throw new z.ZodError([{ code: 'custom', path: [key], message: 'Укажите одно значение.' }])
+    }
+    const value = values[0]
+    if (value !== undefined) {
+      input[key] = numbers.some((field) => field === key) ? (/^\d+$/.test(value) ? Number(value) : NaN) : value
+    }
+  }
+  return normalizeCatalogFilters(input, scope)
+}
+
+export function serializeCatalogFilters(filters: Partial<CatalogFilters>, scope: ListScope = 'catalog'): URLSearchParams {
+  const value = normalizeCatalogFilters(filters, scope)
+  const params = new URLSearchParams()
+  if (value.q) { params.set('q', value.q) }
+  for (const key of arrays) {
+    for (const item of value[key]) { params.append(key, item) }
+  }
+  for (const key of ['yearFrom', 'yearTo', 'localCoop', 'onlineCoop', 'localPlayers', 'onlinePlayers'] as const) {
+    if (value[key] !== undefined) { params.set(key, String(value[key])) }
+  }
+  if (value.sort !== defaultSort[scope]) { params.set('sort', value.sort) }
+  if (value.page > 1) { params.set('page', String(value.page)) }
+  if (value.pageSize !== 24) { params.set('pageSize', String(value.pageSize)) }
+  return params
+}

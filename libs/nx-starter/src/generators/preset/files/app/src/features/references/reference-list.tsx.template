@@ -1,0 +1,75 @@
+'use client'
+
+import { Button, HStack, Stack, Text } from '@chakra-ui/react'
+import { isActionFailure } from '@letar/forms/server-errors'
+import { useRouter } from 'next/navigation'
+import { useState, useTransition } from 'react'
+import { removeReference } from './reference-actions'
+import { ReferenceForm } from './reference-form'
+import type { EditableReferenceKind, NamedReference } from './reference-types'
+
+function ReferenceRow({ kind, row }: { kind: EditableReferenceKind; row: NamedReference }) {
+  const router = useRouter()
+  const [mode, setMode] = useState<'edit' | 'delete' | null>(null)
+  const [error, setError] = useState('')
+  const [pending, startTransition] = useTransition()
+  return (
+    <Stack as="li" gap="3" py="3" borderBottomWidth="1px">
+      <HStack justify="space-between" wrap="wrap">
+        <Text>{row.name}</Text>
+        {row.editable && mode === null && (
+          <HStack>
+            <Button type="button" variant="outline" size="sm" onClick={() => setMode('edit')}>Изменить</Button>
+            <Button type="button" variant="outline" size="sm" onClick={() => setMode('delete')}>Удалить</Button>
+          </HStack>
+        )}
+      </HStack>
+      {mode === 'edit' && (
+        <ReferenceForm
+          kind={kind}
+          id={row.id}
+          initialName={row.name}
+          onSaved={() => { setMode(null); router.refresh() }}
+          onCancel={() => setMode(null)}
+        />
+      )}
+      {mode === 'delete' && (
+        <Stack align="start">
+          <Text>Удалить «{row.name}»?</Text>
+          {error && <Text role="alert">{error}</Text>}
+          <HStack>
+            <Button type="button" colorPalette="red" loading={pending} onClick={() => {
+              setError('')
+              startTransition(async () => {
+                try {
+                  const result = await removeReference(kind, row.id)
+                  if (isActionFailure(result)) { setError(result.error); return }
+                  setMode(null)
+                  router.refresh()
+                } catch {
+                  setError('Не удалось удалить запись. Попробуйте ещё раз.')
+                }
+              })
+            }}>Подтвердить удаление</Button>
+            <Button type="button" variant="outline" disabled={pending} onClick={() => { setError(''); setMode(null) }}>Отмена</Button>
+          </HStack>
+        </Stack>
+      )}
+    </Stack>
+  )
+}
+
+export function ReferenceList({ kind, rows, canCreate }: { kind: EditableReferenceKind; rows: NamedReference[]; canCreate: boolean }) {
+  const router = useRouter()
+  const [create, setCreate] = useState(false)
+  return (
+    <Stack gap="4">
+      {canCreate && (create
+        ? <ReferenceForm kind={kind} onSaved={() => { setCreate(false); router.refresh() }} onCancel={() => setCreate(false)} />
+        : <Button type="button" alignSelf="start" onClick={() => setCreate(true)}>Добавить запись</Button>)}
+      {rows.length > 0
+        ? <Stack as="ul" gap="0" listStyleType="none">{rows.map((row) => <ReferenceRow key={row.id} kind={kind} row={row} />)}</Stack>
+        : <Text>Записи не найдены.</Text>}
+    </Stack>
+  )
+}

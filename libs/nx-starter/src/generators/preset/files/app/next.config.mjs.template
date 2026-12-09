@@ -1,0 +1,8 @@
+import nextEnv from '@next/env'
+import { fileURLToPath } from 'node:url'
+
+export default function configure(phase) {
+  // Next.js мог уже загрузить env из каталога приложения. Источник стартера находится в корне.
+  nextEnv.loadEnvConfig(fileURLToPath(new URL('../../', import.meta.url)), phase === 'phase-development-server', console, true)
+  return { agentRules: false, transpilePackages: ['<%= domainPackage %>'] }
+}

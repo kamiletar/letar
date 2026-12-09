@@ -1,0 +1,13 @@
+node_modules/
+.next/
+.nx/
+dist/
+coverage/
+*.tsbuildinfo
+next-env.d.ts
+.env*
+!.env.example
+<% if (games) { -%>
+<%= appDir %>/src/generated/
+<% } -%>
+AGENTS.local.md

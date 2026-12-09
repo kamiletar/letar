@@ -112,6 +112,11 @@ nx g @letar/generators:reference-select <app> --model=WorkCategory --kind=combob
 
 ### `new-lib`
 
+Адаптер вызывает `generateLibrary` из `@letar/nx` с явными путями к внутренним шаблонам,
+scope `letar` и прежним описанием. Golden-тесты фиксируют полный вывод TS/React.
+Общая валидация отклоняет опасные пути и коллизии каталога, имени Nx/npm до любых записей Tree.
+Публичный `@letar/nx:new-lib` использует отдельные переносимые шаблоны и публичные presets.
+
 Скаффолдит новую shared-библиотеку `libs/<name>` (`@letar/<name>`) по актуальной конвенции монорепо
 (сверено с `libs/format-utils`/`libs/validation-utils`, а не только со старым `new-lib.md`):
 `package.json`, `project.json` (`typecheck`/`typecheck:tsgo`/`oxlint`/`lint`/`test`), `tsconfig.json` +
@@ -140,7 +145,7 @@ nx g @letar/generators:new-lib <name> --react
 
 ⚠️ **После генерации** библиотеку нужно подключить к приложению — процедура описана в
 [libs.md](/.claude/rules/libs.md#подключение-к-приложению) (коротко: обязательное там одно —
-`nx.implicitDependencies` в `package.json` приложения).
+реальная `dependencies` с `workspace:*` и последующий `bun install`).
 
 ### `npm-publish`
 
@@ -158,6 +163,9 @@ nx g @letar/generators:npm-publish <lib> --formsCorePeer --keywords=forms,zod
 [npm-publish-from-monorepo](/.claude/docs/npm-publish-from-monorepo.md).
 
 ### `new-app`
+
+Генерация использует общий Tree-код `@letar/nx` с внутренними шаблонами.
+Эталоны вывода покрывают обычный каркас, авто/явный порт и сочетание `--private --withDb`.
 
 Скаффолдит новое минимальное Next.js приложение `apps/<name>` — чистый каркас Chakra UI v3 + MDX без
 типового boilerplate, который иначе приходится вычищать руками после `nx g @nx/next:application`

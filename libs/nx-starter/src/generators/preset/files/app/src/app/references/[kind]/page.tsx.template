@@ -1,0 +1,90 @@
+import { Button, Container, Heading, HStack, Input, Stack, Table, Text } from '@chakra-ui/react'
+import Link from 'next/link'
+import { notFound } from 'next/navigation'
+import { listPlatforms, listReferences, referencePageSize } from '../../../features/references/reference-data'
+import { ReferenceList } from '../../../features/references/reference-list'
+import { platformFamilies, referenceKinds, referenceTitles } from '../../../features/references/reference-types'
+import { getRequestDatabase } from '../../../lib/db'
+
+interface ReferencesPageProps {
+  params: Promise<{ kind: string }>
+  searchParams: Promise<{ q?: string | string[]; page?: string | string[] }>
+}
+
+export default async function ReferencesPage({ params, searchParams }: ReferencesPageProps) {
+  const kindParam = (await params).kind
+  const kind = referenceKinds.find((item) => item === kindParam)
+  if (!kind) { notFound() }
+  const query = await searchParams
+  const search = typeof query.q === 'string' ? query.q.trim().slice(0, 100) : ''
+  const requestedPage = typeof query.page === 'string' ? Number(query.page) : 1
+  const page = Number.isInteger(requestedPage) && requestedPage >= 1 && requestedPage <= 10_000 ? requestedPage : 1
+  const context = await getRequestDatabase()
+  const platforms = kind === 'platforms' ? await listPlatforms(context) : null
+  const entries = kind === 'platforms' ? null : await listReferences(context, kind, search, (page - 1) * referencePageSize)
+  const pageHref = (n: number) => `/references/${kind}?${new URLSearchParams({ q: search, page: String(n) })}`
+
+  return (
+    <Container as="main" maxW="3xl" py="12">
+      <Stack gap="5">
+        <Link href="/">Библиотека игр</Link>
+        <HStack as="nav" aria-label="Справочники" wrap="wrap" gap="4">
+          {referenceKinds.map((item) => (
+            <Link key={item} href={`/references/${item}`} aria-current={item === kind ? 'page' : undefined}>
+              {referenceTitles[item]}
+            </Link>
+          ))}
+          <Link href="/references/selection">Выбор справочников</Link>
+        </HStack>
+        <Heading as="h1">{referenceTitles[kind]}</Heading>
+        {kind === 'platforms' && platforms && (
+          <>
+            <Text>Системный справочник. Доступен для просмотра.</Text>
+            <Table.ScrollArea>
+              <Table.Root>
+                <Table.Header>
+                  <Table.Row>
+                    <Table.ColumnHeader scope="col">Платформа</Table.ColumnHeader>
+                    <Table.ColumnHeader scope="col">Семейство</Table.ColumnHeader>
+                    <Table.ColumnHeader scope="col">Поколение</Table.ColumnHeader>
+                  </Table.Row>
+                </Table.Header>
+                <Table.Body>
+                  {platforms.map((platform) => (
+                    <Table.Row key={platform.id}>
+                      <Table.Cell>{platform.name}</Table.Cell>
+                      <Table.Cell>{platformFamilies[platform.family]}</Table.Cell>
+                      <Table.Cell>{platform.generation ?? '—'}</Table.Cell>
+                    </Table.Row>
+                  ))}
+                </Table.Body>
+              </Table.Root>
+            </Table.ScrollArea>
+          </>
+        )}
+        {kind !== 'platforms' && entries && (
+          <>
+            <form key={search} method="get">
+              <Stack align="start" gap="2">
+                <label htmlFor="reference-search">Поиск по названию</label>
+                <HStack>
+                  <Input id="reference-search" name="q" defaultValue={search} maxLength={100} />
+                  <Button type="submit" variant="outline">Найти</Button>
+                </HStack>
+              </Stack>
+            </form>
+            {!context.userId && <Link href="/account">Войти, чтобы добавлять записи</Link>}
+            <ReferenceList key={kind} kind={kind} rows={entries.rows} canCreate={!!context.userId} />
+            {(page > 1 || entries.hasNext) && (
+              <HStack as="nav" aria-label="Страницы" gap="4">
+                {page > 1 && <Link href={pageHref(page - 1)}>Назад</Link>}
+                <Text>Страница {page}</Text>
+                {entries.hasNext && page < 10_000 && <Link href={pageHref(page + 1)}>Далее</Link>}
+              </HStack>
+            )}
+          </>
+        )}
+      </Stack>
+    </Container>
+  )
+}

@@ -1,0 +1,42 @@
+# create-letar
+
+CLI для самостоятельного workspace Nx и Bun. Версия 0.3.1. Требуются Node.js 24 от 24.22.1,
+Bun 1.4.4 или 1.4.5 и доступ к npm registry и plugins.dprint.dev. Глобальный Nx не требуется.
+
+После публикации новый проект можно будет создать командой `npx create-letar@next my-app`.
+Установщик сразу ставит зависимости. Затем открой созданный каталог, выполни
+`bun run dev` и перейди на [localhost:3000](http://localhost:3000).
+
+## Создание workspace из локальных пакетов
+
+До публикации собери пакеты из корня Letar и упакуй оба артефакта:
+
+```powershell
+nx run-many -t build:npm --projects=create-letar,letar-nx
+New-Item -ItemType Directory -Force .claude/artifacts/starter | Out-Null
+npm pack ./libs/create-letar/dist --pack-destination .claude/artifacts/starter
+npm pack ./libs/nx-starter/dist --pack-destination .claude/artifacts/starter
+$artifacts = (Resolve-Path .claude/artifacts/starter).Path
+Set-Location $env:TEMP
+bunx --package "$artifacts/create-letar-0.3.1.tgz" create-letar my-app --plugin-tarball "$artifacts/letar-nx-0.3.1.tgz"
+Set-Location my-app
+bun run dev
+```
+
+Путь проекта может быть абсолютным или относительным. Родительский каталог должен существовать,
+конечный — ещё отсутствовать. Имя каталога задаёт npm scope по умолчанию. Опция `--scope`
+принимает другое имя в kebab-case без `@`. Для локального режима tarball пресета сохраняется
+в `.letar/packages` и остаётся доступным для повторных установок.
+
+Для игрового примера добавь `--example games`. Установи и запусти Docker с Compose,
+выполни `bun run setup:games` в созданном проекте, затем `bun run dev`. Подробности
+запуска и входа есть в README созданного проекта. При подключении к registry CLI
+выбирает точную версию плагина, совпадающую с собственной.
+
+Для пакетной проверки из Letar выполни `nx run create-letar:test:package`.
+Для перехода с неопубликованного baseline задай `$env:LETAR_STARTER_TEST_UPGRADE = '1'`.
+Порядок обновления проекта описан в README пакета `@letar/nx`.
+Чтобы включить миграцию, seed, авторизацию и проверки доступа на отдельном PostgreSQL,
+задай `$env:LETAR_STARTER_TEST_DATABASE = '1'` перед запуском в PowerShell.
+Для проверки форм в Chromium установи браузер командой `bun run playwright install chromium`
+из Letar и в том же PowerShell дополнительно задай `$env:LETAR_STARTER_TEST_BROWSER = '1'`.

@@ -1,0 +1,23 @@
+{
+  "$schema": "http://json-schema.org/schema",
+  "$id": "LetarNewLib",
+  "title": "Переносимая TypeScript/React библиотека",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "name": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+      "$default": { "$source": "argv", "index": 0 }
+    },
+    "scope": { "type": "string", "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$", "description": "npm scope без @" },
+    "directory": {
+      "type": "string",
+      "default": "libs",
+      "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*(?:/[a-z][a-z0-9]*(?:-[a-z0-9]+)*)*$"
+    },
+    "description": { "type": "string" },
+    "react": { "type": "boolean", "default": false }
+  },
+  "required": ["name", "scope"]
+}

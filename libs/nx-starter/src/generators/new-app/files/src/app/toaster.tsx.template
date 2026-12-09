@@ -1,0 +1,20 @@
+'use client'
+
+import { createToaster, Portal, Toast, Toaster } from '@chakra-ui/react'
+
+export const toaster = createToaster({ placement: 'bottom-end' })
+
+export function AppToaster() {
+  return (
+    <Portal>
+      <Toaster toaster={toaster}>
+        {toast => (
+          <Toast.Root>
+            <Toast.Title>{toast.title}</Toast.Title>
+            <Toast.Description>{toast.description}</Toast.Description>
+          </Toast.Root>
+        )}
+      </Toaster>
+    </Portal>
+  )
+}

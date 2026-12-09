@@ -1,0 +1,59 @@
+import { actionFailure, isActionFailure, isDbErrorCode, parseActionInput } from '@letar/forms/server-errors'
+import type { ListContext } from '../catalog/list-data'
+import { LibrarySaveInput, LibraryTarget } from './library-schema'
+
+const fields = { id: true, releaseId: true, status: true, rating: true, note: true } as const
+
+export function findGameEntries({ db, userId }: ListContext, gameId: string) {
+  if (!userId) { return [] }
+  return db.libraryEntry.findMany({ where: { userId, release: { gameId } }, select: fields })
+}
+
+function libraryFailure(error: unknown) {
+  if (isDbErrorCode(error, '23503') || (error && typeof error === 'object' && 'reason' in error
+    && (error.reason === 'not-found' || error.reason === 'rejected-by-policy'))) {
+    return actionFailure('Версия или запись больше недоступна.')
+  }
+  console.error('Не удалось изменить библиотеку', error)
+  return actionFailure('Не удалось изменить библиотеку. Повторите попытку.')
+}
+
+export async function saveLibraryEntry({ db, userId }: ListContext, input: unknown, target: unknown) {
+  if (!userId) { return actionFailure('Войдите, чтобы сохранить версию в библиотеке.') }
+  const parsed = parseActionInput(LibrarySaveInput, input, 'Проверьте данные записи.')
+  if (isActionFailure(parsed)) { return parsed }
+  const selection = LibraryTarget.safeParse(target)
+  if (!selection.success) { return actionFailure('Некорректная версия игры.') }
+
+  const { gameId, releaseId, id } = selection.data
+  const data = { status: parsed.status, rating: parsed.rating ?? null, note: parsed.note || null }
+  try {
+    if (id) {
+      const entry = await db.libraryEntry.update({ where: { id, userId, releaseId, release: { gameId } }, data, select: fields })
+      return { ...entry, gameId }
+    }
+    const release = await db.platformRelease.findUnique({ where: { id: releaseId, gameId }, select: { id: true } })
+    if (!release) { return actionFailure('Эта версия игры недоступна.') }
+    const entry = await db.libraryEntry.create({ data: { ...data, userId, releaseId }, select: fields })
+    return { ...entry, gameId }
+  } catch (error) {
+    if (!id && isDbErrorCode(error, '23505')) {
+      const existing = await db.libraryEntry.findUnique({ where: { userId_releaseId: { userId, releaseId } }, select: fields })
+      if (existing) { return { ...existing, gameId } }
+    }
+    return libraryFailure(error)
+  }
+}
+
+export async function deleteLibraryEntry({ db, userId }: ListContext, target: unknown) {
+  if (!userId) { return actionFailure('Войдите, чтобы изменить библиотеку.') }
+  const selection = LibraryTarget.safeParse(target)
+  if (!selection.success || !selection.data.id) { return actionFailure('Некорректная запись библиотеки.') }
+  const { id, gameId, releaseId } = selection.data
+  try {
+    await db.libraryEntry.delete({ where: { id, userId, releaseId, release: { gameId } }, select: { id: true } })
+    return { gameId }
+  } catch (error) {
+    return libraryFailure(error)
+  }
+}

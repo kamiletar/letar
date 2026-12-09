@@ -1,0 +1,6 @@
+{
+  "title": "План обновления Letar",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {}
+}

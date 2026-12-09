@@ -1,0 +1,68 @@
+'use client'
+
+import { Form } from '@letar/forms'
+import { fromSelectedQuery, useInvalidateAfter, useLoaderQuery, useQueryOptions } from '@letar/forms-query'
+import { useQuery } from '@tanstack/react-query'
+import { type ComponentProps, useContext } from 'react'
+import { getPlatformOptions, getReferenceOption, searchReferenceOptions } from './reference-actions'
+import { ReferenceSelectionContext } from './reference-selection-context'
+import { type EditableReferenceKind, type NamedReference, platformDetails, type PlatformReference } from './reference-types'
+
+type FieldProps = Pick<ComponentProps<typeof Form.Field.Select>, 'name' | 'label' | 'placeholder' | 'disabled' | 'readOnly'>
+
+const referenceKey = (kind: EditableReferenceKind) => ['references', kind] as const
+const label = (row: NamedReference) => row.name
+const value = (row: NamedReference) => row.id
+const editable = (row: NamedReference) => row.editable
+
+const selectedGenre = fromSelectedQuery((id, options) => useQuery({
+  queryKey: [...referenceKey('genres'), 'by-id', id],
+  queryFn: () => getReferenceOption('genres', id),
+  ...options,
+}))
+
+const selectedStudio = fromSelectedQuery((id, options) => useQuery({
+  queryKey: [...referenceKey('studios'), 'by-id', id],
+  queryFn: () => getReferenceOption('studios', id),
+  ...options,
+}))
+
+function ReferenceSelect({ kind, ...props }: FieldProps & { kind: EditableReferenceKind }) {
+  const editor = useContext(ReferenceSelectionContext)
+  const key = referenceKey(kind)
+  const useSearch = useLoaderQuery(key, (search) => searchReferenceOptions(kind, search), { minChars: 0 })
+  const invalidate = useInvalidateAfter([key])
+  const toOption = (row: NamedReference | null) => row && ({ label: row.name, value: row.id, data: row })
+  return (
+    <Form.Field.Combobox
+      {...props}
+      useQuery={useSearch}
+      useSelected={kind === 'genres' ? selectedGenre : selectedStudio}
+      getLabel={label}
+      getValue={value}
+      getEditable={editable}
+      createLabel="Добавить"
+      onCreate={editor ? invalidate(async (initialName: string) => toOption(await editor.edit({ kind, initialName }))) : undefined}
+      onUpdate={editor ? invalidate(async (option) => {
+        const row = option.data
+        return row?.editable ? toOption(await editor.edit({ kind, id: row.id, initialName: row.name })) : null
+      }) : undefined}
+    />
+  )
+}
+
+export function GenreSelect(props: FieldProps) { return <ReferenceSelect {...props} kind="genres" /> }
+export function StudioSelect(props: FieldProps) { return <ReferenceSelect {...props} kind="studios" /> }
+
+const platformOption = (row: PlatformReference) => ({ value: row.id, label: row.name, description: platformDetails(row) })
+
+export function PlatformSelect(props: FieldProps) {
+  const query = useQuery({ queryKey: ['references', 'platforms'], queryFn: getPlatformOptions, staleTime: 60_000 })
+  const { fieldProps, error } = useQueryOptions(query, platformOption)
+  return (
+    <>
+      <Form.Field.Select {...props} {...fieldProps} />
+      {error && <p role="alert">Платформы не загрузились. <button type="button" onClick={() => void query.refetch()}>Повторить</button></p>}
+    </>
+  )
+}

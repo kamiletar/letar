@@ -1,0 +1,202 @@
+# @letar/nx
+
+Переносимая основа стартера, Nx-проект `letar-nx`, версия `0.3.1`.
+Пакет пока не опубликован. Пресет создаёт standalone workspace через create-letar.
+
+Для создания самостоятельного workspace используй CLI `create-letar` той же версии.
+Сборка tarball и команда установки описаны в `libs/create-letar/README.md` исходного репозитория.
+При прямом вызове `nx g @letar/nx:preset --workspaceName=my-project` пресет создаёт
+`apps/web` на Next.js и Chakra UI. После установки зависимостей `bun run dev` запускает
+главную страницу без базы и Docker.
+
+Флаг `--example=games` создаёт учебное приложение с PostgreSQL и библиотеку домена,
+связанную с ним через `workspace:*`. CLI использует тот же выбор профиля.
+
+В обоих профилях `AGENTS.md` открывает маршрут к правилам и
+`docs/working-with-agents.md`. Команда `bun run check` запускает проверку форматирования,
+линт, типизацию и тесты. Шаблон отчёта привязывает проверки, diff и превью к Git SHA.
+
+## Генерация библиотеки
+
+После установки локального tarball в Nx workspace:
+
+```bash
+nx g @letar/nx:new-lib catalog --scope=my-games
+nx g @letar/nx:new-lib widgets --scope=my-games --directory=packages/domain --react
+bun install
+nx run-many -t format --projects=catalog,widgets
+nx run-many -t lint,typecheck,test --projects=catalog,widgets
+```
+
+`scope` обязателен, без `@`; `directory` — родительский относительный каталог, по умолчанию `libs`.
+Имя, scope и сегменты пути принимают kebab-case. Занятые каталоги, пересечения корней проектов,
+имена Nx/npm и зарезервированные имена каталогов Windows отклоняются до записи Tree.
+Существующие файлы и корневые настройки не изменяются. Добавьте каталог в `workspaces`
+корневого package.json и подключите библиотеку к потребителю через `workspace:*`.
+
+В корне нужны локальные Nx, ESLint, TypeScript, Vitest, dprint, `@types/node` и этот плагин.
+TS-вариант создаёт функцию и тест; React-вариант — компонент с JSX, тест серверного рендеринга,
+peer React 19 и exact devDependencies React/React DOM/типов из compatibility baseline.
+Оба варианта используют публичные presets, стабильный `tsc` и явные Nx targets.
+Команды инструментов исполняются из каталога библиотеки, поэтому достаточно локальных bin workspace.
+
+`generateLibrary(tree, options, context)` и типы `NewLibOptions`/`LibraryContext` экспортируются
+из корня. Профиль `internal` принимает пути шаблонов явно и используется адаптером Letar;
+через публичную CLI-схему этот профиль недоступен. В пакете нет шаблонов или чтения файлов Letar.
+
+## Генерация приложения
+
+```bash
+nx g @letar/nx:new-app catalog --scope=my-games --port=3100
+bun install
+nx run catalog:format
+nx dev catalog
+```
+
+Добавьте `apps/*` в корневые Bun workspaces перед установкой. Опция `directory` меняет
+родительский каталог приложения. Порт по умолчанию 3000, допустимы целые числа от 1 до 65535.
+`displayName` задаёт заголовок страницы, `description` — её метаданные. В каркасе есть локальные
+Chakra provider, тема и toaster. Targets `dev` и `build` используют webpack для совместимости
+первой отрисовки Chakra и Emotion с Next.js. Production-сборку можно запустить через `nx start catalog`.
+
+`generateApplication(tree, options, context)`, `NewAppOptions` и `ApplicationContext` доступны
+из корня пакета. Профиль `minimal` использует упакованные шаблоны и версии из compatibility
+manifest. Внутренний адаптер передаёт свои шаблоны, дополнительные слои и параметры рендеринга.
+
+## Подготовка Docker-образа
+
+В самостоятельном workspace вызови `bun run nx g @letar/nx:deploy --project=web`.
+Генератор добавляет Dockerfile, Compose, health endpoint и инструкцию в `deploy/README.md`.
+Для импортированного приложения укажи его Nx-имя. При наличии своего Next config генератор покажет,
+как подключить общий standalone-профиль с сохранением настроек приложения.
+Команды `bun run deploy:init` и `bun run deploy:plan` сохраняют профиль VPS и показывают план локально.
+`deploy:plan --remote` проверяет Ubuntu 24.04 amd64 по SSH. `deploy:bootstrap` подготавливает рабочую область
+и при необходимости устанавливает Docker/Compose после подтверждения. `bun run deploy` собирает образ
+локально и выпускает приложение по SSH. Профили PostgreSQL 17 поддерживают отдельный том Compose или
+внешний DSN. Перед миграцией проверяется резервная копия. Для эксплуатации доступны `deploy:status`
+и `deploy:rollback`.
+Для закрытого превью есть `deploy:open` через SSH, а `deploy:route` подключает постоянный домен
+через Caddy или показывает проверенный upstream для существующего прокси.
+
+## Подключение конфигов
+
+ESLint flat-config, пользовательские расширения применяются последними:
+
+```javascript
+import { createEslintConfig } from '@letar/nx/eslint'
+
+const config = createEslintConfig([
+  { files: ['**/*.ts'], rules: { '@typescript-eslint/no-unused-vars': 'warn' } },
+])
+// Передайте config как default export обёртки eslint.config.mjs.
+```
+
+Vitest:
+
+```javascript
+import { createVitestConfig } from '@letar/nx/vitest'
+
+const config = createVitestConfig({ test: { environment: 'node' } })
+// Передайте config как default export обёртки vitest.config.mjs.
+```
+
+TypeScript: `{ "extends": "@letar/nx/typescript/base.json", "include": ["src/**/*.ts"] }`.
+Для React-приложения добавьте JSX/DOM в пользовательский tsconfig.
+
+dprint: `{ "extends": "./node_modules/@letar/nx/configs/dprint.json", "includes": ["src/**/*.ts"] }`
+в корневом dprint.json. Пользовательский wrapper задаёт свои includes/excludes;
+общий preset содержит только настройки форматирования и фиксированные plugins.
+dprint разрешает файловые пути: это путь установленного пакета, соответствующий публичному
+`@letar/nx/dprint.json`. Node exports для него не нужны.
+Plugins dprint имеют фиксированные версии, при первом запуске нужен доступ к plugins.dprint.dev.
+
+`@letar/nx/agents/base.md` — исходный текст правил; пользовательский AGENTS.md должен явно
+указывать, какой снимок прочитать. Пакет сам не изменяет AGENTS.md.
+`@letar/nx/compatibility.json` фиксирует точные версии инструментов и зависимостей генераторов.
+Пресет поставляет схему игрового каталога, PostgreSQL Compose, начальную миграцию,
+демо-данные и вход по почте и паролю. Проверка с чистой БД входит в режим `LETAR_STARTER_TEST_DATABASE=1`
+цели `create-letar:test:package`.
+
+ESLint 10, TypeScript 6, Vitest 5, Nx 24 и Node 24 — поддерживаемые линии.
+Vitest — optional peer: runtime остальных конфигов его не импортирует.
+Каждому инструменту нужны собственные зависимости в пользовательском package.json.
+Конфиги не запускают БД и не требуют инфраструктуры Letar.
+
+## Обновление существующего стартера
+
+Политика поддержки и шаги входят в `@letar/nx/compatibility.json`.
+Переходы с `0.1.8` или `0.2.0` на `0.3.0` используют Node 24 от 24.22.1,
+Nx 24.0.6 и закреплённый Bun 1.4.4. Совместимые версии Bun перечислены
+в `@letar/nx/compatibility.json`. Обе исходные версии выпущены внутри workspace.
+`0.0.0-fixture` — неопубликованный тестовый baseline. Список поддержанных переходов
+явный. При незнакомом манифесте или пропуске версии шаг останавливается.
+
+Проверь исходную версию по `.letar/starter.json`, сохрани текущую работу в Git и
+убедись, что предыдущий план Nx закончен. Когда точная целевая версия доступна в
+твоём registry, выполни из корня проекта:
+
+```bash
+bun run nx migrate @letar/nx@0.3.0 --no-interactive
+```
+
+Просмотри изменения `package.json` и сформированный план `migrations.json`. Установи
+пакеты, посмотри ручные шаги и запусти миграции:
+
+```bash
+bun install
+bun run nx g @letar/nx:upgrade-plan
+bun run nx migrate --run-migrations --agentic=false --create-commits=false --skip-install
+```
+
+Первый шаг добавляет корневой `package.json` в `namedInputs.shared` файла `nx.json`,
+сохраняя пользовательские ключи и дополнительные входы кэша. Второй обновляет
+`.letar/AGENTS.base.md` по записанному хешу. При конфликте снимка команда показывает,
+как сравнить его с `node_modules/@letar/nx/agents/base.md` и перенести локальные
+дополнения в `AGENTS.md` или `AGENTS.local.md`.
+После устранения конфликта повтори `migrate --run-migrations` с теми же флагами.
+Файл `migrations.json` и отметки выполненных шагов позволяют продолжить после сбоя.
+Для отмены сохрани нужные правки, восстанови файлы обновления из своего checkpoint
+и переустанови зависимости по его lockfile.
+
+Проект с командой `generate` сначала обнови через `bun run generate`.
+Выполни проверки из README проекта и явно подтверди их:
+
+```bash
+bun run nx g @letar/nx:upgrade-finalize --checks-passed
+```
+
+Финализация сверяет установленные версии, результаты шагов и актуальное содержимое
+управляемых файлов. Она обновляет версии в `.letar/starter.json` и сохраняет
+`templateVersion` исходного проекта. Просмотри итоговый diff и зафиксируй изменения.
+При необходимости сохрани `migrations.json` для других веток workspace.
+
+Приложения, библиотеки, ZModel, SQL, документация и локальные правила принадлежат проекту.
+Миграции Nx работают с настройками и снимком правил. Для изменения БД подготовь
+SQL локально через `bun run db:migrate:dev --name <имя>`, проверь миграцию, целевой
+`DATABASE_URL` и резервную копию. Выпуск SQL выполняется отдельно командой
+`bun run db:migrate`. Для локальной проверки перехода есть
+`LETAR_STARTER_TEST_UPGRADE=1` у `create-letar:test:package`. Режим
+`LETAR_STARTER_TEST_DATABASE=1` добавляет проверку сохранности данных в PostgreSQL.
+
+## Разработка и проверка
+
+Из корня Letar:
+
+```bash
+nx run-many -t format --projects=letar-nx
+nx lint letar-nx
+nx typecheck:tsgo letar-nx
+nx test letar-nx
+nx run letar-nx:build:npm
+nx run letar-nx:test:package
+```
+
+Сборка `dist/` содержит только JS, declarations, JSON/Markdown/assets и publish manifest.
+Скрипт поддерживает копирование `files/` и `files-*` вместе с dotfiles для следующих генераторов.
+Внешняя проверка устанавливает tarball в `os.tmpdir()`, запускает оба варианта new-lib с разными scope
+и глубиной пути, а также new-app во вложенном каталоге. Проверяет ошибки CLI-схемы, lint, typecheck,
+Vitest и dprint через локальный Nx. Затем собирает приложение, запускает Next и проверяет HTTP-ответ.
+Временный workspace сохраняется для диагностики. Источники Letar ему не нужны.
+Публикация и Linux smoke относятся к следующим этапам; данный target ничего не публикует.
+
+Архитектурный контракт: `.claude/docs/starter-architecture.md` в исходном репозитории Letar.

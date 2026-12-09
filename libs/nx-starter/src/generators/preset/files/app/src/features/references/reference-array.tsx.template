@@ -1,0 +1,25 @@
+'use client'
+
+import { HStack, Stack } from '@chakra-ui/react'
+import { AppForm } from '../../components/app-form'
+import { type EditableReferenceKind, referenceLabels, referenceTitles } from './reference-types'
+
+export function ReferenceArray({ kind }: { kind: EditableReferenceKind }) {
+  const Select = kind === 'genres' ? AppForm.Select.Genre : AppForm.Select.Studio
+  return (
+    <fieldset>
+      <legend>{referenceTitles[kind]}</legend>
+      <AppForm.Group.List name={kind} wrapper={({ children }) => (
+        <Stack gap="3" align="start" py="2">
+          {children}
+          <AppForm.Group.List.Button.Add defaultValue="">Добавить поле</AppForm.Group.List.Button.Add>
+        </Stack>
+      )}>
+        <HStack align="end" wrap="wrap">
+          <Select label={referenceLabels[kind]} />
+          <AppForm.Group.List.Button.Remove>Убрать поле</AppForm.Group.List.Button.Remove>
+        </HStack>
+      </AppForm.Group.List>
+    </fieldset>
+  )
+}

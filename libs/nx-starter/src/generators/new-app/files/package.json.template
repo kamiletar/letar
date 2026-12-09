@@ -1,0 +1,17 @@
+{
+  "name": "<%= packageName %>",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@chakra-ui/react": "<%= versions["@chakra-ui/react"] %>",
+    "@emotion/react": "<%= versions["@emotion/react"] %>",
+    "next": "<%= versions["next"] %>",
+    "react": "<%= versions["react"] %>",
+    "react-dom": "<%= versions["react-dom"] %>"
+  },
+  "devDependencies": {
+    "@types/react": "<%= versions["@types/react"] %>",
+    "@types/react-dom": "<%= versions["@types/react-dom"] %>"
+  }
+}

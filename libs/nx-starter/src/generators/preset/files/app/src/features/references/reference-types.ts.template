@@ -1,0 +1,31 @@
+export const referenceKinds = ['genres', 'studios', 'platforms'] as const
+
+export type ReferenceKind = typeof referenceKinds[number]
+export type EditableReferenceKind = Exclude<ReferenceKind, 'platforms'>
+
+export const referenceTitles = {
+  genres: 'Жанры',
+  studios: 'Студии',
+  platforms: 'Платформы',
+} satisfies Record<ReferenceKind, string>
+
+export const referenceLabels = { genres: 'Жанр', studios: 'Студия', platforms: 'Платформа' }
+
+export interface NamedReference {
+  id: string
+  name: string
+  editable: boolean
+}
+
+export interface PlatformReference {
+  id: string
+  name: string
+  family: keyof typeof platformFamilies
+  generation: number | null
+}
+
+export const platformFamilies = { PC: 'ПК', XBOX: 'Xbox', PLAYSTATION: 'PlayStation' }
+
+export function platformDetails({ family, generation }: PlatformReference) {
+  return generation === null ? platformFamilies[family] : `${platformFamilies[family]}, поколение ${generation}`
+}
