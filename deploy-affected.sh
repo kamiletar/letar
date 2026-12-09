@@ -149,7 +149,7 @@ LAST_DEPLOY_DIR="$WORKSPACE_ROOT/.last-deploy"
 # dashboard-agent, см. PLAN-INFRA.md §66 п.2). Пусто = разрешить любое explicit --app.
 S1_APPS=""
 # s2.letar.best apps
-S2_APPS="dashboard dashboard-agent driving-school auth-hub archetest time form-docs form-example grandslamcup aira-web mandala kami pravda umami animatrona-landing animatrona-tracker kami-key-the-landing letar-landing dsperevod aboi svoichuzhie aprel8008 studio domwellbes mugcup"
+S2_APPS="dashboard dashboard-agent driving-school auth-hub archetest time form-docs form-example grandslamcup aira-web mandala kami pravda umami animatrona-landing animatrona-tracker kami-key-the-landing letar-landing dsperevod aboi svoichuzhie aprel8008 studio domwellbes mugcup mera"
 
 # Detect current server. Приоритет — явная переменная DEPLOY_SERVER_NAME (для серверов, где
 # hostname -f не совпадает с *.letar.best — у старого s3 это был hostname хостинг-провайдера,
@@ -1672,7 +1672,16 @@ RESTART_EOF
     if grep -vE '^[[:space:]]*#' "$COMPOSE_FILE" 2> /dev/null | grep -qE "letar\.proxy-kind:[[:space:]]*['\"]?traefik['\"]?"; then
       PROXY_KIND_ARGS=(--proxy-kind traefik)
     fi
-    if (cd "$WORKSPACE_ROOT" && bun run libs/deploy-engine/src/cli.ts rollout --app "$app" --deploy-tag "$GIT_SHORT_SHA_ROLLOUT" "${PROXY_KIND_ARGS[@]}"); then
+    # При первом выпуске «Меры» rollout ещё не может найти контейнер для замены.
+    if [ "$app" = "mera" ] && [ -z "$(get_last_deploy_commit "$app")" ] \
+      && EXISTING_APP_IDS=$(docker compose -f "$COMPOSE_FILE" --env-file "$ENV_FILE" ps --all --quiet app) \
+      && [ -z "$EXISTING_APP_IDS" ]; then
+      echo -e "${YELLOW}🔀 ${app}: first deployment — starting a single container${NC}"
+      if DEPLOY_TAG="$GIT_SHORT_SHA_ROLLOUT" docker compose -f "$COMPOSE_FILE" --env-file "$ENV_FILE" up -d --wait --wait-timeout 180 app; then
+        echo -e "${GREEN}✅ First deployment completed for ${app}!${NC}"
+        DEPLOY_SUCCEEDED=true
+      fi
+    elif (cd "$WORKSPACE_ROOT" && bun run libs/deploy-engine/src/cli.ts rollout --app "$app" --deploy-tag "$GIT_SHORT_SHA_ROLLOUT" "${PROXY_KIND_ARGS[@]}"); then
       echo -e "${GREEN}✅ Rollout completed for ${app}!${NC}"
       DEPLOY_SUCCEEDED=true
     else

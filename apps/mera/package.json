@@ -1,0 +1,12 @@
+{
+  "name": "@letar/mera",
+  "version": "0.2.2",
+  "private": true,
+  "nx": {
+    "name": "mera",
+    "implicitDependencies": ["chakra-provider", "ui", "analytics", "forms", "@letar/env-load"]
+  },
+  "dependencies": {
+    "@letar/env-load": "workspace:*"
+  }
+}
