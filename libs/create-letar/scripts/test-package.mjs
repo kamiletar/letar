@@ -175,7 +175,7 @@ assert.equal(
   manifest.managedFiles.find(({ path }) => path === '.letar/AGENTS.base.md')?.strategy,
   'replace-if-unmodified',
 )
-assert.ok(read('.letar/AGENTS.base.md').includes(`Версия стартера: ${version}.`))
+assert.match(read('.letar/AGENTS.base.md'), /`starterVersion`.*`\.letar\/starter\.json`/)
 assert.match(read('AGENTS.md'), /\]\(\.letar\/AGENTS\.base\.md\)/)
 assert.ok(read('AGENTS.md').includes('AGENTS.local.md'))
 assert.ok(read('.gitignore').split(/\r?\n/).includes('AGENTS.local.md'))
