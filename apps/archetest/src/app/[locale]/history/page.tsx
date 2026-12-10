@@ -29,8 +29,8 @@ export default async function HistoryPage() {
           </Link>
         </Button>
         <VStack align="stretch" gap={2}>
-          <Heading as="h1" size={{ base: '2xl', md: '3xl' }} letterSpacing="tight">
-            {t('title')}
+          <Heading asChild size={{ base: '2xl', md: '3xl' }} letterSpacing="tight">
+            <h1>{t('title')}</h1>
           </Heading>
           <Text color="fg.muted">{t('description')}</Text>
         </VStack>
