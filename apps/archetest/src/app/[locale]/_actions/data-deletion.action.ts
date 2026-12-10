@@ -6,8 +6,8 @@ import { revalidatePath } from 'next/cache'
 
 /**
  * Право на удаление данных (152-ФЗ ст. 14–17, этап 5.6.3).
- * Удаляет ВСЕ сессии квиза пользователя; ответы и пропуски удаляются каскадом
- * (onDelete: Cascade). Политика ZenStack `@@allow('delete', userId==auth().id)`
+ * Удаляет сессии квиза и повторные замеры пользователя. Ответы и пропуски
+ * удаляются каскадом. Политика ZenStack `@@allow('delete', userId==auth().id)`
  * не даст затронуть чужие данные — deleteMany фильтруется по владельцу.
  */
 export async function deleteMyQuizDataAction(): Promise<{ deleted?: number; error?: string }> {
@@ -19,10 +19,16 @@ export async function deleteMyQuizDataAction(): Promise<{ deleted?: number; erro
   const db = getEnhancedPrisma(await getDbUser(session))
 
   try {
-    const result = await db.quizSession.deleteMany({ where: { userId: session.user.id } })
+    const deleted = await db.$transaction(async (tx) => {
+      const where = { userId: session.user.id }
+      const sessions = await tx.quizSession.deleteMany({ where })
+      const measurements = await tx.scaleMeasurement.deleteMany({ where })
+      return sessions.count + measurements.count
+    })
     revalidatePath('/')
     revalidatePath('/settings')
-    return { deleted: result.count }
+    revalidatePath('/[locale]/history', 'page')
+    return { deleted }
   } catch {
     return { error: 'delete_failed' }
   }

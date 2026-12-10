@@ -1,6 +1,7 @@
 'use client'
 
 import { useShowClinicalNames } from '@/app/_hooks/use-psychologist'
+import { Link as LocalizedLink } from '@/i18n/navigation'
 import { Alert, Box, Button, Container, Heading, HStack, Progress, SimpleGrid, Text, VStack } from '@chakra-ui/react'
 import { useNow } from '@letar/hooks/utility'
 import { useLocale, useTranslations } from 'next-intl'
@@ -104,6 +105,7 @@ export function QuizResults({
   progress,
 }: QuizResultsProps) {
   const t = useTranslations('quiz')
+  const history = useTranslations('history')
   const locale = useLocale()
   const isRu = locale === 'ru'
   // Вход находится вне [locale]; язык сохраняем в адресе возврата после авторизации.
@@ -350,6 +352,11 @@ export function QuizResults({
           <ShareResultButton shareText={t('shareText')} shareTitle={t('results.title')} size="md" />
           {/* Сохранить в PDF / распечатать (7.6) */}
           <PrintButton size="md" reportId="session-result-report" />
+          {isAuthenticated && (
+            <Button asChild size="md" variant="outline" minH="44px">
+              <LocalizedLink href="/history">{history('title')}</LocalizedLink>
+            </Button>
+          )}
           <ResultReport
             id="session-result-report"
             source="session"

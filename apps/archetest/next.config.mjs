@@ -30,6 +30,8 @@ const nextConfig = {
   // (см. корневой scripts/glitchtip-upload-sourcemaps.mjs, PLAN-INFRA-4.md §70 п.6).
   productionBrowserSourceMaps: true,
   output: 'standalone',
+  // Next.js в dev печатает аргументы серверных функций, включая ответы на вопросы.
+  logging: { serverFunctions: false },
   // Workspace-либы вне корня приложения — без withNx (удалён, deprecated) webpack их не
   // транспилирует сам. См. .claude/docs/nextjs-nx-composeplugins-migration.md
   transpilePackages: [
