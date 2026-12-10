@@ -140,7 +140,8 @@ smoke и `npm publish --dry-run --offline`. Проверку реестра мо
    [Создание публичного пакета в scope](https://docs.npmjs.com/creating-and-publishing-scoped-public-packages),
    [параметры npm publish](https://docs.npmjs.com/cli/v11/commands/npm-publish/).
 3. Настрой Trusted Publisher для обоих пакетов на `kamiletar/letar`, workflow `publish-npm.yml`,
-   поле environment оставь пустым. npm даёт два дня на первую успешную публикацию через новую
+   поле environment оставь пустым. В Allowed actions включи прямую публикацию `npm publish`,
+   которую вызывает наш workflow. npm даёт два дня на первую успешную публикацию через новую
    настройку. Для уже опубликованной первой версии повторный тег выпуска не нужен.
    [Trusted Publishing в npm](https://docs.npmjs.com/trusted-publishers/).
 4. Проверь внешнюю установку с каналом `next` и только после приёмки перенеси обе версии в `latest`

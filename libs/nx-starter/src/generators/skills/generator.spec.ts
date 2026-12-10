@@ -35,7 +35,11 @@ describe('навыки стартера', () => {
     }
     expect(tree.read('CLAUDE.md', 'utf8')).toBe('@AGENTS.md\n')
     expect(tree.read('AGENTS.md', 'utf8')).toContain('](.agents/skills/idea-to-roadmap/SKILL.md)')
+    expect(tree.read('AGENTS.md', 'utf8')).toContain('«продолжим»')
     expect(tree.read('.letar/AGENTS.base.md', 'utf8')).toContain('](../.agents/skills/idea-to-roadmap/SKILL.md)')
+    const skill = tree.read('.agents/skills/idea-to-roadmap/SKILL.md', 'utf8')
+    expect(skill).toContain('«Продолжим»')
+    expect(tree.read('.claude/skills/idea-to-roadmap/SKILL.md', 'utf8')).toBe(skill)
   })
 
   it('добавляет переносимые навыки при создании приложения и библиотеки', async () => {
