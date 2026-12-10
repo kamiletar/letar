@@ -996,7 +996,7 @@
     },
     "apps/starter-docs": {
       "name": "@letar/starter-docs",
-      "version": "0.1.12",
+      "version": "0.1.13",
     },
     "apps/studio": {
       "name": "@letar/studio",
