@@ -1,10 +1,14 @@
 import Link from 'next/link'
 
+import { planningPath } from '../_codex-planning'
 import { CodeBlock } from './code-block'
 
 export function AgentsGuide() {
   return (
     <>
+      <p>
+        <Link href={planningPath}>Обсудить идею и подготовить дорожную карту с Codex</Link>
+      </p>
       <h2>Откройте монорепозиторий в Codex или Claude Code</h2>
       <p>
         В корне есть <code>AGENTS.md</code> и навыки для Codex в <code>.agents/skills/</code> и для Claude Code в{' '}

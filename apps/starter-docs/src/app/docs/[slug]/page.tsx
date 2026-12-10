@@ -3,9 +3,11 @@ import Link from 'next/link'
 import { notFound } from 'next/navigation'
 
 import { codexLessonsPath } from '@/app/_codex-lessons'
+import { planningPath } from '@/app/_codex-planning'
 import { AgentsGuide } from '@/app/_components/agents-guide'
 import { CodeBlock } from '@/app/_components/code-block'
 import { CodexLessons } from '@/app/_components/codex-lessons'
+import { CodexPlanning } from '@/app/_components/codex-planning'
 import { CodexPrompt } from '@/app/_components/codex-prompt'
 import { HandoffGuide } from '@/app/_components/handoff-guide'
 import { VpsGuide } from '@/app/_components/vps-guide'
@@ -40,6 +42,9 @@ function Quickstart() {
       <CodexPrompt />
       <h2>Как оставить превью открытым</h2>
       <p>{previewLifetime}</p>
+      <p>
+        <Link href={planningPath}>Обсудить идею проекта и спланировать работу</Link>
+      </p>
       <p>
         <Link href={codexLessonsPath}>Выбрать следующее задание для Codex</Link>
       </p>
@@ -294,6 +299,7 @@ function Updates() {
 
 const articles = {
   quickstart: Quickstart,
+  'idea-to-roadmap': CodexPlanning,
   'codex-lessons': CodexLessons,
   vps: VpsGuide,
   handoff: HandoffGuide,

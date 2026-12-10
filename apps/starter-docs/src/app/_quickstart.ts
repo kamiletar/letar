@@ -1,4 +1,5 @@
 import { codexLessonsMarkdownPath, codexLessonsPath } from './_codex-lessons'
+import { planningMarkdownPath, planningPath } from './_codex-planning'
 import {
   createApp,
   createPreviewApp,
@@ -54,7 +55,7 @@ export const codexPrompt = [
     `В ${firstEdit.file} добавь под заголовком абзац «${firstEdit.text}», сохранив заголовок. Если абзац уже есть, перейди к проверкам. Оставь эту правку в рабочем дереве для моего просмотра.`,
     `Выполни ${firstEdit.check} и проверь код выхода. Если Nx завершился ошибкой SQLite или демона, повтори с NX_DAEMON=false в синтаксисе своей оболочки. Запроси превью заново и проверь HTTP 200 и текст абзаца. Посмотри git status и diff после запроса. Для свежего проекта с исходным коммитом ожидается изменение только ${firstEdit.file}.`,
     'Для постоянного превью используй доступный независимый терминал пользователя, который останется открытым после задания, и проверь страницу с правкой через HTTP в этом режиме. Сервер держи только на loopback. На локальном Windows, если доступен интерактивный рабочий стол и клиент умеет открыть отдельный терминал, можно запустить видимый cmd.exe через PowerShell Start-Process с рабочей папкой проекта и аргументами /k и точной командой bun run dev. Используй свободный порт, если первый сервер ещё работает. В остальных случаях сообщи, как открыть отдельный терминал, и дай готовую команду с фактическим портом. Не обещай, что превью сохранится, если процесс принадлежит сессии Codex или срок работы неизвестен. Объясни, что Ctrl+C останавливает сервер. Для удалённой среды укажи рабочий проброс порта, если он доступен, или команду локального запуска.',
-    `Верни путь проекта, исходный Git SHA или способ сравнения, diff, результат проверки и адрес превью. Дай команду повторного запуска из папки проекта с фактическим портом. Объясни, зачем нужны AGENTS.md и проверка. Предложи открыть новый чат Codex из папки проекта и выбрать следующее задание на ${siteOrigin}${codexLessonsPath}.`,
+    `Верни путь проекта, исходный Git SHA или способ сравнения, diff, результат проверки и адрес превью. Дай команду повторного запуска из папки проекта с фактическим портом. Объясни, зачем нужны AGENTS.md и проверка. Предложи открыть новый чат Codex из папки проекта и выбрать следующее задание на ${siteOrigin}${codexLessonsPath} или обсудить свою идею по ${siteOrigin}${planningPath}.`,
   ].map((step, index) => `${index + 1}. ${step}`).join('\n\n'),
 ].join('\n\n')
 
@@ -69,6 +70,7 @@ export const quickstartMarkdown = [
   `\`\`\`text\n${codexPrompt}\n\`\`\``,
   `## Как оставить превью открытым\n\n${previewLifetime}`,
   `[Следующие задания для Codex в Markdown](${siteOrigin}${codexLessonsMarkdownPath})`,
+  `[От идеи до первой задачи в Markdown](${siteOrigin}${planningMarkdownPath})`,
   `## ${previewRelease.title}\n\n${previewRelease.description}\n\n\`\`\`sh\n${previewRelease.command}\n\`\`\``,
   `[Все руководства](${siteOrigin}/docs)`,
 ].join('\n\n') + '\n'
@@ -78,5 +80,6 @@ export const llmsIndex = [
   '> Русскоязычная документация для проектов на Next.js, Chakra UI, Nx и Bun.',
   `- [Быстрый старт в Markdown](${siteOrigin}${quickstartMarkdownPath}): установка из npm, задание для Codex и проверка превью.`,
   `- [Задания для Codex в Markdown](${siteOrigin}${codexLessonsMarkdownPath}): стиль, форма и список записей.`,
+  `- [От идеи до первой задачи в Markdown](${siteOrigin}${planningMarkdownPath}): обсуждение и ведение дорожной карты.`,
   ...docs.map(({ slug, label, description }) => `- [${label}](${siteOrigin}/docs/${slug}): ${description}`),
 ].join('\n\n') + '\n'

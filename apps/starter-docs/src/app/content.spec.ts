@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs'
 import { expect, test } from 'vitest'
 
 import { codexLessons, codexLessonsMarkdownPath, lessonModes, lessonPrompt } from './_codex-lessons'
+import { planningMarkdownPath, planningPrompt, planningSteps } from './_codex-planning'
 import {
   createApp,
   createGames,
@@ -16,6 +17,7 @@ import {
 } from './_content'
 import { codexPrompt, manualQuickstart } from './_quickstart'
 import { GET as getLessons } from './docs/codex-lessons.md/route'
+import { GET as getPlanning } from './docs/idea-to-roadmap.md/route'
 import { GET as getQuickstart } from './docs/quickstart.md/route'
 import { GET as getIndex } from './llms.txt/route'
 
@@ -54,9 +56,23 @@ test('индекс для агентов указывает на Markdown и р�
   const index = await response.text()
   expect(index).toContain(`${siteOrigin}${quickstartMarkdownPath})`)
   expect(index).toContain(`${siteOrigin}${codexLessonsMarkdownPath})`)
+  expect(index).toContain(`${siteOrigin}${planningMarkdownPath})`)
   for (const { slug } of docs) {
     expect(index).toContain(`${siteOrigin}/docs/${slug})`)
   }
+})
+
+test('руководство ведёт от обсуждения до одной согласованной задачи и сохраняет промпт в Markdown', async () => {
+  const response = getPlanning()
+  expect(response.headers.get('Content-Type')).toBe('text/markdown; charset=utf-8')
+  const markdown = await response.text()
+  for (const { title, description } of planningSteps) {
+    expect(markdown).toContain(`## ${title}\n\n${description}`)
+  }
+  expect(markdown).toContain(planningPrompt)
+  expect(planningPrompt).toMatch(
+    /до трёх вопросов[\s\S]*Дождись явного подтверждения[\s\S]*ROADMAP\.md[\s\S]*Дождись моего выбора[\s\S]*После приёмки/,
+  )
 })
 
 test('в Markdown доступны оба режима всех заданий с общей проверкой результата', async () => {
