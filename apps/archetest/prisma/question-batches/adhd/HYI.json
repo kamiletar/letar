@@ -3,8 +3,8 @@
     "_facet": "Мелкие движения",
     "_reverse": false,
     "_reviewVersion": 2,
-    "scenario": "За последние шесть месяцев как часто в обычных условиях, с привычной помощью и лечением, если они есть, в спокойной обстановке вы непроизвольно двигаете ногой или перебираете что-то руками, когда нужно сидеть? Если таких ситуаций не было или ответить трудно, пропустите вопрос.",
-    "scenarioEn": "Over the past six months, how often in your usual circumstances, with any support or treatment you normally use, in a calm setting you find yourself moving a leg or handling objects when you need to sit? If you have not experienced such situations or cannot answer, skip this question.",
+    "scenario": "Как часто вы невольно двигаете ногой или теребите что-то в руках, когда нужно спокойно посидеть?\n\nВспомните последние полгода в обычных для вас условиях. Учитывайте привычную помощь и лечение, если они есть. Если такой ситуации не было или трудно ответить, пропустите вопрос.",
+    "scenarioEn": "How often do you find yourself moving your leg or fidgeting with something in your hands when you need to sit quietly?\n\nThink about the past six months in your usual circumstances. Include any support or treatment you normally use. If you haven’t been in this situation or find it hard to answer, skip the question.",
     "options": [
       {
         "text": "Никогда или почти никогда",
@@ -38,8 +38,8 @@
     "_facet": "Вставание",
     "_reverse": false,
     "_reviewVersion": 2,
-    "scenario": "За последние шесть месяцев как часто в обычных условиях, с привычной помощью и лечением, если они есть, на недолгой встрече вы встаёте и начинаете ходить, хотя сейчас предполагается оставаться на месте? Если таких ситуаций не было или ответить трудно, пропустите вопрос.",
-    "scenarioEn": "Over the past six months, how often in your usual circumstances, with any support or treatment you normally use, during a short meeting you get up and walk around even though you are expected to remain seated? If you have not experienced such situations or cannot answer, skip this question.",
+    "scenario": "Как часто на короткой встрече вы встаёте и начинаете ходить, хотя от вас ждут, что вы останетесь на месте?\n\nВспомните последние полгода в обычных для вас условиях. Учитывайте привычную помощь и лечение, если они есть. Если такой ситуации не было или трудно ответить, пропустите вопрос.",
+    "scenarioEn": "How often do you get up and walk around during a short meeting when you’re expected to stay seated?\n\nThink about the past six months in your usual circumstances. Include any support or treatment you normally use. If you haven’t been in this situation or find it hard to answer, skip the question.",
     "options": [
       {
         "text": "Никогда или почти никогда",
@@ -73,8 +73,8 @@
     "_facet": "Внутреннее беспокойство",
     "_reverse": false,
     "_reviewVersion": 2,
-    "scenario": "За последние шесть месяцев как часто в обычных условиях, с привычной помощью и лечением, если они есть, в обычное свободное время вы чувствуете внутреннюю потребность двигаться, даже когда спешить некуда? Если таких ситуаций не было или ответить трудно, пропустите вопрос.",
-    "scenarioEn": "Over the past six months, how often in your usual circumstances, with any support or treatment you normally use, during ordinary free time you feel an inner need to move even when there is no need to hurry? If you have not experienced such situations or cannot answer, skip this question.",
+    "scenario": "Как часто в свободное время вам хочется двигаться, даже когда спешить некуда?\n\nВспомните последние полгода в обычных для вас условиях. Учитывайте привычную помощь и лечение, если они есть. Если такой ситуации не было или трудно ответить, пропустите вопрос.",
+    "scenarioEn": "How often do you feel the need to move in your free time, even when there’s no rush?\n\nThink about the past six months in your usual circumstances. Include any support or treatment you normally use. If you haven’t been in this situation or find it hard to answer, skip the question.",
     "options": [
       {
         "text": "Никогда или почти никогда",
@@ -108,8 +108,8 @@
     "_facet": "Тихий досуг",
     "_reverse": false,
     "_reviewVersion": 2,
-    "scenario": "За последние шесть месяцев как часто в обычных условиях, с привычной помощью и лечением, если они есть, во время спокойного совместного занятия вам трудно заниматься им тихо, без постоянных разговоров или шума? Если таких ситуаций не было или ответить трудно, пропустите вопрос.",
-    "scenarioEn": "Over the past six months, how often in your usual circumstances, with any support or treatment you normally use, during a quiet shared activity you find it difficult to take part without repeatedly talking or making noise? If you have not experienced such situations or cannot answer, skip this question.",
+    "scenario": "Как часто вам трудно заниматься чем-то спокойным вместе с другими, не разговаривая и не шумя то и дело?\n\nВспомните последние полгода в обычных для вас условиях. Учитывайте привычную помощь и лечение, если они есть. Если такой ситуации не было или трудно ответить, пропустите вопрос.",
+    "scenarioEn": "How often is it hard to do a quiet activity with others without repeatedly talking or making noise?\n\nThink about the past six months in your usual circumstances. Include any support or treatment you normally use. If you haven’t been in this situation or find it hard to answer, skip the question.",
     "options": [
       {
         "text": "Никогда или почти никогда",
@@ -143,8 +143,8 @@
     "_facet": "Постоянная активность",
     "_reverse": false,
     "_reviewVersion": 2,
-    "scenario": "За последние шесть месяцев как часто в обычных условиях, с привычной помощью и лечением, если они есть, вы продолжаете переходить от одного занятия к другому, потому что вам трудно остановиться и спокойно отдохнуть? Если таких ситуаций не было или ответить трудно, пропустите вопрос.",
-    "scenarioEn": "Over the past six months, how often in your usual circumstances, with any support or treatment you normally use, you keep moving from one activity to another because you find it difficult to stop and rest quietly? If you have not experienced such situations or cannot answer, skip this question.",
+    "scenario": "Как часто вы переходите от одного занятия к другому, потому что вам трудно остановиться и спокойно отдохнуть?\n\nВспомните последние полгода в обычных для вас условиях. Учитывайте привычную помощь и лечение, если они есть. Если такой ситуации не было или трудно ответить, пропустите вопрос.",
+    "scenarioEn": "How often do you go from one activity to the next because it’s hard to stop and rest?\n\nThink about the past six months in your usual circumstances. Include any support or treatment you normally use. If you haven’t been in this situation or find it hard to answer, skip the question.",
     "options": [
       {
         "text": "Никогда или почти никогда",
@@ -178,8 +178,8 @@
     "_facet": "Количество речи",
     "_reverse": false,
     "_reviewVersion": 2,
-    "scenario": "За последние шесть месяцев как часто в обычных условиях, с привычной помощью и лечением, если они есть, в беседе вы говорите так много, что собеседникам трудно вставить слово, хотя вы собирались дать им высказаться? Если таких ситуаций не было или ответить трудно, пропустите вопрос.",
-    "scenarioEn": "Over the past six months, how often in your usual circumstances, with any support or treatment you normally use, in a conversation you talk so much that others struggle to get a turn even though you intended to let them speak? If you have not experienced such situations or cannot answer, skip this question.",
+    "scenario": "Как часто вы говорите так много, что другим трудно вставить слово, хотя вы собирались дать им высказаться?\n\nВспомните последние полгода в обычных для вас условиях. Учитывайте привычную помощь и лечение, если они есть. Если такой ситуации не было или трудно ответить, пропустите вопрос.",
+    "scenarioEn": "How often do you talk so much that others struggle to get a word in, even though you meant to give them a chance to speak?\n\nThink about the past six months in your usual circumstances. Include any support or treatment you normally use. If you haven’t been in this situation or find it hard to answer, skip the question.",
     "options": [
       {
         "text": "Никогда или почти никогда",
@@ -213,8 +213,8 @@
     "_facet": "Ответ до конца вопроса",
     "_reverse": false,
     "_reviewVersion": 2,
-    "scenario": "За последние шесть месяцев как часто в обычных условиях, с привычной помощью и лечением, если они есть, вы отвечаете вслух до того, как собеседник закончил вопрос, хотя собирались дослушать? Если таких ситуаций не было или ответить трудно, пропустите вопрос.",
-    "scenarioEn": "Over the past six months, how often in your usual circumstances, with any support or treatment you normally use, you answer aloud before someone has finished asking a question even though you intended to hear them out? If you have not experienced such situations or cannot answer, skip this question.",
+    "scenario": "Как часто вы отвечаете вслух, пока собеседник ещё задаёт вопрос, хотя собирались дослушать?\n\nВспомните последние полгода в обычных для вас условиях. Учитывайте привычную помощь и лечение, если они есть. Если такой ситуации не было или трудно ответить, пропустите вопрос.",
+    "scenarioEn": "How often do you answer out loud before someone finishes asking a question, even though you meant to hear them out?\n\nThink about the past six months in your usual circumstances. Include any support or treatment you normally use. If you haven’t been in this situation or find it hard to answer, skip the question.",
     "options": [
       {
         "text": "Никогда или почти никогда",
@@ -248,8 +248,8 @@
     "_facet": "Ожидание очереди",
     "_reverse": false,
     "_reviewVersion": 2,
-    "scenario": "За последние шесть месяцев как часто в обычных условиях, с привычной помощью и лечением, если они есть, при обычном ожидании своей очереди вы начинаете действовать вне очереди, потому что трудно дождаться? Если таких ситуаций не было или ответить трудно, пропустите вопрос.",
-    "scenarioEn": "Over the past six months, how often in your usual circumstances, with any support or treatment you normally use, during an ordinary wait for your turn you act out of turn because you find waiting difficult? If you have not experienced such situations or cannot answer, skip this question.",
+    "scenario": "Как часто вы действуете вне очереди, потому что вам трудно дождаться своей?\n\nВспомните последние полгода в обычных для вас условиях. Учитывайте привычную помощь и лечение, если они есть. Если такой ситуации не было или трудно ответить, пропустите вопрос.",
+    "scenarioEn": "How often do you act out of turn because it’s hard to wait for your turn?\n\nThink about the past six months in your usual circumstances. Include any support or treatment you normally use. If you haven’t been in this situation or find it hard to answer, skip the question.",
     "options": [
       {
         "text": "Никогда или почти никогда",
@@ -283,8 +283,8 @@
     "_facet": "Вмешательство",
     "_reverse": false,
     "_reviewVersion": 2,
-    "scenario": "За последние шесть месяцев как часто в обычных условиях, с привычной помощью и лечением, если они есть, вы вмешиваетесь в чужой разговор или занятие без приглашения, а затем замечаете, что помешали? Если таких ситуаций не было или ответить трудно, пропустите вопрос.",
-    "scenarioEn": "Over the past six months, how often in your usual circumstances, with any support or treatment you normally use, you join someone else’s conversation or activity without an invitation and then realize you interrupted? If you have not experienced such situations or cannot answer, skip this question.",
+    "scenario": "Как часто вы без приглашения вмешиваетесь в чужой разговор или занятие, а потом замечаете, что помешали?\n\nВспомните последние полгода в обычных для вас условиях. Учитывайте привычную помощь и лечение, если они есть. Если такой ситуации не было или трудно ответить, пропустите вопрос.",
+    "scenarioEn": "How often do you join someone else’s conversation or activity uninvited and then realize you interrupted them?\n\nThink about the past six months in your usual circumstances. Include any support or treatment you normally use. If you haven’t been in this situation or find it hard to answer, skip the question.",
     "options": [
       {
         "text": "Никогда или почти никогда",

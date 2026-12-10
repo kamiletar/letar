@@ -36,6 +36,8 @@ export function QuizQuestionCard({
   onSkip,
 }: QuizQuestionCardProps) {
   const t = useTranslations('quiz')
+  const [question, ...notes] = scenario.split('\n\n')
+  const note = notes.join('\n\n')
   const [justAnswered, setJustAnswered] = useState(false)
   // Оптимистичное выделение (5.4): подсветка выбранного варианта рендерится
   // мгновенно на клиенте, не дожидаясь round-trip через состояние родителя.
@@ -74,8 +76,9 @@ export function QuizQuestionCard({
           {t('questionLabel', { number: questionNumber })}
         </Text>
         <Heading size="lg" lineHeight="tall" data-testid="quiz-scenario">
-          {scenario}
+          {question}
         </Heading>
+        {note && <Text fontSize="sm" color="fg.muted" mt={2} whiteSpace="pre-line">{note}</Text>}
       </Box>
 
       <SimpleGrid columns={1} gap={3} w="100%">

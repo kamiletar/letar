@@ -24,7 +24,7 @@ describe('подготовленные пакеты: подключение и �
       const code = codes[0]
       counts[code] = (counts[code] ?? 0) + 1
       expect([...ALL_SCALE_CODES, ...EXPERIMENTAL_SCALE_CODES]).toContain(code)
-      expect(q.scenario).toContain('шесть месяцев')
+      expect(q.scenario).toMatch(/шесть месяцев|полгода/)
       expect(q.scenarioEn).toContain('six months')
       expect(options.map((o) => o.scoring[code] ?? 0)).toEqual(code === 'HON' ? [3, 2, 1, 0] : [0, 1, 2, 3])
       const key = String(q.sortOrder + 1) as keyof typeof maxData.per_question_max
