@@ -5,7 +5,7 @@ import { Box, Collapsible, Heading, HStack, Text, useToken, VStack } from '@chak
 import { useTranslations } from 'next-intl'
 import { useEffect, useMemo, useState } from 'react'
 import { LuChevronDown } from 'react-icons/lu'
-import { PolarAngleAxis, PolarGrid, Radar, RadarChart, ResponsiveContainer, Tooltip } from 'recharts'
+import { PolarAngleAxis, PolarGrid, PolarRadiusAxis, Radar, RadarChart, ResponsiveContainer, Tooltip } from 'recharts'
 import { groupLegendPoints } from '../_lib/radar-legend'
 
 /** Порог ширины для мобильной адаптации */
@@ -35,6 +35,7 @@ interface PersonalityRadarChartProps {
   comparisonTitle?: string
   /** Достоверность шкал (для визуальных индикаторов) */
   confidence?: Record<string, string>
+  onScaleSelect?: (code: string) => void
 }
 
 /** Точка данных recharts: код на оси, полные названия — для тултипа и расшифровки */
@@ -74,6 +75,7 @@ function AxisTick({
   cy = 0,
   points,
   isMobile,
+  onScaleSelect,
 }: {
   x?: number
   y?: number
@@ -82,6 +84,7 @@ function AxisTick({
   cy?: number
   points: Map<string, RadarPoint>
   isMobile: boolean
+  onScaleSelect?: (code: string) => void
 }) {
   const code = payload?.value ?? ''
   const point = points.get(code)
@@ -114,16 +117,28 @@ function AxisTick({
       y={ty}
       textAnchor={textAnchor}
       dominantBaseline="central"
+      role={onScaleSelect ? 'button' : undefined}
+      tabIndex={onScaleSelect ? 0 : undefined}
+      aria-label={onScaleSelect ? point?.name : undefined}
+      className={onScaleSelect ? 'radar-scale-link' : undefined}
+      onClick={onScaleSelect && (() => onScaleSelect(code))}
+      onKeyDown={onScaleSelect && ((event) => {
+        if (event.key === 'Enter' || event.key === ' ') {
+          event.preventDefault()
+          event.stopPropagation()
+          onScaleSelect(code)
+        }
+      })}
       // style, а не SVG-атрибуты: атрибуты fill/font-weight перебиваются любым CSS-правилом
       // (замер: font-weight="700" давал вычисленные 400), а CSS-переменные темы гарантированно
       // работают только в CSS
       style={{
         fill: point?.lowConfidence ? 'var(--chakra-colors-fg-subtle)' : 'var(--chakra-colors-fg)',
-        opacity: point?.lowConfidence ? 0.75 : 1,
+        opacity: point?.lowConfidence && !onScaleSelect ? 0.75 : 1,
         fontSize: isMobile ? 12 : 13,
         fontWeight: isHigh ? 700 : 500,
         letterSpacing: '0.02em',
-        cursor: 'default',
+        cursor: onScaleSelect ? 'pointer' : 'default',
       }}
     >
       <title>{hint}</title>
@@ -315,6 +330,7 @@ export function PersonalityRadarChart({
   comparisonColor = 'gray.400',
   comparisonTitle,
   confidence,
+  onScaleSelect,
 }: PersonalityRadarChartProps) {
   const showClinical = useShowClinicalNames()
   const isMobile = useIsMobile()
@@ -353,10 +369,16 @@ export function PersonalityRadarChart({
 
   return (
     <Box w="100%">
-      <Heading size="md" mb={2} textAlign="center">
+      <Heading size="md" mb={2} textAlign="center" srOnly={!!onScaleSelect}>
         {title}
       </Heading>
-      <Box w="100%" aspectRatio="1 / 1" maxH="560px" mx="auto" maxW="560px">
+      <Box
+        w="100%"
+        aspectRatio="1 / 1"
+        maxW={onScaleSelect ? '460px' : '560px'}
+        mx="auto"
+        css={{ '& .radar-scale-link:hover, & .radar-scale-link:focus-visible': { textDecoration: 'underline' } }}
+      >
         <ResponsiveContainer width="100%" height="100%">
           {
             /* accessibilityLayer: фокус Tab на диаграмме, стрелки переключают оси и открывают тултип.
@@ -364,10 +386,11 @@ export function PersonalityRadarChart({
           }
           <RadarChart data={points} cx="50%" cy="50%" outerRadius={outerRadius} accessibilityLayer>
             <PolarGrid stroke={resolvedBorder} />
+            {onScaleSelect && <PolarRadiusAxis domain={[0, 100]} allowDataOverflow tick={false} axisLine={false} />}
             <PolarAngleAxis
               dataKey="code"
               tick={(props: Record<string, unknown>) => (
-                <AxisTick {...props} points={pointsByCode} isMobile={isMobile} />
+                <AxisTick {...props} points={pointsByCode} isMobile={isMobile} onScaleSelect={onScaleSelect} />
               )}
             />
             <Tooltip
@@ -400,6 +423,7 @@ export function PersonalityRadarChart({
               fillOpacity={0.35}
               strokeWidth={2}
               dot={{ r: 2.5, fillOpacity: 1 }}
+              animationDuration={onScaleSelect ? 500 : undefined}
             />
           </RadarChart>
         </ResponsiveContainer>
