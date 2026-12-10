@@ -3,6 +3,7 @@
 import { Box, Button, Heading, SimpleGrid, Text, VStack } from '@chakra-ui/react'
 import { useTranslations } from 'next-intl'
 import { useCallback, useEffect, useState } from 'react'
+import { getQuestionCopy } from '../_lib/question-copy'
 
 interface QuizQuestionCardProps {
   /** Текст вопроса */
@@ -36,8 +37,7 @@ export function QuizQuestionCard({
   onSkip,
 }: QuizQuestionCardProps) {
   const t = useTranslations('quiz')
-  const [question, ...notes] = scenario.split('\n\n')
-  const note = notes.join('\n\n')
+  const { question, note } = getQuestionCopy(scenario)
   const [justAnswered, setJustAnswered] = useState(false)
   // Оптимистичное выделение (5.4): подсветка выбранного варианта рендерится
   // мгновенно на клиенте, не дожидаясь round-trip через состояние родителя.
@@ -71,7 +71,7 @@ export function QuizQuestionCard({
 
   return (
     <VStack gap={6} w="100%">
-      <Box textAlign="center">
+      <Box maxW="65ch" textAlign="center">
         <Text fontSize="sm" color="fg.muted" mb={2}>
           {t('questionLabel', { number: questionNumber })}
         </Text>

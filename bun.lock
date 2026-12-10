@@ -532,7 +532,7 @@
     },
     "apps/archetest": {
       "name": "@letar/archetest",
-      "version": "0.36.1",
+      "version": "0.36.2",
       "dependencies": {
         "@letar/env-load": "workspace:*",
         "@letar/forms": "workspace:*",

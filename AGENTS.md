@@ -38,6 +38,7 @@
 - [archetest: ревью пакета INA/HYI](/apps/archetest/docs/question-review/adhd-review-2026-10-16.md) — разбор всех 14 вопросов, исходные хеши, дефекты ключей и направления переработки.
 
 - [archetest: литературный аудит банка](/apps/archetest/docs/question-review/literary-audit-2026-10-16.md) — покрытие вопросов, журнал редакторских правок и проверка неизменности скоринга.
+- [archetest: аудит читаемости вопросов](/apps/archetest/docs/question-review/readability-audit-2026-12-11.md) — порядок вопроса и пояснения, длина заголовков и примеры для редактуры.
 
 - [archetest: восстановление теста](/apps/archetest/docs/quiz-progress-recovery.md) — локальный черновик отдельно от очереди отправки, исходная выборка и изоляция аккаунтов.
 
