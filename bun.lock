@@ -616,6 +616,21 @@
         "systeminformation": "^5.33.1",
       },
     },
+    "apps/domain-auction": {
+      "name": "@letar/domain-auction",
+      "version": "0.1.0",
+      "dependencies": {
+        "@chakra-ui/react": "3.38.0",
+        "@emotion/react": "11.14.0",
+        "next": "16.4.6",
+        "react": "19.3.1",
+        "react-dom": "19.3.1",
+      },
+      "devDependencies": {
+        "@types/react": "19.3.0",
+        "@types/react-dom": "19.3.0",
+      },
+    },
     "apps/domwellbes": {
       "name": "@letar/domwellbes",
       "version": "0.348.36",
@@ -2926,6 +2941,8 @@
     "@letar/deploy-engine": ["@letar/deploy-engine@workspace:libs/deploy-engine"],
 
     "@letar/deploy-mcp": ["@letar/deploy-mcp@workspace:libs/deploy-mcp"],
+
+    "@letar/domain-auction": ["@letar/domain-auction@workspace:apps/domain-auction"],
 
     "@letar/domwellbes": ["@letar/domwellbes@workspace:apps/domwellbes"],
 
