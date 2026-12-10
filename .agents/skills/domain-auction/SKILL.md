@@ -5,11 +5,16 @@ description: Используй для работы над аукционом д
 
 # Аукцион доменов
 
-1. Из корня Letar проверь, доступен ли `apps/domain-auction/AGENTS.md`.
-2. Если файла нет, выполни `git worktree list --porcelain` и найди worktree ветки
+1. В начале работы проверь таймер Студии через `time_status`. Если таймер проекта ещё не идёт,
+   запусти `time_start` с `app: "domain-auction"` и кратким описанием текущей работы. Учитывай
+   также исследование рынка, обсуждение и планирование выпуска, а также оформление задач.
+   В Codex во всех вызовах таймера с параметром `sessionRef` явно передавай `CODEX_THREAD_ID` текущего чата.
+   При смене задачи используй `time_switch` по [правилам учёта времени](../../../.claude/rules/time-tracking.md).
+2. Из корня Letar проверь, доступен ли `apps/domain-auction/AGENTS.md`.
+3. Если файла нет, выполни `git worktree list --porcelain` и найди worktree ветки
    `codex/domain-auction`. Проверь `apps/domain-auction/AGENTS.md` в найденном worktree и веди
    работу из него. Если файл недоступен и там, сообщи, какого чекаута не хватает.
-3. Прочитай `AGENTS.md` проекта и следуй его ссылкам на `project-domain-auction`, бриф и очередь
+4. Прочитай `AGENTS.md` проекта и следуй его ссылкам на `project-domain-auction`, бриф и очередь
    задач. Для запуска и проверок используй targets из `apps/domain-auction/project.json` в
    найденном workspace.
 
