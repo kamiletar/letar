@@ -73,6 +73,8 @@ test('руководство ведёт от обсуждения до одно�
   expect(planningPrompt).toMatch(
     /до трёх вопросов[\s\S]*Дождись явного подтверждения[\s\S]*ROADMAP\.md[\s\S]*Дождись моего выбора[\s\S]*После приёмки/,
   )
+  expect(planningPrompt).toContain('целое число от 1 до 4')
+  expect(planningPrompt).toContain('в YAML-шапку поля id, title, status')
 })
 
 test('в Markdown доступны оба режима всех заданий с общей проверкой результата', async () => {
