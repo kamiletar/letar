@@ -71,6 +71,7 @@ model User {
 
   /// Квиз
   quizSessions      QuizSession[]
+  scaleMeasurements ScaleMeasurement[]
   quizAchievements  UserQuizAchievement[]
   quizLeaderboard   QuizLeaderboardEntry?
 
@@ -159,6 +160,22 @@ model QuizSession {
   @@allow('delete', userId == auth().id)
   @@allow('all', auth() != null && 'ADMIN' in auth().roles)
   @@index([userId])
+}
+
+// Приватный повторный замер по фиксированному набору вопросов
+model ScaleMeasurement {
+  id            String   @id
+  userId        String
+  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  scale         String
+  locale        String
+  series        String
+  score         Float
+  answeredCount Int
+  createdAt     DateTime @default(now())
+
+  @@allow('read,create,delete', auth() != null && userId == auth().id)
+  @@index([userId, scale, createdAt])
 }
 
 // Ответ на вопрос квиза

@@ -1,5 +1,6 @@
 'use client'
 
+import { Link } from '@/i18n/navigation'
 import { Box, Button, Container, Heading, HStack, Progress, Text, VStack } from '@chakra-ui/react'
 import { StickyActionBar } from '@letar/ui'
 import { useLocale, useTranslations } from 'next-intl'
@@ -18,17 +19,25 @@ import { STICKY_BAR_BLEED } from './sticky-bar-bleed'
 
 interface QuizIntroProps {
   onStart: () => void
+  isAuthenticated: boolean
   /** Прогресс пользователя (null для неавторизованных / первый раз) */
   progress?: QuizProgress | null
   /** Дисклеймер уже принят (из БД) */
   initialDisclaimerAccepted?: boolean
 }
 
-export function QuizIntro({ onStart, progress, initialDisclaimerAccepted }: QuizIntroProps) {
+export function QuizIntro({ onStart, isAuthenticated, progress, initialDisclaimerAccepted }: QuizIntroProps) {
   const t = useTranslations('quiz')
+  const history = useTranslations('history')
   const locale = useLocale()
   const isRu = locale === 'ru'
   const [showProfile, setShowProfile] = useState(false)
+  useEffect(() => {
+    if (window.location.hash === '#my-profile') {
+      // oxlint-disable-next-line react/set-state-in-effect
+      setShowProfile(true)
+    }
+  }, [])
   // Дефолт совпадает на сервере и при первом клиентском рендере — localStorage
   // читается только в useEffect ниже, иначе гидратация "поженит" DOM с чужим
   // значением и клик по чекбоксу перестанет срабатывать
@@ -151,6 +160,19 @@ export function QuizIntro({ onStart, progress, initialDisclaimerAccepted }: Quiz
         {/* Сводка дисклеймера (скрываем если уже принято ранее); чекбокс — в StickyActionBar ниже */}
         {!disclaimerAccepted && <DisclaimerSummary />}
 
+        {isAuthenticated && (
+          <Box id="my-profile" scrollMarginTop="6rem">
+            {showProfile && (
+              <Button asChild variant="outline" colorPalette="brand" minH="44px">
+                <Link href="/history">
+                  <LuTrendingUp />
+                  {history('title')}
+                </Link>
+              </Button>
+            )}
+          </Box>
+        )}
+
         {/* Накопительный профиль */}
         {showProfile && chartData && (
           <VStack gap={8} w="100%">
@@ -207,7 +229,7 @@ export function QuizIntro({ onStart, progress, initialDisclaimerAccepted }: Quiz
             >
               {hasProgress ? t('intro.continue') : t('start')}
             </Button>
-            {hasCumulativeScores && (
+            {(hasCumulativeScores || isAuthenticated) && (
               <Button
                 size="lg"
                 variant="outline"

@@ -79,6 +79,26 @@ describe.skipIf(!databaseUrl)('политики доступа кабинета 
     })
   })
 
+  it('повторные замеры видит и удаляет только владелец', async () => {
+    const data = {
+      id: 'measurement-' + suffix,
+      userId: clientId,
+      scale: 'PAR',
+      locale: 'ru',
+      series: 'test',
+      score: 0,
+      answeredCount: 5,
+    }
+    const where = { id: data.id }
+    await expect(asPsy().scaleMeasurement.create({ data })).rejects.toThrow()
+    await asClient().scaleMeasurement.create({ data })
+    expect(await asClient().scaleMeasurement.findFirst({ where })).toMatchObject({ score: 0 })
+    expect(await asPsy().scaleMeasurement.findFirst({ where })).toBeNull()
+    expect(await as(adminId, ['ADMIN']).scaleMeasurement.findFirst({ where })).toBeNull()
+    expect(await asPsy().scaleMeasurement.deleteMany({ where })).toEqual({ count: 0 })
+    expect(await asClient().scaleMeasurement.deleteMany({ where })).toEqual({ count: 1 })
+  })
+
   describe('ClientPsychologistLink', () => {
     it('нельзя создать связь с самим собой', async () => {
       await expect(

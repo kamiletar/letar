@@ -498,7 +498,14 @@ export function QuizContainer({
 
   // INTRO
   if (state === 'intro') {
-    return <QuizIntro onStart={handleStart} progress={progress} initialDisclaimerAccepted={initialDisclaimerAccepted} />
+    return (
+      <QuizIntro
+        onStart={handleStart}
+        isAuthenticated={isAuthenticated}
+        progress={progress}
+        initialDisclaimerAccepted={initialDisclaimerAccepted}
+      />
+    )
   }
 
   if (state === 'guidance') {
