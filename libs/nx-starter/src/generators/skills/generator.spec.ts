@@ -7,6 +7,7 @@ import { presetGenerator } from '../preset/generator.js'
 import { skillsGenerator } from './generator.js'
 
 const workspaceSkills = [
+  'idea-to-roadmap',
   'repo',
   'new-app',
   'new-lib',
@@ -33,6 +34,8 @@ describe('навыки стартера', () => {
       }
     }
     expect(tree.read('CLAUDE.md', 'utf8')).toBe('@AGENTS.md\n')
+    expect(tree.read('AGENTS.md', 'utf8')).toContain('](.agents/skills/idea-to-roadmap/SKILL.md)')
+    expect(tree.read('.letar/AGENTS.base.md', 'utf8')).toContain('](../.agents/skills/idea-to-roadmap/SKILL.md)')
   })
 
   it('добавляет переносимые навыки при создании приложения и библиотеки', async () => {

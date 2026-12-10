@@ -138,6 +138,11 @@ assert.equal(
 )
 assert.ok(read('.letar/AGENTS.base.md').includes(`Версия стартера: ${version}.`))
 assert.match(read('AGENTS.md'), /\]\(\.letar\/AGENTS\.base\.md\)/)
+assert.match(read('AGENTS.md'), /\]\(\.agents\/skills\/idea-to-roadmap\/SKILL\.md\)/)
+assert.match(read('.letar/AGENTS.base.md'), /\]\(\.\.\/\.agents\/skills\/idea-to-roadmap\/SKILL\.md\)/)
+const planningSkill = read('.agents/skills/idea-to-roadmap/SKILL.md')
+assert.match(planningSkill, /^---\r?\nname: idea-to-roadmap\r?\n/)
+assert.equal(read('.claude/skills/idea-to-roadmap/SKILL.md'), planningSkill)
 assert.ok(read('AGENTS.md').includes('AGENTS.local.md'))
 assert.ok(read('.gitignore').split(/\r?\n/).includes('AGENTS.local.md'))
 for (const path of ['AGENTS.md', 'AGENTS.local.md', 'README.md', 'docs/**']) {

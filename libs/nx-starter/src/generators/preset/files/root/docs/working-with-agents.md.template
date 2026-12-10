@@ -7,10 +7,14 @@
 
 ## Навыки workspace и проекта
 
-В корне есть навыки `repo`, `new-app`, `new-lib`, `project-skill`, `end-session`, `zenstack`,
+В корне есть навыки `idea-to-roadmap`, `repo`, `new-app`, `new-lib`, `project-skill`, `end-session`, `zenstack`,
 `better-auth` и `forms`. Codex читает `.agents/skills/`, Claude Code — `.claude/skills/`.
 Навыки приложения и библиотеки находятся рядом с их исходниками. Открой сессию из каталога
 проекта или прочитай его `AGENTS.md` из корня workspace.
+
+Если пока есть только идея, опиши её агенту своими словами. Навык
+[idea-to-roadmap](../.agents/skills/idea-to-roadmap/SKILL.md) ведёт обсуждение до согласованного
+первого выпуска, затем создаёт дорожную карту и помогает реализовать одну выбранную задачу.
 
 ```sh
 bun run nx g @letar/nx:new-app catalog --scope=my-team --port=3100 --no-interactive

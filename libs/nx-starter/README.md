@@ -1,6 +1,6 @@
 # @letar/nx
 
-Переносимая основа стартера, Nx-проект `letar-nx`, версия `0.4.0`.
+Переносимая основа стартера, Nx-проект `letar-nx`, версия `0.4.1`.
 Пакет пока не опубликован. Пресет создаёт standalone workspace через create-letar.
 
 Для создания самостоятельного workspace используй CLI `create-letar` той же версии.
@@ -124,10 +124,14 @@ Vitest — optional peer: runtime остальных конфигов его н�
 
 ## Навыки команды и проекты
 
-Пресет добавляет `repo`, `new-app`, `new-lib`, `project-skill`, `end-session`, `zenstack`,
+Пресет добавляет `idea-to-roadmap`, `repo`, `new-app`, `new-lib`, `project-skill`, `end-session`, `zenstack`,
 `better-auth` и `forms` в `.agents/skills/` для Codex и `.claude/skills/` для Claude Code.
 Генераторы `new-app` и `new-lib` также создают навык в каталоге нового проекта. Начните чат
 из каталога проекта или откройте его `AGENTS.md` из корня workspace.
+
+Для новой идеи опишите её в чате своими словами. Корневой `AGENTS.md` направляет агента
+к `idea-to-roadmap`: сначала согласуйте первый выпуск, затем создайте дорожную карту и ведите
+реализацию по одной задаче с проверками и приёмкой.
 
 ```bash
 bun run nx g @letar/nx:skills --no-interactive
@@ -147,7 +151,7 @@ Nx-проектом. Команды сохраняют ранее созданн
 ## Обновление существующего стартера
 
 Политика поддержки и шаги входят в `@letar/nx/compatibility.json`.
-Переходы с `0.1.8`, `0.2.0` или `0.3.1` на `0.4.0` используют Node 24 от 24.22.1,
+Переходы с `0.1.8`, `0.2.0`, `0.3.1` или `0.4.0` на `0.4.1` используют Node 24 от 24.22.1,
 Nx 24.0.6 и закреплённый Bun 1.4.4. Совместимые версии Bun перечислены
 в `@letar/nx/compatibility.json`.
 `0.0.0-fixture` — неопубликованный тестовый baseline. Список поддержанных переходов
@@ -158,7 +162,7 @@ Nx 24.0.6 и закреплённый Bun 1.4.4. Совместимые верс
 твоём registry, выполни из корня проекта:
 
 ```bash
-bun run nx migrate @letar/nx@0.4.0 --no-interactive
+bun run nx migrate @letar/nx@0.4.1 --no-interactive
 ```
 
 Просмотри изменения `package.json` и сформированный план `migrations.json`. Установи
@@ -168,6 +172,7 @@ bun run nx migrate @letar/nx@0.4.0 --no-interactive
 bun install
 bun run nx g @letar/nx:upgrade-plan
 bun run nx migrate --run-migrations --agentic=false --create-commits=false --skip-install
+bun run dprint fmt migrations.json
 ```
 
 Первый шаг добавляет корневой `package.json` в `namedInputs.shared` файла `nx.json`,
@@ -176,8 +181,10 @@ bun run nx migrate --run-migrations --agentic=false --create-commits=false --ski
 как сравнить его с `node_modules/@letar/nx/agents/base.md` и перенести локальные
 дополнения в `AGENTS.md` или `AGENTS.local.md`.
 После устранения конфликта повтори `migrate --run-migrations` с теми же флагами.
-Миграция `install-workspace-skills` обновляет снимок и добавляет навыки workspace, которых
-ещё нет. Для навыков ранее созданных проектов используй `skills --project=<имя>`.
+Миграции `install-workspace-skills` и `install-idea-to-roadmap-skill` обновляют снимок и добавляют
+недостающие навыки workspace. В существующем проекте ссылка на новый навык появляется в
+`.letar/AGENTS.base.md`, который открывается из пользовательского `AGENTS.md`.
+Для навыков ранее созданных проектов используй `skills --project=<имя>`.
 Файл `migrations.json` и отметки выполненных шагов позволяют продолжить после сбоя.
 Для отмены сохрани нужные правки, восстанови файлы обновления из своего checkpoint
 и переустанови зависимости по его lockfile.
