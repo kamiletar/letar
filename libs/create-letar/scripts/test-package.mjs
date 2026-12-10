@@ -136,7 +136,11 @@ assert.equal(
   manifest.managedFiles.find(({ path }) => path === '.letar/AGENTS.base.md')?.strategy,
   'replace-if-unmodified',
 )
-assert.ok(read('.letar/AGENTS.base.md').includes(`Версия стартера: ${version}.`))
+assert.match(read('.letar/AGENTS.base.md'), /`starterVersion`.+\.letar\/starter\.json/)
+assert.match(
+  read('.agents/skills/project-game-library/SKILL.md'),
+  /apps\/game-library\/\.agents\/skills\/project-game-library\/SKILL\.md/,
+)
 assert.match(read('AGENTS.md'), /\]\(\.letar\/AGENTS\.base\.md\)/)
 assert.match(read('AGENTS.md'), /\]\(\.agents\/skills\/idea-to-roadmap\/SKILL\.md\)/)
 assert.match(read('.letar/AGENTS.base.md'), /\]\(\.\.\/\.agents\/skills\/idea-to-roadmap\/SKILL\.md\)/)
