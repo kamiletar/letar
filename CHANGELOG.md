@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.0.10] — 2026-12-11
+
+### Security
+
+- Chakra CLI 3.38.0 использует Zod 4.6.7 через временный scoped override (LT-078).
+
 ## [0.0.8] — 2026-12-10
 
 ### Changed

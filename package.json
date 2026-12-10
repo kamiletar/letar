@@ -1,6 +1,6 @@
 {
   "name": "@letar/source",
-  "version": "0.0.9",
+  "version": "0.0.10",
   "license": "MIT",
   "scripts": {},
   "private": true,
@@ -68,6 +68,9 @@
     "engine.io-client": {
       ".": "^6.6.6",
       "ws": "^8.23.0"
+    },
+    "@chakra-ui/cli@3.38.0": {
+      "zod": "4.6.7"
     },
     "@serwist/build": {
       "zod": "4.6.7"

@@ -146,12 +146,14 @@ Serwist 9.5.13 требует их точно. Для этих трёх паке
 При проверке типов нужно отдельно смотреть на TS2321 у потребителей ZenStack: ради
 такой ошибки первоначально и появился старый override.
 
-Глобальный override `zod → 4.x` недопустим для исправления одного отчёта audit:
-`@chakra-ui/cli` и Jimp требуют API Zod 3. В аудите 2026-10-24 остаётся high
-[GHSA-mrhx-c7xc-m3w5](https://github.com/advisories/GHSA-mrhx-c7xc-m3w5),
-чей диапазон `<4.6.6` включает актуальную Zod 3.25.76. Обновление Zod 4 устраняет
-уязвимые копии своей ветки, но **не делает весь audit зелёным**. Нужна отдельная
-миграция потребителей Zod 3 или исправление от upstream.
+На 2026-12-11 Jimp 1.7.0 уже поставляется с Zod 4.6.7. У Chakra CLI 3.38.0
+ещё объявлен Zod 3.25.76, который входит в диапазон
+[GHSA-mrhx-c7xc-m3w5](https://github.com/advisories/GHSA-mrhx-c7xc-m3w5).
+[Переход CLI на Zod 4](https://github.com/chakra-ui/chakra-ui/pull/11073)
+принят upstream 8 декабря. До публикации релиза Zod 4.6.7 задан только для
+`@chakra-ui/cli@3.38.0`. Опубликованный CLI использует доступные в Zod 4 методы
+`z.string().url()` и `.passthrough()`. После удаления override проверь typegen,
+схемы CLI и отсутствие находки в `bun audit`.
 
 Аналогично прямые `prisma@7.10.1` и `esbuild@0.28.2` не исправляли старые копии
 `deepmerge-ts@7.1.5` у Prisma 6 (зависимость ZenStack CLI) и `esbuild@0.27.7` у tsup.

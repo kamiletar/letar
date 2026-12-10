@@ -18,6 +18,16 @@
   ],
   "overridePins": [
     {
+      "package": "@chakra-ui/cli@3.38.0",
+      "override": {
+        "zod": "4.6.7"
+      },
+      "since": "2026-12-11",
+      "reason": "GHSA-mrhx-c7xc-m3w5: Zod 3.25.76 у Chakra CLI 3.38.0 без исправления в ветке 3.x. CLI использует совместимые методы Zod 4. Переход принят в upstream PR #11073.",
+      "doc": ".claude/docs/root-pin-peer-drift.md",
+      "unpinWhen": "В npm опубликован Chakra CLI с зависимостью Zod >=4.6.6: обновить CLI, удалить override и повторить typegen и audit."
+    },
+    {
       "package": "@serwist/build",
       "override": {
         "zod": "4.6.7"

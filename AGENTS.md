@@ -61,6 +61,7 @@
 - [Semgrep в submodule и исторических снимках](/.claude/docs/semgrep-per-submodule-rules-pattern.md) — правила, границы проверки и явный `--project-root` для выгрузки внутри монорепо.
 
 - [ESLint flat config и артефакты](/.claude/docs/eslint-flat-config-ignores-not-gitignore.md) — явные ignores для временных каталогов `.next-*`, артефактов агентов и Serwist-бандлов.
+- [Точные пины и scoped overrides](/.claude/docs/root-pin-peer-drift.md) — проверка резолвинга, peer-зависимостей и временных переопределений для security advisories.
 - [Транзитивный build и dev-БД](/.claude/docs/nx-build-transitive-dev-db-reset.md) — проверка зависимых db-targets и изоляция создания шаблонной БД от пользовательских локальных файлов.
 
 ## Быстрый старт
