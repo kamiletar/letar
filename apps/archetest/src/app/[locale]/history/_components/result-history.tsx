@@ -1,6 +1,6 @@
 'use client'
 
-import { Box, Button, Heading, HStack, Icon, NativeSelect, SimpleGrid, Tabs, Text, VStack } from '@chakra-ui/react'
+import { Box, Button, Heading, HStack, Icon, SimpleGrid, Tabs, Text, VStack } from '@chakra-ui/react'
 import { useFormatter, useTranslations } from 'next-intl'
 import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import {
@@ -8,6 +8,7 @@ import {
   LuArrowRight,
   LuCalendarDays,
   LuChartNoAxesCombined,
+  LuChevronDown,
   LuList,
   LuPause,
   LuPlay,
@@ -31,12 +32,27 @@ function HistorySelect({ label, value, onChange, options }: {
       <Text asChild fontSize="sm" color="fg.muted">
         <label htmlFor={id}>{label}</label>
       </Text>
-      <NativeSelect.Root>
-        <NativeSelect.Field id={id} value={value} onChange={(event) => onChange(event.target.value)} minH="44px">
-          {options.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
-        </NativeSelect.Field>
-        <NativeSelect.Indicator />
-      </NativeSelect.Root>
+      <Box position="relative">
+        <Box
+          asChild
+          appearance="none"
+          w="full"
+          minH="44px"
+          borderWidth="1px"
+          borderRadius="md"
+          bg="bg"
+          ps={3}
+          pe={8}
+          fontSize="sm"
+        >
+          <select id={id} value={value} onChange={(event) => onChange(event.target.value)}>
+            {options.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
+          </select>
+        </Box>
+        <Icon position="absolute" insetInlineEnd={3} top="50%" translate="0 -50%" pointerEvents="none" color="fg.muted">
+          <LuChevronDown aria-hidden />
+        </Icon>
+      </Box>
     </VStack>
   )
 }
@@ -198,7 +214,9 @@ function ProfileComparison({ rows }: { rows: ProfilePoint[] }) {
       {rows.length > 1 && (
         <VStack align="stretch" gap={3}>
           <Box>
-            <Heading as="h3" size="md">{t('compare')}</Heading>
+            <Heading asChild size="md">
+              <h3>{t('compare')}</h3>
+            </Heading>
             <Text color="fg.muted" fontSize="sm">{t('compareHint')}</Text>
           </Box>
           <SimpleGrid columns={{ base: 1, sm: 2 }} gap={3}>
@@ -323,7 +341,9 @@ export function ResultHistory({ data }: { data: History }) {
                 <Button variant="plain" alignSelf="start" px={0} minH="44px" onClick={closeScale}>
                   <LuArrowLeft aria-hidden /> {t('backToRadar')}
                 </Button>
-                <Heading as="h2" ref={detailHeading} tabIndex={-1} size="xl">{activeScale.label}</Heading>
+                <Heading asChild size="xl">
+                  <h2 ref={detailHeading} tabIndex={-1}>{activeScale.label}</h2>
+                </Heading>
                 {points.length > 0
                   ? <ProfileComparison key={activeScale.code} rows={points} />
                   : <Text color="fg.muted">{t('notEnoughAnswers')}</Text>}
@@ -332,7 +352,9 @@ export function ResultHistory({ data }: { data: History }) {
             : (
               <>
                 <Box>
-                  <Heading as="h2" size="lg" mb={1}>{t('profileTrend')}</Heading>
+                  <Heading asChild size="lg" mb={1}>
+                    <h2>{t('profileTrend')}</h2>
+                  </Heading>
                   <Text color="fg.muted" maxW="65ch">{t('profileTrendHint')}</Text>
                 </Box>
                 {selected
@@ -410,7 +432,9 @@ export function ResultHistory({ data }: { data: History }) {
                                   bg={active ? 'brand.fg' : 'bg.subtle'}
                                   zIndex={1}
                                 />
-                                <Text as="span" fontSize="xs">{shortDate}</Text>
+                                <Text asChild fontSize="xs">
+                                  <span>{shortDate}</span>
+                                </Text>
                               </Button>
                             )
                           })}
@@ -421,8 +445,8 @@ export function ResultHistory({ data }: { data: History }) {
                           <Text fontSize="sm" color="brand.fg" fontWeight="semibold">
                             {t('selectedPoint', { index: selectedIndex + 1, total: data.snapshots.length })}
                           </Text>
-                          <Heading as="h3" size="lg">
-                            {format.dateTime(selected.completedAt, { dateStyle: 'long' })}
+                          <Heading asChild size="lg">
+                            <h3>{format.dateTime(selected.completedAt, { dateStyle: 'long' })}</h3>
                           </Heading>
                           {profile && <Text color="fg.muted" fontSize="sm">{t('radarHint')}</Text>}
                         </VStack>
@@ -465,38 +489,44 @@ export function ResultHistory({ data }: { data: History }) {
       <Tabs.Content value="portions" pt={4}>
         <VStack align="stretch" gap={4} borderWidth="1px" borderRadius="2xl" p={{ base: 4, md: 7 }}>
           <Box>
-            <Heading as="h2" size="lg" mb={1}>{t('completedPortions')}</Heading>
+            <Heading asChild size="lg" mb={1}>
+              <h2>{t('completedPortions')}</h2>
+            </Heading>
             <Text color="fg.muted">{t(data.portions.length ? 'portionHint' : 'noPortions')}</Text>
           </Box>
           {data.portions.length > 0 && (
-            <VStack as="ul" align="stretch" gap={0} listStyleType="none">
-              {data.portions.map((row) => (
-                <HStack
-                  as="li"
-                  key={row.id}
-                  justify="space-between"
-                  py={3}
-                  gap={3}
-                  borderTopWidth="1px"
-                  borderColor="border"
-                >
-                  <HStack gap={3}>
-                    <Icon boxSize={4} color="fg.muted">
-                      <LuCalendarDays aria-hidden />
-                    </Icon>
-                    {row.completedAt && (
-                      <Text asChild>
-                        <time dateTime={row.completedAt.toISOString()}>
-                          {format.dateTime(row.completedAt, { dateStyle: 'medium', timeStyle: 'short' })}
-                        </time>
+            <VStack asChild align="stretch" gap={0} listStyleType="none">
+              <ul>
+                {data.portions.map((row) => (
+                  <HStack
+                    asChild
+                    key={row.id}
+                    justify="space-between"
+                    py={3}
+                    gap={3}
+                    borderTopWidth="1px"
+                    borderColor="border"
+                  >
+                    <li>
+                      <HStack gap={3}>
+                        <Icon boxSize={4} color="fg.muted">
+                          <LuCalendarDays aria-hidden />
+                        </Icon>
+                        {row.completedAt && (
+                          <Text asChild>
+                            <time dateTime={row.completedAt.toISOString()}>
+                              {format.dateTime(row.completedAt, { dateStyle: 'medium', timeStyle: 'short' })}
+                            </time>
+                          </Text>
+                        )}
+                      </HStack>
+                      <Text color="fg.muted" textAlign="end" flexShrink={0} fontSize="sm">
+                        {t('answers', { count: row.answeredCount })}
                       </Text>
-                    )}
+                    </li>
                   </HStack>
-                  <Text color="fg.muted" textAlign="end" flexShrink={0} fontSize="sm">
-                    {t('answers', { count: row.answeredCount })}
-                  </Text>
-                </HStack>
-              ))}
+                ))}
+              </ul>
             </VStack>
           )}
         </VStack>
