@@ -2,6 +2,12 @@
 
 Формат основан на [Keep a Changelog](https://keepachangelog.com/ru/1.0.0/).
 
+## [0.6.21] - 2026-12-10
+
+### Fixed
+
+- Предзагрузка грамматики Prisma сохраняет подсветку блоков `zmodel` в Fumadocs 16.20.
+
 ## [0.6.20] - 2026-11-22
 
 ### Added

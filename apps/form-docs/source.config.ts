@@ -9,6 +9,8 @@ export default defineConfig({
   mdxOptions: {
     rehypeCodeOptions: {
       ...rehypeCodeDefaultOptions,
+      // Fumadocs проверяет псевдоним до ленивой загрузки грамматики.
+      langs: ['prisma'],
       langAlias: { zmodel: 'prisma' },
     },
   },
