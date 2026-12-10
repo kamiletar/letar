@@ -1,6 +1,7 @@
 import Link from 'next/link'
 
-import { docs, starterVersion } from './_content'
+import { CodexPrompt } from './_components/codex-prompt'
+import { docs, quickstartPath, starterReleases } from './_content'
 
 export default function HomePage() {
   return (
@@ -9,7 +10,7 @@ export default function HomePage() {
         <div className="shell hero-grid">
           <div>
             <p className="release">
-              <span aria-hidden="true" /> {starterVersion} · Публичное превью
+              <span aria-hidden="true" /> Letar Starter {starterReleases.latest.version} в npm
             </p>
             <h1>
               Ведите несколько проектов <em>с ИИ</em>
@@ -18,9 +19,12 @@ export default function HomePage() {
               Поручайте агентам работу в разных репозиториях. У проектов общая структура и команды, а у каждого
               изменения свой diff и превью. Вы решаете, что принять и что доработать.
             </p>
-            <Link className="button" href="/docs/quickstart">
-              Попробовать локально <span aria-hidden="true">↗</span>
-            </Link>
+            <div className="hero-actions">
+              <a className="button" href="#start-with-codex">
+                Начать с Codex <span aria-hidden="true">↓</span>
+              </a>
+              <Link href={quickstartPath}>Установить вручную</Link>
+            </div>
           </div>
           <div className="project-preview">
             <h2>Пример параллельной работы</h2>
@@ -36,6 +40,16 @@ export default function HomePage() {
             </dl>
           </div>
         </div>
+      </section>
+      <section className="shell codex-start" aria-labelledby="start-with-codex">
+        <div>
+          <h2 id="start-with-codex">Начать с Codex</h2>
+          <p>
+            Codex установит стартер из npm, сделает первую правку и проверит её на локальном превью. Вы получите ссылку,
+            diff и объяснение, как продолжить работу.
+          </p>
+        </div>
+        <CodexPrompt />
       </section>
       <section className="shell starter-paths" aria-label="Сценарии использования">
         <div>

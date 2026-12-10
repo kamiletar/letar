@@ -25,12 +25,31 @@ nx dev starter-docs
 
 ## Обновление документации
 
-Страницы находятся в `src/app/docs/[slug]/page.tsx`, названия разделов и общие команды
-в `src/app/_content.ts`. При выпуске новой версии сверьте их с
+Страницы находятся в `src/app/docs/[slug]/page.tsx`. Версии каналов npm и команды установки
+находятся в `src/app/_content.ts`. Сайт использует `src/app/_quickstart.ts` для HTML, копируемого
+промпта и Markdown. При выпуске новой версии сверьте их с
 [README CLI](../../libs/create-letar/README.md) и
 [манифестом совместимости](../../libs/nx-starter/src/compatibility/compatibility.json).
-Быстрый старт использует `npx create-letar@next my-app`. При обновлении версии проверьте,
-что тег `next` в npm указывает на одну и ту же версию `create-letar` и `@letar/nx`.
+
+Для чистого проекта нужны Node.js 24 от 24.22.1 и Bun 1.4.4 или 1.4.5. В родительской папке
+выполните `npx --yes create-letar@0.3.1 my-app` для стабильного выпуска `latest`.
+Для канала `next` с навыками используйте `npx --yes create-letar@0.4.0 my-app` в отдельной
+родительской папке. Из созданной папки запустите `bun run dev` и откройте
+[localhost:3000](http://localhost:3000). На главной «Начать с Codex» копирует задание
+до первой правки и проверенного превью.
+
+Перед выпуском документации проверьте оба пакета в публичном npm.
+
+```sh
+npm view create-letar dist-tags --json --registry=https://registry.npmjs.org
+npm view @letar/nx dist-tags --json --registry=https://registry.npmjs.org
+```
+
+Сверьте `latest` и `next` обоих пакетов с `starterReleases`. Для каждого изменившегося канала
+выполните точную команду сайта в пустой папке вне Letar. Сверьте версию плагина в
+`.letar/starter.json`, выполните `bun run check`, запустите приложение и проверьте HTTP 200.
+Проверьте команды в HTML и `/docs/quickstart.md` production-сборки, затем повторите
+проверку публичного HTTPS после выкладки.
 
 ```powershell
 nx run-many -t lint,typecheck:tsgo,test,build --projects=starter-docs

@@ -1,17 +1,61 @@
+import { readFileSync } from 'node:fs'
+
 import { expect, test } from 'vitest'
 
-import { createApp, createGames, docs, firstTask, runCommand, setupGames } from './_content'
+import {
+  createApp,
+  createGames,
+  createPreviewApp,
+  docs,
+  quickstartMarkdownPath,
+  runCommand,
+  setupGames,
+  siteOrigin,
+  starterReleases,
+} from './_content'
+import { codexPrompt, manualQuickstart } from './_quickstart'
+import { GET as getQuickstart } from './docs/quickstart.md/route'
+import { GET as getIndex } from './llms.txt/route'
 
-test('первая задача относится к чистому приложению и задаёт проверяемый результат', () => {
-  expect(createApp).toBe('npx create-letar@next my-app')
-  expect(firstTask).toMatch(
-    /AGENTS\.md[\s\S]*apps\/web\/src\/app\/page\.tsx[\s\S]*bun run check[\s\S]*Git SHA[\s\S]*diff/,
+test('стабильный и предварительный выпуски используют точные версии из npm', () => {
+  expect(createApp).toBe(`npx --yes create-letar@${starterReleases.latest.version} my-app`)
+  expect(createPreviewApp).toBe(`npx --yes create-letar@${starterReleases.next.version} my-app`)
+  expect(createPreviewApp).not.toBe(createApp)
+  expect(codexPrompt).toContain(createApp)
+  expect(codexPrompt).not.toContain(createPreviewApp)
+  const readme = readFileSync(new URL('../../README.md', import.meta.url), 'utf8')
+  expect(readme).toContain(createApp)
+  expect(readme).toContain(createPreviewApp)
+})
+
+test('промпт совпадает с заданием в Markdown и доводит до проверяемого превью', async () => {
+  const response = getQuickstart()
+  expect(response.headers.get('Content-Type')).toBe('text/markdown; charset=utf-8')
+  const markdown = await response.text()
+  for (const { title, description, command } of manualQuickstart) {
+    expect(markdown).toContain(`## ${title}\n\n${description}\n\n\`\`\`sh\n${command}\n\`\`\``)
+  }
+  expect(markdown).toContain(createPreviewApp)
+  expect(markdown).toContain(codexPrompt)
+  expect(codexPrompt).toContain(`${siteOrigin}${quickstartMarkdownPath}`)
+  expect(codexPrompt).toContain('команду повторного запуска из папки проекта с фактическим портом')
+  expect(codexPrompt).toMatch(
+    /bun run dev --port=3001[\s\S]*исходный каркас[\s\S]*apps\/web\/src\/app\/page\.tsx[\s\S]*bun run check[\s\S]*HTTP 200[\s\S]*Git SHA[\s\S]*diff/,
   )
-  expect(firstTask).toContain('bun run dev --port=3001')
+})
+
+test('индекс для агентов указывает на Markdown и разделы сайта', async () => {
+  const response = getIndex()
+  expect(response.headers.get('Content-Type')).toBe('text/plain; charset=utf-8')
+  const index = await response.text()
+  expect(index).toContain(`${siteOrigin}${quickstartMarkdownPath})`)
+  for (const { slug } of docs) {
+    expect(index).toContain(`${siteOrigin}/docs/${slug})`)
+  }
 })
 
 test('игровой профиль выбирается явно и готовит БД перед запуском', () => {
-  expect(createGames).toBe('npx create-letar@next my-games --example games')
+  expect(createGames).toBe(`npx --yes create-letar@${starterReleases.latest.version} my-games --example games`)
   expect(setupGames.split('\n')).toEqual(['bun run setup:games', runCommand])
 })
 

@@ -4,50 +4,41 @@ import { notFound } from 'next/navigation'
 
 import { AgentsGuide } from '@/app/_components/agents-guide'
 import { CodeBlock } from '@/app/_components/code-block'
+import { CodexPrompt } from '@/app/_components/codex-prompt'
 import { HandoffGuide } from '@/app/_components/handoff-guide'
 import { VpsGuide } from '@/app/_components/vps-guide'
 import {
-  createApp,
   createGames,
   docs,
-  firstTask,
-  runCommand,
+  quickstartMarkdownPath,
+  quickstartPath,
   setupGames,
   starterVersion,
   verificationCommands,
 } from '@/app/_content'
+import { defaultPreviewUrl, manualQuickstart, previewRelease } from '@/app/_quickstart'
 
 function Quickstart() {
   return (
     <>
-      <h2>Создайте проект</h2>
       <p>
-        Понадобятся Node.js 24 от 24.22.1 и Bun 1.4.4 или 1.4.5. Версия {starterVersion} доступна в npm под тегом{' '}
-        <code>next</code>.
+        <a href={quickstartMarkdownPath}>Открыть инструкцию в Markdown</a>
       </p>
+      {manualQuickstart.map(({ title, description, command }) => (
+        <section key={title}>
+          <h2>{title}</h2>
+          <p>{description}</p>
+          <CodeBlock label="Терминал" code={command} />
+        </section>
+      ))}
       <p>
-        Запустите команду в PowerShell или Bash из каталога, в котором хотите создать проект. Установщик создаст{' '}
-        <code>my-app</code> и поставит зависимости.
+        Откройте <a href={defaultPreviewUrl}>главную страницу</a> и проверьте заголовок <code>my-app</code>.
       </p>
-      <CodeBlock label="Создание проекта" code={createApp} />
-      <h2>Запустите проект</h2>
-      <CodeBlock label="Локальный запуск" code={`cd my-app\n${runCommand}`} />
-      <p>
-        <a href="http://localhost:3000">Главная страница</a> ответит HTTP 200 и покажет заголовок{' '}
-        <code>my-app</code>. Для этого проекта Docker и PostgreSQL не нужны.
-      </p>
-      <h2 id="first-task">Дайте агенту первую задачу</h2>
-      <p>
-        Откройте у агента папку{' '}
-        <code>my-app</code>. Если Git ещё не настроен, создайте репозиторий и первый коммит, чтобы сравнить результат с
-        исходной версией.
-      </p>
-      <CodeBlock label="Задание агенту" code={firstTask} />
-      <p>
-        Откройте превью, проверьте абзац и сравните diff. Для двух проектов дайте одному агенту это задание, а другому
-        поручите изменить описание сайта в <code>apps/web/src/app/layout.tsx</code>{' '}
-        второго проекта. Используйте порты 3001 и 3002 и подтвердите каждое изменение отдельно.
-      </p>
+      <h2 id="first-task">Начать с Codex</h2>
+      <CodexPrompt />
+      <h2>{previewRelease.title}</h2>
+      <p>{previewRelease.description}</p>
+      <CodeBlock label="Терминал" code={previewRelease.command} />
       <Link href="/docs/agents" className="guide-card">
         <h3>Навыки и командная работа</h3>
         <p>Выберите проект, добавьте приложение или библиотеку и завершите сессию с проверками и Git SHA.</p>
@@ -69,7 +60,7 @@ function Games() {
     <>
       <h2>Создайте учебный проект</h2>
       <p>
-        Установите Node.js и Bun по <Link href="/docs/quickstart">быстрому старту</Link>{' '}
+        Установите Node.js и Bun по <Link href={quickstartPath}>быстрому старту</Link>{' '}
         и запустите Docker с Compose. Создайте проект из npm с флагом <code>--example games</code>.
       </p>
       <CodeBlock label="Терминал · родительский каталог" code={createGames} />
@@ -185,7 +176,7 @@ function Project() {
       <h2>Запускайте проверки из корня</h2>
       <CodeBlock label="Терминал · проект" code={'bun run check\nbun run build'} />
       <p>
-        <Link href="/docs/quickstart#first-task">Возьмите первую задачу для своего проекта</Link> или изучите{' '}
+        <Link href={`${quickstartPath}#first-task`}>Возьмите первую задачу для своего проекта</Link> или изучите{' '}
         <Link href="/docs/game-example">пример связей между приложением, базой и общей библиотекой</Link>.
       </p>
     </>

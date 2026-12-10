@@ -2,8 +2,12 @@
 
 import { useState } from 'react'
 
-export function CopyButton({ value }: { value: string }) {
-  const [status, setStatus] = useState('Копировать')
+export function CopyButton({
+  value,
+  label = 'Копировать',
+  className,
+}: { value: string; label?: string; className?: string }) {
+  const [status, setStatus] = useState(label)
 
   async function copy() {
     try {
@@ -14,5 +18,5 @@ export function CopyButton({ value }: { value: string }) {
     }
   }
 
-  return <button type="button" onClick={copy} aria-live="polite">{status}</button>
+  return <button type="button" className={className} onClick={copy} aria-live="polite">{status}</button>
 }

@@ -1,17 +1,19 @@
-export const starterVersion = '0.4.0'
+export const starterReleases = {
+  latest: { version: '0.3.1' },
+  next: { version: '0.4.0' },
+} as const
+export const starterVersion = starterReleases.next.version
+
 export const runCommand = 'bun run dev'
 export const setupGames = 'bun run setup:games\nbun run dev'
 
-export const createApp = 'npx create-letar@next my-app'
-export const createGames = 'npx create-letar@next my-games --example games'
+export const createApp = `npx --yes create-letar@${starterReleases.latest.version} my-app`
+export const createPreviewApp = `npx --yes create-letar@${starterReleases.next.version} my-app`
+export const createGames = `npx --yes create-letar@${starterReleases.latest.version} my-games --example games`
 
-export const firstTask = [
-  'Прочитай AGENTS.md в этом проекте.',
-  'В apps/web/src/app/page.tsx добавь под заголовком абзац «Готово к первой задаче».',
-  'Сохрани заголовок. Ожидаю изменение только в page.tsx.',
-  'Выполни bun run check и запусти превью через bun run dev --port=3001.',
-  'Верни название проекта, Git SHA, diff, результат проверки и ссылку на превью.',
-].join('\n')
+export const siteOrigin = 'https://starter.letar.best'
+export const quickstartPath = '/docs/quickstart'
+export const quickstartMarkdownPath = `${quickstartPath}.md`
 
 export const verificationCommands = `bun run generate
 bun run check
