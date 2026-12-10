@@ -3,6 +3,7 @@ import { Button, Container, Heading, Text, VStack } from '@chakra-ui/react'
 import type { Metadata } from 'next'
 import { getLocale, getTranslations } from 'next-intl/server'
 import { redirect } from 'next/navigation'
+import { LuArrowLeft } from 'react-icons/lu'
 import { getResultHistoryAction } from '../_actions/result-history.action'
 import { ResultHistory } from './_components/result-history'
 
@@ -19,15 +20,20 @@ export default async function HistoryPage() {
   }
 
   return (
-    <Container maxW="4xl" py={{ base: 5, md: 10 }}>
-      <VStack align="stretch" gap={4}>
-        <Button asChild variant="plain" alignSelf="start" px={0} minH="44px">
-          <Link href="/#my-profile">{t('profile')}</Link>
+    <Container maxW="5xl" py={{ base: 4, md: 8 }}>
+      <VStack align="stretch" gap={{ base: 4, md: 6 }}>
+        <Button asChild variant="plain" alignSelf="start" px={0} minH="44px" color="fg.muted">
+          <Link href="/#my-profile">
+            <LuArrowLeft aria-hidden />
+            {t('profile')}
+          </Link>
         </Button>
-        <Heading asChild size="2xl">
-          <h1>{t('title')}</h1>
-        </Heading>
-        <Text color="fg.muted">{t('description')}</Text>
+        <VStack align="stretch" gap={2}>
+          <Heading as="h1" size={{ base: '2xl', md: '3xl' }} letterSpacing="tight">
+            {t('title')}
+          </Heading>
+          <Text color="fg.muted">{t('description')}</Text>
+        </VStack>
         <ResultHistory data={data} />
       </VStack>
     </Container>
