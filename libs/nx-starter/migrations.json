@@ -19,6 +19,11 @@
       "version": "0.4.1",
       "description": "Обновить общие инструкции для корневых навыков проектов",
       "factory": "./migrations/install-workspace-skills#installSkillsOnUpgrade"
+    },
+    "prepare-workspace-for-starter-doctor": {
+      "version": "0.4.3",
+      "description": "Сверить базовые инструкции и входы кэша при переходе с 0.4.1",
+      "factory": "./migrations/install-workspace-skills#installSkillsOnUpgrade"
     }
   },
   "packageJsonUpdates": {

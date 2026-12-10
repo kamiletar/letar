@@ -1,11 +1,31 @@
 # create-letar
 
-CLI для самостоятельного workspace Nx и Bun. Версия 0.4.1. Требуются Node.js 24 от 24.22.1,
+CLI для самостоятельного workspace Nx и Bun. Версия 0.4.3. Требуются Node.js 24 от 24.22.1,
 Bun 1.4.4 или 1.4.5 и доступ к npm registry и plugins.dprint.dev. Глобальный Nx не требуется.
 
 После публикации новый проект можно будет создать командой `npx create-letar@next my-app`.
 Установщик сразу ставит зависимости. Затем открой созданный каталог, выполни
 `bun run dev` и перейди на [localhost:3000](http://localhost:3000).
+
+## Диагностика установки
+
+```sh
+npx create-letar@next my-app --doctor
+npx create-letar@next my-games --doctor --example games --json
+```
+
+Перед установкой укажи новый путь, после сбоя или для проверки укажи корень проекта.
+Диагностика читает файлы и версии инструментов. Она проверяет Node, Bun, Git, а для
+игрового профиля ещё Docker Compose и доступность Docker Engine. Для существующего
+проекта профиль определяется по `package.json`. Проверяются `bun.lock`, `AGENTS.md`,
+`.letar/AGENTS.base.md`, установленный Nx и совпадение версии `@letar/nx` с манифестом.
+При проверке локального архива перед установкой передай тот же `--plugin-tarball`.
+
+JSON содержит `schemaVersion: 1`, `cliVersion`, `destination`, `state`, `profile`,
+`starterVersion`, `ok`, `checks` и `nextStep`. `state` описывает каталог: `absent`,
+`ready`, `incomplete`, `foreign` или `inaccessible`. `ok` учитывает и проверки среды.
+Код `0` означает, что блокирующих проблем нет, `2` — в отчёте есть блокирующая проблема,
+`1` — ошибка вызова CLI. Отсутствие Git показывается как предупреждение.
 
 ## Создание workspace из локальных пакетов
 
@@ -18,7 +38,7 @@ npm pack ./libs/create-letar/dist --pack-destination .claude/artifacts/starter
 npm pack ./libs/nx-starter/dist --pack-destination .claude/artifacts/starter
 $artifacts = (Resolve-Path .claude/artifacts/starter).Path
 Set-Location $env:TEMP
-bunx --package "$artifacts/create-letar-0.4.1.tgz" create-letar my-app --plugin-tarball "$artifacts/letar-nx-0.4.1.tgz"
+bunx --package "$artifacts/create-letar-0.4.3.tgz" create-letar my-app --plugin-tarball "$artifacts/letar-nx-0.4.3.tgz"
 Set-Location my-app
 bun run dev
 ```
@@ -34,6 +54,7 @@ bun run dev
 выбирает точную версию плагина, совпадающую с собственной.
 
 Для пакетной проверки из Letar выполни `nx run create-letar:test:package`.
+Для проверки диагностики на внешних workspace выполни `nx run create-letar:test:package --doctor-only`.
 Для перехода с неопубликованного baseline задай `$env:LETAR_STARTER_TEST_UPGRADE = '1'`.
 Порядок обновления проекта описан в README пакета `@letar/nx`.
 Чтобы включить миграцию, seed, авторизацию и проверки доступа на отдельном PostgreSQL,

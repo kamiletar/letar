@@ -1,5 +1,4 @@
 #!/usr/bin/env node
-import { createWorkspace } from 'create-nx-workspace'
 import { execFileSync } from 'node:child_process'
 import {
   copyFileSync,
@@ -16,30 +15,29 @@ import { createRequire } from 'node:module'
 import { basename, dirname, join, resolve } from 'node:path'
 import { setTimeout as delay } from 'node:timers/promises'
 import { parseArgs } from 'node:util'
+import { doctor } from './doctor.js'
+import {
+  bunCompatible,
+  checkPrerequisites,
+  eslint,
+  node,
+  plugin,
+  typescript,
+  validateArchive,
+  validateName,
+  validateParent,
+  version,
+} from './environment.js'
 
-const plugin = '@letar/nx'
-const { version } = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8'))
-const { eslint, typescript, bun, bunCompatible } = JSON.parse(
-  readFileSync(new URL('./compatibility.json', import.meta.url), 'utf8'),
-) as { eslint: string; typescript: string; bun: string; bunCompatible: string[] }
 const help = `create-letar ${version}
 
 Использование: create-letar <путь> [--scope имя] [--example games]
+Диагностика: create-letar <путь> --doctor [--example games] [--json]
 Примеры:
   create-letar my-app
   create-letar my-games --example games
 Для локальной проверки: --plugin-tarball <путь-к-tgz>
-Требуются Node.js 24 (от 24.22.1) и Bun ${bunCompatible.join(' или ')}.`
-
-function validateName(value: string, label: string): void {
-  if (
-    !/^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/.test(value)
-    || /^(?:con|prn|aux|nul|com[1-9]|lpt[1-9])$/.test(value)
-    || value.length > 193
-  ) {
-    throw new Error(`${label} должно быть именем в kebab-case, до 193 символов, без зарезервированных имён Windows.`)
-  }
-}
+Требуются Node.js 24 (от ${node}) и Bun ${bunCompatible.join(' или ')}.`
 
 function assertAbsent(path: string): void {
   if (lstatSync(path, { throwIfNoEntry: false })) {
@@ -64,26 +62,6 @@ async function moveWorkspace(directory: string, destination: string): Promise<vo
   }
 }
 
-function checkPrerequisites(): void {
-  const [major, minor, patch] = process.versions.node.split('.').map(Number)
-  if (major !== 24 || minor < 22 || (minor === 22 && patch < 1)) {
-    throw new Error(`Найдена Node.js ${process.versions.node}. Переключись на Node.js 24 от 24.22.1 и повтори команду.`)
-  }
-  let actual: string
-  try {
-    actual = execFileSync('bun', ['--version'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim()
-  } catch {
-    throw new Error(`Bun не найден в PATH. Установи Bun ${bun}, добавь его в PATH и повтори команду.`)
-  }
-  if (!bunCompatible.includes(actual)) {
-    throw new Error(
-      `Найдена версия Bun ${actual}. Установи Bun ${
-        bunCompatible.join(' или ')
-      }, проверь bun --version и повтори команду.`,
-    )
-  }
-}
-
 async function main(): Promise<void> {
   const { positionals, values } = parseArgs({
     allowPositionals: true,
@@ -93,6 +71,8 @@ async function main(): Promise<void> {
       scope: { type: 'string' },
       example: { type: 'string' },
       'plugin-tarball': { type: 'string' },
+      doctor: { type: 'boolean' },
+      json: { type: 'boolean' },
     },
   })
   if (values.help) {
@@ -108,25 +88,23 @@ async function main(): Promise<void> {
     throw new Error('Для --example доступно только games. Без флага создаётся нейтральное приложение.')
   }
   const destination = resolve(positionals[0])
+  const archive = values['plugin-tarball'] && resolve(values['plugin-tarball'])
+  if (values.doctor) {
+    doctor(destination, { profile: values.example, scope: values.scope, archive, json: values.json })
+    return
+  }
+  if (values.json) { throw new Error('Флаг --json используется вместе с --doctor.') }
   const name = basename(destination)
   const scope = values.scope ?? name
   const parent = dirname(destination)
   validateName(name, 'Имя workspace')
   validateName(scope, 'Scope')
   assertAbsent(destination)
-  if (!lstatSync(parent, { throwIfNoEntry: false })?.isDirectory()) {
-    throw new Error(`Родительский каталог должен существовать: ${parent}`)
-  }
-  // create-nx-workspace передаёт рабочий каталог вложенной shell-команде.
-  if (/["`$%!\r\n]/.test(parent) || (process.platform !== 'win32' && parent.includes('\\'))) {
-    throw new Error('Выбери родительский каталог без кавычек и служебных символов командной оболочки.')
-  }
-  const archive = values['plugin-tarball'] && resolve(values['plugin-tarball'])
-  if (archive && (!archive.endsWith('.tgz') || !lstatSync(archive, { throwIfNoEntry: false })?.isFile())) {
-    throw new Error(`Укажи существующий tarball .tgz: ${archive}`)
-  }
+  validateParent(destination)
+  validateArchive(archive)
   checkPrerequisites()
 
+  const { createWorkspace } = await import('create-nx-workspace')
   const staging = mkdtempSync(join(parent, '.create-letar-'))
   try {
     process.env.NX_SKIP_FORMAT = 'true'

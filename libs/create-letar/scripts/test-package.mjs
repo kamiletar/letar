@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { execFileSync, spawn } from 'node:child_process'
+import { execFileSync, spawn, spawnSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { once } from 'node:events'
 import {
@@ -7,6 +7,7 @@ import {
   existsSync,
   mkdirSync,
   mkdtempSync,
+  readdirSync,
   readFileSync,
   realpathSync,
   rmSync,
@@ -17,6 +18,7 @@ import { createServer } from 'node:net'
 import { tmpdir } from 'node:os'
 import { dirname, join, resolve, sep } from 'node:path'
 import { setTimeout as delay } from 'node:timers/promises'
+import { pathToFileURL } from 'node:url'
 
 const cli = resolve(import.meta.dirname, '..')
 const repo = resolve(cli, '../..')
@@ -34,6 +36,7 @@ const env = {
   NEXT_TELEMETRY_DISABLED: '1',
 }
 delete env.NODE_PATH
+delete env.NO_COLOR
 for (
   const key of [
     'BETTER_AUTH_URL',
@@ -51,6 +54,7 @@ for (
 const withDatabase = process.env.LETAR_STARTER_TEST_DATABASE === '1'
 const withUpgrade = process.env.LETAR_STARTER_TEST_UPGRADE === '1'
 const withBrowser = process.env.LETAR_STARTER_TEST_BROWSER === '1'
+const doctorOnly = process.argv.includes('--doctor-only')
 const reportDir = process.env.LETAR_STARTER_TEST_REPORT_DIR
 assert.ok(!withBrowser || withDatabase, 'Браузерному сценарию нужна локальная PostgreSQL.')
 if (reportDir) {
@@ -92,6 +96,30 @@ if (suppliedCli) {
 }
 const args = ['x', '--package', resolve(suppliedCli || join(artifacts, `create-letar-${version}.tgz`)), 'create-letar']
 const archive = resolve(suppliedNx || join(artifacts, `letar-nx-${version}.tgz`))
+const doctorFixture = pathToFileURL(join(import.meta.dirname, 'fixtures/doctor-install.mjs')).href
+function createLetar(extra, fixtureEnv = {}) {
+  return spawnSync('bun', [...args, ...extra], {
+    cwd: sandbox,
+    env: {
+      ...env,
+      ...fixtureEnv,
+      NODE_OPTIONS: [env.NODE_OPTIONS, `--import=${doctorFixture}`].filter(Boolean).join(' '),
+    },
+    encoding: 'utf8',
+  })
+}
+
+function diagnosis(path, status, options = [], fixtureEnv) {
+  const result = createLetar([path, '--doctor', '--json', ...options], fixtureEnv)
+  assert.equal(result.status, status, result.stderr || result.stdout)
+  assert.equal(result.stderr, '')
+  const data = JSON.parse(result.stdout)
+  assert.equal(data.schemaVersion, 1)
+  assert.equal(data.cliVersion, version)
+  assert.equal(data.destination, path)
+  assert.equal(data.ok, status === 0)
+  return data
+}
 console.log(`Архивы npm: ${args[2]}, ${archive}\nВнешний workspace: ${workspace}`)
 reject([...args, 'Bad_Name'], /kebab-case/)
 assert.equal(existsSync(join(sandbox, 'Bad_Name')), false)
@@ -99,6 +127,17 @@ reject([...args, 'unexpected', '--example', 'invalid'], /только games/)
 assert.equal(existsSync(join(sandbox, 'unexpected')), false)
 await checkMinimalApp()
 run('bun', [...args, workspace, '--scope', 'outside', '--example', 'games', '--plugin-tarball', archive])
+const games = createLetar([workspace, '--doctor', '--json'])
+assert.ok([0, 2].includes(games.status), games.stderr)
+const gameDiagnosis = JSON.parse(games.stdout)
+assert.equal(gameDiagnosis.state, 'ready')
+assert.equal(gameDiagnosis.profile, 'games')
+assert.ok(gameDiagnosis.checks.some(({ id }) => id === 'docker-compose'))
+assert.ok(gameDiagnosis.checks.filter(({ status }) => status === 'blocked').every(({ id }) => id.startsWith('docker-')))
+if (doctorOnly) {
+  report('Все проверки диагностики пройдены')
+  process.exit(0)
+}
 const locked = read('bun.lock')
 assert.match(locked, /workspace:\*/)
 assert.doesNotMatch(locked, /(?:github:|git\+|link:)/)
@@ -214,7 +253,53 @@ async function checkMinimalApp() {
   const parent = join(sandbox, 'starter checks')
   mkdirSync(parent)
   const project = join(parent, 'my-app')
-  run('bun', [...args, project, '--plugin-tarball', archive])
+  report('Диагностика: свободный путь, версия Bun, занятый путь и повтор после сбоя')
+  const healthy = diagnosis(project, 0)
+  assert.equal(healthy.state, 'absent')
+  assert.equal(healthy.profile, 'minimal')
+  assert.equal(healthy.checks.find(({ id }) => id === 'node').actual, process.versions.node)
+  assert.equal(healthy.checks.some(({ id }) => id.startsWith('docker')), false)
+  assert.deepEqual(readdirSync(parent), [])
+  const bunVersion = healthy.checks.find(({ id }) => id === 'bun').expected
+  const unsupported = diagnosis(project, 2, [], { LETAR_TEST_BUN_VERSION: '9.0.0' })
+  assert.deepEqual(unsupported.checks.find(({ id }) => id === 'bun'), {
+    id: 'bun',
+    status: 'blocked',
+    expected: bunVersion,
+    actual: '9.0.0',
+    detail: null,
+    nextStep: 'Установи совместимую версию Bun и проверь bun --version.',
+  })
+  const occupied = join(parent, 'occupied')
+  mkdirSync(occupied)
+  const unrelatedFile = join(occupied, 'keep.txt')
+  writeFileSync(unrelatedFile, 'existing content\n')
+  assert.equal(diagnosis(occupied, 2).state, 'foreign')
+  assert.equal(diagnosis(unrelatedFile, 2).state, 'foreign')
+  assert.equal(readFileSync(unrelatedFile, 'utf8'), 'existing content\n')
+  const attempt = createLetar([project, '--plugin-tarball', archive], { LETAR_TEST_FAIL_INSTALL: project })
+  assert.equal(attempt.status, 1, attempt.stderr || attempt.stdout)
+  assert.match(attempt.stderr, /повтори bun install/)
+  const partial = diagnosis(project, 2)
+  assert.equal(partial.state, 'incomplete')
+  assert.equal(partial.starterVersion, version)
+  assert.equal(partial.checks.find(({ id }) => id === 'installed:@letar/nx').actual, null)
+  assert.match(partial.nextStep, /bun install/)
+  assert.equal(existsSync(join(project, 'node_modules')), false)
+  run('bun', ['install'], project)
+  assert.equal(diagnosis(project, 0).state, 'ready')
+  const human = createLetar([project, '--doctor'])
+  assert.equal(human.status, 0, human.stderr)
+  assert.match(human.stdout, /workspace установлен/)
+  assert.match(human.stdout, /Следующий шаг.*bun run dev/)
+  const agents = join(project, 'AGENTS.md')
+  const instructions = readFileSync(agents)
+  rmSync(agents)
+  const missingInstructions = diagnosis(project, 2)
+  assert.equal(missingInstructions.state, 'incomplete')
+  assert.match(missingInstructions.nextStep, /Восстанови AGENTS\.md/)
+  writeFileSync(agents, instructions)
+  run('bun', ['run', 'format'], project)
   const manifest = JSON.parse(readFileSync(join(project, '.letar/starter.json'), 'utf8'))
   assert.deepEqual(manifest.generatedFiles, [])
   assert.ok(manifest.userFiles.includes('docs/**'))
@@ -238,6 +323,7 @@ async function checkMinimalApp() {
   for (const path of ['compose.yaml', '.env.local', 'apps/game-library']) {
     assert.equal(existsSync(join(project, path)), false)
   }
+  if (doctorOnly) { return }
   const devPort = await availablePort()
   const origin = `http://127.0.0.1:${devPort}`
   const child = spawn('bun', ['run', 'dev', `--port=${devPort}`], {
