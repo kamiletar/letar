@@ -1,7 +1,7 @@
 ---
 id: SD-013
 title: Обновить быстрый старт Codex на Letar Starter 0.4.2
-status: review
+status: done
 size: S
 area: docs
 priority: 2
@@ -11,6 +11,7 @@ stage: ""
 source: Запрос владельца, 2026-12-10
 created: 2026-12-10
 updated: 2026-12-10
+closed: 2026-12-10
 ---
 
 ## Что и зачем
@@ -31,5 +32,8 @@ updated: 2026-12-10
 ## Журнал
 
 - 2026-12-10: Оба пакета опубликованы в npm под next. Прошли format, lint, typecheck, test, build и проверка копирования на 360 и 1440 px.
+- 2026-12-10: Production 0.1.14, SHA 567a449bc98c51dbec62f698ff1f14d432795e51, healthy. На публичном HTTPS проверены главная, быстрый старт, Markdown и копирование в Chromium при 360 и 1440 px. Чистый проект из npm прошёл bun run check, учебная правка видна на превью.
 
 ## Итог
+
+Сайт опубликован. Быстрый старт и «Начать с Codex» устанавливают Letar Starter 0.4.2 и доводят первую задачу до локального превью и приёмки.
