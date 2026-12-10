@@ -1,13 +1,13 @@
 export const starterReleases = {
   latest: { version: '0.3.1' },
-  next: { version: '0.4.0' },
+  next: { version: '0.4.2' },
 } as const
 export const starterVersion = starterReleases.next.version
 
 export const runCommand = 'bun run dev'
 export const setupGames = 'bun run setup:games\nbun run dev'
 
-export const createApp = `npx --yes create-letar@${starterReleases.latest.version} my-app`
+export const createStableApp = `npx --yes create-letar@${starterReleases.latest.version} my-app`
 export const createPreviewApp = `npx --yes create-letar@${starterReleases.next.version} my-app`
 export const createGames = `npx --yes create-letar@${starterReleases.latest.version} my-games --example games`
 

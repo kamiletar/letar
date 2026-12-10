@@ -20,7 +20,7 @@ import {
   starterVersion,
   verificationCommands,
 } from '@/app/_content'
-import { defaultPreviewUrl, manualQuickstart, previewLifetime, previewRelease } from '@/app/_quickstart'
+import { defaultPreviewUrl, manualQuickstart, previewLifetime, stableRelease } from '@/app/_quickstart'
 
 function Quickstart() {
   return (
@@ -48,9 +48,9 @@ function Quickstart() {
       <p>
         <Link href={codexLessonsPath}>Выбрать следующее задание для Codex</Link>
       </p>
-      <h2>{previewRelease.title}</h2>
-      <p>{previewRelease.description}</p>
-      <CodeBlock label="Терминал" code={previewRelease.command} />
+      <h2>{stableRelease.title}</h2>
+      <p>{stableRelease.description}</p>
+      <CodeBlock label="Терминал" code={stableRelease.command} />
       <Link href="/docs/agents" className="guide-card">
         <h3>Навыки и командная работа</h3>
         <p>Выберите проект, добавьте приложение или библиотеку и завершите сессию с проверками и Git SHA.</p>

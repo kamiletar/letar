@@ -5,9 +5,9 @@ import { expect, test } from 'vitest'
 import { codexLessons, codexLessonsMarkdownPath, lessonModes, lessonPrompt } from './_codex-lessons'
 import { planningMarkdownPath, planningPrompt, planningSteps } from './_codex-planning'
 import {
-  createApp,
   createGames,
   createPreviewApp,
+  createStableApp,
   docs,
   quickstartMarkdownPath,
   runCommand,
@@ -22,13 +22,14 @@ import { GET as getQuickstart } from './docs/quickstart.md/route'
 import { GET as getIndex } from './llms.txt/route'
 
 test('стабильный и предварительный выпуски используют точные версии из npm', () => {
-  expect(createApp).toBe(`npx --yes create-letar@${starterReleases.latest.version} my-app`)
+  expect(createStableApp).toBe(`npx --yes create-letar@${starterReleases.latest.version} my-app`)
   expect(createPreviewApp).toBe(`npx --yes create-letar@${starterReleases.next.version} my-app`)
-  expect(createPreviewApp).not.toBe(createApp)
-  expect(codexPrompt).toContain(createApp)
-  expect(codexPrompt).not.toContain(createPreviewApp)
+  expect(createPreviewApp).not.toBe(createStableApp)
+  expect(manualQuickstart[0].command).toBe(createPreviewApp)
+  expect(codexPrompt).toContain(createPreviewApp)
+  expect(codexPrompt).not.toContain(createStableApp)
   const readme = readFileSync(new URL('../../README.md', import.meta.url), 'utf8')
-  expect(readme).toContain(createApp)
+  expect(readme).toContain(createStableApp)
   expect(readme).toContain(createPreviewApp)
 })
 
@@ -39,7 +40,7 @@ test('промпт совпадает с заданием в Markdown и дов�
   for (const { title, description, command } of manualQuickstart) {
     expect(markdown).toContain(`## ${title}\n\n${description}\n\n\`\`\`sh\n${command}\n\`\`\``)
   }
-  expect(markdown).toContain(createPreviewApp)
+  expect(markdown).toContain(createStableApp)
   expect(markdown).toContain(codexPrompt)
   expect(codexPrompt).toContain(`${siteOrigin}${quickstartMarkdownPath}`)
   expect(codexPrompt).toContain('команду повторного запуска из папки проекта с фактическим портом')

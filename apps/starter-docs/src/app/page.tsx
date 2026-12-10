@@ -3,7 +3,7 @@ import Link from 'next/link'
 import { codexLessonsPath } from './_codex-lessons'
 import { planningPath } from './_codex-planning'
 import { CodexPrompt } from './_components/codex-prompt'
-import { docs, quickstartPath, starterReleases } from './_content'
+import { docs, quickstartPath, starterVersion } from './_content'
 
 export default function HomePage() {
   return (
@@ -12,7 +12,7 @@ export default function HomePage() {
         <div className="shell hero-grid">
           <div>
             <p className="release">
-              <span aria-hidden="true" /> Letar Starter {starterReleases.latest.version} в npm
+              <span aria-hidden="true" /> Letar Starter {starterVersion} в npm · канал next
             </p>
             <h1>
               Ведите несколько проектов <em>с ИИ</em>
