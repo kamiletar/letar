@@ -24,6 +24,17 @@
         "alpha:build"
       ],
       "fullGateGreen": false
+    },
+    {
+      "id": 4,
+      "passed": true,
+      "evidence": "Рабочее дерево: 0; индекс с локальной версией: 1; исправленный индекс и HEAD: 0",
+      "localLockPreserved": true
+    },
+    {
+      "id": 5,
+      "passed": true,
+      "evidence": "Новый gitlink со старым lock: индекс 1, прежний HEAD 0; согласованные индекс и новый HEAD: 0"
     }
   ]
 }

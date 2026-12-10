@@ -174,6 +174,107 @@ results.push({
   fullGateGreen: false,
 })
 
+const lockFixture = join(output, 'lock')
+const upstream = join(lockFixture, 'upstream')
+const superproject = join(lockFixture, 'repo')
+const hooks = join(lockFixture, 'empty-hooks')
+for (const dir of [upstream, superproject, hooks]) { mkdirSync(dir, { recursive: true }) }
+const git = (label, cwd, args) => {
+  const status = command(label, 'git', [
+    '-c',
+    `core.hooksPath=${hooks}`,
+    '-c',
+    'user.name=Skill Fixture',
+    '-c',
+    'user.email=fixture@example.test',
+    ...args,
+  ], cwd)
+  assert.equal(status, 0, `См. ${label}.log`)
+  return readFileSync(join(output, `${label}.log`), 'utf8')
+}
+git('lock-upstream-init', upstream, ['init'])
+json(join(upstream, 'package.json'), { name: '@fixture/private-app', version: '1.0.0' })
+git('lock-upstream-add', upstream, ['add', 'package.json'])
+git('lock-upstream-commit', upstream, ['commit', '-m', 'Исходная версия сабмодуля'])
+git('lock-root-init', superproject, ['init'])
+const appPath = 'apps/private-app'
+const app = join(superproject, appPath)
+git('lock-submodule-add', superproject, ['-c', 'protocol.file.allow=always', 'submodule', 'add', upstream, appPath])
+
+const fixtureRoot = { name: 'lock-fixture', private: true, workspaces: ['apps/*'] }
+const makeLock = (appVersion, dependencies) => ({
+  lockfileVersion: 1,
+  workspaces: {
+    '': { name: fixtureRoot.name, dependencies },
+    [appPath]: { name: '@fixture/private-app', version: appVersion },
+  },
+})
+const fixtureLock = join(superproject, 'bun.lock')
+const fixtureManifest = join(superproject, 'package.json')
+json(fixtureManifest, fixtureRoot)
+json(fixtureLock, makeLock('1.0.0', {}))
+git('lock-initial-add', superproject, ['add', 'package.json', 'bun.lock'])
+git('lock-initial-commit', superproject, ['commit', '-m', 'Записать исходный SHA и lock'])
+json(join(app, 'package.json'), { name: '@fixture/private-app', version: '1.1.0' })
+git('lock-local-app-add', app, ['add', 'package.json'])
+git('lock-local-app-commit', app, ['commit', '-m', 'Обновить локальную версию сабмодуля'])
+const newAppSha = git('lock-local-app-sha', app, ['rev-parse', 'HEAD']).trim()
+
+const checker = join(superproject, 'scripts/check-lock-workspace-versions.mjs')
+mkdirSync(dirname(checker), { recursive: true })
+writeFileSync(checker, readFileSync(join(repo, 'scripts/check-lock-workspace-versions.mjs')))
+const checkLock = (label, mode, expectedStatus, expectedOutput) => {
+  assert.equal(command(label, process.execPath, [checker, mode], superproject), expectedStatus, `См. ${label}.log`)
+  const report = readFileSync(join(output, `${label}.log`), 'utf8')
+  assert.match(report, expectedOutput)
+  assert.doesNotMatch(report, /неполное покрытие/)
+}
+const confirmed = /проверено 2 workspace/
+const rootDependencies = { 'updated-package': '^2.0.0' }
+json(fixtureManifest, { ...fixtureRoot, dependencies: rootDependencies })
+json(fixtureLock, makeLock('1.1.0', rootDependencies))
+const localLock = readFileSync(fixtureLock)
+git('lock-drift-add', superproject, ['add', 'package.json', 'bun.lock'])
+checkLock('lock-worktree-valid', '--worktree', 0, confirmed)
+checkLock('lock-index-drift', '--index', 1, /apps\/private-app: version package\.json=1\.0\.0 lock=1\.1\.0/)
+
+const lockCopy = join(lockFixture, 'bun-commit.lock')
+json(lockCopy, makeLock('1.0.0', rootDependencies))
+const lockBlob = git('lock-hash-copy', superproject, ['hash-object', '-w', '--path=bun.lock', lockCopy]).trim()
+git('lock-stage-copy', superproject, ['update-index', '--cacheinfo', `100644,${lockBlob},bun.lock`])
+checkLock('lock-index-corrected', '--index', 0, confirmed)
+git('lock-update-commit', superproject, ['commit', '-m', 'Обновить корневую зависимость'])
+checkLock('lock-ref-corrected', '--ref=HEAD', 0, confirmed)
+const committedLock = git('lock-ref-content', superproject, ['show', 'HEAD:bun.lock'])
+assert.deepEqual(JSON.parse(committedLock), makeLock('1.0.0', rootDependencies))
+assert.deepEqual(readFileSync(fixtureLock), localLock)
+assert.equal(git('lock-local-app-sha-unchanged', app, ['rev-parse', 'HEAD']).trim(), newAppSha)
+results.push({
+  id: 4,
+  passed: true,
+  evidence: 'Рабочее дерево: 0; индекс с локальной версией: 1; исправленный индекс и HEAD: 0',
+  localLockPreserved: true,
+})
+
+git('lock-stage-new-gitlink', superproject, ['add', appPath])
+checkLock(
+  'lock-index-new-gitlink-old-lock',
+  '--index',
+  1,
+  /apps\/private-app: version package\.json=1\.1\.0 lock=1\.0\.0/,
+)
+checkLock('lock-ref-before-gitlink-commit', '--ref=HEAD', 0, confirmed)
+git('lock-stage-new-lock', superproject, ['add', 'bun.lock'])
+checkLock('lock-index-new-gitlink-valid', '--index', 0, confirmed)
+git('lock-commit-new-gitlink', superproject, ['commit', '-m', 'Обновить SHA и lock вместе'])
+checkLock('lock-ref-after-gitlink-commit', '--ref=HEAD', 0, confirmed)
+assert.equal(git('lock-ref-app-sha', superproject, ['rev-parse', `HEAD:${appPath}`]).trim(), newAppSha)
+results.push({
+  id: 5,
+  passed: true,
+  evidence: 'Новый gitlink со старым lock: индекс 1, прежний HEAD 0; согласованные индекс и новый HEAD: 0',
+})
+
 assert.deepEqual(readFileSync(manifestPath), before[0])
 assert.deepEqual(readFileSync(lockPath), before[1])
 json(join(output, 'results.json'), {
