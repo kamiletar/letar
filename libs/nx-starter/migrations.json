@@ -14,6 +14,11 @@
       "version": "0.4.0",
       "description": "Обновить снимок инструкций и добавить отсутствующие навыки workspace",
       "factory": "./migrations/install-workspace-skills#installSkillsOnUpgrade"
+    },
+    "refresh-project-skill-workflow": {
+      "version": "0.4.1",
+      "description": "Обновить общие инструкции для корневых навыков проектов",
+      "factory": "./migrations/install-workspace-skills#installSkillsOnUpgrade"
     }
   },
   "packageJsonUpdates": {

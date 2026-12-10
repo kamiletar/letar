@@ -1,6 +1,6 @@
 import { joinPathFragments, readProjectConfiguration, type Tree } from '@nx/devkit'
-import { createHash } from 'node:crypto'
 import { readdirSync, readFileSync } from 'node:fs'
+import { projectSkillName, workspaceProjectSkill } from './project-skill.js'
 
 const workspaceSkills = new URL('./files-workspace/', import.meta.url)
 const projectTemplate = new URL('./files-project/SKILL.md', import.meta.url)
@@ -27,12 +27,10 @@ export function installWorkspaceSkills(tree: Tree) {
 }
 
 export function installProjectSkill(tree: Tree, root: string, project: string) {
-  const base = `project-${project.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '')}`
-  const name = base.length <= 64
-    ? base
-    : `${base.slice(0, 55)}-${createHash('sha256').update(project).digest('hex').slice(0, 8)}`
+  const name = projectSkillName(project)
   const content = readFileSync(projectTemplate, 'utf8').replaceAll('__SKILL_NAME__', name)
   addSkill(tree, root, name, Buffer.from(content))
+  addSkill(tree, '', name, Buffer.from(workspaceProjectSkill(root, name)))
   addFile(
     tree,
     joinPathFragments(root, 'AGENTS.md'),

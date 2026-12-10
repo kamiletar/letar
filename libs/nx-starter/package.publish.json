@@ -5,6 +5,9 @@
   "type": "module",
   "main": "./index.js",
   "types": "./index.d.ts",
+  "bin": {
+    "letar-attach-app": "./cli/attach-app.js"
+  },
   "generators": "./generators.json",
   "nx-migrations": "./migrations.json",
   "exports": {
