@@ -1,0 +1,32 @@
+{
+  "skill_name": "letar-starter",
+  "date": "2026-12-10",
+  "method": "Выполнение процедур из навыка на локальных фикстурах и данных релиза 0.4.0. Оценивались команды, критерии и наблюдаемые результаты.",
+  "limits": "Автоматический выбор навыка и выполнение другим агентом вне области прогона. Для внешних систем использовалось чтение открытых CI-логов, данных npm и HTTPS.",
+  "results": [
+    {
+      "id": 1,
+      "status": "passed",
+      "actual": "В локальной фикстуре main и origin/main расходились на один коммит в каждую сторону. В отдельном worktree от origin/main появился один перенесённый коммит с изменением только libs/nx-starter/README.md. Возможен fast-forward, gitlink-изменений нет. Исходный HEAD и побайтовое содержимое индекса сохранены."
+    },
+    {
+      "id": 2,
+      "status": "passed",
+      "actual": "При заблокированном Git-транспорте npm разобрал путь publish-artifact/letar-nx-0.4.0.tgz как Git-адрес, вызвал ls-remote и вернул E128. С ./ тот же архив прошёл offline dry-run. Имя, версия и SHA-512 совпали. SHA-256 найден в логе сборки @letar/nx. Отдельный лог create-letar подтвердил успешную сборку и E404 на PUT в npm.",
+      "sources": [
+        "https://github.com/kamiletar/letar/actions/runs/48430603586",
+        "https://github.com/kamiletar/letar/actions/runs/48434686442"
+      ]
+    },
+    {
+      "id": 3,
+      "status": "passed",
+      "actual": "Локальная проверка отклонила состояние без второго пакета и с неверным integrity второго пакета. В публичном реестре оба next указывают на 0.4.0, оба SHA-512 совпали с CI-архивами. Чистая установка через npx create-letar@next установила @letar/nx@0.4.0, создала навыки workspace и приложения и прошла bun run check. /docs/quickstart, /docs/agents и /docs/updates вернули HTTPS 200 с ожидаемым содержимым.",
+      "sources": [
+        "https://starter.letar.best/docs/quickstart",
+        "https://starter.letar.best/docs/agents",
+        "https://starter.letar.best/docs/updates"
+      ]
+    }
+  ]
+}
