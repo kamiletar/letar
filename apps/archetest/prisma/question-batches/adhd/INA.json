@@ -3,8 +3,8 @@
     "_facet": "Внимание к деталям",
     "_reverse": false,
     "_reviewVersion": 2,
-    "scenario": "За последние шесть месяцев как часто в обычных условиях, с привычной помощью и лечением, если они есть, в знакомых повседневных заданиях вы пропускаете важную деталь, хотя знаете, как выполнить задание? Если таких ситуаций не было или ответить трудно, пропустите вопрос.",
-    "scenarioEn": "Over the past six months, how often in your usual circumstances, with any support or treatment you normally use, you miss an important detail in a familiar everyday task even though you know how to do it? If you have not experienced such situations or cannot answer, skip this question.",
+    "scenario": "Как часто вы упускаете важную деталь в знакомом деле, хотя знаете, как его выполнить?\n\nВспомните последние полгода в обычных для вас условиях. Учитывайте привычную помощь и лечение, если они есть. Если такой ситуации не было или трудно ответить, пропустите вопрос.",
+    "scenarioEn": "How often do you miss an important detail in a familiar task even though you know how to do it?\n\nThink about the past six months in your usual circumstances. Include any support or treatment you normally use. If you haven’t been in this situation or find it hard to answer, skip the question.",
     "options": [
       {
         "text": "Никогда или почти никогда",
@@ -38,8 +38,8 @@
     "_facet": "Удержание внимания",
     "_reverse": false,
     "_reviewVersion": 2,
-    "scenario": "За последние шесть месяцев как часто в обычных условиях, с привычной помощью и лечением, если они есть, во время необходимого, но однообразного дела ваше внимание уходит от задачи? Если таких ситуаций не было или ответить трудно, пропустите вопрос.",
-    "scenarioEn": "Over the past six months, how often in your usual circumstances, with any support or treatment you normally use, your attention drifts away during a necessary but repetitive task? If you have not experienced such situations or cannot answer, skip this question.",
+    "scenario": "Как часто ваши мысли уходят в сторону, когда вы занимаетесь нужным, но однообразным делом?\n\nВспомните последние полгода в обычных для вас условиях. Учитывайте привычную помощь и лечение, если они есть. Если такой ситуации не было или трудно ответить, пропустите вопрос.",
+    "scenarioEn": "How often does your mind wander while you’re doing something necessary but repetitive?\n\nThink about the past six months in your usual circumstances. Include any support or treatment you normally use. If you haven’t been in this situation or find it hard to answer, skip the question.",
     "options": [
       {
         "text": "Никогда или почти никогда",
@@ -73,8 +73,8 @@
     "_facet": "Слушание",
     "_reverse": false,
     "_reviewVersion": 2,
-    "scenario": "За последние шесть месяцев как часто в обычных условиях, с привычной помощью и лечением, если они есть, в разговоре один на один вы обнаруживаете, что пропустили часть сказанного, хотя хотели слушать? Если таких ситуаций не было или ответить трудно, пропустите вопрос.",
-    "scenarioEn": "Over the past six months, how often in your usual circumstances, with any support or treatment you normally use, in a one-to-one conversation you realize you missed part of what was said even though you wanted to listen? If you have not experienced such situations or cannot answer, skip this question.",
+    "scenario": "Как часто в разговоре один на один вы замечаете, что пропустили часть сказанного, хотя хотели слушать?\n\nВспомните последние полгода в обычных для вас условиях. Учитывайте привычную помощь и лечение, если они есть. Если такой ситуации не было или трудно ответить, пропустите вопрос.",
+    "scenarioEn": "How often do you realize you’ve missed part of a one-on-one conversation even though you wanted to listen?\n\nThink about the past six months in your usual circumstances. Include any support or treatment you normally use. If you haven’t been in this situation or find it hard to answer, skip the question.",
     "options": [
       {
         "text": "Никогда или почти никогда",
@@ -108,8 +108,8 @@
     "_facet": "Завершение",
     "_reverse": false,
     "_reviewVersion": 2,
-    "scenario": "За последние шесть месяцев как часто в обычных условиях, с привычной помощью и лечением, если они есть, вы оставляете необходимое дело незавершённым, переключившись на другое, хотя решили его закончить? Если таких ситуаций не было или ответить трудно, пропустите вопрос.",
-    "scenarioEn": "Over the past six months, how often in your usual circumstances, with any support or treatment you normally use, you leave a necessary task unfinished after switching to something else even though you intended to finish it? If you have not experienced such situations or cannot answer, skip this question.",
+    "scenario": "Как часто вы переключаетесь на другое и так и не заканчиваете нужное дело, хотя собирались его закончить?\n\nВспомните последние полгода в обычных для вас условиях. Учитывайте привычную помощь и лечение, если они есть. Если такой ситуации не было или трудно ответить, пропустите вопрос.",
+    "scenarioEn": "How often do you switch to something else and leave a task you need to do unfinished, even though you meant to finish it?\n\nThink about the past six months in your usual circumstances. Include any support or treatment you normally use. If you haven’t been in this situation or find it hard to answer, skip the question.",
     "options": [
       {
         "text": "Никогда или почти никогда",
@@ -143,8 +143,8 @@
     "_facet": "Организация",
     "_reverse": false,
     "_reviewVersion": 2,
-    "scenario": "За последние шесть месяцев как часто в обычных условиях, с привычной помощью и лечением, если они есть, вам трудно выстроить порядок шагов в обычном деле, даже когда понятно, какой результат нужен? Если таких ситуаций не было или ответить трудно, пропустите вопрос.",
-    "scenarioEn": "Over the past six months, how often in your usual circumstances, with any support or treatment you normally use, you struggle to put the steps of an everyday task in order even when the desired outcome is clear? If you have not experienced such situations or cannot answer, skip this question.",
+    "scenario": "Как часто вам трудно понять, в каком порядке действовать в обычном деле, хотя вы знаете, какой нужен результат?\n\nВспомните последние полгода в обычных для вас условиях. Учитывайте привычную помощь и лечение, если они есть. Если такой ситуации не было или трудно ответить, пропустите вопрос.",
+    "scenarioEn": "How often is it hard to decide what order to do the steps of an everyday task in, even when you know what you need to achieve?\n\nThink about the past six months in your usual circumstances. Include any support or treatment you normally use. If you haven’t been in this situation or find it hard to answer, skip the question.",
     "options": [
       {
         "text": "Никогда или почти никогда",
@@ -178,8 +178,8 @@
     "_facet": "Длительное умственное усилие",
     "_reverse": false,
     "_reviewVersion": 2,
-    "scenario": "За последние шесть месяцев как часто в обычных условиях, с привычной помощью и лечением, если они есть, вы откладываете посильную, но требующую длительного внимания задачу именно из-за трудности удерживать умственное усилие? Если таких ситуаций не было или ответить трудно, пропустите вопрос.",
-    "scenarioEn": "Over the past six months, how often in your usual circumstances, with any support or treatment you normally use, you put off a manageable task requiring sustained attention specifically because keeping up the mental effort feels difficult? If you have not experienced such situations or cannot answer, skip this question.",
+    "scenario": "Как часто вы откладываете задачу, с которой можете справиться, потому что вам трудно долго на ней сосредоточиться?\n\nВспомните последние полгода в обычных для вас условиях. Учитывайте привычную помощь и лечение, если они есть. Если такой ситуации не было или трудно ответить, пропустите вопрос.",
+    "scenarioEn": "How often do you put off a task you can handle because it’s hard to stay focused on it for long?\n\nThink about the past six months in your usual circumstances. Include any support or treatment you normally use. If you haven’t been in this situation or find it hard to answer, skip the question.",
     "options": [
       {
         "text": "Никогда или почти никогда",
@@ -213,8 +213,8 @@
     "_facet": "Потеря вещей",
     "_reverse": false,
     "_reviewVersion": 2,
-    "scenario": "За последние шесть месяцев как часто в обычных условиях, с привычной помощью и лечением, если они есть, вы не можете найти нужную для текущего дела вещь, потому что не помните, куда её положили? Если таких ситуаций не было или ответить трудно, пропустите вопрос.",
-    "scenarioEn": "Over the past six months, how often in your usual circumstances, with any support or treatment you normally use, you cannot find something needed for a task because you do not remember where you put it? If you have not experienced such situations or cannot answer, skip this question.",
+    "scenario": "Как часто вы не можете найти вещь, нужную прямо сейчас, потому что не помните, куда её положили?\n\nВспомните последние полгода в обычных для вас условиях. Учитывайте привычную помощь и лечение, если они есть. Если такой ситуации не было или трудно ответить, пропустите вопрос.",
+    "scenarioEn": "How often do you have trouble finding something you need right now because you don’t remember where you put it?\n\nThink about the past six months in your usual circumstances. Include any support or treatment you normally use. If you haven’t been in this situation or find it hard to answer, skip the question.",
     "options": [
       {
         "text": "Никогда или почти никогда",
@@ -248,8 +248,8 @@
     "_facet": "Отвлечение",
     "_reverse": false,
     "_reviewVersion": 2,
-    "scenario": "За последние шесть месяцев как часто в обычных условиях, с привычной помощью и лечением, если они есть, посторонний звук или движение отвлекает вас от дела, и вам трудно вернуться к нему? Если таких ситуаций не было или ответить трудно, пропустите вопрос.",
-    "scenarioEn": "Over the past six months, how often in your usual circumstances, with any support or treatment you normally use, an unrelated sound or movement draws you away from a task and you find it hard to return to it? If you have not experienced such situations or cannot answer, skip this question.",
+    "scenario": "Как часто вас отвлекает посторонний звук или движение и вам трудно вернуться к делу?\n\nВспомните последние полгода в обычных для вас условиях. Учитывайте привычную помощь и лечение, если они есть. Если такой ситуации не было или трудно ответить, пропустите вопрос.",
+    "scenarioEn": "How often does a sound or movement distract you and make it hard to get back to what you were doing?\n\nThink about the past six months in your usual circumstances. Include any support or treatment you normally use. If you haven’t been in this situation or find it hard to answer, skip the question.",
     "options": [
       {
         "text": "Никогда или почти никогда",
@@ -283,8 +283,8 @@
     "_facet": "Забывчивость",
     "_reverse": false,
     "_reviewVersion": 2,
-    "scenario": "За последние шесть месяцев как часто в обычных условиях, с привычной помощью и лечением, если они есть, повседневная договорённость выпадает у вас из памяти, хотя вы собирались её выполнить? Если таких ситуаций не было или ответить трудно, пропустите вопрос.",
-    "scenarioEn": "Over the past six months, how often in your usual circumstances, with any support or treatment you normally use, you forget an everyday commitment even though you intended to follow through? If you have not experienced such situations or cannot answer, skip this question.",
+    "scenario": "Как часто вы забываете о повседневной договорённости, хотя собирались её выполнить?\n\nВспомните последние полгода в обычных для вас условиях. Учитывайте привычную помощь и лечение, если они есть. Если такой ситуации не было или трудно ответить, пропустите вопрос.",
+    "scenarioEn": "How often do you forget something you agreed to do in everyday life, even though you meant to follow through?\n\nThink about the past six months in your usual circumstances. Include any support or treatment you normally use. If you haven’t been in this situation or find it hard to answer, skip the question.",
     "options": [
       {
         "text": "Никогда или почти никогда",

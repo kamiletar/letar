@@ -10,7 +10,27 @@ afterEach(() => {
   vi.useRealTimers()
 })
 
-describe('Карточка восстановленного вопроса', () => {
+describe('Карточка вопроса', () => {
+  it('показывает условия ответа отдельным абзацем под вопросом', () => {
+    const question = 'Как часто вам трудно дождаться своей очереди?'
+    const note = 'Вспомните последние полгода.'
+    render(
+      <ChakraProvider value={defaultSystem}>
+        <NextIntlClientProvider locale="ru" messages={messages}>
+          <QuizQuestionCard
+            scenario={`${question}\n\n${note}`}
+            options={[{ text: 'Редко', originalIndex: 0 }]}
+            questionNumber={1}
+            onAnswer={vi.fn()}
+            onSkip={vi.fn()}
+            onNext={vi.fn()}
+          />
+        </NextIntlClientProvider>
+      </ChakraProvider>,
+    )
+    expect(screen.getByRole('heading', { name: question }).nextElementSibling).toBe(screen.getByText(note))
+  })
+
   it.each([false, true])('позволяет продолжить без повторного выбора, последний=%s', (last) => {
     vi.useFakeTimers()
     const onNext = vi.fn()
