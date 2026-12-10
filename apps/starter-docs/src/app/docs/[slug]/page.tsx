@@ -2,8 +2,10 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 
+import { codexLessonsPath } from '@/app/_codex-lessons'
 import { AgentsGuide } from '@/app/_components/agents-guide'
 import { CodeBlock } from '@/app/_components/code-block'
+import { CodexLessons } from '@/app/_components/codex-lessons'
 import { CodexPrompt } from '@/app/_components/codex-prompt'
 import { HandoffGuide } from '@/app/_components/handoff-guide'
 import { VpsGuide } from '@/app/_components/vps-guide'
@@ -16,7 +18,7 @@ import {
   starterVersion,
   verificationCommands,
 } from '@/app/_content'
-import { defaultPreviewUrl, manualQuickstart, previewRelease } from '@/app/_quickstart'
+import { defaultPreviewUrl, manualQuickstart, previewLifetime, previewRelease } from '@/app/_quickstart'
 
 function Quickstart() {
   return (
@@ -36,6 +38,11 @@ function Quickstart() {
       </p>
       <h2 id="first-task">Начать с Codex</h2>
       <CodexPrompt />
+      <h2>Как оставить превью открытым</h2>
+      <p>{previewLifetime}</p>
+      <p>
+        <Link href={codexLessonsPath}>Выбрать следующее задание для Codex</Link>
+      </p>
       <h2>{previewRelease.title}</h2>
       <p>{previewRelease.description}</p>
       <CodeBlock label="Терминал" code={previewRelease.command} />
@@ -287,6 +294,7 @@ function Updates() {
 
 const articles = {
   quickstart: Quickstart,
+  'codex-lessons': CodexLessons,
   vps: VpsGuide,
   handoff: HandoffGuide,
   project: Project,

@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs'
 
 import { expect, test } from 'vitest'
 
+import { codexLessons, codexLessonsMarkdownPath, lessonModes, lessonPrompt } from './_codex-lessons'
 import {
   createApp,
   createGames,
@@ -14,6 +15,7 @@ import {
   starterReleases,
 } from './_content'
 import { codexPrompt, manualQuickstart } from './_quickstart'
+import { GET as getLessons } from './docs/codex-lessons.md/route'
 import { GET as getQuickstart } from './docs/quickstart.md/route'
 import { GET as getIndex } from './llms.txt/route'
 
@@ -39,6 +41,8 @@ test('промпт совпадает с заданием в Markdown и дов�
   expect(markdown).toContain(codexPrompt)
   expect(codexPrompt).toContain(`${siteOrigin}${quickstartMarkdownPath}`)
   expect(codexPrompt).toContain('команду повторного запуска из папки проекта с фактическим портом')
+  expect(codexPrompt).toContain('независимый терминал')
+  expect(markdown).toContain(codexLessonsMarkdownPath)
   expect(codexPrompt).toMatch(
     /bun run dev --port=3001[\s\S]*исходный каркас[\s\S]*apps\/web\/src\/app\/page\.tsx[\s\S]*bun run check[\s\S]*HTTP 200[\s\S]*Git SHA[\s\S]*diff/,
   )
@@ -49,8 +53,23 @@ test('индекс для агентов указывает на Markdown и р�
   expect(response.headers.get('Content-Type')).toBe('text/plain; charset=utf-8')
   const index = await response.text()
   expect(index).toContain(`${siteOrigin}${quickstartMarkdownPath})`)
+  expect(index).toContain(`${siteOrigin}${codexLessonsMarkdownPath})`)
   for (const { slug } of docs) {
     expect(index).toContain(`${siteOrigin}/docs/${slug})`)
+  }
+})
+
+test('в Markdown доступны оба режима всех заданий с общей проверкой результата', async () => {
+  const response = getLessons()
+  expect(response.headers.get('Content-Type')).toBe('text/markdown; charset=utf-8')
+  const markdown = await response.text()
+  for (const lesson of codexLessons) {
+    const prompts = lessonModes.map((mode) => lessonPrompt(lesson, mode))
+    expect(new Set(prompts).size).toBe(lessonModes.length)
+    for (const prompt of prompts) {
+      expect(prompt).toContain('bun run check')
+      expect(markdown).toContain(prompt)
+    }
   }
 })
 

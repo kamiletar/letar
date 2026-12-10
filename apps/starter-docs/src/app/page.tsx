@@ -1,5 +1,6 @@
 import Link from 'next/link'
 
+import { codexLessonsPath } from './_codex-lessons'
 import { CodexPrompt } from './_components/codex-prompt'
 import { docs, quickstartPath, starterReleases } from './_content'
 
@@ -47,6 +48,9 @@ export default function HomePage() {
           <p>
             Codex установит стартер из npm, сделает первую правку и проверит её на локальном превью. Вы получите ссылку,
             diff и объяснение, как продолжить работу.
+          </p>
+          <p>
+            <Link href={codexLessonsPath}>Проект уже запущен? Выбрать следующее задание</Link>
           </p>
         </div>
         <CodexPrompt />
