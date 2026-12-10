@@ -319,4 +319,28 @@ try {
   presetServer.kill()
   await presetClosed
 }
+
+const privateApp = mkdtempSync(join(tmpdir(), 'letar-attach-fixture-'))
+const skillPath = '.agents/skills/project-catalog/SKILL.md'
+const privateSkill = '---\nname: project-catalog\ndescription: Приватный навык каталога.\n---\n'
+mkdirSync(join(privateApp, dirname(skillPath)), { recursive: true })
+writeFileSync(join(privateApp, skillPath), privateSkill)
+run('git', ['init', '--quiet'], privateApp)
+run('git', ['add', '--', skillPath], privateApp)
+run('git', ['-c', 'user.name=Fixture', '-c', 'user.email=fixture@example.test', 'commit', '-qm', 'Навык'], privateApp)
+run('git', ['init', '--quiet'], presetWorkspace)
+env.GIT_ALLOW_PROTOCOL = 'file'
+run('bun', ['run', 'letar-attach-app', 'catalog', privateApp], presetWorkspace)
+assert.match(readFileSync(presetPath(skillPath), 'utf8'), /apps\/catalog\/\.agents\/skills\/project-catalog\/SKILL\.md/)
+assert.match(readFileSync(presetPath(skillPath), 'utf8'), /корня workspace прочитай `AGENTS\.md`/)
+assert.equal(
+  readFileSync(presetPath(skillPath), 'utf8'),
+  readFileSync(presetPath('.claude/skills/project-catalog/SKILL.md'), 'utf8'),
+)
+assert.equal(readFileSync(presetPath(`apps/catalog/${skillPath}`), 'utf8'), privateSkill)
+writeFileSync(presetPath(skillPath), '# Правила команды\n')
+writeFileSync(presetPath(`apps/catalog/${skillPath}`), `${privateSkill}\nПравка проекта.\n`)
+run('bun', ['run', 'letar-attach-app', 'catalog', privateApp], presetWorkspace)
+assert.equal(readFileSync(presetPath(skillPath), 'utf8'), '# Правила команды\n')
+assert.equal(readFileSync(presetPath(`apps/catalog/${skillPath}`), 'utf8'), `${privateSkill}\nПравка проекта.\n`)
 console.log('Tarball и внешний workspace проверены. Артефакты сохранены во временном каталоге.')

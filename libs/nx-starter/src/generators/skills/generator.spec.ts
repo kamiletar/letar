@@ -29,6 +29,9 @@ describe('навыки стартера', () => {
       }
       const app = example === 'games' ? 'game-library' : 'web'
       expect(tree.exists(`apps/${app}/${client}/skills/project-${app}/SKILL.md`)).toBe(true)
+      expect(tree.read(`${client}/skills/project-${app}/SKILL.md`, 'utf8')).toContain(
+        `apps/${app}/.agents/skills/project-${app}/SKILL.md`,
+      )
       if (example === 'games') {
         expect(tree.exists(`libs/game-library-domain/${client}/skills/project-game-library-domain/SKILL.md`)).toBe(true)
       }
@@ -67,6 +70,7 @@ describe('навыки стартера', () => {
     tree.write(`${app}/project.json`, JSON.stringify({ name: 'catalog', projectType: 'application' }))
     tree.write(`${app}/AGENTS.md`, '# Правила проекта\n')
     tree.write(claude, customSkill)
+    tree.write('.agents/skills/project-catalog/SKILL.md', '# Настройки команды в workspace\n')
     tree.write('AGENTS.md', '# Правила workspace\n')
     tree.write('CLAUDE.md', '# Правила Claude Code\n')
 
@@ -79,6 +83,8 @@ describe('навыки стартера', () => {
     expect(tree.listChanges()).toEqual(changes)
     expect(tree.read(codex, 'utf8')).toBe(customSkill)
     expect(tree.read(claude, 'utf8')).toBe(customSkill)
+    expect(tree.read('.agents/skills/project-catalog/SKILL.md', 'utf8')).toBe('# Настройки команды в workspace\n')
+    expect(tree.read('.claude/skills/project-catalog/SKILL.md', 'utf8')).toBe('# Настройки команды в workspace\n')
     expect(tree.read(`${app}/AGENTS.md`, 'utf8')).toBe('# Правила проекта\n')
     expect(tree.read('CLAUDE.md', 'utf8')).toBe('# Правила Claude Code\n')
     expect(tree.read('.agents/skills/end-session/SKILL.md', 'utf8')).toBe(

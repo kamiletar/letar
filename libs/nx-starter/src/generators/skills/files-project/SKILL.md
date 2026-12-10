@@ -5,7 +5,8 @@ description: Веди задачи этого проекта, найди его 
 
 # Работа над проектом
 
-- Найди корень Nx workspace. В каталоге этого проекта прочитай `project.json`, `package.json`
+- Найди корень Nx workspace и прочитай его `AGENTS.md` со ссылками на общие правила.
+  В каталоге этого проекта прочитай `project.json`, `package.json`
   и README, если он есть. Сверь ветку и корень Git через `git status --short --branch` и
   `git rev-parse --show-toplevel`.
 - Используй проектные targets запуска и проверок из корня workspace. План команды, ограничения

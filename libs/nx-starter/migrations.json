@@ -24,6 +24,11 @@
       "version": "0.4.2",
       "description": "Обновить общие инструкции по продолжению работы и приёмке задач",
       "factory": "./migrations/install-workspace-skills#installSkillsOnUpgrade"
+    },
+    "refresh-project-skill-workflow": {
+      "version": "0.4.3",
+      "description": "Обновить общие инструкции для корневых навыков проектов",
+      "factory": "./migrations/install-workspace-skills#installSkillsOnUpgrade"
     }
   },
   "packageJsonUpdates": {
