@@ -48,6 +48,8 @@
 
 - [Node-импорты instrumentation](/.claude/docs/nextjs-instrumentation-runtime-guard.md) — положительная ветка NEXT_RUNTIME для исключения sharp из edge в webpack dev.
 
+- [React PDF в скриптах tsx](/.claude/docs/react-pdf-hyphenate-esm-only-exports-tsx-seed-crash.md) — экспорты языковых словарей и отдельный JSX-конфиг seed.
+
 Карта документации и найденных ловушек: [INDEX.md](/.claude/docs/INDEX.md).
 Перед работой в незнакомой области найди в ней нужный раздел. Правила, которые
 применяются к конкретным файлам, находятся в `.claude/rules/`.
