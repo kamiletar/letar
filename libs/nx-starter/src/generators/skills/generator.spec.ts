@@ -25,6 +25,7 @@ describe('навыки стартера', () => {
   it.each([undefined, 'games'] as const)('устанавливает навыки в пресет %s', async (example) => {
     const tree = createTreeWithEmptyWorkspace()
     await presetGenerator(tree, { workspaceName: 'outside', example })
+    expect(JSON.parse(tree.read('package.json', 'utf8')).scripts['update-starter']).toBe('letar-update-starter')
     for (const client of clients) {
       for (const name of workspaceSkills) {
         expect(tree.read(`${client}/skills/${name}/SKILL.md`, 'utf8')).toContain(`name: ${name}\n`)

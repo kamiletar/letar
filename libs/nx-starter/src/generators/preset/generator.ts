@@ -100,6 +100,7 @@ export async function presetGenerator(tree: Tree, { workspaceName, scope = works
     workspaces: ['apps/*', 'libs/*'],
     scripts: {
       nx: 'nx',
+      'update-starter': 'letar-update-starter',
       ...(games
         ? {
           setup: 'node scripts/setup.mjs',

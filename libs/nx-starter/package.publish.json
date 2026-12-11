@@ -6,7 +6,8 @@
   "main": "./index.js",
   "types": "./index.d.ts",
   "bin": {
-    "letar-attach-app": "./cli/attach-app.js"
+    "letar-attach-app": "./cli/attach-app.js",
+    "letar-update-starter": "./cli/update-starter.js"
   },
   "generators": "./generators.json",
   "nx-migrations": "./migrations.json",
