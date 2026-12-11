@@ -9,6 +9,7 @@ import {
   ATTENTION_CODES,
   AUDHD_SOURCE_URL,
   getLeadingCharacterTraits,
+  getTriadCodesByScore,
   isFocusScale,
   PROFILE_SECTIONS,
 } from '../_lib/profile-sections'
@@ -44,7 +45,11 @@ export function ResultReport(
   const rankByCode = new Map(leading.map((code, index) => [code, index + 1]))
   const groups = PROFILE_SECTIONS.map(({ title, codes }) => ({
     title,
-    codes: title === 'character' ? [...leading, ...codes.filter((code) => !rankByCode.has(code))] : codes,
+    codes: title === 'character'
+      ? [...leading, ...codes.filter((code) => !rankByCode.has(code))]
+      : title === 'triads'
+      ? getTriadCodesByScore(input.scores, input.relevantCounts)
+      : codes,
   }))
   const detailCodes = new Set(groups.flatMap(({ codes }) => codes))
   const percent = (value: number | null) =>
@@ -52,7 +57,7 @@ export function ResultReport(
   const label = (row: ResultReportRow) => isFocusScale(row.code) ? sections(`scales.${row.code}.label`) : row.label
   const isRu = locale === 'ru'
 
-  function scaleTable(codes: readonly PersonalityTypeCode[], showRanks = false) {
+  function scaleTable(codes: readonly PersonalityTypeCode[], section?: 'character' | 'triads') {
     return (
       <table>
         <thead>
@@ -67,13 +72,14 @@ export function ResultReport(
         <tbody>
           {codes.map((code) => {
             const row = rowsByCode.get(code)!
-            const rank = showRanks ? rankByCode.get(code) : undefined
+            const rank = section === 'character' ? rankByCode.get(code) : undefined
             return (
               <tr key={code} data-report-summary-scale={code}>
                 <td>{code}</td>
                 <td>
                   {rank === undefined ? label(row) : sections('leadingRank', { rank, label: label(row) })}
                   {row.clinical && <small>{row.clinical}</small>}
+                  {section === 'triads' && <small>{sections(`triadDescriptions.${code}`)}</small>}
                 </td>
                 <td>{percent(row.score)}</td>
                 <td>{row.answered ?? t('unknown')}</td>
@@ -119,7 +125,7 @@ export function ResultReport(
                 </div>
               </>
             )
-            : scaleTable(codes, title === 'character')}
+            : scaleTable(codes, title === 'character' || title === 'triads' ? title : undefined)}
         </section>
       ))}
 

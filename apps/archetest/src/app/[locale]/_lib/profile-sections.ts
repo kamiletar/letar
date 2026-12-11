@@ -70,3 +70,9 @@ export function getLeadingCharacterTraits(scores: ScaleValues<number>, counts?: 
   return available.map((code) => ({ code, score: scores[code]!, interval: null }))
     .sort((a, b) => b.score - a.score || a.code.localeCompare(b.code)).slice(0, 3)
 }
+
+export function getTriadCodesByScore(scores: ScaleValues<number>, counts?: ScaleValues<number> | null) {
+  return HEXAGRAM_SCALE_CODES.map((code) => ({ code, score: getProfileScale(code, scores, counts).score }))
+    .sort((a, b) => (b.score ?? -1) - (a.score ?? -1))
+    .map(({ code }) => code)
+}

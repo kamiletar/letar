@@ -44,8 +44,8 @@ describe('ProfileDetails + DevelopmentalProfileCard: строки из messages'
   })
 
   it.each(['ru', 'en'] as const)('%s: характер, нейроотличия и триады в отдельном порядке', (locale) => {
-    const values = { ...fill(0), PAR: 60, INA: 0, HYI: 99, ASD: 100, HON: 100, MAC: 100 }
-    const counts = { ...fill(0), PAR: 15, INA: 3, ASD: 7, HON: 20, MAC: 15 }
+    const values = { ...fill(0), PAR: 60, INA: 0, HYI: 99, ASD: 100, HON: 100, HUM: 40, KAN: 0, MAC: 100, SAD: 100 }
+    const counts = { ...fill(0), PAR: 15, INA: 3, ASD: 7, HON: 20, HUM: 60, KAN: 2, MAC: 15, SAD: 9 }
     const { container, onError } = renderIn(locale, values, counts, null)
     const sections = [...container.querySelectorAll('[data-profile-section]')]
     expect(sections.map((section) => section.getAttribute('data-profile-section'))).toEqual([
@@ -67,7 +67,17 @@ describe('ProfileDetails + DevelopmentalProfileCard: строки из messages'
     )
     expect(neuro.textContent).toContain('AuDHD')
     expect(neuro.querySelector('a')?.href).toContain('lens.monash.edu')
-    expect(sections[2].querySelector('[data-profile-scale="MAC"]')?.textContent).toContain('100%')
+    const triads = [...sections[2].querySelectorAll('[data-profile-scale]')]
+    expect(triads.map((row) => row.getAttribute('data-profile-scale')))
+      .toEqual(['MAC', 'SAD', 'HUM', 'KAN', 'FAI', 'NAR', 'ANT', 'MAS'])
+    expect(triads[0].textContent).toContain('100%')
+    expect(triads[3].textContent).toContain('0%')
+    expect(triads[3].textContent).toContain(locale === 'ru' ? 'Недостаточно данных' : 'Insufficient data')
+    for (const row of triads) {
+      const messages = locale === 'ru' ? ruMessages : enMessages
+      const code = row.getAttribute('data-profile-scale') as keyof typeof messages.profileSections.triadDescriptions
+      expect(row.textContent).toContain(messages.profileSections.triadDescriptions[code])
+    }
     expect(onError).not.toHaveBeenCalled()
   })
   it.each(['ru', 'en'] as const)('%s: без MISSING_MESSAGE и сырых ключей', (locale) => {
