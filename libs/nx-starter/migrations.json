@@ -24,6 +24,11 @@
       "version": "0.4.3",
       "description": "Сверить базовые инструкции и входы кэша при переходе с 0.4.1",
       "factory": "./migrations/install-workspace-skills#installSkillsOnUpgrade"
+    },
+    "prepare-workspace-for-end-session": {
+      "version": "0.4.4",
+      "description": "Сверить базовые инструкции и добавить отсутствующие навыки завершения сессии",
+      "factory": "./migrations/install-workspace-skills#installSkillsOnUpgrade"
     }
   },
   "packageJsonUpdates": {

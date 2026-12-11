@@ -54,6 +54,18 @@ describe('навыки стартера', () => {
     }
   })
 
+  it('сохраняет настроенный end-session и добавляет его недостающую копию', () => {
+    const tree = createTreeWithEmptyWorkspace()
+    const path = 'skills/end-session/SKILL.md'
+    const customSkill = '---\nname: end-session\ndescription: Завершение сессии по правилам команды.\n---\n'
+    tree.write(`.agents/${path}`, customSkill)
+
+    skillsGenerator(tree, {})
+
+    expect(tree.read(`.agents/${path}`, 'utf8')).toBe(customSkill)
+    expect(tree.read(`.claude/${path}`, 'utf8')).toBe(customSkill)
+  })
+
   it('дооснащает существующий проект и сохраняет собственные правила и навыки', () => {
     const tree = createTreeWithEmptyWorkspace()
     const app = 'products/catalog'
