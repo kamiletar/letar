@@ -66,18 +66,18 @@ describe('навыки стартера', () => {
 
   it('обновляет неизменённые навыки 0.4.3 и сохраняет файлы команды при повторном запуске', () => {
     const tree = createTreeWithEmptyWorkspace()
-    const claude = '.claude/skills/repo/SKILL.md'
-    const codex = '.agents/skills/repo/SKILL.md'
-    const original = readFileSync(new URL('./files-workspace/repo/SKILL.md', import.meta.url), 'utf8')
+    const claude = '.claude/skills/forms/SKILL.md'
+    const codex = '.agents/skills/forms/SKILL.md'
+    const original = readFileSync(new URL('./files-workspace/forms/SKILL.md', import.meta.url), 'utf8')
     const custom = original + '\nОсобое правило команды.\n'
-    const overlay = 'docs/skills/repo.md'
+    const overlay = 'docs/skills/forms.md'
     tree.write(claude, original.replaceAll('\r\n', '\n').replaceAll('\n', '\r\n'))
     tree.write(codex, custom)
     tree.write(overlay, 'Дополнения команды.')
 
     installWorkspaceSkills(tree, { migratePublished: true })
     expect(tree.read(claude, 'utf8')).toContain(
-      'node_modules/@letar/nx/generators/skills/files-workspace/repo/SKILL.md',
+      'node_modules/@letar/nx/generators/skills/files-workspace/forms/SKILL.md',
     )
     expect(tree.read(codex, 'utf8')).toBe(custom)
     expect(tree.read(overlay, 'utf8')).toBe('Дополнения команды.')
