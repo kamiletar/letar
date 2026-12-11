@@ -1,5 +1,5 @@
 import { z } from 'zod/v4'
-import { PENDING_QUIZ_KEY } from './storage-keys'
+import { EXPRESS_RESULT_KEY, PENDING_QUIZ_KEY } from './storage-keys'
 
 const pendingSchema = z.object({
   completed: z.literal(true),
@@ -16,6 +16,27 @@ const pendingSchema = z.object({
 })
 
 export type PendingQuiz = z.infer<typeof pendingSchema>
+
+/** Результат прежней версии, который пользователь ещё не отправил в аккаунт. */
+export function readLegacyExpressResult(): PendingQuiz | null {
+  try {
+    const raw = localStorage.getItem(EXPRESS_RESULT_KEY)
+    if (!raw) { return null }
+    const { seed, answers } = JSON.parse(raw)
+    const parsed = pendingSchema.safeParse({ completed: true, mode: 'express', seed, answers })
+    return parsed.success ? parsed.data : null
+  } catch {
+    return null
+  }
+}
+
+export function clearLegacyExpressResult(seed: number): void {
+  try {
+    if (readLegacyExpressResult()?.seed === seed) { localStorage.removeItem(EXPRESS_RESULT_KEY) }
+  } catch {
+    // Результат уже принят сервером.
+  }
+}
 
 /** Чужой результат нельзя ни показывать, ни переносить в текущий аккаунт. */
 export function readPendingQuiz(userId: string | null): PendingQuiz | null {

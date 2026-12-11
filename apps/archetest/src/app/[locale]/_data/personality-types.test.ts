@@ -17,7 +17,6 @@ import {
   replaceTypeCodes,
   SCORED_SCALE_CODES,
   STATE_CODES,
-  TEASER_SCALE_CODES,
 } from './personality-types'
 
 describe('шкалы ядра (27 = 13 + 9 + 5)', () => {
@@ -134,7 +133,6 @@ describe('экспериментальные шкалы (этап 5.5, вне я
 
   it('экспериментальные шкалы не протекают в тизер, гексаграмму и состояния', () => {
     for (const code of EXPERIMENTAL_SCALE_CODES) {
-      expect(TEASER_SCALE_CODES as string[]).not.toContain(code)
       expect(HEXAGRAM_SCALE_CODES as string[]).not.toContain(code)
       expect(STATE_CODES as string[]).not.toContain(code)
     }
@@ -171,7 +169,7 @@ describe('триады и гексаграмма', () => {
     expect(HEXAGRAM_SCALE_CODES).toEqual(
       expect.arrayContaining([...LIGHT_TRIAD_CODES, ...DARK_TRIAD_CODES, 'SAD', 'MAS']),
     )
-    // DIR сознательно НЕ входит в гексаграмму/экспресс (решение 2026-07-03)
+    // DIR сознательно НЕ входит в гексаграмму (решение 2026-07-03)
     expect(HEXAGRAM_SCALE_CODES).not.toContain('DIR')
   })
 

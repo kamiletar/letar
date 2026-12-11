@@ -12,7 +12,7 @@ import { submitProfessionalLeadAction } from '../_actions/professional-lead.acti
 /**
  * Лид-форма для психологов на `/for-professionals` (этап 5.7): имя + email +
  * согласие на обработку ПДн. Источник (`source`) берётся из query-параметра
- * `?source=` — проставляется CTA с экрана экспресс-результатов.
+ * `?source=` — позволяет различать источники заявок.
  */
 export function ProfessionalLeadForm() {
   const locale = useLocale()

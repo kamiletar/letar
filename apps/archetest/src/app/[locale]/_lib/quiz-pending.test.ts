@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest'
-import { readPendingQuiz, savePendingQuiz } from './quiz-pending'
-import { PENDING_QUIZ_KEY } from './storage-keys'
+import { clearLegacyExpressResult, readLegacyExpressResult, readPendingQuiz, savePendingQuiz } from './quiz-pending'
+import { EXPRESS_RESULT_KEY, PENDING_QUIZ_KEY } from './storage-keys'
 
 const pending = {
   completed: true as const,
@@ -13,7 +13,32 @@ const pending = {
   previewScores: { PAR: 50 },
 }
 
-beforeEach(() => sessionStorage.clear())
+beforeEach(() => {
+  sessionStorage.clear()
+  localStorage.clear()
+})
+
+describe('Перенос результата из браузера', () => {
+  it('читает прежний формат без изменения очереди полного теста', () => {
+    savePendingQuiz(pending)
+    localStorage.setItem(
+      EXPRESS_RESULT_KEY,
+      JSON.stringify({ seed: 35, answers: pending.answers, scores: { PAR: 50 } }),
+    )
+    expect(readLegacyExpressResult()).toMatchObject({ seed: 35, answers: pending.answers })
+    expect(readPendingQuiz(null)).toEqual(pending)
+    clearLegacyExpressResult(42)
+    expect(readLegacyExpressResult()?.seed).toBe(35)
+    clearLegacyExpressResult(35)
+    expect(readLegacyExpressResult()).toBeNull()
+    expect(readPendingQuiz(null)).toEqual(pending)
+  })
+
+  it('игнорирует повреждённые ответы', () => {
+    localStorage.setItem(EXPRESS_RESULT_KEY, JSON.stringify({ seed: 35, answers: [] }))
+    expect(readLegacyExpressResult()).toBeNull()
+  })
+})
 
 describe('Завершённый результат перед входом', () => {
   it('гостевые ответы доступны для привязки, личные — только своему аккаунту', () => {

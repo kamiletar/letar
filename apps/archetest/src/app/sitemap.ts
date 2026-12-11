@@ -11,7 +11,6 @@ import type { MetadataRoute } from 'next'
  */
 const PUBLIC_PATHS = [
   { path: '', priority: 1 },
-  { path: '/express', priority: 0.9 },
   { path: '/for-professionals', priority: 0.8 },
   { path: '/privacy', priority: 0.3 },
 ] as const
