@@ -48,6 +48,13 @@ describe('Печатный отчёт', () => {
         .toContain(locale === 'ru' ? 'Нет данных' : 'No data')
       expect(neuro.querySelector('[data-report-summary-scale="ASD"]')?.textContent).toContain('90%')
       expect(neuro.textContent).toContain('AuDHD')
+      const radar = report.querySelector('svg.report-radar')!
+      expect([...radar.querySelectorAll('path.radar-sector-arc')].map((arc) => arc.getAttribute('data-radar-sector')))
+        .toEqual(['character', 'neurodivergence', 'triads', 'states', 'other'])
+      const codes = [...radar.querySelectorAll('.report-axis')].map((axis) => axis.textContent)
+      expect(codes).toHaveLength(27)
+      expect(new Set(codes).size).toBe(27)
+      expect(codes.slice(10, 14)).toEqual(['INA', 'HYI', 'ASD', 'HUM'])
       const ina = report.querySelector('[data-report-scale="INA"]')!
       expect(ina.textContent).toContain('0%')
       expect(ina.querySelectorAll('li')).toHaveLength(2)
