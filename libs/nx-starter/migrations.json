@@ -39,6 +39,11 @@
       "version": "0.5.0",
       "description": "Добавить навык обновления стартера и сохранить локальные инструкции",
       "factory": "./migrations/install-workspace-skills#routeManagedSkillsOnUpgrade"
+    },
+    "refresh-testing-workflow": {
+      "version": "0.5.1",
+      "description": "Добавить порядок обязательных unit и E2E-тестов в общие инструкции",
+      "factory": "./migrations/install-workspace-skills#installSkillsOnUpgrade"
     }
   },
   "packageJsonUpdates": {

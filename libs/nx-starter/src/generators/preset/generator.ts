@@ -19,7 +19,7 @@ interface PresetOptions {
 
 const gamesApp = 'game-library'
 const domain = 'game-library-domain'
-const templateVersion = '0.1.9'
+const templateVersion = '0.1.10'
 const tooling = ['nx', 'eslint', 'typescript', 'vitest', 'dprint', '@types/node'] as const
 const runtime = [
   '@next/env',

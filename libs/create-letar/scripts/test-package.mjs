@@ -142,6 +142,8 @@ assert.match(
   /apps\/game-library\/\.agents\/skills\/project-game-library\/SKILL\.md/,
 )
 assert.match(read('AGENTS.md'), /\]\(\.letar\/AGENTS\.base\.md\)/)
+assert.match(read('.letar/AGENTS.base.md'), /^## Обязательные тесты$/m)
+assert.match(read('README.md'), /\.letar\/AGENTS\.base\.md#обязательные-тесты/)
 assert.match(read('AGENTS.md'), /\]\(\.agents\/skills\/idea-to-roadmap\/SKILL\.md\)/)
 assert.match(read('.letar/AGENTS.base.md'), /\]\(\.\.\/\.agents\/skills\/idea-to-roadmap\/SKILL\.md\)/)
 assert.equal(rootPackage.scripts['update-starter'], 'letar-update-starter')
@@ -241,6 +243,7 @@ async function checkMinimalApp() {
   assert.deepEqual(manifest.generatedFiles, [])
   assert.ok(manifest.userFiles.includes('docs/**'))
   assert.match(readFileSync(join(project, 'AGENTS.md'), 'utf8'), /docs\/working-with-agents\.md/)
+  assert.match(readFileSync(join(project, 'README.md'), 'utf8'), /\.letar\/AGENTS\.base\.md#обязательные-тесты/)
   assert.match(readFileSync(join(project, 'docs/working-with-agents.md'), 'utf8'), /Git SHA/)
   for (
     const path of [

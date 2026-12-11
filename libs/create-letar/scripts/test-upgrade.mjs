@@ -131,6 +131,7 @@ export async function checkUpgrade({ workspace, archive, artifacts, dist, env, d
         'refresh-project-skill-workflow',
         'route-managed-workspace-skills',
         'install-update-starter-skill',
+        'refresh-testing-workflow',
       ],
     )
     await run(['install', '--registry', registry + '/'])
