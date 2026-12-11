@@ -1,0 +1,32 @@
+{
+  "skill_name": "letar-starter",
+  "date": "2026-12-11",
+  "method": "Сверка логов GitHub Actions, удалённых тегов, метаданных npm и SHA-512 архивов CI. Чистая установка из публичного npm на Windows с подключением приватной сабрепы.",
+  "limits": "Прогоны релиза читались из истории. Повторная публикация и обновление тегов в рамках приёмки не требовались. Автоматический выбор скилла отдельно не тестировался.",
+  "results": [
+    {
+      "id": 4,
+      "status": "passed",
+      "actual": "Прогон 48669220974 на 978e7cf упал на проверке строки версии в AGENTS.base.md, job publish пропущен. В 366a6dd тест проверяет starterVersion в манифесте и ссылку корневого скилла на скилл проекта. Оба удалённых тега 0.4.3 указывают на 366a6dd. Оба соответствующих прогона успешны, точные версии присутствуют в публичном npm.",
+      "sources": [
+        "https://github.com/kamiletar/letar/actions/runs/48669220974",
+        "https://github.com/kamiletar/letar/actions/runs/48677283953",
+        "https://github.com/kamiletar/letar/actions/runs/48678650432"
+      ]
+    },
+    {
+      "id": 5,
+      "status": "passed",
+      "actual": "Job публикации @letar/nx завершился в 00:04:10 UTC, прогон create-letar создан в 00:06:57 UTC. Оба пакета 0.4.3 доступны под next, оба значения dist.integrity совпали с SHA-512 архивов CI. Проверка отклонила старый next и несовпадающий integrity.",
+      "sources": [
+        "https://registry.npmjs.org/@letar%2Fnx",
+        "https://registry.npmjs.org/create-letar"
+      ]
+    },
+    {
+      "id": 6,
+      "status": "passed",
+      "actual": "В чистом workspace npx create-letar@next установил 0.4.3. В .gitmodules появился domain-auction, HEAD сабрепы совпал с её удалённой веткой main (98c47acf). Оба корневых скилла совпали и вели к AGENTS.md и скиллу сабрепы. Повторный запуск без URL сохранил корневой скилл. Nx выполнил все четыре цели аукциона, bun run check завершился с кодом 0."
+    }
+  ]
+}
