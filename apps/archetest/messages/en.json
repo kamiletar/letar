@@ -487,6 +487,16 @@
     "unknown": "unknown",
     "answered": "Answers: {count}",
     "percent": "{score, number}%",
+    "triadDescriptions": {
+      "HUM": "Attentiveness to other people's feelings and dignity.",
+      "KAN": "Willingness to respect other people's choices and stick to principles when doing so comes at a cost.",
+      "FAI": "Tendency to trust people and assume they have good intentions.",
+      "MAC": "Tendency to anticipate people's reactions and use influence to pursue your own goals.",
+      "NAR": "The importance of recognition, admiration, and feeling exceptional.",
+      "ANT": "Attitudes toward social rules, willingness to take risks, and consideration of the consequences for others.",
+      "SAD": "Attitudes toward other people's discomfort or losses, including in humor and competition.",
+      "MAS": "Tendency to tolerate discomfort and set aside your own needs for others or for a cause."
+    },
     "scales": {
       "INA": {
         "label": "Inattention",

@@ -17,6 +17,7 @@ import {
   AUDHD_SOURCE_URL,
   getLeadingCharacterTraits,
   getProfileScale,
+  getTriadCodesByScore,
   isFocusScale,
 } from '../_lib/profile-sections'
 import type { ScaleConfidence } from '../_lib/scoring-core'
@@ -243,7 +244,7 @@ export function ProfileDetails({ scores, confidence, relevantCounts }: ProfileDe
               <HexagramChart scores={scores} showNarrative />
             </Box>
           )}
-          <ProfileScaleRows codes={HEXAGRAM_SCALE_CODES} {...scaleProps} />
+          <ProfileScaleRows codes={getTriadCodesByScore(scores, relevantCounts)} {...scaleProps} />
         </section>
       </VStack>
     </VStack>
@@ -275,6 +276,7 @@ function ProfileScaleRows({ codes, scores, confidence, relevantCounts }: Profile
               <Text>{score === null ? t('noData') : t('percent', { score })}</Text>
             </HStack>
             {isFocusScale(code) && <Text fontSize="sm">{t(`scales.${code}.description`)}</Text>}
+            {HEXAGRAM_SCALE_CODES.includes(code) && <Text fontSize="sm">{t(`triadDescriptions.${code}`)}</Text>}
             <HStack gap={2} wrap="wrap" fontSize="sm" color="fg.muted">
               <Text>{t('answered', { count: answered ?? t('unknown') })}</Text>
               {warning && <Text color="warning.fg">{warning}</Text>}

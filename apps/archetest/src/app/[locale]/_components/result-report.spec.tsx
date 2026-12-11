@@ -48,6 +48,10 @@ describe('Печатный отчёт', () => {
         .toContain(locale === 'ru' ? 'Нет данных' : 'No data')
       expect(neuro.querySelector('[data-report-summary-scale="ASD"]')?.textContent).toContain('90%')
       expect(neuro.textContent).toContain('AuDHD')
+      const triads = [...sections[2].querySelectorAll('[data-report-summary-scale]')]
+      expect(triads.map((row) => row.getAttribute('data-report-summary-scale')))
+        .toEqual(['MAC', 'HUM', 'KAN', 'FAI', 'NAR', 'ANT', 'SAD', 'MAS'])
+      expect(triads[0].textContent).toContain((locale === 'ru' ? ru : en).profileSections.triadDescriptions.MAC)
       const radar = report.querySelector('svg.report-radar')!
       expect([...radar.querySelectorAll('path.radar-sector-arc')].map((arc) => arc.getAttribute('data-radar-sector')))
         .toEqual(['character', 'neurodivergence', 'triads', 'states', 'other'])
