@@ -6,7 +6,7 @@ import { useParams } from 'next/navigation'
 import { QRCodeSVG } from 'qrcode.react'
 
 /**
- * Print-friendly QR-коды для раздатки на фесте (этап 5.7): экспресс-тест и
+ * Print-friendly QR-коды для раздатки на фесте (этап 5.7): основной тест и
  * страница для психологов. Только для разработки — печатается локально
  * перед мероприятием, в production роут не открывается.
  */
@@ -16,7 +16,7 @@ export default function QrDevPage() {
   const origin = useClientOrigin()
 
   const targets = [
-    { label: 'Экспресс-тест', path: `/${locale}/express` },
+    { label: 'Тест характера', path: locale === 'en' ? '/en' : '/' },
     { label: 'Для психологов', path: `/${locale}/for-professionals` },
   ]
 

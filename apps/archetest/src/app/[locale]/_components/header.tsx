@@ -57,9 +57,6 @@ export function Header() {
                 <Heading size="md" asChild>
                   <Link href="/">{t('home')}</Link>
                 </Heading>
-                <NavLink href="/express" active={isActive('/express')}>
-                  {t('express')}
-                </NavLink>
                 <NavLink href="/for-professionals" active={isActive('/for-professionals')}>
                   {t('forProfessionals')}
                 </NavLink>

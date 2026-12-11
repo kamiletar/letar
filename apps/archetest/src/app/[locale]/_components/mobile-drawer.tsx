@@ -24,7 +24,7 @@ import { ColorModeSelect } from '@letar/chakra-provider'
 import { createConsentConfig, MobileAuthSection, Pressable } from '@letar/ui'
 import { useTranslations } from 'next-intl'
 import { type ComponentType, type ReactNode, useState } from 'react'
-import { LuBriefcaseMedical, LuCookie, LuGraduationCap, LuMenu, LuX, LuZap } from 'react-icons/lu'
+import { LuBriefcaseMedical, LuCookie, LuGraduationCap, LuMenu, LuX } from 'react-icons/lu'
 
 import { logoutAction } from '@/app/_actions/auth.actions'
 import { useHighContrast } from '@/app/_hooks/use-high-contrast'
@@ -132,13 +132,6 @@ export function MobileDrawer() {
               {/* Навигация */}
               <VStack asChild align="stretch" gap={0} py={2}>
                 <nav aria-label={t('menu')}>
-                  <NavItem
-                    href="/express"
-                    icon={LuZap}
-                    label={t('express')}
-                    active={isActive('/express')}
-                    onNavigate={close}
-                  />
                   <NavItem
                     href="/for-professionals"
                     icon={LuGraduationCap}

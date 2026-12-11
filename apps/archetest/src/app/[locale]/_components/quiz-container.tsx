@@ -11,7 +11,7 @@ import type { PersonalityTypeCode } from '../_data/personality-types'
 import { QUESTION_BANK_VERSION } from '../_data/question-bank-version'
 import { computeClientRelevantCounts, computeClientScores } from '../_lib/client-scoring'
 import { clearQuizDraft, type QuizDraft, readQuizDraft, restoreQuizDraft, saveQuizDraft } from '../_lib/quiz-draft'
-import { readPendingQuiz, savePendingQuiz } from '../_lib/quiz-pending'
+import { clearLegacyExpressResult, readPendingQuiz, savePendingQuiz } from '../_lib/quiz-pending'
 import type { ScaleConfidence } from '../_lib/scoring-core'
 import { shuffleWithSeed } from '../_lib/seeded-shuffle'
 import { PENDING_QUIZ_KEY } from '../_lib/storage-keys'
@@ -191,6 +191,7 @@ export function QuizContainer({
       }
       if (result.data) {
         sessionStorage.removeItem(STORAGE_KEY)
+        if (pendingMode === 'express') { clearLegacyExpressResult(pending.seed) }
         if (readQuizDraft(pendingMode, userId)?.seed === pending.seed) { clearQuizDraft(pendingMode, userId) }
         setScores(result.data.scores.normalized)
         setConfidence(result.data.scores.confidence)

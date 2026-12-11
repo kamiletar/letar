@@ -140,7 +140,6 @@ scripts/backup/.env
 apps/driving-school/public/sw.js
 apps/grandslamcup/public/sw.js
 apps/grandslamcup/public/swe-worker-*.js
-apps/archetest/public/sw.js
 apps/archetest/public/swe-worker-*.js
 apps/grandslamcup/public/sw.js.map
 apps/grandslamcup/public/swe-worker-*.js.map

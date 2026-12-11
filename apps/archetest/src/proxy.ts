@@ -13,6 +13,14 @@ const intlMiddleware = createIntlMiddleware(routing)
 export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl
 
+  // Напечатанные QR-коды и сохранённые ссылки ведут на основной тест той же локали.
+  if (/^\/(?:ru\/|en\/)?express\/?$/.test(pathname)) {
+    const destination = request.nextUrl.clone()
+    destination.pathname = pathname.startsWith('/en/') ? '/en' : '/ru'
+    destination.searchParams.delete('kiosk')
+    return NextResponse.redirect(destination, 308)
+  }
+
   // API routes — пропускаем intl middleware
   if (pathname.startsWith('/api/')) {
     return NextResponse.next()

@@ -30,7 +30,7 @@ export type PersonalityTypeCode =
 
 /**
  * Код экспериментальной шкалы (этап 5.5): авторские/прототипные конструкты ВНЕ ядра 27.
- * В express и тизер не входят, в топ-черт и ipsative-ранжирование не участвуют,
+ * В топ-черт и ipsative-ранжирование не участвуют,
  * отображаются ТОЛЬКО в кабинете психолога с обязательной пометкой «бета».
  */
 export type ExperimentalScaleCode = 'RES_PHYS' | 'RES_AFF' | 'SPEC_INT'
@@ -718,22 +718,12 @@ export function getScaleDisplayCode(code: PersonalityTypeCode, options: { triadA
 
 /**
  * 8 шкал гексаграммы (этапы 5.2/5.3): обе триады + внешнее кольцо SAD/MAS.
- * Ровно эти шкалы покрывает экспресс-тест (24 вопроса = 8 × 3).
  */
 export const HEXAGRAM_SCALE_CODES: PersonalityTypeCode[] = [...LIGHT_TRIAD_CODES, ...DARK_TRIAD_CODES, 'SAD', 'MAS']
 
 /**
- * Оставшиеся 17 шкал ядра вне гексаграммы и вне «Состояний» (этап 5.7): тизер
- * под гексаграммой в результатах экспресса — заблокированный список, который
- * раскрывает полный тест. BAR/DPR (STATE_CODES) исключены — упомянуты отдельно.
- */
-export const TEASER_SCALE_CODES: PersonalityTypeCode[] = ALL_SCALE_CODES.filter(
-  (code) => !HEXAGRAM_SCALE_CODES.includes(code) && !STATE_CODES.includes(code),
-)
-
-/**
  * Экспериментальная шкала (этап 5.5): вне ядра 27 — отдельный интерфейс, а не запись
- * PERSONALITY_TYPES, чтобы ядро (тизер, express, ipsative, топ-черт, полнота
+ * PERSONALITY_TYPES, чтобы ядро (ipsative, топ-черт, полнота
  * growth-practices/positive-profiles) структурно не могло затянуть эти коды.
  * Вопросы экспериментальных шкал скорят ТОЛЬКО экспериментальные коды — actual_max
  * ядра не меняется, поэтому их добавление НЕ инкрементирует QUESTION_BANK_VERSION.
@@ -832,7 +822,7 @@ export const EXPERIMENTAL_SCALE_CODES: ExperimentalScaleCode[] = EXPERIMENTAL_SC
 /**
  * Все скоримые шкалы: ядро 27 + экспериментальные. По этому списку идут скоринг
  * (raw/normalized/confidence/relevantCounts) и стратификация выборки вопросов.
- * Интерпретация (топ-черт, ipsative, тизер, express, ачивки) — только по ALL_SCALE_CODES.
+ * Интерпретация (топ-черт, ipsative, ачивки) — только по ALL_SCALE_CODES.
  */
 export const SCORED_SCALE_CODES: ScaleCode[] = [...ALL_SCALE_CODES, ...EXPERIMENTAL_SCALE_CODES]
 
@@ -881,8 +871,8 @@ export const PUBLIC_CONSTRUCT_SCALES: PersonalityTypeCode[] = HEXAGRAM_SCALE_COD
 /**
  * Единая точка именования шкалы: аудитория + нужен ли триада-алиас.
  *
- * Заменяет четыре локальные функции (`scaleName` в express-results и
- * dark-core-block, `scaleLabel` в hexagram-chart, `teaserName` в scale-teaser),
+ * Единое имя шкалы для результатов.
+ * Ранее использовались локальные функции (`scaleName` в dark-core-block и `scaleLabel` в hexagram-chart),
  * которые решали одну задачу по-разному.
  */
 export function getScaleName(

@@ -62,9 +62,9 @@ function buildSections(isRu: boolean): Section[] {
         ],
       },
       {
-        title: '4. Гостевой режим (экспресс-тест)',
+        title: '4. Гостевой режим',
         body: [
-          'Экспресс-тест можно пройти без регистрации. В этом режиме результаты сохраняются только в локальном хранилище вашего браузера (localStorage) и не передаются на сервер оператора до тех пор, пока вы явно не привяжете результат к аккаунту. До этого момента такие данные не являются обработкой персональных данных оператором.',
+          'Тест можно пройти без регистрации. В этом режиме результаты сохраняются только в хранилище вашего браузера и не передаются на сервер оператора до тех пор, пока вы не войдёте в аккаунт, чтобы сохранить завершённый результат. До этого момента такие данные не являются обработкой персональных данных оператором.',
         ],
       },
       {
@@ -115,9 +115,9 @@ function buildSections(isRu: boolean): Section[] {
       ],
     },
     {
-      title: '4. Guest mode (express test)',
+      title: '4. Guest mode',
       body: [
-        'The express test can be taken without registration. In this mode results are stored only in your browser’s local storage and are not sent to the operator’s server until you explicitly link the result to an account. Until then, such data is not personal data processing by the operator.',
+        'The test can be taken without registration. In this mode results are stored only in your browser’s storage and are not sent to the operator’s server until you sign in to save the completed result. Until then, such data is not personal data processing by the operator.',
       ],
     },
     {

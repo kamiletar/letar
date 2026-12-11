@@ -12,7 +12,7 @@ import {
 } from '../_data/crisis-resources'
 import type { PersonalityTypeCode } from '../_data/personality-types'
 
-/** Частичный набор баллов — на экране экспресса есть не все шкалы. */
+/** Частичный набор баллов. */
 type Scores = Partial<Record<PersonalityTypeCode, number>>
 
 /**

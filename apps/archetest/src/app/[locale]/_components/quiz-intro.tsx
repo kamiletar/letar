@@ -11,6 +11,7 @@ import type { QuizProgress } from '../_actions/quiz.action'
 import { DISCLAIMER_CONSENT_KEY } from '../_data/disclaimer'
 import { PERSONALITY_TYPES } from '../_data/personality-types'
 import { DisclaimerConsentCheckbox, DisclaimerSummary } from './disclaimer-consent'
+import { LegacyExpressResult } from './legacy-express-result'
 import { PersonalityRadarChart } from './personality-radar-chart'
 import { PrintButton } from './print-button'
 import { ProfileDetails } from './profile-details'
@@ -101,6 +102,7 @@ export function QuizIntro({ onStart, isAuthenticated, progress, initialDisclaime
         <Text fontSize="lg" color="fg.muted" maxW="lg">
           {t('description')}
         </Text>
+        <LegacyExpressResult isAuthenticated={isAuthenticated} />
 
         {/* Прогресс (для пользователей с историей) */}
         {hasProgress && (

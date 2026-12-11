@@ -24,10 +24,9 @@
         "^typecheck"
       ],
       "metadata": {
-        "description": "Build с --webpack для Serwist (Turbopack не поддерживает SW)",
+        "description": "Сборка Next.js с webpack",
         "technologies": [
-          "next.js",
-          "serwist"
+          "next.js"
         ]
       },
       "options": {
