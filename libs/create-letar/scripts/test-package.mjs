@@ -144,7 +144,10 @@ assert.match(
 assert.match(read('AGENTS.md'), /\]\(\.letar\/AGENTS\.base\.md\)/)
 assert.match(read('AGENTS.md'), /\]\(\.agents\/skills\/idea-to-roadmap\/SKILL\.md\)/)
 assert.match(read('.letar/AGENTS.base.md'), /\]\(\.\.\/\.agents\/skills\/idea-to-roadmap\/SKILL\.md\)/)
-assert.equal(json('package.json').scripts['update-starter'], 'letar-update-starter')
+assert.equal(rootPackage.scripts['update-starter'], 'letar-update-starter')
+assert.match(rootPackage.scripts.check, /letar-tasks.* check/)
+assert.match(read('CHANGELOG.md'), /## \[Unreleased\]/)
+assert.match(read('tasks/README.md'), /bun run tasks:check/)
 const planningSkill = read('.agents/skills/idea-to-roadmap/SKILL.md')
 assert.match(planningSkill, /^---\r?\nname: idea-to-roadmap\r?\n/)
 const coreSkill = 'node_modules/@letar/nx/generators/skills/files-workspace/idea-to-roadmap/SKILL.md'
