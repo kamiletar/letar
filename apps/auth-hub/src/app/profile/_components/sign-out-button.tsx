@@ -1,6 +1,7 @@
 'use client'
 
 import { signOut } from '@/lib/auth-client'
+import { notifyHubSessionChanged } from '@/lib/session-sync'
 import { Button } from '@chakra-ui/react'
 import { useRouter } from 'next/navigation'
 import { useState } from 'react'
@@ -15,7 +16,18 @@ export function SignOutButton() {
 
   async function handleSignOut() {
     setLoading(true)
-    await signOut({ fetchOptions: { onSuccess: () => router.push('/sign-in') } })
+    try {
+      await signOut({
+        fetchOptions: {
+          onSuccess: () => {
+            notifyHubSessionChanged()
+            router.push('/sign-in')
+          },
+        },
+      })
+    } finally {
+      setLoading(false)
+    }
   }
 
   return (

@@ -1,5 +1,6 @@
 'use client'
 
+import { notifyHubSessionChanged } from '@/lib/session-sync'
 import { Button, Text } from '@chakra-ui/react'
 import {
   browserSupportsWebAuthn,
@@ -80,6 +81,7 @@ export function PasskeySignInButton(
         throw new Error(result.error || 'Вход по passkey не удался')
       }
 
+      notifyHubSessionChanged()
       router.push(callbackUrl)
       router.refresh()
     } catch (e) {

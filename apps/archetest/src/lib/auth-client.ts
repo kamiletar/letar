@@ -3,6 +3,7 @@
 import { type AuthClientWithOAuth, createAuthClientWithOAuth, createSignInWithLetarAuth } from '@letar/auth/client'
 
 import { toaster } from '@/app/_components/ui/toaster'
+import { localSessionDestination, SESSION_RETURN_PATH } from './session-return'
 
 /**
  * Клиент авторизации для archetest
@@ -18,6 +19,11 @@ export const { useSession, signOut } = authClient
  * При ошибке показывает toast пользователю.
  * Возвращает строку ошибки или null при успехе (redirect).
  */
-export const signInWithLetarAuth = createSignInWithLetarAuth(authClient, {
+const signInThroughHub = createSignInWithLetarAuth(authClient, {
   onError: (message) => toaster.create({ type: 'error', title: message }),
 })
+
+export function signInWithLetarAuth(callbackURL = window.location.pathname + window.location.search) {
+  const destination = localSessionDestination(callbackURL, window.location.origin)
+  return signInThroughHub(`${SESSION_RETURN_PATH}?${new URLSearchParams({ next: destination })}`)
+}

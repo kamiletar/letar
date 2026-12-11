@@ -1,6 +1,6 @@
 {
   "name": "@letar/auth-hub-e2e",
-  "version": "0.0.1",
+  "version": "0.0.2",
   "private": true,
   "nx": {
     "implicitDependencies": [
@@ -11,5 +11,9 @@
   "dependencies": {
     "@letar/e2e-testing": "workspace:*",
     "@letar/env-load": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/pg": "^8.20.0",
+    "pg": "^8.23.1"
   }
 }

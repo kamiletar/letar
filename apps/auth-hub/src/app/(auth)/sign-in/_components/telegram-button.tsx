@@ -1,5 +1,6 @@
 'use client'
 
+import { notifyHubSessionChanged } from '@/lib/session-sync'
 import { Box, Button, CloseButton, Dialog, Spinner, Stack, Text } from '@chakra-ui/react'
 import { useRouter } from 'next/navigation'
 import { useCallback, useEffect, useRef, useState } from 'react'
@@ -74,6 +75,7 @@ export function TelegramSignInButton() {
           const data = await res.json()
 
           if (data.status === 'success') {
+            notifyHubSessionChanged()
             stopPolling()
             setStatus('success')
             setDialogOpen(false)

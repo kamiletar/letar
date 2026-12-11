@@ -1,12 +1,15 @@
 'use client'
 
+import { useSession } from '@/lib/auth-client'
+import { emailSignInCallback } from '@/lib/email-sign-in-paths'
 import { Box, Button, Collapsible, Heading, Link, Stack, Tabs, Text } from '@chakra-ui/react'
 import NextLink from 'next/link'
 import { useSearchParams } from 'next/navigation'
 import { useEffect, useRef, useState } from 'react'
 import { LuArrowLeft, LuChevronDown, LuMail } from 'react-icons/lu'
+import { usePostSignInCallback } from '../../_hooks/use-post-sign-in-callback'
+import { EmailSignInForm } from './email-sign-in-form'
 import { LoginForm } from './login-form'
-import { MagicLinkForm } from './magic-link-form'
 import { AuthOAuthButtons } from './oauth-buttons'
 import { PasskeySignInButton } from './passkey-button'
 import { TelegramSignInButton } from './telegram-button'
@@ -19,12 +22,14 @@ interface SignInFlowProps {
 /** По одному решению на экране; адрес сохраняется при смене почтового способа. */
 export function SignInFlow({ otherProviders, hasTelegram }: SignInFlowProps) {
   const [step, setStep] = useState<'methods' | 'email'>('methods')
-  const [emailMethod, setEmailMethod] = useState('link')
-  const [email, setEmail] = useState('')
+  const searchParams = useSearchParams()
+  const [emailMethod, setEmailMethod] = useState('letter')
+  const [email, setEmail] = useState(searchParams.get('email') ?? '')
   const titleRef = useRef<HTMLHeadingElement>(null)
   const emailButtonRef = useRef<HTMLButtonElement>(null)
   const mounted = useRef(false)
-  const searchParams = useSearchParams()
+  const callbackURL = usePostSignInCallback()
+  const { data: session } = useSession()
   const errorCode = searchParams.get('error')
   const linkError = errorCode !== null
     && ['INVALID_TOKEN', 'invalid_token', 'EXPIRED_TOKEN', 'INVALID_MAGIC_LINK'].includes(errorCode)
@@ -47,16 +52,32 @@ export function SignInFlow({ otherProviders, hasTelegram }: SignInFlowProps) {
         <Text color="fg.muted" fontSize="sm">
           {step === 'methods'
             ? 'Выберите удобный способ. Он подойдёт и для первого входа.'
-            : 'Получите ссылку или используйте свой пароль.'}
+            : 'В письме придут ссылка и код. Можно также войти с паролем.'}
         </Text>
       </Stack>
 
       {errorCode && (
         <Text role="alert" color="fg.error" fontSize="sm">
           {linkError
-            ? 'Ссылка могла устареть или уже была использована. Получите новую ссылку для входа.'
+            ? 'Ссылка могла устареть или уже была использована. Запросите новое письмо.'
+            : errorCode === 'OIDC_RESTART'
+            ? 'Срок запроса приложения истёк. Начните вход заново из приложения.'
             : 'Не удалось завершить вход. Попробуйте ещё раз или выберите другой способ.'}
         </Text>
+      )}
+
+      {session && step === 'methods' && (
+        <Stack role="status" gap={2}>
+          <Text fontSize="sm">Вы вошли как {session.user.email}</Text>
+          {!searchParams.has('client_id') && (
+            <Button
+              variant="outline"
+              onClick={() => window.location.assign(emailSignInCallback(callbackURL, window.location.origin))}
+            >
+              Продолжить
+            </Button>
+          )}
+        </Stack>
       )}
 
       {step === 'methods'
@@ -97,11 +118,11 @@ export function SignInFlow({ otherProviders, hasTelegram }: SignInFlowProps) {
               fitted
             >
               <Tabs.List aria-label="Способ входа по почте" mb={5}>
-                <Tabs.Trigger value="link" minH="44px">По ссылке</Tabs.Trigger>
+                <Tabs.Trigger value="letter" minH="44px">По письму</Tabs.Trigger>
                 <Tabs.Trigger value="password" minH="44px">С паролем</Tabs.Trigger>
               </Tabs.List>
-              <Tabs.Content value="link" p={0}>
-                {emailMethod === 'link' && <MagicLinkForm initialEmail={email} onEmailChange={setEmail} />}
+              <Tabs.Content value="letter" p={0}>
+                {emailMethod === 'letter' && <EmailSignInForm initialEmail={email} onEmailChange={setEmail} />}
               </Tabs.Content>
               <Tabs.Content value="password" p={0}>
                 {emailMethod === 'password' && <LoginForm initialEmail={email} onEmailChange={setEmail} />}
@@ -115,7 +136,7 @@ export function SignInFlow({ otherProviders, hasTelegram }: SignInFlowProps) {
 
       <Box borderTopWidth="1px" pt={5}>
         <Text color="fg.muted" fontSize="sm" lineHeight="tall">
-          Впервые здесь? Создадим аккаунт автоматически при входе через сервис или по ссылке из письма.
+          Впервые здесь? Создадим аккаунт автоматически при входе через сервис или по письму.
         </Text>
         <Text color="fg.muted" fontSize="xs" mt={3}>
           Один аккаунт для всех сервисов Letar.{' '}

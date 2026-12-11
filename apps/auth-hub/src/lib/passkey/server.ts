@@ -11,6 +11,7 @@
  *   POST /api/passkey/authenticate/verify  — верификация входа → создать сессию
  */
 
+import { rawOrm } from '@/lib/db'
 import type {
   AuthenticationResponseJSON,
   AuthenticatorTransportFuture,
@@ -31,24 +32,52 @@ export const RP_ORIGIN = process.env.BETTER_AUTH_URL || 'https://auth.letar.best
 // Время жизни challenge (2 минуты)
 const CHALLENGE_TTL_MS = 2 * 60 * 1000
 
-// Временное хранилище challenges (in-memory; в prod достаточно для single-instance)
-const challengeStore = new Map<string, { challenge: string; expiresAt: number }>()
+// Два маршрута регистрации собираются в независимые Next-модули.
+// Таблица Verification доступна из обоих маршрутов и из нескольких процессов.
+const CHALLENGE_PREFIX = 'auth-hub:passkey:'
+let nextCleanupAt = 0
 
-function setChallenge(key: string, challenge: string): void {
-  challengeStore.set(key, { challenge, expiresAt: Date.now() + CHALLENGE_TTL_MS })
+async function setChallenge(key: string, challenge: string) {
+  const id = CHALLENGE_PREFIX + key
+  const now = Date.now()
+  await rawOrm.verification.create({
+    data: { id, identifier: id, value: challenge, expiresAt: new Date(now + CHALLENGE_TTL_MS) },
+  })
+  if (now >= nextCleanupAt) {
+    nextCleanupAt = now + CHALLENGE_TTL_MS
+    void rawOrm.verification.deleteMany({
+      where: { identifier: { startsWith: CHALLENGE_PREFIX }, expiresAt: { lte: new Date(now) } },
+    }).catch(() => {
+      nextCleanupAt = Date.now() + 30_000
+    })
+  }
 }
 
-export function getChallenge(key: string): string | null {
-  const entry = challengeStore.get(key)
-  if (!entry || Date.now() > entry.expiresAt) {
-    challengeStore.delete(key)
+async function getChallenge(key: string) {
+  const entry = await rawOrm.verification.findFirst({
+    where: { id: CHALLENGE_PREFIX + key, expiresAt: { gt: new Date() } },
+    select: { value: true },
+  })
+  return entry?.value ?? null
+}
+
+async function consumeChallenge(key: string) {
+  const { count } = await rawOrm.verification.deleteMany({
+    where: { id: CHALLENGE_PREFIX + key, expiresAt: { gt: new Date() } },
+  })
+  return count === 1
+}
+
+function readChallenge(clientDataJSON?: string): string | null {
+  if (!clientDataJSON) {
     return null
   }
-  return entry.challenge
-}
-
-export function deleteChallenge(key: string): void {
-  challengeStore.delete(key)
+  try {
+    const { challenge } = JSON.parse(Buffer.from(clientDataJSON, 'base64url').toString()) as { challenge?: unknown }
+    return typeof challenge === 'string' && /^[A-Za-z0-9_-]{43}$/.test(challenge) ? challenge : null
+  } catch {
+    return null
+  }
 }
 
 // ========================================
@@ -71,7 +100,7 @@ export async function generatePasskeyRegistrationOptions(userId: string, userNam
     userID: new TextEncoder().encode(userId),
   })
 
-  setChallenge(`reg:${userId}`, options.challenge)
+  await setChallenge(`reg:${userId}:${options.challenge}`, options.challenge)
   return options
 }
 
@@ -80,7 +109,9 @@ export async function verifyPasskeyRegistration(
   response: RegistrationResponseJSON,
   deviceName?: string,
 ) {
-  const expectedChallenge = getChallenge(`reg:${userId}`)
+  const challenge = readChallenge(response.response?.clientDataJSON)
+  const key = `reg:${userId}:${challenge}`
+  const expectedChallenge = challenge && await getChallenge(key)
   if (!expectedChallenge) {
     throw new Error('Challenge не найден или истёк. Повторите регистрацию.')
   }
@@ -97,7 +128,9 @@ export async function verifyPasskeyRegistration(
     throw new Error('Верификация passkey не прошла')
   }
 
-  deleteChallenge(`reg:${userId}`)
+  if (!await consumeChallenge(key)) {
+    throw new Error('Challenge уже использован или истёк. Повторите регистрацию.')
+  }
 
   const { credential, credentialDeviceType, credentialBackedUp } = verification.registrationInfo
 
@@ -134,7 +167,7 @@ export async function generatePasskeyAuthenticationOptions(
   })
 
   // challenge хранится по временному ключу (до verify знаем только credentialId)
-  setChallenge(`auth:${options.challenge}`, options.challenge)
+  await setChallenge(`auth:${options.challenge}`, options.challenge)
   return options
 }
 
@@ -147,16 +180,9 @@ export async function verifyPasskeyAuthentication(
     transports: string | null
   },
 ) {
-  const expectedChallenge = getChallenge(`auth:${response.response.clientDataJSON}`)
-    // Декодируем clientDataJSON для получения challenge
-    ?? (() => {
-      try {
-        const decoded = JSON.parse(Buffer.from(response.response.clientDataJSON, 'base64url').toString())
-        return getChallenge(`auth:${decoded.challenge}`)
-      } catch {
-        return null
-      }
-    })()
+  const challenge = readChallenge(response.response?.clientDataJSON)
+  const key = `auth:${challenge}`
+  const expectedChallenge = challenge && await getChallenge(key)
 
   if (!expectedChallenge) {
     throw new Error('Challenge не найден или истёк.')
@@ -180,7 +206,9 @@ export async function verifyPasskeyAuthentication(
     throw new Error('Passkey аутентификация не прошла')
   }
 
-  deleteChallenge(`auth:${expectedChallenge}`)
+  if (!await consumeChallenge(key)) {
+    throw new Error('Challenge уже использован или истёк.')
+  }
 
   return {
     newCounter: BigInt(verification.authenticationInfo.newCounter),

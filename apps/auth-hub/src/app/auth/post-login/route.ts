@@ -1,4 +1,5 @@
 import { getSession } from '@/lib/auth'
+import { sessionReadyURL } from '@/lib/email-sign-in-paths'
 import { cookies } from 'next/headers'
 import { NextResponse } from 'next/server'
 
@@ -43,7 +44,7 @@ export async function GET() {
       const qs = new URLSearchParams(oidcParams).toString()
 
       // Удаляем cookie (одноразовая) и редиректим на OIDC authorize
-      const response = NextResponse.redirect(new URL(`/api/auth/oauth2/authorize?${qs}`, baseUrl))
+      const response = NextResponse.redirect(sessionReadyURL(baseUrl, `/api/auth/oauth2/authorize?${qs}`))
       response.cookies.delete('oidc_pending')
       return response
     } catch {
@@ -52,5 +53,5 @@ export async function GET() {
   }
 
   // Нет OIDC контекста — обычный вход на Ключницу
-  return NextResponse.redirect(new URL('/', baseUrl))
+  return NextResponse.redirect(sessionReadyURL(baseUrl, '/'))
 }

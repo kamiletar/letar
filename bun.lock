@@ -532,7 +532,7 @@
     },
     "apps/archetest": {
       "name": "@letar/archetest",
-      "version": "0.39.1",
+      "version": "0.39.2",
       "dependencies": {
         "@letar/env-load": "workspace:*",
         "@letar/forms": "workspace:*",
@@ -548,7 +548,7 @@
     },
     "apps/auth-hub": {
       "name": "auth-hub",
-      "version": "0.8.5",
+      "version": "0.9.0",
       "dependencies": {
         "@letar/api-server": "workspace:*",
         "@letar/auth": "workspace:*",
@@ -570,10 +570,14 @@
     },
     "apps/auth-hub-e2e": {
       "name": "@letar/auth-hub-e2e",
-      "version": "0.0.1",
+      "version": "0.0.2",
       "dependencies": {
         "@letar/e2e-testing": "workspace:*",
         "@letar/env-load": "workspace:*",
+      },
+      "devDependencies": {
+        "@types/pg": "^8.20.0",
+        "pg": "^8.23.1",
       },
     },
     "apps/dashboard": {

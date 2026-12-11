@@ -4,6 +4,7 @@ import { loginUser } from '@/app/(auth)/_actions/login.action'
 import { type LoginData, LoginSchema } from '@/app/(auth)/_schemas/login.schema'
 import { AuthHubForm } from '@/auth-hub-form'
 import { authClient } from '@/lib/auth-client'
+import { notifyHubSessionChanged } from '@/lib/session-sync'
 import { Box, Stack, Text } from '@chakra-ui/react'
 import { ResendVerificationButton } from '@letar/auth/client'
 import NextLink from 'next/link'
@@ -49,6 +50,7 @@ export function LoginForm(
     }
 
     if (result.success) {
+      notifyHubSessionChanged()
       router.push(result.redirectTo || '/')
       router.refresh()
     } else if (result.verifyEmailSent) {
@@ -115,7 +117,7 @@ export function LoginForm(
         </AuthHubForm.Button.Submit>
 
         <Text fontSize="sm" color="fg.muted">
-          Ещё не задавали пароль? Выберите «По ссылке» — пароль не понадобится.
+          Ещё не задавали пароль? Войдите по письму.
         </Text>
       </Stack>
     </AuthHubForm>

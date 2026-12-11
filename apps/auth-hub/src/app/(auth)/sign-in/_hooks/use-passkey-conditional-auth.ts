@@ -1,5 +1,6 @@
 'use client'
 
+import { notifyHubSessionChanged } from '@/lib/session-sync'
 import { browserSupportsWebAuthnAutofill, startAuthentication } from '@simplewebauthn/browser'
 import { useRouter } from 'next/navigation'
 import { useEffect } from 'react'
@@ -52,6 +53,7 @@ export function usePasskeyConditionalAuth(callbackUrl: string) {
 
         const result = await verifyRes.json()
         if (verifyRes.ok && result.verified) {
+          notifyHubSessionChanged()
           router.push(callbackUrl)
           router.refresh()
         }
