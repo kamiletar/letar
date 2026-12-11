@@ -29,6 +29,7 @@ const workspace = join(sandbox, 'my-games')
 const env = {
   ...process.env,
   NX_DAEMON: 'false',
+  NX_TUI: 'false',
   NX_SKIP_NX_CACHE: 'true',
   NX_NO_CLOUD: 'true',
   NEXT_TELEMETRY_DISABLED: '1',
@@ -265,7 +266,8 @@ async function checkMinimalApp() {
   }
   const devPort = await availablePort()
   const origin = `http://127.0.0.1:${devPort}`
-  const child = spawn('bun', ['run', 'dev', `--port=${devPort}`], {
+  const devStartupTimeoutMs = 120_000
+  const child = spawn('bun', ['run', 'dev', `--port=${devPort}`, '--output-style=stream'], {
     cwd: project,
     env,
     detached: process.platform !== 'win32',
@@ -273,20 +275,29 @@ async function checkMinimalApp() {
   })
   const closed = once(child, 'close')
   try {
-    const deadline = Date.now() + 60_000
+    // Первый ответ включает построение графа Nx и холодную компиляцию Next.js.
+    const deadline = performance.now() + devStartupTimeoutMs
     let response
     let html
-    while (Date.now() < deadline && child.exitCode === null) {
+    let lastError
+    while (child.exitCode === null && child.signalCode === null) {
+      const remaining = Math.ceil(deadline - performance.now())
+      if (remaining <= 0) { break }
       try {
-        response = await fetch(origin, { signal: AbortSignal.timeout(10_000) })
+        response = await fetch(origin, { signal: AbortSignal.timeout(Math.min(30_000, remaining)) })
         html = await response.text()
         break
-      } catch {
+      } catch (error) {
+        lastError = error.cause?.code ?? error.name
         response = undefined
       }
       await delay(250)
     }
-    assert.equal(response?.status, 200, 'dev-сервер остановился или не запустился вовремя')
+    assert.equal(
+      response?.status,
+      200,
+      `bun run dev не вернул HTTP 200 за ${devStartupTimeoutMs} мс (${origin}, код процесса: ${child.exitCode ?? child.signalCode ?? 'работает'}, последняя ошибка: ${lastError ?? 'нет'})`,
+    )
     assert.match(html, /<h1[^>]*>my-app<\/h1>/)
     const seconds = ((performance.now() - started) / 1000).toFixed(1)
     report(`Нейтральное приложение: bun run dev вернул HTTP 200 · ${seconds} с, 2 команды`)
