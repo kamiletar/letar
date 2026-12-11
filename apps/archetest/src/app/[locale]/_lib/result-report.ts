@@ -1,5 +1,6 @@
 import { getGrowthPractices } from '../_data/growth-practices'
 import { PERSONALITY_TYPES, type PersonalityTypeCode, replaceTypeCodes } from '../_data/personality-types'
+import { getProfileScale, isFocusScale } from './profile-sections'
 import type { ScaleConfidence } from './scoring-core'
 
 export interface ResultReportInput {
@@ -16,24 +17,18 @@ export function buildResultReport(
 ) {
   const isRu = locale === 'ru'
   return PERSONALITY_TYPES.map((type) => {
-    const count = relevantCounts?.[type.code]
-    const answered = count !== undefined && Number.isFinite(count) && count >= 0 ? count : null
-    const value = scores[type.code]
-    const score = value !== undefined && Number.isFinite(value) && value >= 0 && value <= 100
-        && (relevantCounts === null || relevantCounts === undefined ? value > 0 : answered !== null && answered > 0)
-      ? value
-      : null
+    const scale = getProfileScale(type.code, scores, relevantCounts, confidence)
     return {
       code: type.code,
       label: `${isRu ? type.label : type.labelEn} ${isRu ? type.archetype : type.archetypeEn}`,
       clinical: showClinical ? (isRu ? type.clinical : type.clinicalEn) : null,
       description: isRu ? type.description : type.descriptionEn,
-      whenHigh: score !== null && score >= 40 ? (isRu ? type.whenHigh : type.whenHighEn) : null,
+      whenHigh: !isFocusScale(type.code) && scale.score !== null && scale.score >= 40
+        ? (isRu ? type.whenHigh : type.whenHighEn)
+        : null,
       beta: type.beta ?? false,
-      score,
-      answered,
-      confidence: score !== null ? confidence?.[type.code] ?? null : null,
-      practices: score === null
+      ...scale,
+      practices: scale.score === null
         ? []
         : getGrowthPractices(type.code).map((practice) =>
           replaceTypeCodes(isRu ? practice.text : practice.textEn, isRu, showClinical)

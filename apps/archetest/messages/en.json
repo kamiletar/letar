@@ -521,6 +521,42 @@
     "ipsativeNote": "Trait order is ipsative: scales are compared within your own profile, not against other people. The range next to the score is a 95% precision guide that narrows as you answer more questions.",
     "risks": "Risk areas"
   },
+  "profileSections": {
+    "character": "Character",
+    "neurodivergence": "Neurodivergence",
+    "triads": "Triads",
+    "states": "Mood states",
+    "other": "Other scales",
+    "attention": "ADHD: attention and self-regulation",
+    "neurodivergenceNote": "These scales describe your answers. Assessing autism and ADHD requires a separate clinical evaluation.",
+    "audhdTitle": "AuDHD",
+    "audhdDescription": "AuDHD is a term for autism and ADHD occurring in the same person. A predictable routine may help with overwhelm, for example, while following it day to day can be difficult. The same answer can have different explanations. Developmental history and everyday functioning matter when assessing both conditions.",
+    "audhdSource": "On co-occurring autism and ADHD · Monash University",
+    "noCharacterData": "There are no answers yet to identify leading character traits.",
+    "leadingRank": "{rank}. {label}",
+    "noData": "No data",
+    "unknown": "unknown",
+    "answered": "Answers: {count}",
+    "percent": "{score, number}%",
+    "scales": {
+      "INA": {
+        "label": "Inattention",
+        "description": "Difficulties with attention, organization, and memory over the past six months."
+      },
+      "HYI": {
+        "label": "Hyperactivity and impulsivity",
+        "description": "Restlessness, difficulty waiting, and a tendency to interrupt over the past six months."
+      },
+      "ASD": {
+        "label": "Autism spectrum traits",
+        "description": "Answers about social situations, sensory sensitivities, and routines."
+      },
+      "SZD": {
+        "label": "Autonomy and emotional distance",
+        "description": "Answers about preferring solitude and the distance you tend to keep in relationships."
+      }
+    }
+  },
   "developmentalCard": {
     "practices": "Practices",
     "superpower": "Superpower",

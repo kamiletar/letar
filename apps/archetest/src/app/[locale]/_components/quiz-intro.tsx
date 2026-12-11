@@ -176,6 +176,13 @@ export function QuizIntro({ onStart, isAuthenticated, progress, initialDisclaime
         {/* Накопительный профиль */}
         {showProfile && chartData && (
           <VStack gap={8} w="100%">
+            {progress?.cumulativeScores && (
+              <ProfileDetails
+                scores={progress.cumulativeScores.normalized}
+                confidence={progress.cumulativeScores.confidence}
+                relevantCounts={progress.cumulativeScores.relevantCounts}
+              />
+            )}
             <PersonalityRadarChart
               data={chartData}
               title={t('intro.cumulativeProfile')}
@@ -193,11 +200,6 @@ export function QuizIntro({ onStart, isAuthenticated, progress, initialDisclaime
                 <ResultReport
                   id="cumulative-result-report"
                   source="cumulative"
-                  scores={progress.cumulativeScores.normalized}
-                  confidence={progress.cumulativeScores.confidence}
-                  relevantCounts={progress.cumulativeScores.relevantCounts}
-                />
-                <ProfileDetails
                   scores={progress.cumulativeScores.normalized}
                   confidence={progress.cumulativeScores.confidence}
                   relevantCounts={progress.cumulativeScores.relevantCounts}

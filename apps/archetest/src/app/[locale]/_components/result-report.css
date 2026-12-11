@@ -13,7 +13,7 @@
     overflow: visible;
   }
   .result-report h1 { font-size: 27pt; line-height: 1.2; margin: 7mm 0; }
-  .result-report h2 { font-size: 17pt; margin: 0 0 5mm; }
+  .result-report h2 { font-size: 17pt; margin: 0 0 4mm; break-after: avoid; }
   .result-report h3 { font-size: 12pt; margin: 0 0 3mm; break-after: avoid; }
   .result-report h4 { font-size: 10pt; margin: 3mm 0 1mm; break-after: avoid; }
   .result-report p { margin: 0 0 3mm; orphans: 3; widows: 3; }
@@ -21,8 +21,10 @@
   .report-brand { font-size: 9pt; letter-spacing: 0.1em; font-weight: bold; }
   .report-subject { font-size: 14pt; }
   .report-note { font-size: 9pt; }
-  .report-cover { break-after: page; }
-  .report-table-section { break-after: page; }
+  .report-cover, .report-table-section { margin-bottom: 6mm; }
+  .report-table-section table + table, .report-education { margin-top: 3mm; }
+  .report-education { break-inside: avoid; }
+  .report-radar-section { break-inside: avoid; margin-bottom: 6mm; }
   .result-report table { width: 100%; border-collapse: collapse; font-size: 8.5pt; line-height: 1.25; }
   .result-report th, .result-report td { text-align: left; padding: 1.3mm 2mm; border-bottom: 1px solid var(--chakra-colors-border); vertical-align: top; }
   .result-report thead { display: table-header-group; }

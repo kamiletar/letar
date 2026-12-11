@@ -9,12 +9,11 @@ import Link from 'next/link'
 import { useMemo } from 'react'
 import { LuArrowRight, LuTriangleAlert } from 'react-icons/lu'
 import type { PersonalityTypeCode } from '../_data/personality-types'
-import { HEXAGRAM_SCALE_CODES, PERSONALITY_TYPES } from '../_data/personality-types'
+import { PERSONALITY_TYPES } from '../_data/personality-types'
 import { getQuizSignInHref } from '../_lib/quiz-navigation'
 import { needsDarkReassurance, needsSafetyNet } from '../_lib/safety-net'
 import type { ScaleConfidence } from '../_lib/scoring-core'
 import { AchievementCard } from './achievement-card'
-import { HexagramChart } from './hexagram-chart'
 import { PersonalityRadarChart } from './personality-radar-chart'
 import { PrintButton } from './print-button'
 import { ProfileDetails } from './profile-details'
@@ -255,6 +254,9 @@ export function QuizResults({
           </Alert.Root>
         ))}
 
+        <ProfileDetails scores={scores} confidence={confidence} relevantCounts={relevantCounts} />
+        <StatesBlock scores={scores} confidence={confidence} />
+
         {/* Радарные диаграммы */}
         <SimpleGrid columns={{ base: 1, lg: averagedScores ? 2 : 1 }} gap={8} w="100%">
           <PersonalityRadarChart
@@ -274,25 +276,8 @@ export function QuizResults({
         {/* Индикаторы достоверности для шкал с низкой точностью */}
         {confidence && <LowConfidenceWarnings confidence={confidence} isRu={isRu} />}
 
-        {/* Гексаграмма триад (этап 5.2) — только если сессия покрыла шкалы триад (банк v2) */}
-        {HEXAGRAM_SCALE_CODES.some((code) => (scores[code] ?? 0) > 0) && (
-          <Box w="100%" p={{ base: 4, md: 6 }} borderRadius="lg" borderWidth="1px" borderColor="border">
-            <HexagramChart
-              scores={scores}
-              title={t('results.architectureTitle')}
-              showNarrative
-            />
-          </Box>
-        )}
-
         {/* Мягкая формулировка при высоких «тёмных» шкалах (5.6.4) */}
         {showDarkReassurance && <DarkReassuranceNote />}
-
-        {/* Детали профиля: топ-3 ведущих ЧЕРТ в developmental-фрейме (ipsative-ранжирование), взаимодействие, модификатор PAG */}
-        <ProfileDetails scores={scores} confidence={confidence} relevantCounts={relevantCounts} />
-
-        {/* Состояния (BAR/DPR) — отдельно от черт (5.6.1) */}
-        <StatesBlock scores={scores} confidence={confidence} />
 
         {/* Зачем проходить снова */}
         <Box w="100%" p={6} borderRadius="lg" bg="bg.subtle" borderWidth="1px" borderColor="border">

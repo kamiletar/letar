@@ -4,7 +4,14 @@ import { useIsHydrated } from '@letar/hooks'
 import { useLocale, useTranslations } from 'next-intl'
 import { useState } from 'react'
 import { createPortal } from 'react-dom'
-import { EXPERIMENTAL_SCALES, type ScaleCode } from '../_data/personality-types'
+import { EXPERIMENTAL_SCALES, type PersonalityTypeCode, type ScaleCode } from '../_data/personality-types'
+import {
+  ATTENTION_CODES,
+  AUDHD_SOURCE_URL,
+  getLeadingCharacterTraits,
+  isFocusScale,
+  PROFILE_SECTIONS,
+} from '../_lib/profile-sections'
 import { buildResultReport, type ResultReportInput, type ResultReportRow } from '../_lib/result-report'
 import './result-report.css'
 
@@ -23,15 +30,62 @@ export function ResultReport(
 ) {
   const locale = useLocale()
   const t = useTranslations('resultReport')
+  const sections = useTranslations('profileSections')
   const hydrated = useIsHydrated()
   const [createdAt] = useState(() => new Date())
   if (!hydrated) {
     return null
   }
   const rows = buildResultReport({ ...input, locale })
+  const rowsByCode = new Map(rows.map((row) => [row.code, row]))
+  const leading = getLeadingCharacterTraits(input.scores, input.relevantCounts).map(({ code }) => code)
+  const rankByCode = new Map(leading.map((code, index) => [code, index + 1]))
+  const groups = PROFILE_SECTIONS.map(({ title, codes }) => ({
+    title,
+    codes: title === 'character' ? [...leading, ...codes.filter((code) => !rankByCode.has(code))] : codes,
+  }))
+  const detailCodes = new Set(groups.flatMap(({ codes }) => codes))
   const percent = (value: number | null) =>
     value === null ? t('noData') : `${new Intl.NumberFormat(locale, { maximumFractionDigits: 1 }).format(value)}%`
+  const label = (row: ResultReportRow) => isFocusScale(row.code) ? sections(`scales.${row.code}.label`) : row.label
   const isRu = locale === 'ru'
+
+  function scaleTable(codes: readonly PersonalityTypeCode[], showRanks = false) {
+    return (
+      <table>
+        <thead>
+          <tr>
+            <th>{t('code')}</th>
+            <th>{t('scale')}</th>
+            <th>{t('score')}</th>
+            <th>{t('answered')}</th>
+            <th>{t('coverage')}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {codes.map((code) => {
+            const row = rowsByCode.get(code)!
+            const rank = showRanks ? rankByCode.get(code) : undefined
+            return (
+              <tr key={code} data-report-summary-scale={code}>
+                <td>{code}</td>
+                <td>
+                  {rank === undefined ? label(row) : sections('leadingRank', { rank, label: label(row) })}
+                  {row.clinical && <small>{row.clinical}</small>}
+                </td>
+                <td>{percent(row.score)}</td>
+                <td>{row.answered ?? t('unknown')}</td>
+                <td>
+                  {row.confidence ? t(`confidence.${row.confidence}`) : row.answered === 0 ? t('noData') : t('unknown')}
+                </td>
+              </tr>
+            )
+          })}
+        </tbody>
+      </table>
+    )
+  }
+
   return createPortal(
     <article id={id} data-result-report="" className="result-report" lang={locale}>
       <div className="report-cover">
@@ -41,61 +95,65 @@ export function ResultReport(
         <p>{t('created', { date: new Intl.DateTimeFormat(locale, { dateStyle: 'long' }).format(createdAt) })}</p>
         <p>{t('meaning')}</p>
         <p>{t('limits')}</p>
-        <ReportRadar rows={rows} title={t('radar')} />
-        <p className="report-note">{t('radarNote')}</p>
+        <p className="report-note">{t('countsNote')}</p>
       </div>
 
-      <section className="report-table-section">
-        <h2>{t('tableTitle')}</h2>
-        <p>{t('countsNote')}</p>
-        <table>
-          <thead>
-            <tr>
-              <th>{t('code')}</th>
-              <th>{t('scale')}</th>
-              <th>{t('score')}</th>
-              <th>{t('answered')}</th>
-              <th>{t('coverage')}</th>
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((row) => (
-              <tr key={row.code}>
-                <td>{row.code}</td>
-                <td>{row.label}{row.clinical && <small>{row.clinical}</small>}</td>
-                <td>{percent(row.score)}</td>
-                <td>{row.answered ?? t('unknown')}</td>
-                <td>{row.confidence ? t(`confidence.${row.confidence}`) : t('unknown')}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+      {groups.map(({ title, codes }) => (
+        <section className="report-table-section" key={title} data-report-section={title}>
+          <h2>{sections(title)}</h2>
+          {title === 'neurodivergence'
+            ? (
+              <>
+                <p>{sections('neurodivergenceNote')}</p>
+                <h3>{sections('attention')}</h3>
+                {scaleTable(ATTENTION_CODES)}
+                {scaleTable(['ASD'])}
+                <div className="report-education">
+                  <h3>{sections('audhdTitle')}</h3>
+                  <p>{sections('audhdDescription')}</p>
+                  <p className="report-note">
+                    <a href={AUDHD_SOURCE_URL}>{sections('audhdSource')}</a>
+                  </p>
+                </div>
+              </>
+            )
+            : scaleTable(codes, title === 'character')}
+        </section>
+      ))}
+
+      <section className="report-radar-section">
+        <h2>{t('radar')}</h2>
+        <ReportRadar rows={rows} title={t('radar')} />
+        <p className="report-note">{t('radarNote')}</p>
       </section>
 
       <section className="report-details">
         <h2>{t('detailsTitle')}</h2>
         <p>{t('recommendationsNote')}</p>
-        {rows.map((row) => (
-          <section key={row.code} className="report-scale" data-report-scale={row.code}>
-            <h3>{row.code} · {row.label} — {percent(row.score)}{row.beta ? ` · ${t('beta')}` : ''}</h3>
-            {row.clinical && <p className="report-note">{row.clinical}</p>}
-            <p>{row.description}</p>
-            {row.score === null
-              ? <p className="report-note">{t('noInterpretation')}</p>
-              : (
-                <>
-                  {row.whenHigh && (
-                    <p>
-                      <strong>{t('context')}</strong>
-                      {row.whenHigh}
-                    </p>
-                  )}
-                  <h4>{t('practices')}</h4>
-                  <ul>{row.practices.map((practice) => <li key={practice}>{practice}</li>)}</ul>
-                </>
-              )}
-          </section>
-        ))}
+        {[...detailCodes].map((code) => {
+          const row = rowsByCode.get(code)!
+          return (
+            <section key={row.code} className="report-scale" data-report-scale={row.code}>
+              <h3>{row.code} · {label(row)} — {percent(row.score)}{row.beta ? ` · ${t('beta')}` : ''}</h3>
+              {row.clinical && <p className="report-note">{row.clinical}</p>}
+              <p>{isFocusScale(code) ? sections(`scales.${code}.description`) : row.description}</p>
+              {row.score === null
+                ? <p className="report-note">{t('noInterpretation')}</p>
+                : (
+                  <>
+                    {row.whenHigh && (
+                      <p>
+                        <strong>{t('context')}</strong>
+                        {row.whenHigh}
+                      </p>
+                    )}
+                    <h4>{t('practices')}</h4>
+                    <ul>{row.practices.map((practice) => <li key={practice}>{practice}</li>)}</ul>
+                  </>
+                )}
+            </section>
+          )
+        })}
       </section>
 
       {experimentalScores && (
