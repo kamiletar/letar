@@ -1,0 +1,18 @@
+'use client'
+
+import { Container, Heading, Stack } from '@chakra-ui/react'
+import { createEmailSignInActions, EmailSignInLinkConfirmation } from '@letar/email-auth/client'
+import { finishSignIn } from '../panel'
+
+const actions = createEmailSignInActions()
+
+export default function ConfirmPage() {
+  return (
+    <Container maxW="md" py="12">
+      <Stack gap="5">
+        <Heading as="h1">Подтверждение входа</Heading>
+        <EmailSignInLinkConfirmation confirmLink={actions.confirmLink} onSignedIn={finishSignIn} />
+      </Stack>
+    </Container>
+  )
+}

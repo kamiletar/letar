@@ -1,9 +1,12 @@
-import { Container, Heading } from '@chakra-ui/react'
+import { Container, Heading<% if (signIn) { %>, Link<% } %> } from '@chakra-ui/react'
 
 export default function HomePage() {
   return (
     <Container as="main" py="12">
       <Heading as="h1">{<%- titleLiteral %>}</Heading>
+<% if (signIn) { -%>
+      <Link href="/sign-in" mt="4">Войти</Link>
+<% } -%>
     </Container>
   )
 }

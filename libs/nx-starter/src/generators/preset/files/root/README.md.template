@@ -14,6 +14,10 @@ bun run dev
 
 Открой [главную страницу](http://localhost:3000). Её исходник находится в
 [`<%= appDir %>/src/app/page.tsx`](<%= appDir %>/src/app/page.tsx).
+<% if (hasAuth) { -%>
+
+Настройка PostgreSQL, почты и Ключницы описана в [инструкции по входу](<%= appDir %>/AUTH.md).
+<% } -%>
 
 ## Проверки и сборка
 

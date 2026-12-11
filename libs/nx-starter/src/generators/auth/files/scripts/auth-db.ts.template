@@ -1,0 +1,59 @@
+import { EMAIL_SIGN_IN_POSTGRES_DDL } from '@letar/email-auth/server'
+import { getMigrations } from 'better-auth/db/migration'
+import { randomUUID } from 'node:crypto'
+import { z } from 'zod/v4'
+import { authDatabaseOptions, authMode } from '../src/lib/auth'
+import { getAuthDatabase } from '../src/lib/auth-database'
+
+const database = getAuthDatabase()
+
+async function migrate() {
+  const lock = await database.connect()
+  try {
+    await lock.query('BEGIN')
+    await lock.query('SELECT pg_advisory_xact_lock(14326801)')
+    const migrations = await getMigrations(authDatabaseOptions())
+    await migrations.runMigrations()
+    if (authMode === 'email') {
+      await lock.query('CREATE TABLE IF NOT EXISTS letar_auth_migrations (version integer PRIMARY KEY)')
+      const { rowCount } = await lock.query('INSERT INTO letar_auth_migrations VALUES (1) ON CONFLICT DO NOTHING')
+      if (rowCount) {
+        for (const query of EMAIL_SIGN_IN_POSTGRES_DDL) { await lock.query(query) }
+      }
+    }
+    await lock.query('COMMIT')
+  } catch (error) {
+    await lock.query('ROLLBACK')
+    throw error
+  } finally {
+    lock.release()
+  }
+}
+
+async function allow() {
+  if (authMode !== 'email') { throw new Error('В режиме hub доступом управляет Ключница.') }
+  const email = z.string().trim().toLowerCase().pipe(z.email()).parse(process.argv[3])
+  const name = z.string().trim().min(1).max(100).parse(process.argv[4] ?? email)
+  const { rowCount } = await database.query(
+    `INSERT INTO "user" (id, email, name, "emailVerified", "createdAt", "updatedAt")
+     VALUES ($1, $2, $3, true, now(), now()) ON CONFLICT (email) DO NOTHING`,
+    [randomUUID(), email, name],
+  )
+  console.log(rowCount ? 'Адресу разрешён вход.' : 'Запись с этим адресом уже существует.')
+}
+
+try {
+  switch (process.argv[2]) {
+    case 'migrate':
+      await migrate()
+      console.log('Таблицы входа готовы.')
+      break
+    case 'allow':
+      await allow()
+      break
+    default:
+      throw new Error('Команды: migrate, allow <email> [имя]')
+  }
+} finally {
+  await database.end()
+}

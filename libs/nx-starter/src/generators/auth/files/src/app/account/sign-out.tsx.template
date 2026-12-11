@@ -1,0 +1,38 @@
+'use client'
+
+import { Button, Text } from '@chakra-ui/react'
+import { notifyAuthSessionChanged } from '@letar/email-auth/next'
+import { useState, useSyncExternalStore } from 'react'
+import { AUTH_SCOPE, authClient } from '../../lib/auth-client'
+
+const subscribe = () => () => {}
+
+export function SignOut() {
+  const [pending, setPending] = useState(false)
+  const [failed, setFailed] = useState(false)
+  const hydrated = useSyncExternalStore(subscribe, () => true, () => false)
+
+  async function signOut() {
+    setPending(true)
+    setFailed(false)
+    try {
+      const { error } = await authClient.signOut()
+      if (!error) {
+        notifyAuthSessionChanged(AUTH_SCOPE)
+        return
+      }
+      setFailed(true)
+    } catch {
+      setFailed(true)
+    } finally {
+      setPending(false)
+    }
+  }
+
+  return (
+    <>
+      <Button alignSelf="start" disabled={!hydrated} loading={pending} onClick={signOut}>Выйти</Button>
+      {failed && <Text role="alert">Не удалось выйти. Попробуйте ещё раз.</Text>}
+    </>
+  )
+}

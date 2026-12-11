@@ -1,0 +1,12 @@
+import { headers } from 'next/headers'
+import { redirect } from 'next/navigation'
+import { getAuth, isAuthConfigured } from '../../../lib/auth'
+import { Notify } from './notify'
+
+export default async function CompletePage() {
+  const requestHeaders = await headers()
+  if (!isAuthConfigured() || !await getAuth().api.getSession({ headers: requestHeaders })) {
+    redirect('/sign-in?error=hub')
+  }
+  return <Notify />
+}

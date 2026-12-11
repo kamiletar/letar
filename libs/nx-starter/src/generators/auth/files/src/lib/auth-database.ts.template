@@ -1,0 +1,26 @@
+import { Pool } from 'pg'
+
+let pool: Pool | undefined
+
+export function getAuthDatabase() {
+  const connectionString = process.env.DATABASE_URL
+  if (!connectionString) { throw new Error('Задайте DATABASE_URL.') }
+  return pool ??= new Pool({ connectionString })
+}
+
+export function authStoreDatabase(database: Pool) {
+  function queryParts(strings: TemplateStringsArray, values: unknown[]) {
+    const text = strings.reduce((sql, part, index) => sql + (index ? `$${index}` : '') + part, '')
+    return { text, values }
+  }
+  return {
+    async $queryRaw<T>(strings: TemplateStringsArray, ...values: unknown[]) {
+      const result = await database.query(queryParts(strings, values))
+      return result.rows as T
+    },
+    async $executeRaw(strings: TemplateStringsArray, ...values: unknown[]) {
+      const result = await database.query(queryParts(strings, values))
+      return result.rowCount ?? 0
+    },
+  }
+}

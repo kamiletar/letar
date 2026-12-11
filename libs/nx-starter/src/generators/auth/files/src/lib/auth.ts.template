@@ -1,0 +1,84 @@
+import { createPostgresEmailSignInStore, emailSignIn } from '@letar/email-auth/server'
+import { betterAuth } from 'better-auth'
+import { genericOAuth } from 'better-auth/plugins'
+import { createTransport } from 'nodemailer'
+import { authStoreDatabase, getAuthDatabase } from './auth-database'
+
+export const authMode = '__LETAR_AUTH_MODE__' as 'email' | 'hub'
+
+export function isAuthConfigured() {
+  return Boolean(process.env.DATABASE_URL && process.env.BETTER_AUTH_URL && process.env.BETTER_AUTH_SECRET)
+}
+
+export function authDatabaseOptions() {
+  const secret = process.env.BETTER_AUTH_SECRET
+  const url = process.env.BETTER_AUTH_URL
+  if (!secret || secret.length < 32 || !url) { throw new Error('Задайте BETTER_AUTH_URL и BETTER_AUTH_SECRET (от 32 символов).') }
+  return { baseURL: new URL(url).origin, secret, database: getAuthDatabase() }
+}
+
+function createAuth() {
+  const options = authDatabaseOptions()
+  const { database } = options
+  const store = createPostgresEmailSignInStore(authStoreDatabase(database))
+
+  const smtpUrl = process.env.LETAR_SMTP_URL
+  const from = process.env.LETAR_SMTP_FROM
+  const transport = smtpUrl && from ? createTransport(smtpUrl) : null
+  const clientId = process.env.OIDC_CLIENT_ID
+  const clientSecret = process.env.OIDC_CLIENT_SECRET
+  const discoveryUrl = process.env.OIDC_DISCOVERY_URL
+  let nextPruneAt = 0
+
+  return betterAuth({
+    ...options,
+    account: { accountLinking: { enabled: false } },
+    session: { cookieCache: { enabled: false } },
+    plugins: [
+      ...(authMode === 'hub' && clientId && clientSecret && discoveryUrl
+        ? [genericOAuth({ config: [{
+          providerId: 'letar-auth',
+          clientId,
+          clientSecret,
+          discoveryUrl,
+          pkce: true,
+          scopes: ['openid', 'profile', 'email'],
+        }] })]
+        : []),
+      ...(authMode === 'email' && transport && from ? [emailSignIn({
+        store,
+        confirmationPath: '/sign-in/confirm',
+        validateContinuation: (url) => url.pathname === '/account' && !url.search && !url.hash,
+        sendEmail: async ({ to, code, verificationUrl, expiresInSeconds }) => {
+          const now = Date.now()
+          if (now >= nextPruneAt) {
+            nextPruneAt = now + 60 * 60 * 1000
+            void store.pruneExpired(now).catch(() => {
+              nextPruneAt = Date.now() + 60 * 1000
+              console.error('Не удалось очистить истёкшие запросы входа.')
+            })
+          }
+          const { rowCount } = await database.query('SELECT 1 FROM "user" WHERE email = $1 AND "emailVerified"', [to])
+          if (!rowCount) { return { success: true } }
+          const result = await transport.sendMail({
+            from, to, subject: 'Ваш код для входа',
+            text: `Код для входа: ${code}\n\nПодтвердить по ссылке: ${verificationUrl}\n\nКод и ссылка действуют ${expiresInSeconds / 60} мин.`,
+          })
+          return { success: result.accepted.length === 1 }
+        },
+      })] : []),
+    ],
+  })
+}
+
+let auth: ReturnType<typeof createAuth> | undefined
+
+export function getAuth() {
+  return auth ??= createAuth()
+}
+
+export function authIsReady() {
+  return isAuthConfigured() && (authMode === 'hub'
+    ? Boolean(process.env.OIDC_CLIENT_ID && process.env.OIDC_CLIENT_SECRET && process.env.OIDC_DISCOVERY_URL)
+    : Boolean(process.env.LETAR_SMTP_URL && process.env.LETAR_SMTP_FROM))
+}
