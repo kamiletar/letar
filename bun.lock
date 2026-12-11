@@ -1172,9 +1172,10 @@
     },
     "libs/auth": {
       "name": "@letar/auth",
-      "version": "0.18.0",
+      "version": "0.18.1",
       "dependencies": {
         "@better-auth/utils": "^0.5.0",
+        "@letar/email-auth": "workspace:*",
         "@letar/pin-auth": "workspace:*",
         "@prisma/adapter-pg": "^7.10.0",
       },
@@ -1297,6 +1298,26 @@
       "devDependencies": {
         "@types/nodemailer": "^8.0.1",
       },
+    },
+    "libs/email-auth": {
+      "name": "@letar/email-auth",
+      "version": "0.1.0",
+      "peerDependencies": {
+        "@chakra-ui/react": "^3.0.0",
+        "better-auth": "~1.7.30",
+        "next": "^16.0.0",
+        "react": "^18.0.0 || ^19.0.0",
+        "react-dom": "^18.0.0 || ^19.0.0",
+        "zod": "^4.0.0",
+      },
+      "optionalPeers": [
+        "@chakra-ui/react",
+        "better-auth",
+        "next",
+        "react",
+        "react-dom",
+        "zod",
+      ],
     },
     "libs/env-load": {
       "name": "@letar/env-load",
@@ -1703,9 +1724,10 @@
     },
     "libs/pin-auth": {
       "name": "@letar/pin-auth",
-      "version": "0.8.0",
+      "version": "0.8.1",
       "dependencies": {
         "@letar/api-server": "workspace:*",
+        "@letar/email-auth": "workspace:*",
         "@letar/hooks": "workspace:*",
       },
       "peerDependencies": {
@@ -2971,6 +2993,8 @@
     "@letar/electron-storage": ["@letar/electron-storage@workspace:libs/electron-storage"],
 
     "@letar/email": ["@letar/email@workspace:libs/email"],
+
+    "@letar/email-auth": ["@letar/email-auth@workspace:libs/email-auth"],
 
     "@letar/env-load": ["@letar/env-load@workspace:libs/env-load"],
 

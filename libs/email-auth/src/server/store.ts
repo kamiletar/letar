@@ -16,7 +16,7 @@ export type EmailSignInProof =
   | { kind: 'link'; challengeId: string; proof: string }
 
 export type EmailSignInRedemption =
-  | { status: 'accepted'; recipient: string; callbackURL: string }
+  | { status: 'accepted'; recipient: string; callbackURL: string; browserKey: string; challengeId: string }
   | { status: 'invalid' | 'expired' | 'attempts' }
 
 export interface EmailSignInStore {
@@ -31,4 +31,6 @@ export interface EmailSignInStore {
   settle(browserKey: string, pendingId: string, delivered: boolean, now: number): Promise<boolean>
   /** Проверяет доказательство, учитывает попытку и потребляет запрос в одной атомарной операции. */
   redeem(proof: EmailSignInProof, now: number): Promise<EmailSignInRedemption>
+  markVerified(browserKey: string, challengeId: string, now: number): Promise<void>
+  getVerificationStatus(browserKey: string, now: number): Promise<'pending' | 'verified' | 'closed'>
 }

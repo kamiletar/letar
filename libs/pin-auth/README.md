@@ -28,6 +28,8 @@ bun add @chakra-ui/react react-icons
 
 ## Вход по ссылке и коду
 
+Для каталога вне монорепозитория используй [@letar/email-auth](../email-auth/README.md).
+
 Создай `createEmailSignInActions()` и передай его в `EmailSignInFlow` на странице входа.
 Приложение передаёт поля адреса и кода через `renderEmailForm` и `renderCodeForm`, используя
 свой `createForm`. Для страницы перехода из письма подключи `EmailSignInLinkConfirmation`

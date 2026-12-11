@@ -33,6 +33,8 @@ export {
 } from './create-auth-client'
 
 // Components
+export { AuthSessionChangeSignal, AuthSessionSync, type AuthSessionSyncProps } from '@letar/email-auth/next'
+export { notifyAuthSessionChanged } from '@letar/email-auth/next'
 export {
   assertAuthOk,
   type AssertAuthOkOptions,
@@ -41,7 +43,6 @@ export {
   resolveAuthErrorMessage,
 } from './assert-auth-ok'
 export { type AuthGuardProps, createAuthGuard } from './auth-guard'
-export { AuthSessionChangeSignal, AuthSessionSync, type AuthSessionSyncProps } from './auth-session-sync'
 export {
   createOAuthButtons,
   type OAuthButtonsProps,
@@ -54,7 +55,6 @@ export {
   ResendVerificationButton,
   type ResendVerificationButtonProps,
 } from './resend-verification-button'
-export { notifyAuthSessionChanged } from './session-change-channel'
 export { SessionProvider, type SessionProviderProps } from './session-provider'
 
 // Factories

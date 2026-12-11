@@ -1,15 +1,17 @@
 import type { betterAuth, BetterAuthPlugin, User } from 'better-auth'
 import { APIError, createAuthEndpoint, formCsrfMiddleware } from 'better-auth/api'
 import { setSessionCookie } from 'better-auth/cookies'
+import { revokeUnprovenAccountAccess } from 'better-auth/db'
 import { createHmac, randomBytes, randomInt } from 'node:crypto'
 import { z } from 'zod/v4'
-import { EMAIL_CODE_DEFAULTS } from '../email-code'
+import { EMAIL_CODE_DEFAULTS } from './email-code-defaults'
 import {
   EMAIL_SIGN_IN_BROWSER_BINDING_TTL_SEC,
   type EmailSignInChallenge,
   type EmailSignInProof,
   type EmailSignInStore,
 } from './store'
+import { verificationStream } from './verification-stream'
 
 export const EMAIL_SIGN_IN_DEFAULTS = {
   ...EMAIL_CODE_DEFAULTS,
@@ -36,6 +38,8 @@ export interface EmailSignInOptions {
     recipient: string
     headers: Headers
     adapter: AuthContext['internalAdapter']
+    /** Подтверждает адрес и отзывает доступ, созданный до доказательства владения почтой. */
+    revokeUnprovenAccess: (userId: string) => Promise<User | null>
   }) => Promise<Pick<User, 'id'> | null>
   /** Один вызов отправляет оба способа входа. Возвращает итог передачи письма провайдеру. */
   sendEmail: (input: {
@@ -209,6 +213,19 @@ export function emailSignIn(options: EmailSignInOptions) {
         return ctx.json({ ok: true } as const)
       }),
 
+      emailSignInVerificationStream: createAuthEndpoint('/email-sign-in/verification-stream', {
+        method: 'GET',
+        requireHeaders: true,
+      }, async (ctx) => {
+        const { context } = ctx
+        const browser = await ctx.getSignedCookie(browserCookie(context).name, context.secret)
+        if (!browser) {
+          return new Response(null, { status: 401 })
+        }
+        const browserKey = proof(context.secret, 'browser', browser)
+        return verificationStream(() => store.getVerificationStatus(browserKey, Date.now()), ctx.request?.signal)
+      }),
+
       completeEmailSignIn: createAuthEndpoint('/email-sign-in/complete', {
         method: 'POST',
         requireHeaders: true,
@@ -259,7 +276,12 @@ export function emailSignIn(options: EmailSignInOptions) {
         }
         const adapter = context.internalAdapter
         const candidate = options.resolveUser
-          ? await options.resolveUser({ recipient: result.recipient, headers: ctx.headers ?? new Headers(), adapter })
+          ? await options.resolveUser({
+            recipient: result.recipient,
+            headers: ctx.headers ?? new Headers(),
+            adapter,
+            revokeUnprovenAccess: (userId) => revokeUnprovenAccountAccess(ctx, userId),
+          })
           : (await adapter.findUserByEmail(result.recipient))?.user
         const user = candidate && await adapter.findUserById(candidate.id)
         if (!user?.emailVerified || user.email.toLowerCase() !== result.recipient) {
@@ -269,6 +291,7 @@ export function emailSignIn(options: EmailSignInOptions) {
         if (!session) {
           throw APIError.from('INTERNAL_SERVER_ERROR', restart)
         }
+        await store.markVerified(result.browserKey, result.challengeId, Date.now())
         await setSessionCookie(ctx, { session, user })
         // Вкладка, открывшая другую ссылку, может ожидать собственный запрос кода.
         if ('code' in ctx.body) {

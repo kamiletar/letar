@@ -11,6 +11,8 @@ export const EMAIL_SIGN_IN_POSTGRES_DDL = [
     browser_key text PRIMARY KEY,
     current_challenge jsonb,
     pending_challenge jsonb,
+    redeemed_challenge_id text,
+    verified_at bigint,
     attempts integer NOT NULL DEFAULT 0,
     touched_at bigint NOT NULL
   )`,
@@ -74,6 +76,8 @@ export function createPostgresEmailSignInStore(db: EmailSignInPostgresClient): E
         UPDATE letar_email_sign_in
         SET current_challenge = CASE WHEN ${delivered}::boolean THEN pending_challenge ELSE current_challenge END,
             attempts = CASE WHEN ${delivered}::boolean THEN 0 ELSE attempts END,
+            redeemed_challenge_id = CASE WHEN ${delivered}::boolean THEN NULL ELSE redeemed_challenge_id END,
+            verified_at = CASE WHEN ${delivered}::boolean THEN NULL ELSE verified_at END,
             pending_challenge = NULL,
             touched_at = ${now}::bigint
         WHERE browser_key = ${browserKey} AND pending_challenge->>'id' = ${pendingId}
@@ -92,6 +96,8 @@ export function createPostgresEmailSignInStore(db: EmailSignInPostgresClient): E
         status: EmailSignInRedemption['status']
         recipient: string | null
         callback_url: string | null
+        browser_key: string
+        challenge_id: string
       }[]>`
         WITH candidate AS MATERIALIZED (
           SELECT browser_key, current_challenge, attempts
@@ -115,22 +121,52 @@ export function createPostgresEmailSignInStore(db: EmailSignInPostgresClient): E
           SET current_challenge = CASE WHEN checked.status = 'accepted' THEN NULL ELSE target.current_challenge END,
               pending_challenge = CASE WHEN checked.status = 'accepted' THEN NULL ELSE target.pending_challenge END,
               attempts = CASE WHEN checked.status = 'invalid' THEN target.attempts + 1 ELSE target.attempts END,
+              redeemed_challenge_id = CASE WHEN checked.status = 'accepted' THEN checked.current_challenge->>'id'
+                ELSE target.redeemed_challenge_id END,
               touched_at = ${now}::bigint
           FROM checked
           WHERE target.browser_key = checked.browser_key
             AND (checked.status = 'accepted' OR (checked.status = 'invalid' AND ${byCode}::boolean))
           RETURNING target.browser_key
         )
-        SELECT checked.status,
+        SELECT checked.status, checked.browser_key, checked.current_challenge->>'id' AS challenge_id,
                CASE WHEN checked.status = 'accepted' THEN checked.current_challenge->>'recipient' END AS recipient,
                CASE WHEN checked.status = 'accepted' THEN checked.current_challenge->>'callbackURL' END AS callback_url
         FROM checked
         LEFT JOIN updated ON checked.browser_key = updated.browser_key
       `
       if (row?.status === 'accepted' && row.recipient && row.callback_url) {
-        return { status: 'accepted', recipient: row.recipient, callbackURL: row.callback_url }
+        return {
+          status: 'accepted',
+          recipient: row.recipient,
+          callbackURL: row.callback_url,
+          browserKey: row.browser_key,
+          challengeId: row.challenge_id,
+        }
       }
       return { status: row?.status === 'expired' || row?.status === 'attempts' ? row.status : 'invalid' }
+    },
+
+    async markVerified(browserKey, challengeId, now) {
+      await db.$executeRaw`
+        UPDATE letar_email_sign_in SET verified_at = ${now}::bigint
+        WHERE browser_key = ${browserKey} AND redeemed_challenge_id = ${challengeId}
+      `
+    },
+
+    async getVerificationStatus(browserKey, now) {
+      const before = now - EMAIL_SIGN_IN_BROWSER_BINDING_TTL_SEC * 1000
+      const [row] = await db.$queryRaw<{ status: 'pending' | 'verified' | 'closed' }[]>`
+        SELECT CASE
+          WHEN verified_at IS NOT NULL THEN 'verified'
+          WHEN (current_challenge->>'expiresAt')::bigint > ${now}::bigint
+            OR redeemed_challenge_id IS NOT NULL THEN 'pending'
+          ELSE 'closed'
+        END AS status
+        FROM letar_email_sign_in
+        WHERE browser_key = ${browserKey} AND touched_at > ${before}::bigint
+      `
+      return row?.status ?? 'closed'
     },
 
     async pruneExpired(now = Date.now()) {

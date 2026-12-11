@@ -301,6 +301,12 @@ describe.skipIf(!databaseURL)('вход по письму на PostgreSQL', () =
     }, email)
     const start = await auth.handler(post('start', { email }))
     const originalCookie = getCookie(start, 'letar_email_sign_in')
+    const streamURL = `${API_URL}/email-sign-in/verification-stream`
+    const anonymousStream = await auth.handler(new Request(streamURL))
+    expect(anonymousStream.status).toBe(401)
+    const stream = await auth.handler(new Request(streamURL, { headers: { cookie: originalCookie ?? '' } }))
+    expect(stream.status).toBe(200)
+    expect(stream.headers.get('content-type')).toContain('text/event-stream')
     const token = Object.fromEntries(new URLSearchParams(new URL(sent[0].verificationUrl).hash.slice(1)))
     const onPhone = await auth.handler(post('complete', token))
     expect(onPhone.status).toBe(200)
@@ -309,6 +315,7 @@ describe.skipIf(!databaseURL)('вход по письму на PostgreSQL', () =
       headers: new Headers({ cookie: originalCookie ?? '' }),
     })
     expect(originalSession).toBeNull()
+    expect(await stream.text()).toContain('data: {"verified":true}')
     const codeReplay = await auth.handler(post('complete', { code: sent[0].code }, originalCookie))
     expect(codeReplay.status).toBe(400)
     expect(db.session).toHaveLength(1)

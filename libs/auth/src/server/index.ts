@@ -97,24 +97,24 @@ export {
 } from './social-providers'
 
 // Код из письма + уведомление других вкладок (PLAN_EMAIL_CODE.md Фаза 0)
+export { EMAIL_SIGN_IN_DEFAULTS, emailSignIn, type EmailSignInOptions } from '@letar/email-auth/server'
+export {
+  createPostgresEmailSignInStore,
+  EMAIL_SIGN_IN_POSTGRES_DDL,
+  type EmailSignInPostgresClient,
+} from '@letar/email-auth/server'
+export type {
+  EmailSignInChallenge,
+  EmailSignInProof,
+  EmailSignInRedemption,
+  EmailSignInStore,
+} from '@letar/email-auth/server'
 export {
   createEmailCodeOptions,
   createEmailVerificationCode,
   EMAIL_CODE_DEFAULTS,
   EMAIL_CODE_DISABLED_PATHS,
 } from './email-code'
-export { EMAIL_SIGN_IN_DEFAULTS, emailSignIn, type EmailSignInOptions } from './email-sign-in/plugin'
-export {
-  createPostgresEmailSignInStore,
-  EMAIL_SIGN_IN_POSTGRES_DDL,
-  type EmailSignInPostgresClient,
-} from './email-sign-in/postgres'
-export type {
-  EmailSignInChallenge,
-  EmailSignInProof,
-  EmailSignInRedemption,
-  EmailSignInStore,
-} from './email-sign-in/store'
 export { VERIFICATION_STREAM_COOKIE, verificationStreamCookie } from './verification-stream/plugin'
 export { createVerificationStreamRoute, type CreateVerificationStreamRouteOptions } from './verification-stream/route'
 export { createVerificationStreamToken, readVerificationStreamToken } from './verification-stream/stream-token'

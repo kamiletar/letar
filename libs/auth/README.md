@@ -64,6 +64,8 @@ import { createAuth, createAuthChecks, createAuthGuards, createSessionHelpers } 
 
 #### Вход по ссылке и коду из письма
 
+Для каталога вне монорепозитория используй [@letar/email-auth](../email-auth/README.md).
+
 Подключи плагин `emailSignIn` к экземпляру Better Auth. Добавь
 `EMAIL_SIGN_IN_POSTGRES_DDL` в SQL-миграцию приложения и передай нативный клиент Prisma
 в `createPostgresEmailSignInStore`. Плагину передаются путь страницы подтверждения

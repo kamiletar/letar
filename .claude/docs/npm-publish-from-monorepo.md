@@ -13,11 +13,11 @@
 grep -l '"build:npm"' libs/*/project.json apps/*/project.json
 ```
 
-<!-- doc-count: {"cmd": "grep -l '\"build:npm\"' libs/*/project.json apps/*/project.json | wc -l", "expect": 19} -->
+<!-- doc-count: {"cmd": "grep -l '\"build:npm\"' libs/*/project.json apps/*/project.json | wc -l", "expect": 22} -->
 
 Отдельно: наличие `build:npm` ≠ пакет опубликован. Что реально уходит на npm, задаёт реестр
-[scripts/data/npm-published-packages.json](/scripts/data/npm-published-packages.json). В нём шесть
-пакетов волны 1 и два пакета стартера. Порядок в файле учитывает зависимости при публикации.
+[scripts/data/npm-published-packages.json](/scripts/data/npm-published-packages.json).
+Порядок в файле учитывает зависимости при публикации.
 
 | Пакет (тег)            | Зависит от (опубликованного) | Что проверяет smoke                                  |
 | ---------------------- | ---------------------------- | ---------------------------------------------------- |
@@ -27,6 +27,7 @@ grep -l '"build:npm"' libs/*/project.json apps/*/project.json
 | `forms-query`          | `forms-core`                 | Vite                                                 |
 | `zenstack-form-plugin` | —                            | ZenStack-генерация                                   |
 | `form-mcp`             | —                            | MCP по stdio                                         |
+| `email-auth`           | —                            | Next.js с Better Auth, Chakra и Forms                |
 | `nx-starter`           | —                            | `@letar/nx`, нейтральное приложение и игровой пример |
 | `create-letar`         | `@letar/nx` той же версии    | CLI `create-letar`, установка обоих профилей         |
 
@@ -53,7 +54,7 @@ grep -l '"build:npm"' libs/*/project.json apps/*/project.json
 
    ```bash
    node scripts/npm-release-preflight.mjs --project <тег-пакета> --skip-registry
-   node scripts/npm-smoke.mjs --only=next,vite     # части: next, vite, zenstack, mcp
+   node scripts/npm-smoke.mjs --only=next,vite     # части: next, email-auth, vite, zenstack, mcp
    ```
 
 3. **Коммит и push** в `main` (только по решению владельца).
@@ -84,7 +85,7 @@ npm dist-tag add @letar/forms-core@0.31.0 latest
 smoke и `npm publish --dry-run --offline`. Проверку реестра можно пропустить, пока зависимости готовятся к первой публикации.
 Реальную публикацию делает только тег.
 
-**Проверки на PR** — workflow `npm-packages.yml` (пути шести пакетов и скриптов выпуска): целостность + smoke,
+**Проверки на PR** — workflow `npm-packages.yml` (пути пакетов и скриптов выпуска): целостность + smoke,
 ничего не публикует и не имеет `id-token`.
 
 **Lockfile в CI: подмножество вместо `--frozen-lockfile`.** CI не выкачивает приватные submodule, поэтому

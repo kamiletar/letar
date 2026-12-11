@@ -1,11 +1,8 @@
 import type { EmailOTPOptions } from 'better-auth/plugins'
 
-/** Общие дефолты `emailOTP` для всех потребителей (R1 PLAN_EMAIL_CODE.md) — не расходиться. */
-export const EMAIL_CODE_DEFAULTS = {
-  otpLength: 6,
-  expiresInSec: 600,
-  allowedAttempts: 5,
-} as const
+import { EMAIL_CODE_DEFAULTS } from '@letar/email-auth/server'
+
+export { EMAIL_CODE_DEFAULTS }
 
 /**
  * Пути, которых не заказывал ни один потребитель (вход по коду и смена email по коду) —
