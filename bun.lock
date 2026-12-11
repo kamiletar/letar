@@ -711,7 +711,7 @@
     },
     "apps/driving-school": {
       "name": "driving-school",
-      "version": "0.240.40",
+      "version": "0.240.41",
       "dependencies": {
         "@letar/admin-ui": "workspace:*",
         "@letar/auth": "workspace:*",
@@ -719,6 +719,7 @@
         "@letar/demo-protection": "workspace:*",
         "@letar/driving-school-db": "workspace:*",
         "@letar/email": "workspace:*",
+        "@letar/email-auth": "0.1.0",
         "@letar/env-load": "workspace:*",
         "@letar/forms": "workspace:*",
         "@letar/forms-core": "workspace:*",
