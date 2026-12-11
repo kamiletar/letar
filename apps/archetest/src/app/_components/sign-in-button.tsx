@@ -4,6 +4,8 @@ import { Button, HStack, Text } from '@chakra-ui/react'
 import { LuLogOut, LuUser } from 'react-icons/lu'
 
 import { signInWithLetarAuth, signOut, useSession } from '@/lib/auth-client'
+import { ARCHETEST_SESSION_SCOPE } from '@/lib/session-return'
+import { notifyAuthSessionChanged } from '@letar/email-auth/next'
 
 /**
  * Кнопка входа / информация о пользователе
@@ -29,7 +31,15 @@ export function SignInButton() {
         <Button
           variant="ghost"
           size="sm"
-          onClick={() => signOut({ fetchOptions: { onSuccess: () => window.location.reload() } })}
+          onClick={() =>
+            signOut({
+              fetchOptions: {
+                onSuccess: () => {
+                  notifyAuthSessionChanged(ARCHETEST_SESSION_SCOPE)
+                  window.location.reload()
+                },
+              },
+            })}
         >
           <LuLogOut />
           Выйти

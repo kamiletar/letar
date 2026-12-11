@@ -2,6 +2,7 @@
 
 import { AuthHubForm } from '@/auth-hub-form'
 import { authClient } from '@/lib/auth-client'
+import { finishHubSignIn } from '@/lib/session-sync'
 import { EmailCodePanel, useEmailCodeVerification } from '@letar/pin-auth/client'
 import { createPinSchema } from '@letar/pin-auth/schemas'
 import { VerifiedElsewhere } from './verified-elsewhere'
@@ -40,7 +41,7 @@ export function VerifyEmailCode({ email, callbackUrl }: VerifyEmailCodeProps) {
     },
     onVerified: () => {
       // Сессия только что поставлена cookie better-auth — полная навигация, не router.push.
-      window.location.href = callbackUrl
+      finishHubSignIn(callbackUrl)
     },
   })
 

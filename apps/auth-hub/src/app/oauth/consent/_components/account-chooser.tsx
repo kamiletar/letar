@@ -1,6 +1,8 @@
 'use client'
 
 import { signOut } from '@/lib/auth-client'
+import { OIDC_AUTHORIZE_PATH } from '@/lib/email-sign-in-paths'
+import { notifyHubSessionChanged } from '@/lib/session-sync'
 import { Avatar, Box, Button, HStack, Stack, Text } from '@chakra-ui/react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { useCallback, useState } from 'react'
@@ -89,8 +91,9 @@ export function AccountChooser({ user, oidcParams }: AccountChooserProps) {
       await signOut({
         fetchOptions: {
           onSuccess: () => {
+            notifyHubSessionChanged()
             if (oidcParams && oidcParams.redirect_uri && oidcParams.response_type) {
-              router.push(`/sign-in?${new URLSearchParams(oidcParams).toString()}`)
+              window.location.assign(`${OIDC_AUTHORIZE_PATH}?${new URLSearchParams(oidcParams)}`)
               return
             }
             // Fallback: consent page params только

@@ -1,5 +1,6 @@
 'use client'
 
+import { notifyHubSessionChanged } from '@/lib/session-sync'
 import { Badge, Button, Flex, HStack, Text } from '@chakra-ui/react'
 import { useRouter } from 'next/navigation'
 import { useTransition } from 'react'
@@ -21,8 +22,12 @@ export function EmailRow({ id, email, verified }: EmailRowProps) {
       return
     }
     startTransition(async () => {
-      await setPrimaryEmail(id)
+      const result = await setPrimaryEmail(id)
+      if (!result.requireReauth) {
+        return
+      }
       // setPrimaryEmail завершает сессию (см. докстринг в emails.action.ts) — уводим на вход
+      notifyHubSessionChanged()
       router.push('/sign-in')
     })
   }

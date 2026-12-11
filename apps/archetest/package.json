@@ -1,6 +1,6 @@
 {
   "name": "@letar/archetest",
-  "version": "0.39.1",
+  "version": "0.39.2",
   "private": true,
   "nx": {
     "name": "archetest",
@@ -21,6 +21,7 @@
     ]
   },
   "dependencies": {
+    "@letar/email-auth": "0.1.0",
     "@letar/env-load": "workspace:*",
     "@letar/forms": "workspace:*",
     "@letar/glitchtip": "workspace:*",

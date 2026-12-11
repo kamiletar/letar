@@ -30,13 +30,14 @@ export function VerifiedElsewhere({ email, callbackUrl }: VerifiedElsewhereProps
       if (cancelled) {
         return
       }
-      setStatus(data?.user?.emailVerified ? 'has-session' : 'no-session')
+      const matches = data?.user?.emailVerified && data.user.email.toLowerCase() === email.toLowerCase()
+      setStatus(matches ? 'has-session' : 'no-session')
     })
 
     return () => {
       cancelled = true
     }
-  }, [])
+  }, [email])
 
   if (status === 'checking') {
     return (

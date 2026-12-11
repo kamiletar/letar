@@ -7,10 +7,12 @@ import {
   EMAIL_CODE_DISABLED_PATHS,
   verificationStreamCookie,
 } from '@letar/auth/server'
-import { reportEmailFailure, sendMagicLinkEmail, sendPasswordResetEmail, sendVerificationEmail } from '@letar/email'
+import { reportEmailFailure, sendPasswordResetEmail, sendVerificationEmail } from '@letar/email'
+import { emailSignIn } from '@letar/email-auth/server'
 import { prismaAdapter } from 'better-auth/adapters/prisma'
 import { emailOTP, genericOAuth, magicLink } from 'better-auth/plugins'
 import { sendVerificationEmailWithCode } from './auth-email'
+import { hubEmailSignInOptions } from './email-sign-in'
 import { passkeyPlugin } from './passkey/plugin'
 import { prisma } from './prisma'
 import { telegramPlugin } from './telegram/plugin'
@@ -43,7 +45,7 @@ export const auth = createAuth({
   ],
 
   // Код из письма + уведомление других вкладок (PLAN_EMAIL_CODE.md Фаза A)
-  disabledPaths: [...EMAIL_CODE_DISABLED_PATHS],
+  disabledPaths: [...EMAIL_CODE_DISABLED_PATHS, '/sign-in/magic-link'],
   revokeSessionsOnPasswordReset: true,
 
   email: {
@@ -111,21 +113,12 @@ export const auth = createAuth({
     // Cookie для SSE-уведомления «email подтверждён в другой вкладке»
     verificationStreamCookie(),
 
-    // Magic Link
-    magicLink({
-      sendMagicLink: async ({ email, url }) => {
-        const user = await prisma.user.findUnique({
-          where: { email },
-          select: { name: true },
-        })
+    emailSignIn(hubEmailSignInOptions),
 
-        const delivery = await sendMagicLinkEmail({
-          to: email,
-          userName: user?.name ?? undefined,
-          magicLinkUrl: url,
-        })
-        // Почтовый провайдер возвращает результат вместо исключения: нельзя обещать письмо при сбое.
-        if (!delivery.success) { throw new Error('Magic link delivery failed') }
+    // Только проверка выданных до смены сценария magic links. Новые письма идут через общий вход.
+    magicLink({
+      sendMagicLink: async () => {
+        throw new Error('Legacy magic links are no longer issued')
       },
       expiresIn: 900, // 15 минут
       disableSignUp: false,

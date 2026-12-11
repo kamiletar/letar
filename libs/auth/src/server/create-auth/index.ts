@@ -1,5 +1,5 @@
 import { oauthProvider as oauthProviderPlugin } from '@better-auth/oauth-provider'
-import { betterAuth } from 'better-auth'
+import { betterAuth, type BetterAuthPlugin } from 'better-auth'
 import { nextCookies } from 'better-auth/next-js'
 import { genericOAuth, jwt } from 'better-auth/plugins'
 
@@ -182,6 +182,23 @@ function buildHubClientAuth<TProfile extends HubClientAuthProfile>(profile: TPro
 function buildHubProviderAuth<TProfile extends HubProviderAuthProfile>(profile: TProfile) {
   const { email, rateLimit, oidcProvider: oidcConfig, account } = profile
 
+  const provider = oauthProviderPlugin({
+    loginPage: oidcConfig?.loginPage ?? '/sign-in',
+    consentPage: oidcConfig?.consentPage ?? '/oauth/consent',
+    allowDynamicClientRegistration: oidcConfig?.allowDynamicClientRegistration ?? false,
+    accessTokenExpiresIn: oidcConfig?.accessTokenExpiresIn ?? 3600,
+    refreshTokenExpiresIn: oidcConfig?.refreshTokenExpiresIn ?? 604800,
+    scopes: oidcConfig?.scopes ?? ['openid', 'profile', 'email', 'offline_access'],
+    // По умолчанию плагин ищет модель "oauthClient" — у нас таблица "oauthApplication"
+    // (унаследована от старого oidcProvider()). Без этой строки — BetterAuthError "Model
+    // oauthClient does not exist" на каждом /oauth2/authorize (найдено 2026-08-26, прод-инцидент
+    // после миграции a8efcc72 на @better-auth/oauth-provider — миграция плагина не сопровождалась
+    // миграцией схемы БД).
+    schema: {
+      oauthClient: { modelName: 'oauthApplication' },
+    },
+  })
+
   return betterAuth({
     secret: process.env.BETTER_AUTH_SECRET,
     database: profile.database,
@@ -275,22 +292,9 @@ function buildHubProviderAuth<TProfile extends HubProviderAuthProfile>(profile: 
       // jwt() обязателен для oauthProvider — JWKS/подпись id_token идут через него (Better Auth 1.7+,
       // старый oidcProvider() из ядра убран, замена — @better-auth/oauth-provider, см. CHANGELOG).
       jwt(),
-      oauthProviderPlugin({
-        loginPage: oidcConfig?.loginPage ?? '/sign-in',
-        consentPage: oidcConfig?.consentPage ?? '/oauth/consent',
-        allowDynamicClientRegistration: oidcConfig?.allowDynamicClientRegistration ?? false,
-        accessTokenExpiresIn: oidcConfig?.accessTokenExpiresIn ?? 3600,
-        refreshTokenExpiresIn: oidcConfig?.refreshTokenExpiresIn ?? 604800,
-        scopes: oidcConfig?.scopes ?? ['openid', 'profile', 'email', 'offline_access'],
-        // По умолчанию плагин ищет модель "oauthClient" — у нас таблица "oauthApplication"
-        // (унаследована от старого oidcProvider()). Без этой строки — BetterAuthError "Model
-        // oauthClient does not exist" на каждом /oauth2/authorize (найдено 2026-08-26, прод-инцидент
-        // после миграции a8efcc72 на @better-auth/oauth-provider — миграция плагина не сопровождалась
-        // миграцией схемы БД).
-        schema: {
-          oauthClient: { modelName: 'oauthApplication' },
-        },
-      }),
+      // Bun может разнести Better Auth Core 1.7.30 по двум peer-контекстам.
+      // Их реестры плагинов типизируются отдельно, хотя init использует тот же runtime API.
+      { ...provider, init: provider.init as NonNullable<BetterAuthPlugin['init']> },
       ...(profile.plugins ?? []),
       // nextCookies() — ВСЕГДА последним (требование Better Auth)
       nextCookies(),

@@ -6,6 +6,9 @@ import { beforeAll, describe, expect, it, vi } from 'vitest'
 
 import { Form } from '../../../'
 
+// Справочник и список обновляются асинхронно, под параллельной нагрузкой стандартной секунды не хватает.
+const CITY_DOM_WAIT = { timeout: 8_000 }
+
 const TestWrapper = ({ children }: { children: ReactNode }) => (
   <ChakraProvider value={defaultSystem}>{children}</ChakraProvider>
 )
@@ -48,32 +51,32 @@ async function submitted(onSubmit: ReturnType<typeof vi.fn>) {
   return onSubmit.mock.calls[0]![0] as { city: string }
 }
 
-describe('Form.Field.City — режим словаря', () => {
+describe('Form.Field.City — режим словаря', { timeout: 12_000 }, () => {
   it('без провайдера по умолчанию работает справочник', async () => {
     renderCity()
     await userEvent.click(input())
     // Пустой запрос: самые крупные города
-    await waitFor(() => expect(screen.getByRole('option', { name: /Москва/ })).toBeInTheDocument())
+    await screen.findByRole('option', { name: /Москва/ }, CITY_DOM_WAIT)
   })
 
   it('поиск по подстроке без учёта регистра и ё/е; регион показан под названием', async () => {
     renderCity()
     await search('королев')
-    const option = await screen.findByRole('option', { name: /Королёв/ })
+    const option = await screen.findByRole('option', { name: /Королёв/ }, CITY_DOM_WAIT)
     expect(option).toHaveTextContent('Московская область')
   })
 
   it('выбранный город попадает в форму строкой-названием', async () => {
     const onSubmit = renderCity()
     await search('тверь')
-    await userEvent.click(await screen.findByRole('option', { name: /Тверь/ }))
+    await userEvent.click(await screen.findByRole('option', { name: /Тверь/ }, CITY_DOM_WAIT))
     expect(await submitted(onSubmit)).toEqual({ city: 'Тверь' })
   })
 
   it('одноимённые города различаются регионом и в значении', async () => {
     const onSubmit = renderCity()
     await search('советск')
-    const kaliningrad = await screen.findByRole('option', { name: /Калининградская область/ })
+    const kaliningrad = await screen.findByRole('option', { name: /Калининградская область/ }, CITY_DOM_WAIT)
     await userEvent.click(kaliningrad)
     expect(await submitted(onSubmit)).toEqual({ city: 'Советск, Калининградская область' })
   })
@@ -81,30 +84,30 @@ describe('Form.Field.City — режим словаря', () => {
   it('«Другой город» — пункт со свободным вводом; введённый текст становится значением', async () => {
     const onSubmit = renderCity({ otherLabel: 'Другой город' })
     await search('Бишкек')
-    await userEvent.click(await screen.findByRole('option', { name: /Другой город.*Бишкек/ }))
+    await userEvent.click(await screen.findByRole('option', { name: /Другой город.*Бишкек/ }, CITY_DOM_WAIT))
     expect(await submitted(onSubmit)).toEqual({ city: 'Бишкек' })
   })
 
   it('allowOther={false} — список закрытый, пункта нет', async () => {
     renderCity({ allowOther: false, otherLabel: 'Другой город' })
     await search('Бишкек')
-    await screen.findByText(/Nothing found|Ничего не найдено/)
+    await screen.findByText(/Nothing found|Ничего не найдено/, {}, CITY_DOM_WAIT)
     expect(screen.queryByRole('option', { name: /Другой город/ })).toBeNull()
   })
 
   it('начальное значение из справочника показано в поле', async () => {
     renderCity({}, 'Тверь')
-    await waitFor(() => expect(input().value).toBe('Тверь'))
+    await waitFor(() => expect(input().value).toBe('Тверь'), CITY_DOM_WAIT)
   })
 
   it('начальное значение для повторяющегося названия показывает название без региона', async () => {
     renderCity({}, 'Советск, Калининградская область')
-    await waitFor(() => expect(input().value).toBe('Советск'))
+    await waitFor(() => expect(input().value).toBe('Советск'), CITY_DOM_WAIT)
   })
 
   it('значение вне справочника показано как есть', async () => {
     renderCity({}, 'Бишкек')
-    await waitFor(() => expect(input().value).toBe('Бишкек'))
+    await waitFor(() => expect(input().value).toBe('Бишкек'), CITY_DOM_WAIT)
   })
 
   it('source="provider" включает прежний режим подсказок: обычный текстовый ввод', () => {

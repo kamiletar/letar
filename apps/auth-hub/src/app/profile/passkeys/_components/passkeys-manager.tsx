@@ -3,7 +3,7 @@
 import { Badge, Button, HStack, Stack, Text } from '@chakra-ui/react'
 import { browserSupportsWebAuthn, startRegistration } from '@simplewebauthn/browser'
 import { useRouter } from 'next/navigation'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { LuPlus, LuTrash2 } from 'react-icons/lu'
 
 interface Passkey {
@@ -26,6 +26,13 @@ export function PasskeysManager({ passkeys: initialPasskeys }: PasskeysManagerPr
   const [adding, setAdding] = useState(false)
   const [deletingId, setDeletingId] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const [supportsWebAuthn, setSupportsWebAuthn] = useState<boolean | null>(null)
+
+  useEffect(() => {
+    // Проверка доступности WebAuthn требует браузерного окружения.
+    // oxlint-disable-next-line react/set-state-in-effect
+    setSupportsWebAuthn(browserSupportsWebAuthn())
+  }, [])
 
   async function handleAdd() {
     setAdding(true)
@@ -82,8 +89,6 @@ export function PasskeysManager({ passkeys: initialPasskeys }: PasskeysManagerPr
       setDeletingId(null)
     }
   }
-
-  const supportsWebAuthn = browserSupportsWebAuthn()
 
   return (
     <Stack gap={4}>
@@ -149,7 +154,7 @@ export function PasskeysManager({ passkeys: initialPasskeys }: PasskeysManagerPr
         </Button>
       )}
 
-      {!supportsWebAuthn && (
+      {supportsWebAuthn === false && (
         <Text fontSize="sm" color="fg.muted">
           Ваш браузер не поддерживает ключи доступа
         </Text>

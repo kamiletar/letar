@@ -167,6 +167,29 @@ model UserEmail {
 }
 
 // Rate Limiting
+// Запросы письма обслуживает общий auth-адаптер через параметризованный SQL.
+model EmailSignInChallenge {
+  browserKey       String @id @map("browser_key")
+  currentChallenge Json?  @map("current_challenge")
+  pendingChallenge Json?  @map("pending_challenge")
+  attempts         Int    @default(0)
+  touchedAt        BigInt @map("touched_at")
+  redeemedChallengeId String? @map("redeemed_challenge_id")
+  verifiedAt        BigInt? @map("verified_at")
+
+  @@deny('all', true)
+  @@index([touchedAt], map: "letar_email_sign_in_touched_at")
+  @@map("letar_email_sign_in")
+}
+
+model EmailSignInRate {
+  rateKey String @id @map("rate_key")
+  retryAt BigInt @map("retry_at")
+
+  @@deny('all', true)
+  @@map("letar_email_sign_in_rate")
+}
+
 model RateLimit {
   id          String   @id @default(cuid())
   key         String   @unique
