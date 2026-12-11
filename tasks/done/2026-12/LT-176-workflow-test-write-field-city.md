@@ -1,5 +1,5 @@
 ---
-id: LT-174
+id: LT-176
 title: Сохранить и проверить ожидание DOM в тестах Field.City в workflow-test-write
 status: done
 size: S
