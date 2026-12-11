@@ -7,6 +7,7 @@ import { assertProjectIsFree, projectLocation } from '../../utils/tree.js'
 import { generateApplication } from '../new-app/generator.js'
 import { generateLibrary } from '../new-lib/generator.js'
 import { installWorkspaceSkills } from '../skills/generator.js'
+import { installWorkspaceWorkflow } from './workspace-workflow.js'
 
 interface PresetOptions {
   workspaceName: string
@@ -126,6 +127,7 @@ export async function presetGenerator(tree: Tree, { workspaceName, scope = works
     },
     devDependencies: { [plugin]: pluginSpec, ...Object.fromEntries(tooling.map((name) => [name, versions[name]])) },
   })
+  installWorkspaceWorkflow(tree)
   tree.write(agentsPath, readFileSync(new URL('../../agents/base.md', import.meta.url)))
   const managedFiles = compatibility.upgrade.managedFiles.map((file) => ({
     ...file,
@@ -144,6 +146,8 @@ export async function presetGenerator(tree: Tree, { workspaceName, scope = works
       'apps/**',
       'libs/**',
       'docs/**',
+      'tasks/**',
+      'CHANGELOG.md',
       '.agents/skills/**',
       '.claude/skills/**',
       '.codex/config.toml',

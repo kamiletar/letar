@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest'
 import { newAppGenerator } from '../new-app/generator.js'
 import { newLibGenerator } from '../new-lib/generator.js'
 import { presetGenerator } from '../preset/generator.js'
+import { installWorkspaceWorkflow } from '../preset/workspace-workflow.js'
 import { installWorkspaceSkills, skillsGenerator } from './generator.js'
 
 const workspaceSkills = [
@@ -25,7 +26,16 @@ describe('навыки стартера', () => {
   it.each([undefined, 'games'] as const)('устанавливает навыки в пресет %s', async (example) => {
     const tree = createTreeWithEmptyWorkspace()
     await presetGenerator(tree, { workspaceName: 'outside', example })
-    expect(JSON.parse(tree.read('package.json', 'utf8')).scripts['update-starter']).toBe('letar-update-starter')
+    const scripts = JSON.parse(tree.read('package.json', 'utf8')).scripts
+    expect(scripts['update-starter']).toBe('letar-update-starter')
+    expect(scripts.check).toContain(scripts['tasks:check'])
+    expect(JSON.parse(tree.read('tasks/tasks.json', 'utf8'))).toEqual({
+      project: 'outside',
+      prefix: 'REPO',
+      frozen: [],
+    })
+    expect(tree.read('tasks/README.md', 'utf8')).toContain('bun run tasks:check')
+    expect(tree.read('CHANGELOG.md', 'utf8')).toContain('## [Unreleased]')
     for (const client of clients) {
       for (const name of workspaceSkills) {
         expect(tree.read(`${client}/skills/${name}/SKILL.md`, 'utf8')).toContain(`name: ${name}\n`)
@@ -56,6 +66,40 @@ describe('навыки стартера', () => {
       '«Продолжим»',
     )
     expect(tree.read('.claude/skills/idea-to-roadmap/SKILL.md', 'utf8')).toBe(skill)
+  })
+
+  it('добавляет проверку к командам и сохраняет ченджлог и очередь команды', () => {
+    const tree = createTreeWithEmptyWorkspace()
+    tree.write(
+      'package.json',
+      JSON.stringify({
+        name: 'outside',
+        version: '2.7.0',
+        scripts: { check: 'bun run check:team', tasks: 'bun scripts/tasks.mjs' },
+      }),
+    )
+    const preserved = {
+      'CHANGELOG.md': '# Наш ченджлог\n',
+      'tasks/README.md': '# Наши задачи\n',
+      'tasks/tasks.json': '{"project":"local","prefix":"OL"}\n',
+      'tasks/OL-001-local.md': 'Задача команды\n',
+    }
+    for (const [path, content] of Object.entries(preserved)) { tree.write(path, content) }
+
+    installWorkspaceWorkflow(tree)
+    installWorkspaceWorkflow(tree)
+
+    expect(JSON.parse(tree.read('package.json', 'utf8'))).toMatchObject({
+      version: '2.7.0',
+      scripts: {
+        tasks: 'bun scripts/tasks.mjs',
+        'tasks:check': 'letar-tasks --root . check',
+        check: 'letar-tasks --root . check && bun run check:team',
+      },
+    })
+    for (const [path, content] of Object.entries(preserved)) {
+      expect(tree.read(path, 'utf8')).toBe(content)
+    }
   })
 
   it('добавляет переносимые навыки при создании приложения и библиотеки', async () => {

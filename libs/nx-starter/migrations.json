@@ -2,7 +2,7 @@
   "generators": {
     "route-managed-workspace-skills": {
       "version": "0.4.4",
-      "description": "Подключить обновляемые инструкции навыков и сохранить правки команды",
+      "description": "Подключить обновляемые навыки, очередь задач и шаблон CHANGELOG с сохранением файлов команды",
       "factory": "./migrations/install-workspace-skills#routeManagedSkillsOnUpgrade"
     },
     "record-workspace-package-input": {

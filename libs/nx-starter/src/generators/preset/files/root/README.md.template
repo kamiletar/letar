@@ -22,8 +22,11 @@ bun run check
 bun run build
 ```
 
-`check` запускает проверку форматирования, линт, типизацию и тесты. `bun run format`
+`check` запускает проверку очереди задач, форматирования, линт, типизацию и тесты. `bun run format`
 применяет dprint. `bun run start` запускает готовую сборку.
+
+Очередь открывается командой `bun run tasks next`. Правила и команды есть в [tasks/README.md](tasks/README.md).
+Заметные изменения записывай в [CHANGELOG.md](CHANGELOG.md).
 
 ## Правила и обновления
 

@@ -7,7 +7,8 @@
   "types": "./index.d.ts",
   "bin": {
     "letar-attach-app": "./cli/attach-app.js",
-    "letar-update-starter": "./cli/update-starter.js"
+    "letar-update-starter": "./cli/update-starter.js",
+    "letar-tasks": "./tasks/tasks.mjs"
   },
   "generators": "./generators.json",
   "nx-migrations": "./migrations.json",
@@ -35,7 +36,8 @@
     "@eslint/js": "10.0.1",
     "typescript-eslint": "8.73.0",
     "@nx/devkit": "24.0.6",
-    "smol-toml": "1.9.1"
+    "smol-toml": "1.9.1",
+    "yaml": "2.9.1"
   },
   "peerDependencies": {
     "eslint": ">=10.0.0 <11",
