@@ -20,16 +20,17 @@ import { signInWithLetarAuth, useSession } from '@/lib/auth-client'
 function SignInContent() {
   const t = useTranslations('signIn')
   const searchParams = useSearchParams()
-  const { data: session } = useSession()
+  const { data: session, isPending } = useSession()
   const router = useRouter()
 
   useEffect(() => {
+    if (isPending) { return }
     if (session) {
       router.push('/')
     } else {
       signInWithLetarAuth(searchParams.get('callbackURL') || '/')
     }
-  }, [session, router, searchParams])
+  }, [session, isPending, router, searchParams])
 
   return (
     <VStack gap={3}>

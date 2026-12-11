@@ -1105,9 +1105,10 @@
     },
     "apps/time": {
       "name": "@letar/time",
-      "version": "0.5.19",
+      "version": "0.5.20",
       "dependencies": {
         "@letar/api-server": "workspace:*",
+        "@letar/email-auth": "0.1.0",
         "@letar/env-load": "workspace:*",
         "@letar/glitchtip": "workspace:*",
         "@letar/i18n-proxy": "workspace:*",
