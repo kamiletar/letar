@@ -146,6 +146,12 @@ assert.match(read('AGENTS.md'), /\]\(\.agents\/skills\/idea-to-roadmap\/SKILL\.m
 assert.match(read('.letar/AGENTS.base.md'), /\]\(\.\.\/\.agents\/skills\/idea-to-roadmap\/SKILL\.md\)/)
 const planningSkill = read('.agents/skills/idea-to-roadmap/SKILL.md')
 assert.match(planningSkill, /^---\r?\nname: idea-to-roadmap\r?\n/)
+const coreSkill = 'node_modules/@letar/nx/generators/skills/files-workspace/idea-to-roadmap/SKILL.md'
+assert.ok(planningSkill.includes(coreSkill))
+assert.match(read(coreSkill), /«Продолжим»/)
+const endSessionCore = 'node_modules/@letar/nx/generators/skills/files-workspace/end-session/SKILL.md'
+assert.ok(read('.agents/skills/end-session/SKILL.md').includes(endSessionCore))
+assert.match(read(endSessionCore), /DRY, декомпозиция/)
 assert.equal(read('.claude/skills/idea-to-roadmap/SKILL.md'), planningSkill)
 assert.ok(read('AGENTS.md').includes('AGENTS.local.md'))
 assert.ok(read('.gitignore').split(/\r?\n/).includes('AGENTS.local.md'))

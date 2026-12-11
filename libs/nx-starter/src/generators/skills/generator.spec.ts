@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest'
 import { newAppGenerator } from '../new-app/generator.js'
 import { newLibGenerator } from '../new-lib/generator.js'
 import { presetGenerator } from '../preset/generator.js'
-import { skillsGenerator } from './generator.js'
+import { installWorkspaceSkills, skillsGenerator } from './generator.js'
 
 const workspaceSkills = [
   'idea-to-roadmap',
@@ -41,7 +41,10 @@ describe('навыки стартера', () => {
     expect(tree.read('AGENTS.md', 'utf8')).toContain('«продолжим»')
     expect(tree.read('.letar/AGENTS.base.md', 'utf8')).toContain('](../.agents/skills/idea-to-roadmap/SKILL.md)')
     const skill = tree.read('.agents/skills/idea-to-roadmap/SKILL.md', 'utf8')
-    expect(skill).toContain('«Продолжим»')
+    expect(skill).toContain('node_modules/@letar/nx/generators/skills/files-workspace/idea-to-roadmap/SKILL.md')
+    expect(readFileSync(new URL('./files-workspace/idea-to-roadmap/SKILL.md', import.meta.url), 'utf8')).toContain(
+      '«Продолжим»',
+    )
     expect(tree.read('.claude/skills/idea-to-roadmap/SKILL.md', 'utf8')).toBe(skill)
   })
 
@@ -59,6 +62,29 @@ describe('навыки стартера', () => {
       expect(tree.read(`${root}/.claude/${skill}`, 'utf8')).toBe(codex)
       expect(tree.read(`${root}/AGENTS.md`, 'utf8')).toContain(`.agents/${skill}`)
     }
+  })
+
+  it('обновляет неизменённые навыки 0.4.3 и сохраняет файлы команды при повторном запуске', () => {
+    const tree = createTreeWithEmptyWorkspace()
+    const claude = '.claude/skills/repo/SKILL.md'
+    const codex = '.agents/skills/repo/SKILL.md'
+    const original = readFileSync(new URL('./files-workspace/repo/SKILL.md', import.meta.url), 'utf8')
+    const custom = original + '\nОсобое правило команды.\n'
+    const overlay = 'docs/skills/repo.md'
+    tree.write(claude, original.replaceAll('\r\n', '\n').replaceAll('\n', '\r\n'))
+    tree.write(codex, custom)
+    tree.write(overlay, 'Дополнения команды.')
+
+    installWorkspaceSkills(tree, { migratePublished: true })
+    expect(tree.read(claude, 'utf8')).toContain(
+      'node_modules/@letar/nx/generators/skills/files-workspace/repo/SKILL.md',
+    )
+    expect(tree.read(codex, 'utf8')).toBe(custom)
+    expect(tree.read(overlay, 'utf8')).toBe('Дополнения команды.')
+
+    const changes = tree.listChanges()
+    installWorkspaceSkills(tree, { migratePublished: true })
+    expect(tree.listChanges()).toEqual(changes)
   })
 
   it('дооснащает существующий проект и сохраняет собственные правила и навыки', () => {
@@ -87,8 +113,6 @@ describe('навыки стартера', () => {
     expect(tree.read('.claude/skills/project-catalog/SKILL.md', 'utf8')).toBe('# Настройки команды в workspace\n')
     expect(tree.read(`${app}/AGENTS.md`, 'utf8')).toBe('# Правила проекта\n')
     expect(tree.read('CLAUDE.md', 'utf8')).toBe('# Правила Claude Code\n')
-    expect(tree.read('.agents/skills/end-session/SKILL.md', 'utf8')).toBe(
-      readFileSync(new URL('./files-workspace/end-session/SKILL.md', import.meta.url), 'utf8'),
-    )
+    expect(tree.read('.agents/skills/end-session/SKILL.md', 'utf8')).toContain('docs/skills/end-session.md')
   })
 })

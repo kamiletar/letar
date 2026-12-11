@@ -1220,7 +1220,7 @@
     },
     "libs/create-letar": {
       "name": "create-letar",
-      "version": "0.4.3",
+      "version": "0.4.4",
       "dependencies": {
         "create-nx-workspace": "24.0.6",
       },
@@ -1669,7 +1669,7 @@
     },
     "libs/nx-starter": {
       "name": "@letar/nx",
-      "version": "0.4.3",
+      "version": "0.4.4",
       "dependencies": {
         "@eslint/js": "10.0.1",
         "@nx/devkit": "24.0.6",

@@ -127,6 +127,7 @@ export async function checkUpgrade({ workspace, archive, artifacts, dist, env, d
         'install-idea-to-roadmap-skill',
         'refresh-agent-task-workflow',
         'refresh-project-skill-workflow',
+        'route-managed-workspace-skills',
       ],
     )
     await run(['install', '--registry', registry + '/'])

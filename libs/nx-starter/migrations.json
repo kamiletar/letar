@@ -1,5 +1,10 @@
 {
   "generators": {
+    "route-managed-workspace-skills": {
+      "version": "0.4.4",
+      "description": "Подключить обновляемые инструкции навыков и сохранить правки команды",
+      "factory": "./migrations/install-workspace-skills#routeManagedSkillsOnUpgrade"
+    },
     "record-workspace-package-input": {
       "version": "0.3.0",
       "description": "Добавить корневой package.json в общие входы кэша",
