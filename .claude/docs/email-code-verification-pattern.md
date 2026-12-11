@@ -1,5 +1,10 @@
 # Паттерн: код из письма + уведомление других вкладок (Better Auth `emailOTP`)
 
+Для проектирования общего **входа** по ссылке или коду и синхронизации сессии
+ориентируйся на [LT-164](/tasks/LT-164-auth-standard-email-and-tabs.md).
+Ниже описано действующее подтверждение адреса. Статус подтверждения и сессия браузера
+проверяются отдельно.
+
 Общий серверный слой — `@letar/auth/server` (`libs/auth/src/server/verification-stream/`,
 `libs/auth/src/server/email-code.ts`), клиентский — `@letar/pin-auth/client`
 (`use-email-code-verification.ts`, `email-code-panel.tsx`). Заведён при планировании общего
