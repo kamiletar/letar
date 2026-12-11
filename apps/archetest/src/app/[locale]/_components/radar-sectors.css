@@ -1,0 +1,47 @@
+.radar-sector-legend {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.35em 1em;
+  padding: 0;
+  margin: 0.4em 0 0.8em;
+  list-style: none;
+  font-size: 0.8em;
+}
+
+.radar-sector-legend li {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4em;
+  white-space: nowrap;
+}
+
+.radar-sector-legend li > span {
+  display: inline-block;
+  width: 1.1em;
+  border-top: 0.24em solid var(--radar-sector-color);
+  border-radius: 0.25em;
+}
+
+[data-radar-sector="character"] { --radar-sector-color: var(--chakra-colors-blue-500); }
+[data-radar-sector="neurodivergence"] { --radar-sector-color: var(--chakra-colors-teal-500); }
+[data-radar-sector="triads"] { --radar-sector-color: var(--chakra-colors-purple-500); }
+[data-radar-sector="states"] { --radar-sector-color: var(--chakra-colors-orange-500); }
+[data-radar-sector="other"] { --radar-sector-color: var(--chakra-colors-gray-500); }
+
+.radar-sector-arc {
+  stroke: var(--radar-sector-color);
+  stroke-width: 3;
+  fill: none;
+  pointer-events: none;
+}
+
+@media print {
+  .result-report .radar-sector-legend {
+    display: flex;
+    padding: 0;
+    list-style: none;
+  }
+
+  .result-report .radar-sector-legend li { margin: 0; }
+}

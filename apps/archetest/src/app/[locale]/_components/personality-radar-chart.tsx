@@ -7,6 +7,8 @@ import { useEffect, useMemo, useState } from 'react'
 import { LuChevronDown } from 'react-icons/lu'
 import { PolarAngleAxis, PolarGrid, PolarRadiusAxis, Radar, RadarChart, ResponsiveContainer, Tooltip } from 'recharts'
 import { groupLegendPoints } from '../_lib/radar-legend'
+import { groupRadarAxes, radarSectorArc } from '../_lib/radar-sectors'
+import { RadarSectorLegend } from './radar-sectors'
 
 /** Порог ширины для мобильной адаптации */
 const MOBILE_BREAKPOINT = 640
@@ -74,6 +76,7 @@ function AxisTick({
   cx = 0,
   cy = 0,
   points,
+  sectorsByFirstCode,
   isMobile,
   onScaleSelect,
 }: {
@@ -83,11 +86,13 @@ function AxisTick({
   cx?: number
   cy?: number
   points: Map<string, RadarPoint>
+  sectorsByFirstCode: Map<string, ReturnType<typeof groupRadarAxes<string>>[number]>
   isMobile: boolean
   onScaleSelect?: (code: string) => void
 }) {
   const code = payload?.value ?? ''
   const point = points.get(code)
+  const sector = sectorsByFirstCode.get(code)
 
   // Смещаем подпись наружу вдоль оси, чтобы она не лежала на сетке
   const dx = x - cx
@@ -112,38 +117,48 @@ function AxisTick({
     : code
 
   return (
-    <text
-      x={tx}
-      y={ty}
-      textAnchor={textAnchor}
-      dominantBaseline="central"
-      role={onScaleSelect ? 'button' : undefined}
-      tabIndex={onScaleSelect ? 0 : undefined}
-      aria-label={onScaleSelect ? point?.name : undefined}
-      className={onScaleSelect ? 'radar-scale-link' : undefined}
-      onClick={onScaleSelect && (() => onScaleSelect(code))}
-      onKeyDown={onScaleSelect && ((event) => {
-        if (event.key === 'Enter' || event.key === ' ') {
-          event.preventDefault()
-          event.stopPropagation()
-          onScaleSelect(code)
-        }
-      })}
-      // style, а не SVG-атрибуты: атрибуты fill/font-weight перебиваются любым CSS-правилом
-      // (замер: font-weight="700" давал вычисленные 400), а CSS-переменные темы гарантированно
-      // работают только в CSS
-      style={{
-        fill: point?.lowConfidence ? 'var(--chakra-colors-fg-subtle)' : 'var(--chakra-colors-fg)',
-        opacity: point?.lowConfidence && !onScaleSelect ? 0.75 : 1,
-        fontSize: isMobile ? 12 : 13,
-        fontWeight: isHigh ? 700 : 500,
-        letterSpacing: '0.02em',
-        cursor: onScaleSelect ? 'pointer' : 'default',
-      }}
-    >
-      <title>{hint}</title>
-      {code}
-    </text>
+    <g>
+      {sector && (
+        <path
+          aria-hidden="true"
+          className="radar-sector-arc"
+          data-radar-sector={sector.title}
+          d={radarSectorArc(cx, cy, Math.max(dist - 2, 1), Math.atan2(dy, dx), sector.points.length, points.size)}
+        />
+      )}
+      <text
+        x={tx}
+        y={ty}
+        textAnchor={textAnchor}
+        dominantBaseline="central"
+        role={onScaleSelect ? 'button' : undefined}
+        tabIndex={onScaleSelect ? 0 : undefined}
+        aria-label={onScaleSelect ? point?.name : undefined}
+        className={onScaleSelect ? 'radar-scale-link' : undefined}
+        onClick={onScaleSelect && (() => onScaleSelect(code))}
+        onKeyDown={onScaleSelect && ((event) => {
+          if (event.key === 'Enter' || event.key === ' ') {
+            event.preventDefault()
+            event.stopPropagation()
+            onScaleSelect(code)
+          }
+        })}
+        // style, а не SVG-атрибуты: атрибуты fill/font-weight перебиваются любым CSS-правилом
+        // (замер: font-weight="700" давал вычисленные 400), а CSS-переменные темы гарантированно
+        // работают только в CSS
+        style={{
+          fill: point?.lowConfidence ? 'var(--chakra-colors-fg-subtle)' : 'var(--chakra-colors-fg)',
+          opacity: point?.lowConfidence && !onScaleSelect ? 0.75 : 1,
+          fontSize: isMobile ? 12 : 13,
+          fontWeight: isHigh ? 700 : 500,
+          letterSpacing: '0.02em',
+          cursor: onScaleSelect ? 'pointer' : 'default',
+        }}
+      >
+        <title>{hint}</title>
+        {code}
+      </text>
+    </g>
   )
 }
 
@@ -346,21 +361,26 @@ export function PersonalityRadarChart({
   // useMemo обязателен: recharts перезапускает анимацию построения на каждый новый массив
   // данных, и без мемоизации раскрытие расшифровки схлопывало диаграмму в точку и
   // заново «выращивало» её
-  const points = useMemo<RadarPoint[]>(
-    () =>
-      data.map((d, i) => {
+  const { points, sectors, sectorsByFirstCode } = useMemo(() => {
+    const comparisonByCode = new Map(comparisonData?.map((point) => [point.type, point.value]))
+    const groups = groupRadarAxes(data, (point) => point.type)
+    const points = groups.flatMap(({ points }) =>
+      points.map((d): RadarPoint => {
         const conf = confidence?.[d.type]
         return {
           code: d.type,
           name: d.label,
           clinical: showClinical ? d.clinicalLabel : undefined,
           value: d.value,
-          ...(comparisonData ? { comparison: comparisonData[i]?.value ?? 0 } : {}),
+          ...(comparisonData ? { comparison: comparisonByCode.get(d.type) ?? 0 } : {}),
           lowConfidence: conf === 'insufficient' || conf === 'low',
         }
-      }),
-    [data, comparisonData, confidence, showClinical],
-  )
+      })
+    )
+    const sectors = groups.map(({ title, points }) => ({ title, points: points.map(({ type }) => type) }))
+    const sectorsByFirstCode = new Map(sectors.length < 2 ? [] : sectors.map((sector) => [sector.points[0], sector]))
+    return { points, sectors, sectorsByFirstCode }
+  }, [data, comparisonData, confidence, showClinical])
   const pointsByCode = useMemo(() => new Map(points.map((p) => [p.code, p])), [points])
   const hasLowConfidence = points.some((p) => p.lowConfidence)
 
@@ -390,7 +410,13 @@ export function PersonalityRadarChart({
             <PolarAngleAxis
               dataKey="code"
               tick={(props: Record<string, unknown>) => (
-                <AxisTick {...props} points={pointsByCode} isMobile={isMobile} onScaleSelect={onScaleSelect} />
+                <AxisTick
+                  {...props}
+                  points={pointsByCode}
+                  sectorsByFirstCode={sectorsByFirstCode}
+                  isMobile={isMobile}
+                  onScaleSelect={onScaleSelect}
+                />
               )}
             />
             <Tooltip
@@ -428,6 +454,7 @@ export function PersonalityRadarChart({
           </RadarChart>
         </ResponsiveContainer>
       </Box>
+      <RadarSectorLegend sectors={sectors} />
       {/* Легенда: слои и пометка достоверности */}
       <HStack justify="center" mt={1} gap={4} flexWrap="wrap" fontSize="xs" color="fg.muted">
         {comparisonData && (

@@ -12,7 +12,9 @@ import {
   isFocusScale,
   PROFILE_SECTIONS,
 } from '../_lib/profile-sections'
+import { groupRadarAxes, radarSectorArc } from '../_lib/radar-sectors'
 import { buildResultReport, type ResultReportInput, type ResultReportRow } from '../_lib/result-report'
+import { RadarSectorLegend } from './radar-sectors'
 import './result-report.css'
 
 interface ResultReportProps extends Omit<ResultReportInput, 'locale'> {
@@ -187,42 +189,61 @@ export function ResultReport(
 function ReportRadar({ rows, title }: { rows: ResultReportRow[]; title: string }) {
   const center = 210
   const radius = 160
+  const groups = groupRadarAxes(rows, (row) => row.code)
+  const sectors = groups.map(({ title, points }) => ({ title, points: points.map(({ code }) => code) }))
+  const rowsInOrder = groups.flatMap(({ points }) => points)
+  const angleAt = (index: number) => (index / rows.length) * Math.PI * 2 - Math.PI / 2
   const point = (index: number, value: number) => {
-    const angle = (index / rows.length) * Math.PI * 2 - Math.PI / 2
+    const angle = angleAt(index)
     return { x: center + Math.cos(angle) * radius * value / 100, y: center + Math.sin(angle) * radius * value / 100 }
   }
   return (
-    <svg viewBox="0 0 420 420" role="img" aria-label={title} className="report-radar">
-      <title>{title}</title>
-      {[25, 50, 75, 100].map((value) => (
-        <g key={value}>
-          <circle cx={center} cy={center} r={radius * value / 100} className="report-grid" />
-          <text x={center + 4} y={center - radius * value / 100 + 12} className="report-ring-label">{value}%</text>
-        </g>
-      ))}
-      {rows.map((row, i) => {
-        const end = point(i, 100)
-        const label = point(i, 116)
-        const current = point(i, row.score ?? 0)
-        const nextRow = rows[(i + 1) % rows.length]
-        const next = point(i + 1, nextRow.score ?? 0)
-        return (
-          <g key={row.code}>
-            <line x1={center} y1={center} x2={end.x} y2={end.y} className="report-grid" />
-            <text x={label.x} y={label.y} textAnchor="middle" dominantBaseline="central" className="report-axis">
-              {row.code}
-            </text>
-            {row.score !== null && (
-              <>
-                {nextRow.score !== null && (
-                  <line x1={current.x} y1={current.y} x2={next.x} y2={next.y} className="report-value" />
-                )}
-                <circle cx={current.x} cy={current.y} r={3} className="report-dot" />
-              </>
-            )}
+    <>
+      <svg viewBox="0 0 420 420" role="img" aria-label={title} className="report-radar">
+        <title>{title}</title>
+        {[25, 50, 75, 100].map((value) => (
+          <g key={value}>
+            <circle cx={center} cy={center} r={radius * value / 100} className="report-grid" />
+            <text x={center + 4} y={center - radius * value / 100 + 12} className="report-ring-label">{value}%</text>
           </g>
-        )
-      })}
-    </svg>
+        ))}
+        {sectors.map((sector) => {
+          const firstAngle = angleAt(rowsInOrder.findIndex(({ code }) => code === sector.points[0]))
+          return (
+            <path
+              key={sector.title}
+              aria-hidden="true"
+              className="radar-sector-arc"
+              data-radar-sector={sector.title}
+              d={radarSectorArc(center, center, radius + 9, firstAngle, sector.points.length, rows.length)}
+            />
+          )
+        })}
+        {rowsInOrder.map((row, i) => {
+          const end = point(i, 100)
+          const label = point(i, 116)
+          const current = point(i, row.score ?? 0)
+          const nextRow = rowsInOrder[(i + 1) % rows.length]
+          const next = point(i + 1, nextRow.score ?? 0)
+          return (
+            <g key={row.code}>
+              <line x1={center} y1={center} x2={end.x} y2={end.y} className="report-grid" />
+              <text x={label.x} y={label.y} textAnchor="middle" dominantBaseline="central" className="report-axis">
+                {row.code}
+              </text>
+              {row.score !== null && (
+                <>
+                  {nextRow.score !== null && (
+                    <line x1={current.x} y1={current.y} x2={next.x} y2={next.y} className="report-value" />
+                  )}
+                  <circle cx={current.x} cy={current.y} r={3} className="report-dot" />
+                </>
+              )}
+            </g>
+          )
+        })}
+      </svg>
+      <RadarSectorLegend sectors={sectors} />
+    </>
   )
 }

@@ -38,6 +38,44 @@ function renderChart() {
 }
 
 describe('PersonalityRadarChart: расшифровка сокращений', () => {
+  it('группирует оси в порядке отчёта и связывает сравнение по коду, даже когда порядок расходится', () => {
+    const axes = [
+      { type: 'MAC', label: 'Гроссмейстер', value: 50 },
+      { type: 'ASD', label: 'Инженер', value: 25 },
+      ...data,
+      { type: 'NAR', label: 'Факел', value: 10 },
+      { type: 'HON', label: 'Весы', value: 72 },
+    ]
+    const comparison = axes.map((item) => ({ ...item, value: item.type === 'MAC' ? 97 : 2 })).reverse()
+    const onScaleSelect = vi.fn()
+    const { container, getByRole } = render(
+      <ChakraProvider value={defaultSystem}>
+        <NextIntlClientProvider locale="ru" messages={ruMessages}>
+          <PersonalityRadarChart
+            data={axes}
+            comparisonData={comparison}
+            title="Профиль"
+            comparisonTitle="Сравнение"
+            color="currentColor"
+            onScaleSelect={onScaleSelect}
+          />
+        </NextIntlClientProvider>
+      </ChakraProvider>,
+    )
+    const order = (selector: string) =>
+      [...container.querySelectorAll(selector)].map((el) => el.getAttribute('data-radar-sector'))
+    const expected = ['character', 'neurodivergence', 'triads', 'other']
+    expect(order('path.radar-sector-arc')).toEqual(expected)
+    expect(order('.radar-sector-legend li')).toEqual(expected)
+    expect(container.querySelector('.radar-sector-legend li')?.getAttribute('title')).toBe('PAR, SZD, NAR, OBC')
+    const axis = getByRole('button', { name: 'Гроссмейстер' })
+    fireEvent.keyDown(axis, { key: 'Enter' })
+    expect(onScaleSelect).toHaveBeenCalledWith('MAC')
+    expect(container.querySelector('[data-scope="collapsible"][data-part="root"]')?.textContent).toContain(
+      'Гроссмейстер50%⌀ 97',
+    )
+  })
+
   it('черты идут по убыванию балла, состояния (BAR/DPR) — отдельной группой', () => {
     const { container } = render(
       <ChakraProvider value={defaultSystem}>
