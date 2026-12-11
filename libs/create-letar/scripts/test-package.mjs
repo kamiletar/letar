@@ -29,6 +29,8 @@ const workspace = join(sandbox, 'my-games')
 const env = {
   ...process.env,
   NX_DAEMON: 'false',
+  // На Windows отдельные воркеры Nx могут не подключиться к именованному каналу за 30 секунд.
+  ...(process.platform === 'win32' && { NX_ISOLATE_PLUGINS: 'false' }),
   NX_TUI: 'false',
   NX_SKIP_NX_CACHE: 'true',
   NX_NO_CLOUD: 'true',
