@@ -2,6 +2,13 @@
 
 Формат основан на [Keep a Changelog](https://keepachangelog.com/ru/1.0.0/).
 
+## [0.57.6] — 2026-12-11
+
+### Fixed
+
+- Сборочный шаблон SQLite создаётся отдельно от локальной dev-БД.
+- Сборка на Windows распаковывает FFmpeg и Chromaprint встроенным `tar.exe` (LT-079).
+
 ## [0.57.5] — 2026-12-11
 
 ### Changed

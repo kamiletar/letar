@@ -391,7 +391,7 @@
     },
     "apps/animatrona": {
       "name": "@letar/animatrona",
-      "version": "0.57.5",
+      "version": "0.57.6",
       "dependencies": {
         "@letar/animatrona-types": "workspace:*",
         "@letar/animatrona-ui": "workspace:*",
@@ -860,7 +860,7 @@
     },
     "apps/kami-key-the": {
       "name": "kami-key-the",
-      "version": "1.9.34",
+      "version": "1.9.35",
       "dependencies": {
         "@letar/electron-monorepo-updater": "workspace:*",
       },

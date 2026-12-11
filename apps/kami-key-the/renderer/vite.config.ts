@@ -6,10 +6,10 @@ import { defineConfig } from 'vite'
 export default defineConfig({
   plugins: [react()],
   resolve: {
-    alias: {
-      '@letar/ui': path.resolve(__dirname, '../../../libs/ui/src/index.ts'),
-      '@letar/hooks': path.resolve(__dirname, '../../../libs/hooks/src/index.ts'),
-    },
+    alias: [
+      { find: /^@letar\/ui$/, replacement: path.resolve(__dirname, '../../../libs/ui/src/index.ts') },
+      { find: /^@letar\/hooks$/, replacement: path.resolve(__dirname, '../../../libs/hooks/src/index.ts') },
+    ],
     dedupe: ['react', 'react-dom'],
   },
   base: './',

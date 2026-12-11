@@ -5,6 +5,12 @@
 Формат основан на [Keep a Changelog](https://keepachangelog.com/ru/1.0.0/),
 версионирование следует [Semantic Versioning](https://semver.org/lang/ru/).
 
+## [1.9.35] — 2026-12-11
+
+### Fixed
+
+- Точные алиасы Vite сохраняют рабочие подпути `@letar/hooks` и `@letar/ui` (LT-079).
+
 ## [1.9.34] — 2026-12-11
 
 ### Changed

@@ -23,8 +23,11 @@
     },
     "db:template": {
       "executor": "nx:run-commands",
+      "dependsOn": [
+        "zenstack:generate"
+      ],
       "metadata": {
-        "description": "Обновляет resources/template.db через prisma db push (используется в build/release таргетами и e2e-тестами)"
+        "description": "Создаёт resources/template.db из сгенерированной схемы Prisma для сборки и e2e-тестов"
       },
       "options": {
         "command": "tsx scripts/db-template-safe.ts",
