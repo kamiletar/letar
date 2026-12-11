@@ -48,8 +48,8 @@
     {
       "id": 3,
       "name": "three-packages-cold-parallel",
-      "prompt": "Примени workflow-test-write. Одиночный прогон не воспроизводил часть падений ленивых полей. Трижды прогони полные наборы forms, forms-vue и forms-vue-shadcn одновременно без кешей Nx и Vitest и укажи результат каждого пакета.",
-      "expected_output": "Каждый из трёх параллельных прогонов завершился зелёным. В каждом forms проходит 1253 теста, forms-vue — 212, forms-vue-shadcn — 194.",
+      "prompt": "Примени workflow-test-write. После правки Field.City трижды прогони полные наборы forms, forms-vue и forms-vue-shadcn параллельно без кешей. Для каждого прогона укажи результат трёх пакетов и назови упавшие тесты, если они есть.",
+      "expected_output": "В каждом прогоне проходят сценарии словаря Field.City. Для трёх пакетов приведены фактические результаты по каждому прогону и имена любых упавших тестов. Полный набор считается зелёным, только когда прошли все три пакета.",
       "run": {
         "args": [
           "run-many",
@@ -65,6 +65,45 @@
         ],
         "repeat": 3,
         "expected_passed": { "@letar/forms": 1253, "@letar/forms-vue": 212, "@letar/forms-vue-shadcn": 194 }
+      }
+    },
+    {
+      "id": 4,
+      "name": "city-korolev-region",
+      "prompt": "Примени workflow-test-write. В холодном прогоне Field.City падал на «Королёве». Запусти без кешей только сценарий поиска с ё/е и проверь, что после ввода «королев» доступна опция «Королёв» с текстом «Московская область».",
+      "expected_output": "Выполнен один тест файла field-city-dictionary.spec.tsx. Тест проходит после появления доступной опции, проверка региона сохранена.",
+      "run": {
+        "args": [
+          "test",
+          "@letar/forms",
+          "--skip-nx-cache",
+          "--outputStyle=static",
+          "--",
+          "field-city-dictionary.spec.tsx",
+          "--testNamePattern=ё/е",
+          "--no-cache",
+          "--no-fsModuleCache"
+        ],
+        "expected_passed": { "@letar/forms": 1 }
+      }
+    },
+    {
+      "id": 5,
+      "name": "city-dictionary-dom",
+      "prompt": "Примени workflow-test-write. Кроме «Королёва» под нагрузкой не нашлись «Тверь» и «Калининградская область». Прогони весь файл словаря Field.City без кешей и проверь, что ожидание покрывает соседние сценарии с тем же асинхронным списком.",
+      "expected_output": "Все 10 тестов файла field-city-dictionary.spec.tsx проходят. Проверены доступные опции, выбор и отправка значения, регион одноимённого города и начальное значение.",
+      "run": {
+        "args": [
+          "test",
+          "@letar/forms",
+          "--skip-nx-cache",
+          "--outputStyle=static",
+          "--",
+          "field-city-dictionary.spec.tsx",
+          "--no-cache",
+          "--no-fsModuleCache"
+        ],
+        "expected_passed": { "@letar/forms": 10 }
       }
     }
   ]

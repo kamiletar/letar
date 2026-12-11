@@ -1,109 +1,19 @@
 ---
 name: workflow-test-write
-description: Используй этот скилл, когда пишешь unit, интеграционные или e2e-тесты по TDD, добавляешь регрессионную проверку или стабилизируешь тест, который иногда падает. Подходит для падений при ленивом рендере, ожидании DOM и параллельных прогонах Vitest через Nx.
+description: Используй этот скилл, когда пишешь unit, интеграционные или e2e-тесты, добавляешь регрессию или разбираешь нерегулярное падение Vitest. Подходит, если React Testing Library не находит асинхронную опцию, Vue-тест не видит ленивый редактор или таблицу либо тест падает только в параллельном прогоне Nx без кеша.
 ---
 
-# Test Write - Написание тестов
+# Разработка и стабилизация тестов
 
-Напиши тесты по методологии TDD (Red → Green → Refactor).
+- Для новой функциональности или регрессии сначала проверь, что тест падает по ожидаемой причине. После исправления повтори тот же сценарий.
+- Запускай unit и интеграционные тесты через `nx test <project>`, а Playwright через `nx e2e <project>-e2e`.
+- Если падение нерегулярное, повтори условия сбоя. Для асинхронного интерфейса жди наблюдаемый элемент или состояние. После правки сохрани проверки поведения, параллельность и настройки кешей.
 
-## Когда использовать
+## Ожидание DOM
 
-- Перед написанием новой функциональности (TDD)
-- Для покрытия существующего кода
-- После исправления бага (регрессионный тест)
+- Если React Testing Library не находит опцию при введённом запросе и открытом списке, прочитай [ожидание опций Field.City](references/react-city-dom.md). Там описано, как проверить стандартный тайм-аут и когда проверить соседние сценарии.
+- Если Vue-тест иногда не видит редактор, таблицу или обновлённое состояние кнопки, прочитай [ожидание DOM в Vue-тестах](references/vue-lazy-dom.md). Там указаны селекторы, лимиты ожидания и команда прогона без кешей.
 
-## Типы тестов
+## Запись результатов
 
-### Unit тесты (Vitest)
-
-```bash
-nx test <app>
-nx test <app> --watch
-nx test <app> --coverage
-```
-
-### E2E тесты (Playwright)
-
-```bash
-nx e2e <app>-e2e
-nx e2e <app>-e2e --ui
-```
-
-## TDD Workflow
-
-1. **Red** — Напиши падающий тест
-
-   ```typescript
-   it('should calculate total correctly', () => {
-     expect(calculateTotal([100, 200])).toBe(300)
-   })
-   ```
-
-2. **Green** — Напиши минимальный код для прохождения
-
-   ```typescript
-   function calculateTotal(items: number[]) {
-     return items.reduce((sum, item) => sum + item, 0)
-   }
-   ```
-
-3. **Refactor** — Улучши код, сохраняя тесты зелёными
-
-## Паттерны тестирования
-
-### Ленивые Vue-поля
-
-Если тест иногда не видит редактор, таблицу или обновлённое состояние кнопки, прочитай [ожидание DOM в Vue-тестах](references/vue-lazy-dom.md). Используй проверку фактического состояния DOM. В справке есть границы ожидания и команда повторного прогона без кешей.
-
-### Компоненты React
-
-```typescript
-import { render, screen } from '@testing-library/react'
-import { userEvent } from '@testing-library/user-event'
-
-it('should show error on invalid input', async () => {
-  render(<MyForm />)
-  await userEvent.type(screen.getByRole('textbox'), 'invalid')
-  await userEvent.click(screen.getByRole('button'))
-  expect(screen.getByText(/ошибка/i)).toBeInTheDocument()
-})
-```
-
-### Server Actions
-
-```typescript
-import { myAction } from './actions'
-
-it('should return data', async () => {
-  const result = await myAction({ input: 'test' })
-  expect(result.success).toBe(true)
-})
-```
-
-### ZenStack/Prisma (mock)
-
-```typescript
-vi.mock('@/lib/db', () => ({
-  prisma: {
-    user: {
-      findMany: vi.fn().mockResolvedValue([{ id: 1 }]),
-    },
-  },
-}))
-```
-
-## Чеклист
-
-- [ ] Тест понятно описывает поведение
-- [ ] Тестируются edge cases
-- [ ] Нет flaky тестов
-- [ ] Покрытие критичных путей
-
-## После написания тестов
-
-1. Обнови PLAN_TESTING.md со статистикой
-2. Запусти:
-   ```bash
-   nx test <app> --coverage
-   ```
+Укажи фактический результат по каждому пакету и перечисли упавшие сценарии. В проекте с `tasks/` запиши результат в файл задачи. Если проект ведёт статистику в `PLAN_TESTING.md`, обнови её там.
