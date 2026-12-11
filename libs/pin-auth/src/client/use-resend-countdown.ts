@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 
 export interface UseResendCountdownConfig {
   /** Начальное значение таймера в секундах (по умолчанию 60) */
@@ -40,6 +40,7 @@ export interface UseResendCountdownResult {
 export function useResendCountdown(config: UseResendCountdownConfig = {}): UseResendCountdownResult {
   const { initialSeconds = 60 } = config
   const [secondsLeft, setSecondsLeft] = useState(initialSeconds)
+  const deadline = useRef<number | null>(null)
 
   // Обратный отсчёт
   useEffect(() => {
@@ -47,20 +48,25 @@ export function useResendCountdown(config: UseResendCountdownConfig = {}): UseRe
       return
     }
 
-    const timer = setTimeout(() => {
-      setSecondsLeft((prev) => prev - 1)
+    deadline.current ??= Date.now() + secondsLeft * 1000
+    const timer = setInterval(() => {
+      const now = Date.now()
+      setSecondsLeft(Math.max(0, Math.ceil(((deadline.current ?? now) - now) / 1000)))
     }, 1000)
 
-    return () => clearTimeout(timer)
+    return () => clearInterval(timer)
   }, [secondsLeft])
 
   const reset = useCallback(() => {
+    deadline.current = Date.now() + initialSeconds * 1000
     setSecondsLeft(initialSeconds)
   }, [initialSeconds])
 
   const start = useCallback(
     (seconds?: number) => {
-      setSecondsLeft(seconds ?? initialSeconds)
+      const remaining = seconds ?? initialSeconds
+      deadline.current = Date.now() + remaining * 1000
+      setSecondsLeft(remaining)
     },
     [initialSeconds],
   )

@@ -117,6 +117,28 @@ describe('useEmailCodeVerification', () => {
     expect(result.current.canResend).toBe(false)
   })
 
+  it('слушает поток после неверного кода в новом сценарии входа', async () => {
+    const onVerifiedInOtherTab = vi.fn()
+    const { result } = renderHook(() =>
+      useEmailCodeVerification({
+        verify: async () => ({ ok: false, code: 'INVALID_OTP' }),
+        resend: vi.fn(),
+        onVerified: vi.fn(),
+        streamUrl: '/stream',
+        keepStreamDuringVerification: true,
+        onVerifiedInOtherTab,
+      })
+    )
+    await waitFor(() => expect(MockEventSource.instances).toHaveLength(1))
+    await act(async () => {
+      await result.current.submitCode('000000')
+    })
+    const source = MockEventSource.instances[0]
+    expect(source.closed).toBe(false)
+    act(() => source.emit('message', { verified: true }))
+    expect(onVerifiedInOtherTab).toHaveBeenCalledOnce()
+  })
+
   it('двойной submitCode не зовёт verify дважды', async () => {
     let resolveVerify: (v: { ok: true }) => void = () => {}
     const verify = vi.fn().mockImplementation(

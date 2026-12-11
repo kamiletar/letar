@@ -57,9 +57,9 @@ updated: 2026-12-11
 
 ## Журнал
 
-- 11 декабря 2026 года разложили реализацию. [LT-165](LT-165-auth-email-challenge.md)
-  и [LT-166](LT-166-auth-session-sync.md) идут параллельно. После них
-  [LT-167](LT-167-auth-email-flow-ui.md) собирает общий экран и браузерную проверку.
+- 11 декабря 2026 года разложили реализацию. [LT-165](done/2026-12/LT-165-auth-email-challenge.md)
+  и [LT-166](done/2026-12/LT-166-auth-session-sync.md) шли параллельно. После них
+  [LT-167](done/2026-12/LT-167-auth-email-flow-ui.md) добавила общий экран и браузерную проверку.
   [AH-013](../apps/auth-hub/tasks/AH-013-shared-email-sign-in.md) подключает Ключницу.
   [LT-170](LT-170-auth-portable-packages.md) делает сборку для отдельного workspace.
   Оба пилота, включая DA-013, входят в приёмку [LT-168](LT-168-starter-email-auth.md).

@@ -62,7 +62,7 @@ export function EmailCodePanel(props: EmailCodePanelProps) {
 
       {renderCodeForm({
         formKey: state.formKey,
-        disabled: state.isVerifying,
+        disabled: state.isVerifying || state.isResending,
         onComplete: state.submitCode,
       })}
 
@@ -79,6 +79,7 @@ export function EmailCodePanel(props: EmailCodePanelProps) {
               variant="ghost"
               size="sm"
               loading={state.isResending}
+              disabled={state.isVerifying}
               onClick={state.resendCode}
             >
               {texts.resend}

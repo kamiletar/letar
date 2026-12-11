@@ -41,6 +41,7 @@ export {
   resolveAuthErrorMessage,
 } from './assert-auth-ok'
 export { type AuthGuardProps, createAuthGuard } from './auth-guard'
+export { AuthSessionChangeSignal, AuthSessionSync, type AuthSessionSyncProps } from './auth-session-sync'
 export {
   createOAuthButtons,
   type OAuthButtonsProps,
@@ -53,6 +54,7 @@ export {
   ResendVerificationButton,
   type ResendVerificationButtonProps,
 } from './resend-verification-button'
+export { notifyAuthSessionChanged } from './session-change-channel'
 export { SessionProvider, type SessionProviderProps } from './session-provider'
 
 // Factories

@@ -22,6 +22,18 @@
 import { createAuthClient, OnlyFor, SessionProvider } from '@letar/auth/client'
 ```
 
+#### Синхронизация сессии во вкладках
+
+Подключай `AuthSessionSync` один раз в клиентских провайдерах, передавая тот же экземпляр
+`authClient`, которым пользуется остальной интерфейс, и стабильный `scope` приложения.
+Для результатов входа через серверный редирект подключай `AuthSessionChangeSignal` с тем же
+`scope` на странице возврата после установки cookie. Если вход завершает клиентский вызов,
+вызывай `notifyAuthSessionChanged(scope)` после успешного ответа сервера.
+
+Открытые вкладки перечитывают сессию с сервера. При смене сессии `AuthSessionSync` обновляет
+серверные компоненты текущего маршрута. Если клиентские запросы зависят от пользователя,
+передай их очистку или обновление в `onSessionChange`.
+
 #### ResendVerificationButton — передавай `authClient` напрямую, без адаптера
 
 `ResendVerificationButton` принимает узкий структурный тип `ResendCapableAuthClient`
@@ -49,6 +61,32 @@ import { ResendVerificationButton } from '@letar/auth/client'
 ```typescript
 import { createAuth, createAuthChecks, createAuthGuards, createSessionHelpers } from '@letar/auth/server'
 ```
+
+#### Вход по ссылке и коду из письма
+
+Подключи плагин `emailSignIn` к экземпляру Better Auth. Добавь
+`EMAIL_SIGN_IN_POSTGRES_DDL` в SQL-миграцию приложения и передай нативный клиент Prisma
+в `createPostgresEmailSignInStore`. Плагину передаются путь страницы подтверждения
+и отправитель письма. Письмо содержит `code` и `verificationUrl`.
+
+Общий API под базовым маршрутом Better Auth:
+
+| POST                      | Тело                                    | Успех             |
+| ------------------------- | --------------------------------------- | ----------------- |
+| `/email-sign-in/start`    | `{ email, callbackURL? }`               | `{ ok: true }`    |
+| `/email-sign-in/resend`   | `{}`                                    | `{ ok: true }`    |
+| `/email-sign-in/complete` | `{ code }` или `{ challengeId, token }` | `{ callbackURL }` |
+
+Страница из письма читает фрагмент URL и отправляет запрос только после действия
+пользователя. После успеха проверь установленную сессию и продолжи переход по
+`callbackURL`. При наличии разрешённых маршрутов возврата или OIDC передай
+`validateContinuation` с проверкой политики приложения.
+
+По умолчанию войдёт пользователь с подтверждённым адресом. Для регистрации, приглашений
+или дополнительных адресов передай `resolveRecipient` и `resolveUser` там, где они
+нужны. Эти адаптеры должны соблюдать правила проекта и пользоваться штатными хуками Better Auth.
+Вызывай `store.pruneExpired()` из периодического задания. Метод удаляет истёкшие лимиты
+и записи браузеров, к которым не обращались больше 30 минут.
 
 ## Быстрый старт
 
