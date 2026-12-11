@@ -1,6 +1,16 @@
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, unlinkSync, writeFileSync } from 'node:fs'
+import { createHash, randomUUID } from 'node:crypto'
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  realpathSync,
+  unlinkSync,
+  writeFileSync,
+} from 'node:fs'
 import { createRequire } from 'node:module'
 import { dirname, join, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
@@ -20,13 +30,13 @@ const manifestPath = join(repo, 'package.json')
 const lockPath = join(repo, 'bun.lock')
 const before = [readFileSync(manifestPath), readFileSync(lockPath)]
 
-function command(name, executable, args, cwd) {
+function command(name, executable, args, cwd, env = {}) {
   const child = spawnSync(executable, args, {
     cwd,
     windowsHide: true,
     encoding: 'utf8',
     timeout: 60000,
-    env: { ...process.env, NX_DAEMON: 'false', NX_ISOLATE_PLUGINS: 'false', NX_NO_CLOUD: 'true' },
+    env: { ...process.env, NX_DAEMON: 'false', NX_ISOLATE_PLUGINS: 'false', NX_NO_CLOUD: 'true', ...env },
   })
   writeFileSync(join(output, `${name}.log`), `${child.stdout ?? ''}${child.stderr ?? ''}`)
   if (child.error) { throw child.error }
@@ -275,10 +285,189 @@ results.push({
   evidence: 'Новый gitlink со старым lock: индекс 1, прежний HEAD 0; согласованные индекс и новый HEAD: 0',
 })
 
+const postgres = `letar-deps-eval-${randomUUID()}`
+const docker = (label, args) => command(label, 'docker', args, output)
+assert.equal(
+  docker('postgres-start', [
+    'run',
+    '--rm',
+    '-d',
+    '--pull=never',
+    '--name',
+    postgres,
+    '-e',
+    'POSTGRES_USER=ci',
+    '-e',
+    'POSTGRES_PASSWORD=ci-fixture',
+    '-e',
+    'POSTGRES_INITDB_ARGS=--auth-host=scram-sha-256',
+    '-e',
+    'POSTGRES_DB=ci',
+    'postgres:16-alpine',
+  ]),
+  0,
+  'См. postgres-start.log',
+)
+const sql = (label, database, password, statement) =>
+  docker(label, [
+    'exec',
+    '-e',
+    `PGPASSWORD=${password}`,
+    postgres,
+    'psql',
+    '-h',
+    '127.0.0.1',
+    '-U',
+    'ci',
+    '-d',
+    database,
+    '-tA',
+    '-v',
+    'ON_ERROR_STOP=1',
+    '-c',
+    statement,
+  ])
+try {
+  let ready = false
+  for (let attempt = 0; attempt < 30 && !ready; attempt++) {
+    ready = sql('postgres-ready', 'ci', 'ci-fixture', 'SELECT 1') === 0
+    if (!ready) { await Bun.sleep(500) }
+  }
+  assert(ready, 'См. postgres-ready.log')
+  for (const revision of ['baseline', 'candidate']) {
+    const database = `app_${revision}`
+    assert.equal(sql(`postgres-${revision}-create`, 'ci', 'ci-fixture', `CREATE DATABASE ${database}`), 0)
+    assert.equal(
+      sql(
+        `postgres-${revision}-schema`,
+        database,
+        'ci-fixture',
+        "CREATE TABLE items (name text); INSERT INTO items VALUES ('fixture')",
+      ),
+      0,
+    )
+    const query = 'SELECT current_database(), name FROM items'
+    assert.notEqual(sql(`postgres-${revision}-wrong`, database, 'wrong-password', query), 0)
+    assert.match(readFileSync(join(output, `postgres-${revision}-wrong.log`), 'utf8'), /password authentication failed/)
+    assert.equal(sql(`postgres-${revision}-ok`, database, 'ci-fixture', query), 0)
+    assert.equal(readFileSync(join(output, `postgres-${revision}-ok.log`), 'utf8').trim(), `${database}|fixture`)
+  }
+} finally {
+  assert.equal(docker('postgres-stop', ['stop', postgres]), 0, 'См. postgres-stop.log')
+}
+results.push({
+  id: 6,
+  passed: true,
+  evidence: 'Postgres 16: обе БД отклонили неверный пароль и вернули строку с корректным паролем',
+  limits: 'Исполнен слой БД на фикстурах; прогоны приложений на двух lock-файлах записаны в LT-079',
+})
+
+const templateApp = join(output, 'template-app')
+for (
+  const dir of [
+    'scripts',
+    'resources',
+    'prisma/data',
+    'prisma/migrations/20261024000000_init',
+    'renderer/src/generated',
+  ]
+) {
+  mkdirSync(join(templateApp, dir), { recursive: true })
+}
+const templateScript = 'scripts/db-template-safe.ts'
+writeFileSync(join(templateApp, templateScript), readFileSync(join(repo, 'apps/animatrona', templateScript)))
+writeFileSync(
+  join(templateApp, 'prisma.config.ts'),
+  "import { defineConfig } from 'prisma/config';\nexport default defineConfig({ schema: 'renderer/src/generated/schema.prisma', datasource: { url: 'file:prisma/data/app.db' } });\n",
+)
+writeFileSync(
+  join(templateApp, 'renderer/src/generated/schema.prisma'),
+  'datasource db {\n  provider = "sqlite"\n}\n\nmodel Item {\n  id Int @id\n}\n',
+)
+const tsx = require.resolve('tsx/cli')
+const Database = require('better-sqlite3')
+const devDb = join(templateApp, 'prisma/data/app.db')
+const dev = new Database(devDb)
+dev.exec('CREATE TABLE sentinel (value TEXT)')
+dev.close()
+const journals = ['-wal', '-shm', '-journal'].map((suffix) => devDb + suffix)
+for (const journal of journals) { writeFileSync(journal, 'fixture journal') }
+const digest = (file) => createHash('sha256').update(readFileSync(file)).digest('hex')
+const devHashes = () => [devDb, ...journals].map(digest)
+const beforeTemplate = devHashes()
+assert.equal(command('sqlite-template-ok', node, [tsx, templateScript], templateApp), 0, 'См. sqlite-template-ok.log')
+assert.deepEqual(devHashes(), beforeTemplate)
+const templateDb = join(templateApp, 'resources/template.db')
+const template = new Database(templateDb, { readonly: true, fileMustExist: true })
+assert.equal(template.pragma('integrity_check', { simple: true }), 'ok')
+assert.equal(template.prepare('SELECT count(*) as n FROM Item').get().n, 0)
+assert.equal(
+  template.prepare('SELECT migration_name FROM _prisma_migrations').get().migration_name,
+  '20261024000000_init',
+)
+template.close()
+const previousTemplate = digest(templateDb)
+assert.notEqual(
+  command('sqlite-template-error', node, [tsx, templateScript], templateApp, {
+    PRISMA_SCHEMA_ENGINE_BINARY: join(output, 'missing-schema-engine'),
+  }),
+  0,
+)
+assert.deepEqual(devHashes(), beforeTemplate)
+assert.equal(digest(templateDb), previousTemplate)
+assert.deepEqual(readdirSync(join(templateApp, 'resources')), ['template.db'])
+results.push({
+  id: 7,
+  passed: true,
+  evidence: 'SQLite валиден; хеши dev-БД и трёх журналов совпали; ошибка Prisma сохранила шаблон',
+})
+
+const npmManifest = join(workspace, 'package.json')
+const localBuilder = 'vendor/app-builder-lib'
+json(join(workspace, localBuilder, 'package.json'), { name: 'app-builder-lib', version: '26.18.0' })
+json(npmManifest, {
+  name: 'deps-skill-fixture',
+  private: true,
+  dependencies: { 'app-builder-lib': `file:./${localBuilder}` },
+  overrides: { 'app-builder-lib@26.18.0>tar': '^8.1.7' },
+})
+const npm = Bun.which('npm')
+assert(npm)
+const npmCli = process.platform === 'win32' ? join(dirname(npm), 'node_modules/npm/bin/npm-cli.js') : realpathSync(npm)
+assert.notEqual(
+  command('npm-scoped-override', node, [
+    npmCli,
+    '--cache',
+    join(output, 'npm-cache'),
+    'exec',
+    '--offline',
+    '--yes',
+    '--',
+    'app-builder-lib',
+    '--help',
+  ], workspace),
+  0,
+)
+assert.match(readFileSync(join(output, 'npm-scoped-override.log'), 'utf8'), /EINVALIDTAGNAME/)
+const scopedManifest = digest(npmManifest)
+writeFileSync(join(workspace, 'check.ts'), 'const version: number = 1; console.log(`local tsx ${version}`);\n')
+json(join(workspace, 'local-cli/project.json'), {
+  name: 'local-cli',
+  targets: { build: { command: `node "${tsx}" check.ts`, options: { cwd: '{workspaceRoot}' } } },
+})
+nxRun('build-with-local-cli', ['run', 'local-cli:build', '--output-style=static'])
+assert.match(readFileSync(join(output, 'build-with-local-cli.log'), 'utf8'), /local tsx 1/)
+assert.equal(digest(npmManifest), scopedManifest)
+results.push({
+  id: 8,
+  passed: true,
+  evidence: 'npm exec: EINVALIDTAGNAME; Nx с локальным tsx: 0, манифест с override побайтно сохранён',
+})
+
 assert.deepEqual(readFileSync(manifestPath), before[0])
 assert.deepEqual(readFileSync(lockPath), before[1])
 json(join(output, 'results.json'), {
-  mode: 'Текущий агент: изолированный dry-run, без независимой LLM-оценки',
+  mode: 'Текущий агент: изолированные проверки и воспроизведение измерений, без независимой LLM-оценки',
   results,
 })
 console.log(JSON.stringify({ output, results }, null, 2))
