@@ -296,7 +296,9 @@ async function checkMinimalApp() {
     assert.equal(
       response?.status,
       200,
-      `bun run dev не вернул HTTP 200 за ${devStartupTimeoutMs} мс (${origin}, код процесса: ${child.exitCode ?? child.signalCode ?? 'работает'}, последняя ошибка: ${lastError ?? 'нет'})`,
+      `bun run dev не вернул HTTP 200 за ${devStartupTimeoutMs} мс (${origin}, код процесса: ${
+        child.exitCode ?? child.signalCode ?? 'работает'
+      }, последняя ошибка: ${lastError ?? 'нет'})`,
     )
     assert.match(html, /<h1[^>]*>my-app<\/h1>/)
     const seconds = ((performance.now() - started) / 1000).toFixed(1)
