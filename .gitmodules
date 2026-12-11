@@ -58,3 +58,6 @@
 [submodule "apps/kami-e2e"]
 	path = apps/kami-e2e
 	url = git@github.com:kamiletar/letar-private-kami-e2e.git
+[submodule "apps/domain-auction"]
+	path = apps/domain-auction
+	url = git@github.com:kamiletar/letar-private-domain-auction.git
