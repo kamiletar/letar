@@ -939,19 +939,21 @@
     },
     "apps/mandala": {
       "name": "@letar/mandala",
-      "version": "0.40.40",
+      "version": "0.40.41",
       "dependencies": {
         "@letar/admin-ui": "workspace:*",
         "@letar/api-server": "workspace:*",
         "@letar/auth": "workspace:*",
         "@letar/demo-protection": "workspace:*",
         "@letar/email": "workspace:*",
+        "@letar/email-auth": "0.1.0",
         "@letar/env-load": "workspace:*",
         "@letar/glitchtip": "workspace:*",
         "@letar/i18n-proxy": "workspace:*",
         "@letar/pg-url": "workspace:*",
         "@letar/pin-auth": "workspace:*",
         "@letar/query-provider": "workspace:*",
+        "better-auth": "1.7.30",
       },
     },
     "apps/mandala-e2e": {

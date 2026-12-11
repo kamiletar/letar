@@ -287,6 +287,36 @@
       "welcome": "Welcome!",
       "subtitle": "Create an account to place orders"
     },
+    "emailSignIn": {
+      "title": "Sign in with a link or code",
+      "password": "Sign in with a password",
+      "email": "Email for a sign-in link or code",
+      "request": "Send me an email",
+      "codeTitle": "Enter the code from your email",
+      "code": "Email code",
+      "verify": "Verify code",
+      "hint": "You can also open the link in the email",
+      "editEmail": "Change email address",
+      "confirmed": "Email confirmed",
+      "continue": "Continue",
+      "checkingSession": "Checking whether you are signed in to this browser",
+      "noSession": "Sign in to this browser to continue.",
+      "invalidLink": "This link is invalid. Request a new email.",
+      "confirmLink": "Confirm sign-in",
+      "resend": "Resend email",
+      "resendIn": "Resend in {seconds} s",
+      "verified": "Signing in…",
+      "errors": {
+        "default": "Could not continue signing in. Try again.",
+        "EMAIL_SIGN_IN_DELIVERY_FAILED": "Could not send the email. Try again.",
+        "EMAIL_SIGN_IN_RATE_LIMITED": "Wait before requesting another email.",
+        "TOO_MANY_REQUESTS": "Too many requests. Try again later.",
+        "EMAIL_SIGN_IN_INVALID": "This link or code is invalid.",
+        "EMAIL_SIGN_IN_EXPIRED": "This email has expired. Request a new one.",
+        "EMAIL_SIGN_IN_ATTEMPTS": "Too many incorrect codes. Request a new email.",
+        "EMAIL_SIGN_IN_RESTART": "Start signing in again."
+      }
+    },
     "loginForm": {
       "email": "Email",
       "password": "Password",

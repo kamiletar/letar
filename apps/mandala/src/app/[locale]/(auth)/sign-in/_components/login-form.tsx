@@ -3,8 +3,11 @@
 import { loginUser } from '@/app/[locale]/(auth)/_actions/login.action'
 import { LoginSchema } from '@/app/[locale]/(auth)/_schemas/login.schema'
 import { Link as LocalizedLink, useRouter } from '@/i18n/navigation'
+import { AUTH_SESSION_SCOPE } from '@/lib/auth-client'
 import { Box, Text, VStack } from '@chakra-ui/react'
+import { notifyAuthSessionChanged } from '@letar/email-auth/next'
 import { Form } from '@letar/forms'
+import { useIsHydrated } from '@letar/hooks/browser'
 import { TouchLink } from '@letar/ui'
 import { useTranslations } from 'next-intl'
 import { useState } from 'react'
@@ -17,6 +20,7 @@ export function LoginForm({ callbackUrl = '/' }: LoginFormProps) {
   const router = useRouter()
   const t = useTranslations('auth.loginForm')
   const tErrors = useTranslations('auth.errors')
+  const hydrated = useIsHydrated()
   const [formError, setFormError] = useState<string | null>(null)
 
   const handleSubmit = async (data: { email: string; password: string }) => {
@@ -25,6 +29,7 @@ export function LoginForm({ callbackUrl = '/' }: LoginFormProps) {
     const result = await loginUser({ ...data, callbackUrl })
 
     if (result.success) {
+      notifyAuthSessionChanged(AUTH_SESSION_SCOPE)
       router.push(callbackUrl)
       router.refresh()
       return
@@ -67,11 +72,18 @@ export function LoginForm({ callbackUrl = '/' }: LoginFormProps) {
           type="email"
           autoComplete="email"
           placeholder="your@email.com"
+          disabled={!hydrated}
         />
 
-        <Form.Field.String name="password" label={t('password')} type="password" autoComplete="current-password" />
+        <Form.Field.String
+          name="password"
+          label={t('password')}
+          type="password"
+          autoComplete="current-password"
+          disabled={!hydrated}
+        />
 
-        <Form.Button.Submit colorPalette="fg" size="lg" width="full">
+        <Form.Button.Submit colorPalette="fg" size="lg" width="full" disabled={!hydrated}>
           {t('submit')}
         </Form.Button.Submit>
 

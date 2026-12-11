@@ -18,6 +18,7 @@ import { nextCookies } from 'better-auth/next-js'
 import { genericOAuth } from 'better-auth/plugins'
 import { cache } from 'react'
 import { prisma } from './db'
+import { mandalaEmailSignIn } from './email-sign-in'
 import { prismaAuth } from './prisma'
 import type { SessionWithRole, UserWithRole } from './types/auth.types'
 
@@ -52,7 +53,7 @@ export const auth = betterAuth({
 
   // Плагины
   plugins: [
-    nextCookies(),
+    mandalaEmailSignIn,
     // genericOAuth для Yandex — без discoveryUrl: discovery-документ Yandex не
     // отдаёт issuer, и better-auth падает на этом на каждом /api/auth/*-запросе
     // (не только yandex-специфичном). Явные endpoints — как в auth-hub/driving-school.
@@ -89,6 +90,7 @@ export const auth = betterAuth({
         }),
       ]
       : []),
+    nextCookies(),
   ],
 
   // Настройки сессии
@@ -118,6 +120,11 @@ export const auth = betterAuth({
     window: 60,
     max: 10,
     customRules: {
+      // Один вход или выход запускает проверку в каждой открытой вкладке.
+      '/get-session': {
+        window: 60,
+        max: 120,
+      },
       '/sign-in/*': {
         window: 900,
         max: 5,
