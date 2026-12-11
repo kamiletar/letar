@@ -26,14 +26,13 @@ function Stage5bTestForm(toolbarButtons?: string[]) {
 
 async function mountRichText(toolbarButtons?: string[]) {
   const wrapper = mount(Stage5bTestForm(toolbarButtons))
-  await vi.waitFor(
-    () => expect(wrapper.find('[data-field-name="content"] [contenteditable="true"]').exists()).toBe(true),
-    { timeout: 12_000 },
-  )
+  // Первый mount запускает импорт реализации и её зависимостей.
+  await import('./fields/field-rich-text-impl')
+  await vi.waitFor(() => wrapper.get('[data-field-name="content"] [contenteditable="true"]'), { timeout: 2_000 })
   return wrapper
 }
 
-describe('Этап 5 (продолжение) — FieldRichText', { timeout: 15_000 }, () => {
+describe('Этап 5 (продолжение) — FieldRichText', { timeout: 45_000 }, () => {
   it('загружается лениво и рендерит тулбар с редактором', async () => {
     const wrapper = await mountRichText()
 
