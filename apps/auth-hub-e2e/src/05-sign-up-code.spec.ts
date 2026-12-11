@@ -1,6 +1,6 @@
 import { expect, test } from './fixtures/base-test'
 
-// Отдельная регистрация заменена входом по ссылке; проверяем совместимость старых OIDC-ссылок.
+// Отдельная регистрация заменена входом по письму; проверяем совместимость старых OIDC-ссылок.
 // Верификация существующих аккаунтов и сброс пароля остаются в отдельных компонентах и спеках.
 test('регистрация передаёт полный OIDC-запрос в единый вход', async ({ page }) => {
   const query = new URLSearchParams({
@@ -15,5 +15,5 @@ test('регистрация передаёт полный OIDC-запрос в 
   await page.goto(`/sign-up?${query}`)
   await expect(page).toHaveURL(`/sign-in?${query}`)
   await page.getByRole('button', { name: 'Продолжить с почтой' }).click()
-  await expect(page.getByRole('button', { name: 'Получить ссылку' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Получить письмо' })).toBeVisible()
 })

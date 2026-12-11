@@ -1,6 +1,6 @@
 {
   "name": "auth-hub",
-  "version": "0.8.5",
+  "version": "0.9.0",
   "private": true,
   "nx": {
     "implicitDependencies": [
@@ -24,6 +24,7 @@
     "@letar/auth": "workspace:*",
     "@letar/demo-protection": "workspace:*",
     "@letar/email": "workspace:*",
+    "@letar/email-auth": "0.1.0",
     "@letar/env-load": "workspace:*",
     "@letar/forms": "workspace:*",
     "@letar/glitchtip": "workspace:*",

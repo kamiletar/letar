@@ -1,3 +1,4 @@
+import { HubSessionSync } from '@/lib/session-sync'
 import { ColorModeProvider, RootChakraProvider } from '@letar/chakra-provider'
 import { EmotionRegistry } from '@letar/chakra-provider/next'
 import { FormI18nProvider } from '@letar/forms'
@@ -30,6 +31,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           <RootChakraProvider>
             <ColorModeProvider>
               <FormI18nProvider locale="ru">
+                <HubSessionSync />
                 {children}
                 <CookieBanner appKey="auth-hub" />
                 <UmamiScriptConsent />

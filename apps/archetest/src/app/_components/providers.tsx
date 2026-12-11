@@ -1,7 +1,10 @@
 'use client'
 
+import { authClient } from '@/lib/auth-client'
+import { ARCHETEST_SESSION_SCOPE } from '@/lib/session-return'
 import { ColorModeProvider, RootChakraProvider } from '@letar/chakra-provider'
 import { EmotionRegistry } from '@letar/chakra-provider/next'
+import { AuthSessionSync } from '@letar/email-auth/next'
 import { FormI18nProvider } from '@letar/forms'
 import type { PropsWithChildren } from 'react'
 
@@ -24,7 +27,10 @@ export function Providers({ children, locale = 'ru' }: PropsWithChildren<{ local
     <EmotionRegistry>
       <ColorModeProvider>
         <RootChakraProvider value={system}>
-          <FormI18nProvider locale={locale}>{children}</FormI18nProvider>
+          <FormI18nProvider locale={locale}>
+            <AuthSessionSync authClient={authClient} scope={ARCHETEST_SESSION_SCOPE} />
+            {children}
+          </FormI18nProvider>
         </RootChakraProvider>
       </ColorModeProvider>
     </EmotionRegistry>
