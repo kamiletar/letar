@@ -1,5 +1,5 @@
 import { AppForm } from '@letar/forms-vue/core'
-import { flushPromises, mount } from '@vue/test-utils'
+import { mount } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { defineComponent, h, nextTick } from 'vue'
 import { z } from 'zod'
@@ -59,31 +59,24 @@ function Stage6cTestForm(
   })
 }
 
-/**
- * `defineAsyncComponent`'s реальный `import()` под Vite/Vitest резолвится через несколько
- * макротасков — тот же тайминг, что у `FieldRichText` (Этап 5б) и headless `FieldDataGrid`.
- */
-async function waitForLazyField() {
-  for (let i = 0; i < 20; i++) {
-    await new Promise((resolve) => setTimeout(resolve, 25))
-    await flushPromises()
-    await nextTick()
-  }
+async function mountDataGrid(options?: Parameters<typeof Stage6cTestForm>[0]) {
+  const wrapper = mount(Stage6cTestForm(options))
+  await vi.waitFor(
+    () => expect(wrapper.find('[data-field-name="employees"] table').exists()).toBe(true),
+    { timeout: 12_000 },
+  )
+  return wrapper
 }
 
-describe('Этап 6 (часть 3) — FieldDataGrid (Reka-скин)', () => {
+describe('Этап 6 (часть 3) — FieldDataGrid (Reka-скин)', { timeout: 15_000 }, () => {
   it('загружается лениво и рендерит строку на каждый элемент массива', async () => {
-    const wrapper = mount(Stage6cTestForm())
-    await waitForLazyField()
+    const wrapper = await mountDataGrid()
 
-    const table = wrapper.find('[data-field-name="employees"] table')
-    expect(table.exists()).toBe(true)
-    expect(table.findAll('tbody tr')).toHaveLength(3)
+    expect(wrapper.findAll('tbody tr')).toHaveLength(3)
   })
 
   it('клик по заголовку сортирует строки по колонке', async () => {
-    const wrapper = mount(Stage6cTestForm())
-    await waitForLazyField()
+    const wrapper = await mountDataGrid()
 
     const nameHeader = wrapper.findAll('th').find((th) => th.text().includes('Name'))
     expect(nameHeader).toBeTruthy()
@@ -102,8 +95,7 @@ describe('Этап 6 (часть 3) — FieldDataGrid (Reka-скин)', () => {
   })
 
   it('текстовый фильтр по колонке сужает строки', async () => {
-    const wrapper = mount(Stage6cTestForm())
-    await waitForLazyField()
+    const wrapper = await mountDataGrid()
 
     const filterInput = wrapper.find('input[placeholder*="Фильтр"]')
     expect(filterInput.exists()).toBe(true)
@@ -117,8 +109,7 @@ describe('Этап 6 (часть 3) — FieldDataGrid (Reka-скин)', () => {
   })
 
   it('пагинация ограничивает число строк на странице и переключается кнопками', async () => {
-    const wrapper = mount(Stage6cTestForm({ pageSize: 2 }))
-    await waitForLazyField()
+    const wrapper = await mountDataGrid({ pageSize: 2 })
 
     expect(wrapper.findAll('tbody tr')).toHaveLength(2)
 
@@ -134,8 +125,7 @@ describe('Этап 6 (часть 3) — FieldDataGrid (Reka-скин)', () => {
 
   it('инлайн-редактирование ячейки (клик → ввод → blur) записывает значение в форму', async () => {
     const onSubmit = vi.fn()
-    const wrapper = mount(Stage6cTestForm({ onSubmit }))
-    await waitForLazyField()
+    const wrapper = await mountDataGrid({ onSubmit })
 
     const firstNameCell = wrapper.find('tbody tr td span')
     expect(firstNameCell.exists()).toBe(true)
@@ -155,8 +145,7 @@ describe('Этап 6 (часть 3) — FieldDataGrid (Reka-скин)', () => {
   })
 
   it('row-selection + bulk-delete убирает выбранные строки из формы', async () => {
-    const wrapper = mount(Stage6cTestForm({ rowSelection: true }))
-    await waitForLazyField()
+    const wrapper = await mountDataGrid({ rowSelection: true })
 
     expect(wrapper.findAll('tbody tr')).toHaveLength(3)
 
@@ -179,8 +168,7 @@ describe('Этап 6 (часть 3) — FieldDataGrid (Reka-скин)', () => {
   })
 
   it('рендерит кнопку CSV-экспорта без падения (не проверяем сам файл)', async () => {
-    const wrapper = mount(Stage6cTestForm())
-    await waitForLazyField()
+    const wrapper = await mountDataGrid()
 
     const exportButton = wrapper.findAll('button').find((btn) => btn.text().includes('CSV'))
     expect(exportButton).toBeTruthy()

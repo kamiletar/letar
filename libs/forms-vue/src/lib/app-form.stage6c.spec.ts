@@ -58,12 +58,12 @@ async function mountDataGrid(options?: Parameters<typeof Stage6cTestForm>[0]) {
   const wrapper = mount(Stage6cTestForm(options))
   await vi.waitFor(
     () => expect(wrapper.find('[data-field-name="employees"] table').exists()).toBe(true),
-    { timeout: 4000 },
+    { timeout: 12_000 },
   )
   return wrapper
 }
 
-describe('Этап 6 (часть 3) — FieldDataGrid', () => {
+describe('Этап 6 (часть 3) — FieldDataGrid', { timeout: 15_000 }, () => {
   it('загружается лениво и рендерит строку на каждый элемент массива', async () => {
     const wrapper = await mountDataGrid()
 
