@@ -1,0 +1,26 @@
+{
+  "skill_name": "letar-starter",
+  "date": "2026-12-12",
+  "method": "Два реальных запуска генератора Nx 24.0.6 в сохранённом Windows workspace с отдельными каталогами графа. Сверка релизных архивов, отчёта Windows и конфигурации CI.",
+  "limits": "Полный пакетный тест повторно не запускался: сценарий 10 сверяет результат LT-174. Автоматический выбор навыка не проверялся.",
+  "results": [
+    {
+      "id": 9,
+      "status": "passed",
+      "actual": "При NX_ISOLATE_PLUGINS=true и false команда завершилась с кодом 1 и в обоих случаях дошла до ожидаемого требования --checks-passed. Тайм-аут из LT-174 при повторе не проявился. В test-package.mjs настройка изоляции задана объектом env дочерних команд под process.platform === 'win32'. Первый HTTP-ответ нейтрального приложения имеет отдельный лимит и сообщение с сетевой ошибкой и кодом процесса.",
+      "sources": [
+        "tasks/done/2026-12/LT-174-starter-windows-full-package.md",
+        "libs/create-letar/scripts/test-package.mjs"
+      ]
+    },
+    {
+      "id": 10,
+      "status": "passed",
+      "actual": "SHA-512 обоих архивов 0.5.1 совпал с сохранённым npm integrity. Код выхода 0 и progress.log подтвердили HTTP нейтрального приложения, PostgreSQL, обновление с сохранением строк и истории, Chromium и оба режима HTTP игрового проекта. У Windows в матрице starter-ci.yml full: '0', поэтому три флага полного прогона в CI выключены.",
+      "sources": [
+        "tasks/done/2026-12/LT-174-starter-windows-full-package.md",
+        ".github/workflows/starter-ci.yml"
+      ]
+    }
+  ]
+}

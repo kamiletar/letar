@@ -41,12 +41,34 @@ bun run nx run create-letar:test:handoff --output-style=stream
 количество команд и непустых ответов до HTTP 200. HTTPS на стенде использует домены `.test`
 и локальный CA. Публичный DNS и сертификат проверяются на соответствующем окружении.
 
-На Windows передай те же архивы и отдельный каталог отчёта. Для полной проверки установи
-`LETAR_STARTER_TEST_DATABASE=1`, `LETAR_STARTER_TEST_UPGRADE=1`,
-`LETAR_STARTER_TEST_BROWSER=1` и выполни `nx run create-letar:test:package --output-style=static`.
-Успешный прогон учебного проекта включает миграции с сохранением строк и истории, HTTP для
-`start` и `dev`, регистрацию, редактирование игр и изоляцию учётных записей в Chromium.
-Проверка нейтрального проекта фиксирует HTTP 200 от `bun run dev` отдельно.
+### Полная пакетная проверка на Windows
+
+Запусти Docker Desktop в режиме Linux containers и установи Chromium
+(`bun run playwright install --only-shell chromium`). Из корня Letar передай абсолютные пути к
+двум проверяемым архивам, свежий каталог отчёта и три флага в PowerShell:
+
+```powershell
+$env:LETAR_STARTER_NX_ARCHIVE = (Resolve-Path '<архив @letar/nx>').Path
+$env:LETAR_STARTER_CLI_ARCHIVE = (Resolve-Path '<архив create-letar>').Path
+$reportPath = Join-Path '.claude/artifacts' "starter-win-full-$(New-Guid)"
+$env:LETAR_STARTER_TEST_REPORT_DIR = (New-Item -ItemType Directory -Path $reportPath).FullName
+$env:LETAR_STARTER_TEST_DATABASE = '1'
+$env:LETAR_STARTER_TEST_UPGRADE = '1'
+$env:LETAR_STARTER_TEST_BROWSER = '1'
+bun run nx run create-letar:test:package --output-style=stream
+```
+
+Если построение графа исходного Letar задерживает запуск пакетного скрипта, проверь, что
+`libs/nx-starter/dist/package.json` существует и соответствует версии архивов. При необходимости
+собери пакет через `node libs/nx-starter/scripts/build.mjs`. С теми же переменными запусти
+`node libs/create-letar/scripts/test-package.mjs`. Скрипт использует `dist` для подготовки
+фикстуры обновления. Этот путь проверен в [LT-174](/tasks/done/2026-12/LT-174-starter-windows-full-package.md).
+
+Проверь код выхода 0 и последнюю строку `Все включённые проверки пройдены` в `progress.log`.
+Сверь отдельный HTTP 200 нейтрального проекта, сохранность строк PostgreSQL и журнала миграций
+при обновлении, регистрацию, редактирование игр и изоляцию учётных записей в Chromium, HTTP 200
+игрового проекта для `start` и `dev`. В текущей матрице CI на Windows запускается smoke архивов
+и HTTP. Для утверждения о полном прогоне Windows нужны результаты всех трёх флагов.
 
 ## Типичные ошибки и подводные камни
 
@@ -57,6 +79,16 @@ bun run nx run create-letar:test:handoff --output-style=stream
 - На Windows создание учебного проекта упало с `EPERM` на временном каталоге. В
   [cli.ts](/libs/create-letar/src/cli.ts) ограничены повторы переноса и удаления временных
   файлов. Повтори проверку свежего архива в пустом каталоге и сверяй исходную ошибку.
+- В Nx 24.0.6 сообщение `was not connected to within 30 seconds` означает сбой подключения
+  родительского процесса к именованному каналу воркера во время построения графа. При разборе
+  сбоя финализации запусти в сохранённом workspace `bun run nx g @letar/nx:upgrade-finalize --dry-run`
+  с `NX_DAEMON=false`, `NX_VERBOSE_LOGGING=true` и `NX_ISOLATE_PLUGINS=true`. Повтори с
+  `NX_ISOLATE_PLUGINS=false`. В [LT-174](/tasks/done/2026-12/LT-174-starter-windows-full-package.md)
+  первый запуск показал тайм-ауты `package-json` и `project-json`, второй дошёл до ожидаемого
+  требования `--checks-passed`. Если оба запуска дошли до этого требования, зафиксируй, что
+  тайм-аут в повторной проверке не проявился. [Пакетный скрипт](/libs/create-letar/scripts/test-package.mjs)
+  сам задаёт `NX_ISOLATE_PLUGINS=false` дочерним командам на Windows. При сбое HTTP после запуска
+  Next.js проверь последнюю сетевую ошибку и код процесса в логе пакетного скрипта.
 - В прогоне 0.3.1 дополнительный локальный Linux `bun run dev` в Docker Desktop завершился
   до HTTP 200. Сквозной VPS-прогон подтвердил HTTP для собранных образов. Проверку Linux `dev`
   повтори на чистом Linux при приёмке публичной установки.
