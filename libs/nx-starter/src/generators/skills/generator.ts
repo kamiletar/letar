@@ -1,6 +1,7 @@
 import { joinPathFragments, readProjectConfiguration, type Tree } from '@nx/devkit'
 import { createHash } from 'node:crypto'
 import { readdirSync, readFileSync } from 'node:fs'
+import { installFormMcp } from './form-mcp.js'
 import { projectSkillName, workspaceProjectSkill } from './project-skill.js'
 import publishedSkills from './workspace-skills-0.4.3.json' with { type: 'json' }
 
@@ -51,6 +52,7 @@ export function installWorkspaceSkills(tree: Tree, { migratePublished = false } 
     }
     addSkill(tree, '', name, content)
   }
+  installFormMcp(tree)
   if (tree.exists('AGENTS.md')) { addFile(tree, 'CLAUDE.md', '@AGENTS.md\n') }
 }
 

@@ -145,6 +145,8 @@ export async function presetGenerator(tree: Tree, { workspaceName, scope = works
       'docs/**',
       '.agents/skills/**',
       '.claude/skills/**',
+      '.codex/config.toml',
+      '.mcp.json',
       ...(games ? ['scripts/setup.mjs', 'scripts/setup-games.mjs', 'compose.yaml', '.env.example'] : []),
       '.gitignore',
       'AGENTS.md',

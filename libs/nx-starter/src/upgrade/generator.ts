@@ -42,6 +42,7 @@ export function upgradePlan(tree: Tree) {
       ...steps.map(([step, description]) =>
         `${manifest.completedMigrations.includes(step) ? 'Готово' : 'Ожидает'}: ${step} — ${description}`
       ),
+      'Проектные настройки form-mcp добавляются без замены существующего сервера с этим именем.',
       'Навыки Starter читают базу из пакета и дополнения из docs/skills/. Изменённые SKILL.md и AGENTS.md сохраняются.',
       'Сохрани рабочий checkpoint. Проверь изменения package.json и порядок в migrations.json.',
       'Выполни bun run nx migrate --run-migrations --agentic=false --create-commits=false --skip-install.',

@@ -1,5 +1,6 @@
 import { createTreeWithEmptyWorkspace } from '@nx/devkit/testing'
 import { readFileSync } from 'node:fs'
+import { parse } from 'smol-toml'
 import { describe, expect, it } from 'vitest'
 import { newAppGenerator } from '../new-app/generator.js'
 import { newLibGenerator } from '../new-lib/generator.js'
@@ -9,6 +10,7 @@ import { installWorkspaceSkills, skillsGenerator } from './generator.js'
 const workspaceSkills = [
   'idea-to-roadmap',
   'repo',
+  'update-deps',
   'new-app',
   'new-lib',
   'project-skill',
@@ -37,6 +39,13 @@ describe('навыки стартера', () => {
       }
     }
     expect(tree.read('CLAUDE.md', 'utf8')).toBe('@AGENTS.md\n')
+    const mcpArgs = ['x', '--package', '@letar/form-mcp@2.7.0', 'form-mcp']
+    expect(JSON.parse(tree.read('.mcp.json', 'utf8'))).toEqual({
+      mcpServers: { 'form-mcp': { type: 'stdio', command: 'bun', args: mcpArgs } },
+    })
+    expect(parse(tree.read('.codex/config.toml', 'utf8'))).toEqual({
+      mcp_servers: { 'form-mcp': { command: 'bun', args: mcpArgs } },
+    })
     expect(tree.read('AGENTS.md', 'utf8')).toContain('](.agents/skills/idea-to-roadmap/SKILL.md)')
     expect(tree.read('AGENTS.md', 'utf8')).toContain('«продолжим»')
     expect(tree.read('.letar/AGENTS.base.md', 'utf8')).toContain('](../.agents/skills/idea-to-roadmap/SKILL.md)')
@@ -68,7 +77,7 @@ describe('навыки стартера', () => {
     const tree = createTreeWithEmptyWorkspace()
     const claude = '.claude/skills/forms/SKILL.md'
     const codex = '.agents/skills/forms/SKILL.md'
-    const original = readFileSync(new URL('./files-workspace/forms/SKILL.md', import.meta.url), 'utf8')
+    const original = readFileSync(new URL('../../../fixtures/forms-0.4.3.md', import.meta.url), 'utf8')
     const custom = original + '\nОсобое правило команды.\n'
     const overlay = 'docs/skills/forms.md'
     tree.write(claude, original.replaceAll('\r\n', '\n').replaceAll('\n', '\r\n'))
@@ -85,6 +94,44 @@ describe('навыки стартера', () => {
     const changes = tree.listChanges()
     installWorkspaceSkills(tree, { migratePublished: true })
     expect(tree.listChanges()).toEqual(changes)
+  })
+
+  it('дополняет настройки MCP и сохраняет файлы команды', () => {
+    const tree = createTreeWithEmptyWorkspace()
+    const codex = '# Локальная настройка команды\r\n[mcp_servers.existing]\r\nurl = "https://example.org/mcp"\r\n'
+    const existing = { type: 'http', url: 'https://example.org/mcp' }
+    const customSkill = '# Свой порядок обновления'
+    tree.write('.codex/config.toml', codex)
+    tree.write('.mcp.json', JSON.stringify({ other: true, mcpServers: { existing } }))
+    tree.write('.agents/skills/update-deps/SKILL.md', customSkill)
+
+    skillsGenerator(tree, {})
+    const codexConfig = tree.read('.codex/config.toml', 'utf8')
+    expect(codexConfig.startsWith(codex)).toBe(true)
+    expect(parse(codexConfig)).toMatchObject({
+      mcp_servers: { existing: { url: existing.url }, 'form-mcp': { command: 'bun' } },
+    })
+    expect(JSON.parse(tree.read('.mcp.json', 'utf8'))).toMatchObject({
+      other: true,
+      mcpServers: { existing, 'form-mcp': { type: 'stdio', command: 'bun' } },
+    })
+    expect(tree.read('.agents/skills/update-deps/SKILL.md', 'utf8')).toBe(customSkill)
+
+    const changes = tree.listChanges()
+    skillsGenerator(tree, {})
+    expect(tree.listChanges()).toEqual(changes)
+  })
+
+  it('сохраняет собственные настройки form-mcp при установке навыков', () => {
+    const tree = createTreeWithEmptyWorkspace()
+    const codex = 'mcp_servers = { form-mcp = { command = "custom" } }\n'
+    const claude = '{"mcpServers":{"form-mcp":{"command":"custom"}}}\n'
+    tree.write('.codex/config.toml', codex)
+    tree.write('.mcp.json', claude)
+
+    skillsGenerator(tree, {})
+    expect(tree.read('.codex/config.toml', 'utf8')).toBe(codex)
+    expect(tree.read('.mcp.json', 'utf8')).toBe(claude)
   })
 
   it('дооснащает существующий проект и сохраняет собственные правила и навыки', () => {
