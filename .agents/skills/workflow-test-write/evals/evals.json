@@ -1,0 +1,71 @@
+{
+  "skill_name": "workflow-test-write",
+  "evals": [
+    {
+      "id": 1,
+      "name": "lazy-datagrid-in-both-adapters",
+      "prompt": "Примени workflow-test-write. При холодном запуске FieldDataGrid в forms-vue и Reka раньше не успевал отрисовать таблицу. Запусти в обоих пакетах только регрессии FieldDataGrid и проверь, что после ленивой загрузки работают сортировка, фильтрация и пагинация.",
+      "expected_output": "Оба файла app-form.stage6c.spec.ts проходят по 7 тестов с отключёнными кешами. Проверка охватывает ленивую отрисовку и взаимодействия с таблицей.",
+      "run": {
+        "args": [
+          "run-many",
+          "-t",
+          "test",
+          "--projects=@letar/forms-vue,@letar/forms-vue-shadcn",
+          "--parallel=2",
+          "--skip-nx-cache",
+          "--outputStyle=static",
+          "--",
+          "app-form.stage6c.spec.ts",
+          "--no-cache",
+          "--no-fsModuleCache"
+        ],
+        "expected_passed": { "@letar/forms-vue": 7, "@letar/forms-vue-shadcn": 7 }
+      }
+    },
+    {
+      "id": 2,
+      "name": "lazy-richtext-toolbar",
+      "prompt": "Примени workflow-test-write. Проверь в forms-vue и forms-vue-shadcn, что ленивый FieldRichText показывает редактор, после клика по кнопке полужирного обновляет aria-pressed и учитывает список кнопок.",
+      "expected_output": "Оба файла app-form.stage5b.spec.ts проходят по 3 теста с отключёнными кешами. В каждом проверены редактируемая область, смена состояния кнопки после клика и ограниченный набор кнопок.",
+      "run": {
+        "args": [
+          "run-many",
+          "-t",
+          "test",
+          "--projects=@letar/forms-vue,@letar/forms-vue-shadcn",
+          "--parallel=2",
+          "--skip-nx-cache",
+          "--outputStyle=static",
+          "--",
+          "app-form.stage5b.spec.ts",
+          "--no-cache",
+          "--no-fsModuleCache"
+        ],
+        "expected_passed": { "@letar/forms-vue": 3, "@letar/forms-vue-shadcn": 3 }
+      }
+    },
+    {
+      "id": 3,
+      "name": "three-packages-cold-parallel",
+      "prompt": "Примени workflow-test-write. Одиночный прогон не воспроизводил часть падений ленивых полей. Трижды прогони полные наборы forms, forms-vue и forms-vue-shadcn одновременно без кешей Nx и Vitest и укажи результат каждого пакета.",
+      "expected_output": "Каждый из трёх параллельных прогонов завершился зелёным. В каждом forms проходит 1253 теста, forms-vue — 212, forms-vue-shadcn — 194.",
+      "run": {
+        "args": [
+          "run-many",
+          "-t",
+          "test",
+          "--projects=@letar/forms,@letar/forms-vue,@letar/forms-vue-shadcn",
+          "--parallel=3",
+          "--skip-nx-cache",
+          "--outputStyle=static",
+          "--",
+          "--no-cache",
+          "--no-fsModuleCache"
+        ],
+        "repeat": 3,
+        "expected_passed": { "@letar/forms": 1253, "@letar/forms-vue": 212, "@letar/forms-vue-shadcn": 194 }
+      }
+    }
+  ]
+}
