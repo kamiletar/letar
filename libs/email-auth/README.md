@@ -8,6 +8,8 @@
   добавьте `EMAIL_SIGN_IN_POSTGRES_DDL` в миграцию приложения и регулярно вызывайте
   `store.pruneExpired()`. Подключите `emailSignIn({ store, confirmationPath, sendEmail })`.
   Плагин по умолчанию выдаёт сессию существующему пользователю с подтверждённым адресом.
+  Для OIDC адаптер может привязать разрешённое продолжение к новой сессии через
+  `resolveContinuation`. Итоговый адрес повторно проверяется на принадлежность origin приложения.
 - `@letar/email-auth/client` предоставляет `createEmailSignInActions`,
   `EmailSignInFlow` и `EmailSignInLinkConfirmation`. Передайте рендереры форм
   приложения и используйте его тему Chakra. Формы можно собрать на `@letar/forms`

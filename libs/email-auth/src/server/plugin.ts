@@ -29,6 +29,8 @@ export interface EmailSignInOptions {
   resolveRecipient?: (email: string) => Promise<string>
   /** Проверяет продолжение в дополнение к обязательной проверке origin. */
   validateContinuation?: (callbackURL: URL) => Promise<boolean> | boolean
+  /** Может привязать проверенное продолжение к только что созданной сессии. */
+  resolveContinuation?: (input: { callbackURL: URL; sessionId: string; userId: string }) => Promise<URL> | URL
   /**
    * Политика приложения после доказательства доступа к почте. Может создать или активировать
    * пользователя через штатные хуки. Перед сессией плагин перечитывает пользователя из БД,
@@ -291,6 +293,20 @@ export function emailSignIn(options: EmailSignInOptions) {
         if (!session) {
           throw APIError.from('INTERNAL_SERVER_ERROR', restart)
         }
+        let destination = callback
+        if (options.resolveContinuation) {
+          try {
+            const resolved = await options.resolveContinuation({
+              callbackURL: callback,
+              sessionId: session.id,
+              userId: user.id,
+            })
+            destination = sameOriginURL(resolved.toString(), context.baseURL)
+          } catch (error) {
+            await adapter.deleteSession(session.token)
+            throw error
+          }
+        }
         await store.markVerified(result.browserKey, result.challengeId, Date.now())
         await setSessionCookie(ctx, { session, user })
         // Вкладка, открывшая другую ссылку, может ожидать собственный запрос кода.
@@ -298,7 +314,7 @@ export function emailSignIn(options: EmailSignInOptions) {
           ctx.setCookie(cookie.name, '', { ...cookie.attributes, maxAge: 0 })
         }
         ctx.setHeader('Cache-Control', 'no-store')
-        return ctx.json({ callbackURL: callback.toString() })
+        return ctx.json({ callbackURL: destination.toString() })
       }),
     },
     rateLimit: [{

@@ -5,7 +5,7 @@ import { randomBytes } from 'node:crypto'
 import { promisify } from 'node:util'
 import { Pool } from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { emailSignIn } from './plugin'
+import { emailSignIn, type EmailSignInOptions } from './plugin'
 import { createPostgresEmailSignInStore, EMAIL_SIGN_IN_POSTGRES_DDL } from './postgres'
 import type { EmailSignInChallenge, EmailSignInProof } from './store'
 
@@ -179,7 +179,11 @@ describe.skipIf(!databaseURL)('вход по письму на PostgreSQL', () =
     verificationUrl: string
   }
 
-  function authFixture(sendEmail: (mail: DeliveredMail) => Promise<{ success: boolean }>, userEmail = recipient) {
+  function authFixture(
+    sendEmail: (mail: DeliveredMail) => Promise<{ success: boolean }>,
+    userEmail = recipient,
+    resolveContinuation?: EmailSignInOptions['resolveContinuation'],
+  ) {
     const timestamp = new Date()
     const db: MemoryDB = {
       user: [{
@@ -203,6 +207,7 @@ describe.skipIf(!databaseURL)('вход по письму на PostgreSQL', () =
         store,
         confirmationPath: '/sign-in/confirm',
         resolveRecipient: async (email) => email === 'alias@example.test' ? recipient : email,
+        resolveContinuation,
         sendEmail,
       })],
     })
@@ -290,6 +295,39 @@ describe.skipIf(!databaseURL)('вход по письму на PostgreSQL', () =
     const outcome = await auth.handler(post('complete', { code: sent[2].code }, cookie))
     expect(outcome.status).toBe(200)
     expect(getCookie(outcome, 'session_token')).toBeTruthy()
+  })
+
+  it.each([true, false])('разрешает только локальное продолжение, привязанное к сессии (%s)', async (local) => {
+    const email = `continue-${local}@example.test`
+    const sent: DeliveredMail[] = []
+    const { auth, db } = authFixture(
+      async (mail) => {
+        sent.push(mail)
+        return { success: true }
+      },
+      email,
+      ({ callbackURL, sessionId, userId }) => {
+        const destination = local ? new URL(callbackURL) : new URL('https://other.example.test')
+        destination.searchParams.set('user', userId)
+        destination.searchParams.set('session', sessionId)
+        return destination
+      },
+    )
+    const start = await auth.handler(post('start', { email, callbackURL: '/account' }))
+    const browser = getCookie(start, 'letar_email_sign_in')
+    const complete = await auth.handler(post('complete', { code: sent[0].code }, browser))
+    if (local) {
+      expect(complete.status).toBe(200)
+      const url = new URL((await complete.json()).callbackURL)
+      expect(url.pathname).toBe('/account')
+      expect(url.searchParams.get('user')).toBe('verified-user')
+      expect(url.searchParams.get('session')).toBe(db.session?.[0]?.id)
+      expect(getCookie(complete, 'session_token')).toBeTruthy()
+    } else {
+      expect(complete.status).toBe(400)
+      expect(getCookie(complete, 'session_token')).toBeUndefined()
+      expect(db.session).toHaveLength(0)
+    }
   })
 
   it('принимает ссылку в независимом браузере и оставляет исходный браузер без сессии', async () => {
