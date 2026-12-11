@@ -5,6 +5,12 @@
   "type": "object",
   "additionalProperties": false,
   "properties": {
+    "auth": {
+      "type": "string",
+      "enum": ["email", "hub", "none"],
+      "default": "email",
+      "description": "Автономный вход, Ключница или приложение без входа"
+    },
     "name": {
       "type": "string",
       "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",

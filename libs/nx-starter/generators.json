@@ -1,5 +1,10 @@
 {
   "generators": {
+    "auth": {
+      "factory": "./generators/auth/generator#authGenerator",
+      "schema": "./generators/auth/schema.json",
+      "description": "Подключить вход по письму или через Ключницу к приложению"
+    },
     "deploy": {
       "factory": "./generators/deploy/generator#deployGenerator",
       "schema": "./generators/deploy/schema.json",

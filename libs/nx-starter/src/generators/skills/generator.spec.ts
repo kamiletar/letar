@@ -12,6 +12,7 @@ const workspaceSkills = [
   'idea-to-roadmap',
   'repo',
   'update-deps',
+  'update-starter',
   'new-app',
   'new-lib',
   'project-skill',

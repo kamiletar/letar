@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pluginVersion": "0.4.4",
+  "pluginVersion": "0.5.0",
   "status": "workspace",
   "runtime": {
     "node": "24.22.1",
@@ -51,6 +51,7 @@
     "node": ">=24.22.1 <25",
     "nx": ">=24.0.6 <25",
     "from": [
+      { "version": "0.4.4", "status": "published" },
       { "version": "0.4.3", "status": "published" },
       { "version": "0.4.2", "status": "published" },
       { "version": "0.4.1", "status": "workspace" },

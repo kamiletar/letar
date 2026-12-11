@@ -52,6 +52,7 @@ export async function checkUpgrade({ workspace, archive, artifacts, dist, env, d
   const previousAssets = join(import.meta.dirname, 'fixtures/upgrade')
   const previousAgents = readFileSync(join(previousAssets, 'agents.base.md'))
   const previousNx = readFileSync(join(previousAssets, 'nx.json'))
+  const upgradeSkills = ['.agents', '.claude'].map((root) => root + '/skills/update-starter/SKILL.md')
   const targetManifest = json(manifestPath)
   const targetPkg = JSON.parse(readFileSync(join(dist, 'package.json')))
   const targetVersion = targetPkg.version
@@ -102,6 +103,7 @@ export async function checkUpgrade({ workspace, archive, artifacts, dist, env, d
   write('nx.json', previousNx)
   write(agentsPath, previousAgents)
   save(manifestPath, previousManifest())
+  for (const skill of upgradeSkills) { rmSync(join(workspace, skill)) }
   bun(['install'])
   assert.equal(json('node_modules/@letar/nx/package.json').version, baseline)
   database?.('prepare')
@@ -128,6 +130,7 @@ export async function checkUpgrade({ workspace, archive, artifacts, dist, env, d
         'refresh-agent-task-workflow',
         'refresh-project-skill-workflow',
         'route-managed-workspace-skills',
+        'install-update-starter-skill',
       ],
     )
     await run(['install', '--registry', registry + '/'])
@@ -140,6 +143,8 @@ export async function checkUpgrade({ workspace, archive, artifacts, dist, env, d
   nxReject([...finalize, '--checks-passed'], /Выполни миграции Nx/)
   nx(...runMigrations)
   assert.equal(read(agentsPath), targetAgents)
+  assert.match(read(upgradeSkills[0]), /files-workspace\/update-starter\/SKILL\.md/)
+  assert.equal(read(upgradeSkills[0]), read(upgradeSkills[1]))
   assert.deepEqual(json(manifestPath).completedMigrations, steps)
   assert.equal(json(manifestPath).starterVersion, baseline)
   assert.ok(json('nx.json').namedInputs.shared.includes(packageInput))

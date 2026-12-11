@@ -1,0 +1,8 @@
+'use client'
+
+import { AuthSessionSync } from '@letar/email-auth/next'
+import { AUTH_SCOPE, authClient } from './auth-client'
+
+export function LetarAuthSync() {
+  return <AuthSessionSync authClient={authClient} scope={AUTH_SCOPE} />
+}

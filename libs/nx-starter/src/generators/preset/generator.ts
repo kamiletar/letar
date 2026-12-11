@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url'
 import compatibility from '../../compatibility/compatibility.json' with { type: 'json' }
 import { agentsPath, manifestPath, packageName as plugin, sha256, targetCompatibility } from '../../upgrade/manifest.js'
 import { assertProjectIsFree, projectLocation } from '../../utils/tree.js'
+import { type AuthMode, installAuth } from '../auth/generator.js'
 import { generateApplication } from '../new-app/generator.js'
 import { generateLibrary } from '../new-lib/generator.js'
 import { installWorkspaceSkills } from '../skills/generator.js'
@@ -13,11 +14,12 @@ interface PresetOptions {
   workspaceName: string
   scope?: string
   example?: 'games'
+  auth?: AuthMode | 'none'
 }
 
 const gamesApp = 'game-library'
 const domain = 'game-library-domain'
-const templateVersion = '0.1.8'
+const templateVersion = '0.1.9'
 const tooling = ['nx', 'eslint', 'typescript', 'vitest', 'dprint', '@types/node'] as const
 const runtime = [
   '@next/env',
@@ -45,10 +47,14 @@ const dataTooling = [
   'prisma',
 ] as const
 
-export async function presetGenerator(tree: Tree, { workspaceName, scope = workspaceName, example }: PresetOptions) {
+export async function presetGenerator(
+  tree: Tree,
+  { workspaceName, scope = workspaceName, example, auth }: PresetOptions,
+) {
   projectLocation(workspaceName, scope, 'apps')
   if (tree.exists('.letar/starter.json')) { throw new Error('В этом workspace уже установлен пресет Letar') }
   const games = example === 'games'
+  if (games && auth && auth !== 'none') { throw new Error('У примера games своя конфигурация входа.') }
   const app = games ? gamesApp : 'web'
   const { directory: appDir } = projectLocation(app, scope, 'apps')
   if (games) {
@@ -61,14 +67,16 @@ export async function presetGenerator(tree: Tree, { workspaceName, scope = works
   const versions = compatibility.dependencies
   const domainPackage = `@${scope}/${domain}`
   const templates = new URL('./files/', import.meta.url)
-  const values = { workspaceName, scope, appDir, domainPackage, games }
+  const values = { workspaceName, scope, appDir, domainPackage, games, hasAuth: !games && auth !== 'none' }
 
   generateApplication(tree, {
     name: app,
     scope,
     displayName: games ? 'Библиотека игр' : workspaceName,
     description: games ? 'Каталог игр с фильтрами в URL.' : undefined,
+    auth: games ? 'none' : auth ?? 'email',
   }, { profile: 'minimal' })
+  if (!games && auth !== 'none') { installAuth(tree, appDir, auth ?? 'email') }
 
   if (tree.read('packages/.gitkeep')?.length === 0) { tree.delete('packages/.gitkeep') }
   generateFiles(tree, fileURLToPath(new URL('root', templates)), '', values)

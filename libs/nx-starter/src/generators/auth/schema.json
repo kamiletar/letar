@@ -1,0 +1,24 @@
+{
+  "$schema": "http://json-schema.org/schema",
+  "title": "Общий вход Letar",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "project": {
+      "type": "string",
+      "description": "Приложение Next.js из workspace"
+    },
+    "mode": {
+      "type": "string",
+      "enum": [
+        "email",
+        "hub"
+      ],
+      "default": "email",
+      "description": "Автономный почтовый вход или клиент Ключницы"
+    }
+  },
+  "required": [
+    "project"
+  ]
+}

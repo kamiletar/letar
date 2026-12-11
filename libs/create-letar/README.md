@@ -1,6 +1,6 @@
 # create-letar
 
-CLI для самостоятельного workspace Nx и Bun. Версия 0.4.4. Требуются Node.js 24 от 24.22.1,
+CLI для самостоятельного workspace Nx и Bun. Версия 0.5.0. Требуются Node.js 24 от 24.22.1,
 Bun 1.4.4 или 1.4.5 и доступ к npm registry и plugins.dprint.dev. Глобальный Nx не требуется.
 
 ## Создание workspace из npm
@@ -17,6 +17,10 @@ npx create-letar@next my-app
 запуска и входа есть в README созданного проекта. При подключении к npm CLI
 выбирает точную версию плагина, совпадающую с собственной.
 
+Нейтральное приложение получает автономный вход по ссылке или коду из одного письма.
+Для проекта Ками укажи `--auth hub`, чтобы подключить Ключницу. Для приложения без аккаунтов
+передай `--auth none`. Настройка SQL, SMTP и OIDC — в [README генератора](/libs/nx-starter/README.md#вход-и-аккаунты).
+
 ## Создание workspace из локальных пакетов
 
 Для проверки локальной сборки собери пакеты из корня Letar и упакуй оба артефакта:
@@ -28,7 +32,7 @@ npm pack ./libs/create-letar/dist --pack-destination .claude/artifacts/starter
 npm pack ./libs/nx-starter/dist --pack-destination .claude/artifacts/starter
 $artifacts = (Resolve-Path .claude/artifacts/starter).Path
 Set-Location $env:TEMP
-bunx --package "$artifacts/create-letar-0.4.4.tgz" create-letar my-app --plugin-tarball "$artifacts/letar-nx-0.4.4.tgz"
+bunx --package "$artifacts/create-letar-0.5.0.tgz" create-letar my-app --plugin-tarball "$artifacts/letar-nx-0.5.0.tgz"
 Set-Location my-app
 bun run dev
 ```

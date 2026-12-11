@@ -5,7 +5,7 @@ import { newAppGenerator } from './generator.js'
 describe('new-app', () => {
   it('создаёт переносимое приложение, по умолчанию на порту 3000', () => {
     const tree = createTreeWithEmptyWorkspace()
-    newAppGenerator(tree, { name: 'sample', scope: 'outside', directory: 'products/web' })
+    newAppGenerator(tree, { name: 'sample', scope: 'outside', directory: 'products/web', auth: 'none' })
     const root = 'products/web/sample'
     const manifest = JSON.parse(tree.read(`${root}/package.json`, 'utf8')!)
     const project = JSON.parse(tree.read(`${root}/project.json`, 'utf8')!)

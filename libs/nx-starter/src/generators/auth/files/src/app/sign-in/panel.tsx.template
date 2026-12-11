@@ -1,0 +1,88 @@
+'use client'
+
+import { Button, Text } from '@chakra-ui/react'
+import { createEmailSignInActions, EmailSignInFlow } from '@letar/email-auth/client'
+import { notifyAuthSessionChanged } from '@letar/email-auth/next'
+import { createForm } from '@letar/forms'
+import { useState, useSyncExternalStore } from 'react'
+import { z } from 'zod/v4'
+import { AUTH_SCOPE, authClient } from '../../lib/auth-client'
+
+const Form = createForm()
+const actions = createEmailSignInActions()
+const emailSchema = z.object({ email: z.email('Укажите адрес электронной почты') })
+const pinSchema = z.object({ pin: z.string().regex(/^\d{6}$/) })
+const subscribe = () => () => {}
+
+export function finishSignIn() {
+  notifyAuthSessionChanged(AUTH_SCOPE)
+  window.location.replace('/account')
+}
+
+async function checkSession(email: string) {
+  const { data } = await authClient.getSession({ query: { disableCookieCache: true } })
+  return data?.user.email === email.trim().toLowerCase()
+}
+
+export function SignInPanel({ mode }: { mode: 'email' | 'hub' }) {
+  const hydrated = useSyncExternalStore(subscribe, () => true, () => false)
+  if (mode === 'hub') { return <HubButton disabled={!hydrated} /> }
+  return (
+    <fieldset disabled={!hydrated}>
+      <EmailSignInFlow
+        callbackURL="/account"
+        actions={actions}
+        onSignedIn={finishSignIn}
+        verification={{ streamUrl: '/api/auth/email-sign-in/verification-stream', checkSession }}
+        renderEmailForm={({ disabled, initialEmail, onSubmit }) => (
+          <Form schema={emailSchema} initialValue={{ email: initialEmail }} onSubmit={({ email }) => onSubmit(email)}>
+            <Form.Field.String name="email" label="Электронная почта" type="email" autoComplete="email" required />
+            <Form.Button.Submit disabled={disabled}>Получить письмо</Form.Button.Submit>
+          </Form>
+        )}
+        renderCodeForm={({ disabled, formKey, onComplete }) => (
+          <Form key={formKey} schema={pinSchema} initialValue={{ pin: '' }} onSubmit={({ pin }) => onComplete(pin)}>
+            <Form.Field.String
+              name="pin"
+              label="Код из письма"
+              inputMode="numeric"
+              autoComplete="one-time-code"
+              maxLength={6}
+              disabled={disabled}
+              required
+            />
+            <Form.Button.Submit disabled={disabled}>Проверить код</Form.Button.Submit>
+          </Form>
+        )}
+      />
+    </fieldset>
+  )
+}
+
+function HubButton({ disabled }: { disabled: boolean }) {
+  const [pending, setPending] = useState(false)
+  const [failed, setFailed] = useState(false)
+  async function signIn() {
+    setPending(true)
+    setFailed(false)
+    try {
+      const { error } = await authClient.signIn.social({
+        provider: 'letar-auth',
+        callbackURL: '/sign-in/complete',
+        errorCallbackURL: '/sign-in?error=hub',
+      })
+      if (error) { setFailed(true) }
+    } catch {
+      setFailed(true)
+    } finally {
+      setPending(false)
+    }
+  }
+
+  return (
+    <>
+      <Button disabled={disabled} loading={pending} onClick={signIn}>Войти через Ключницу</Button>
+      {failed && <Text role="alert">Не удалось открыть Ключницу. Попробуйте ещё раз.</Text>}
+    </>
+  )
+}

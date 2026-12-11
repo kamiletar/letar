@@ -24,9 +24,10 @@ const { eslint, typescript, bun, bunCompatible } = JSON.parse(
 ) as { eslint: string; typescript: string; bun: string; bunCompatible: string[] }
 const help = `create-letar ${version}
 
-Использование: create-letar <путь> [--scope имя] [--example games]
+Использование: create-letar <путь> [--scope имя] [--example games] [--auth email|hub|none]
 Примеры:
   create-letar my-app
+  create-letar my-kami-app --auth hub
   create-letar my-games --example games
 Для локальной проверки: --plugin-tarball <путь-к-tgz>
 Требуются Node.js 24 (от 24.22.1) и Bun ${bunCompatible.join(' или ')}.`
@@ -91,6 +92,7 @@ async function main(): Promise<void> {
       help: { type: 'boolean', short: 'h' },
       version: { type: 'boolean', short: 'v' },
       scope: { type: 'string' },
+      auth: { type: 'string' },
       example: { type: 'string' },
       'plugin-tarball': { type: 'string' },
     },
@@ -106,6 +108,12 @@ async function main(): Promise<void> {
   if (positionals.length !== 1) { throw new Error(help) }
   if (values.example !== undefined && values.example !== 'games') {
     throw new Error('Для --example доступно только games. Без флага создаётся нейтральное приложение.')
+  }
+  if (values.auth !== undefined && !['email', 'hub', 'none'].includes(values.auth)) {
+    throw new Error('Для --auth доступны email, hub и none.')
+  }
+  if (values.example && values.auth && values.auth !== 'none') {
+    throw new Error('У примера games своя конфигурация входа.')
   }
   const destination = resolve(positionals[0])
   const name = basename(destination)
@@ -169,6 +177,7 @@ async function main(): Promise<void> {
       `--workspaceName=${name}`,
       `--scope=${scope}`,
       ...(values.example ? [`--example=${values.example}`] : []),
+      ...(values.auth ? [`--auth=${values.auth}`] : []),
       '--no-interactive',
     ], runOptions)
     // Bun устанавливает workspace-ссылки по конечному пути, включая junction на Windows.

@@ -1,0 +1,6 @@
+import { AccountView } from '../account/view'
+
+export default async function SignInPage({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
+  const { error } = await searchParams
+  return <AccountView hubError={error === 'hub'} />
+}

@@ -2,6 +2,7 @@ import { generateFiles, type Tree } from '@nx/devkit'
 import { fileURLToPath } from 'node:url'
 import compatibility from '../../compatibility/compatibility.json' with { type: 'json' }
 import { assertProjectIsFree, projectLocation } from '../../utils/tree.js'
+import { type AuthMode, installAuth } from '../auth/generator.js'
 import { installProjectSkill } from '../skills/generator.js'
 
 export interface NewAppOptions {
@@ -11,6 +12,7 @@ export interface NewAppOptions {
   port?: number
   displayName?: string
   description?: string
+  auth?: AuthMode | 'none'
 }
 
 export type ApplicationContext = { profile: 'minimal' } | {
@@ -42,11 +44,16 @@ export function generateApplication(tree: Tree, options: NewAppOptions, context:
     ...values,
     titleLiteral: JSON.stringify(displayName),
     descriptionLiteral: JSON.stringify(description),
+    signIn: options.auth !== undefined && options.auth !== 'none',
     versions: compatibility.dependencies,
   })
   installProjectSkill(tree, appDir, name)
 }
 
 export function newAppGenerator(tree: Tree, options: NewAppOptions): void {
-  generateApplication(tree, options, { profile: 'minimal' })
+  generateApplication(tree, { ...options, auth: options.auth ?? 'email' }, { profile: 'minimal' })
+  if (options.auth !== 'none') {
+    const location = projectLocation(options.name, options.scope, options.directory ?? 'apps')
+    installAuth(tree, location.directory, options.auth ?? 'email')
+  }
 }

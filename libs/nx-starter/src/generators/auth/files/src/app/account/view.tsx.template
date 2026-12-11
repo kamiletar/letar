@@ -1,0 +1,23 @@
+import { Container, Heading, Stack, Text } from '@chakra-ui/react'
+import { headers } from 'next/headers'
+import { authIsReady, authMode, getAuth, isAuthConfigured } from '../../lib/auth'
+import { SignInPanel } from '../sign-in/panel'
+import { SignOut } from './sign-out'
+
+export async function AccountView({ hubError }: { hubError?: boolean }) {
+  const requestHeaders = await headers()
+  const session = isAuthConfigured() ? await getAuth().api.getSession({ headers: requestHeaders }) : null
+  return (
+    <Container maxW="md" py="12">
+      <Stack gap="5">
+        <Heading as="h1">{session ? 'Аккаунт' : 'Вход'}</Heading>
+        {session
+          ? <><Text>{session.user.email}</Text><SignOut /></>
+          : <>
+            {hubError && <Text role="alert">Не удалось завершить вход через Ключницу.</Text>}
+            {authIsReady() ? <SignInPanel mode={authMode} /> : <Text>Вход пока не настроен.</Text>}
+          </>}
+      </Stack>
+    </Container>
+  )
+}
