@@ -55,172 +55,196 @@ export function ProfileDetails({ scores, confidence, relevantCounts }: ProfileDe
 
   return (
     <VStack gap={8} w="100%">
-      <VStack as="section" gap={4} w="100%" data-profile-section="character">
-        <Heading as="h2" size="xl">{sections('character')}</Heading>
-        {top3.length > 0
-          ? <Heading as="h3" size="lg">{t('title')}</Heading>
-          : <Text color="fg.muted">{sections('noCharacterData')}</Text>}
-        {relevantCounts && top3.length > 0 && (
-          <Text fontSize="xs" color="fg.subtle" textAlign="center" maxW="2xl">
-            {t('ipsativeNote')}
-          </Text>
-        )}
-        {top3.map((type, i) => {
-          const scale = getProfileScale(type.code, scores, relevantCounts, confidence)
-          // Перекрывающиеся интервалы соседей = статистически неразличимы: честно говорим,
-          // что порядок условен, вместо ложной точности «61,2% > 60,8%»
-          const next = top3[i + 1]
-          const tiedWithNext = type.interval && next?.interval && type.interval.tieGroup === next.interval.tieGroup
-          return (
-            <Fragment key={type.code}>
-              <DevelopmentalProfileCard
-                code={type.code}
-                rank={i + 1}
-                score={type.score}
-                ciLow={type.interval?.ciLow}
-                ciHigh={type.interval?.ciHigh}
-                confidenceLabel={confidenceLabel(scale.confidence ?? undefined)}
-                coverageLabel={sections('answered', { count: scale.answered ?? sections('unknown') })}
-                showClinicalOverride={showClinical}
-              />
-              {tiedWithNext && (
-                <Text fontSize="xs" color="fg.muted" textAlign="center">
-                  {t('tiedNote')}
-                </Text>
-              )}
-            </Fragment>
-          )
-        })}
+      <VStack asChild gap={4} w="100%">
+        <section data-profile-section="character">
+          <Heading asChild size="xl">
+            <h2>{sections('character')}</h2>
+          </Heading>
+          {top3.length > 0
+            ? (
+              <Heading asChild size="lg">
+                <h3>{t('title')}</h3>
+              </Heading>
+            )
+            : <Text color="fg.muted">{sections('noCharacterData')}</Text>}
+          {relevantCounts && top3.length > 0 && (
+            <Text fontSize="xs" color="fg.subtle" textAlign="center" maxW="2xl">
+              {t('ipsativeNote')}
+            </Text>
+          )}
+          {top3.map((type, i) => {
+            const scale = getProfileScale(type.code, scores, relevantCounts, confidence)
+            // Перекрывающиеся интервалы соседей = статистически неразличимы: честно говорим,
+            // что порядок условен, вместо ложной точности «61,2% > 60,8%»
+            const next = top3[i + 1]
+            const tiedWithNext = type.interval && next?.interval && type.interval.tieGroup === next.interval.tieGroup
+            return (
+              <Fragment key={type.code}>
+                <DevelopmentalProfileCard
+                  code={type.code}
+                  rank={i + 1}
+                  score={type.score}
+                  ciLow={type.interval?.ciLow}
+                  ciHigh={type.interval?.ciHigh}
+                  confidenceLabel={confidenceLabel(scale.confidence ?? undefined)}
+                  coverageLabel={sections('answered', { count: scale.answered ?? sections('unknown') })}
+                  showClinicalOverride={showClinical}
+                />
+                {tiedWithNext && (
+                  <Text fontSize="xs" color="fg.muted" textAlign="center">
+                    {t('tiedNote')}
+                  </Text>
+                )}
+              </Fragment>
+            )
+          })}
 
-        {!top3.some(({ code }) => code === 'SZD') && <ProfileScaleRows codes={['SZD']} {...scaleProps} />}
+          {!top3.some(({ code }) => code === 'SZD') && <ProfileScaleRows codes={['SZD']} {...scaleProps} />}
 
-        {/* Взаимодействие топ-2 */}
-        {top3.length >= 2
-          && (() => {
-            const interaction = getInteraction(top3[0].code, top3[1].code)
-            if (!interaction) {
+          {/* Взаимодействие топ-2 */}
+          {top3.length >= 2
+            && (() => {
+              const interaction = getInteraction(top3[0].code, top3[1].code)
+              if (!interaction) {
+                return null
+              }
+              const label1 = `${isRu ? top3[0].label : top3[0].labelEn} ${
+                isRu ? top3[0].archetype : top3[0].archetypeEn
+              }`
+              const label2 = `${isRu ? top3[1].label : top3[1].labelEn} ${
+                isRu ? top3[1].archetype : top3[1].archetypeEn
+              }`
+              return (
+                <Card.Root w="100%" variant="outline">
+                  <Card.Body>
+                    <Heading size="md" mb={3}>
+                      {label1} + {label2}
+                    </Heading>
+                    <VStack align="start" gap={3}>
+                      <Box>
+                        <Text fontWeight="bold" fontSize="sm" color="fg.muted" mb={1}>
+                          {t('dynamic')}
+                        </Text>
+                        <Text fontSize="sm">
+                          {replaceTypeCodes(
+                            isRu ? interaction.dynamic : interaction.dynamicEn || interaction.dynamic,
+                            isRu,
+                            showClinical,
+                          )}
+                        </Text>
+                      </Box>
+                      <Box>
+                        <Text fontWeight="bold" fontSize="sm" color="green.500" mb={1}>
+                          {t('strengths')}
+                        </Text>
+                        <Text fontSize="sm">
+                          {replaceTypeCodes(
+                            isRu ? interaction.strengths : interaction.strengthsEn || interaction.strengths,
+                            isRu,
+                            showClinical,
+                          )}
+                        </Text>
+                      </Box>
+                      <Box>
+                        <Text fontWeight="bold" fontSize="sm" color="orange.500" mb={1}>
+                          {t('risks')}
+                        </Text>
+                        <Text fontSize="sm">
+                          {replaceTypeCodes(
+                            isRu ? interaction.risks : interaction.risksEn || interaction.risks,
+                            isRu,
+                            showClinical,
+                          )}
+                        </Text>
+                      </Box>
+                      <Box p={3} bg="bg.subtle" borderRadius="md" w="100%">
+                        <Text fontWeight="bold" fontSize="sm" mb={1}>
+                          {t('advice')}
+                        </Text>
+                        <Text fontSize="sm">
+                          {replaceTypeCodes(
+                            isRu ? interaction.advice : interaction.adviceEn || interaction.advice,
+                            isRu,
+                            showClinical,
+                          )}
+                        </Text>
+                      </Box>
+                    </VStack>
+                  </Card.Body>
+                </Card.Root>
+              )
+            })()}
+
+          {/* Модификатор PAG ≥ 40% (состояния BAR/DPR вынесены в отдельный блок «Состояния») */}
+          {(['PAG'] as const).map((code) => {
+            if ((scores[code] ?? 0) < 40) {
               return null
             }
-            const label1 = `${isRu ? top3[0].label : top3[0].labelEn} ${isRu ? top3[0].archetype : top3[0].archetypeEn}`
-            const label2 = `${isRu ? top3[1].label : top3[1].labelEn} ${isRu ? top3[1].archetype : top3[1].archetypeEn}`
+            const mod = getMoodModifier(code)
+            if (!mod) {
+              return null
+            }
+            const type = PERSONALITY_TYPES.find((t) => t.code === code)
             return (
-              <Card.Root w="100%" variant="outline">
+              <Card.Root key={code} w="100%" variant="outline" borderColor="orange.300">
                 <Card.Body>
-                  <Heading size="md" mb={3}>
-                    {label1} + {label2}
+                  <Heading size="sm" mb={2}>
+                    {t('ifPronounced', {
+                      label: (isRu ? type?.label : type?.labelEn) ?? code,
+                      archetype: (isRu ? type?.archetype : type?.archetypeEn) ?? '',
+                    })}
                   </Heading>
-                  <VStack align="start" gap={3}>
-                    <Box>
-                      <Text fontWeight="bold" fontSize="sm" color="fg.muted" mb={1}>
-                        {t('dynamic')}
-                      </Text>
-                      <Text fontSize="sm">
-                        {replaceTypeCodes(
-                          isRu ? interaction.dynamic : interaction.dynamicEn || interaction.dynamic,
-                          isRu,
-                          showClinical,
-                        )}
-                      </Text>
-                    </Box>
-                    <Box>
-                      <Text fontWeight="bold" fontSize="sm" color="green.500" mb={1}>
-                        {t('strengths')}
-                      </Text>
-                      <Text fontSize="sm">
-                        {replaceTypeCodes(
-                          isRu ? interaction.strengths : interaction.strengthsEn || interaction.strengths,
-                          isRu,
-                          showClinical,
-                        )}
-                      </Text>
-                    </Box>
-                    <Box>
-                      <Text fontWeight="bold" fontSize="sm" color="orange.500" mb={1}>
-                        {t('risks')}
-                      </Text>
-                      <Text fontSize="sm">
-                        {replaceTypeCodes(
-                          isRu ? interaction.risks : interaction.risksEn || interaction.risks,
-                          isRu,
-                          showClinical,
-                        )}
-                      </Text>
-                    </Box>
-                    <Box p={3} bg="bg.subtle" borderRadius="md" w="100%">
-                      <Text fontWeight="bold" fontSize="sm" mb={1}>
-                        {t('advice')}
-                      </Text>
-                      <Text fontSize="sm">
-                        {replaceTypeCodes(
-                          isRu ? interaction.advice : interaction.adviceEn || interaction.advice,
-                          isRu,
-                          showClinical,
-                        )}
-                      </Text>
-                    </Box>
+                  <VStack align="start" gap={2}>
+                    <Text fontSize="sm">
+                      {replaceTypeCodes(isRu ? mod.forSelf : mod.forSelfEn || mod.forSelf, isRu, showClinical)}
+                    </Text>
                   </VStack>
                 </Card.Body>
               </Card.Root>
             )
-          })()}
-
-        {/* Модификатор PAG ≥ 40% (состояния BAR/DPR вынесены в отдельный блок «Состояния») */}
-        {(['PAG'] as const).map((code) => {
-          if ((scores[code] ?? 0) < 40) {
-            return null
-          }
-          const mod = getMoodModifier(code)
-          if (!mod) {
-            return null
-          }
-          const type = PERSONALITY_TYPES.find((t) => t.code === code)
-          return (
-            <Card.Root key={code} w="100%" variant="outline" borderColor="orange.300">
-              <Card.Body>
-                <Heading size="sm" mb={2}>
-                  {t('ifPronounced', {
-                    label: (isRu ? type?.label : type?.labelEn) ?? code,
-                    archetype: (isRu ? type?.archetype : type?.archetypeEn) ?? '',
-                  })}
-                </Heading>
-                <VStack align="start" gap={2}>
-                  <Text fontSize="sm">
-                    {replaceTypeCodes(isRu ? mod.forSelf : mod.forSelfEn || mod.forSelf, isRu, showClinical)}
-                  </Text>
-                </VStack>
-              </Card.Body>
-            </Card.Root>
-          )
-        })}
+          })}
+        </section>
       </VStack>
 
-      <VStack as="section" gap={4} w="100%" data-profile-section="neurodivergence">
-        <Heading as="h2" size="xl">{sections('neurodivergence')}</Heading>
-        <Text fontSize="sm" color="fg.muted">{sections('neurodivergenceNote')}</Text>
-        <Card.Root w="100%" variant="outline">
-          <Card.Body gap={3}>
-            <Heading as="h3" size="md">{sections('attention')}</Heading>
-            <ProfileScaleRows codes={ATTENTION_CODES} {...scaleProps} />
-          </Card.Body>
-        </Card.Root>
-        <ProfileScaleRows codes={['ASD']} {...scaleProps} />
-        <Box w="100%" p={4} borderWidth="1px" borderColor="border" borderRadius="lg">
-          <Heading as="h3" size="md" mb={2}>{sections('audhdTitle')}</Heading>
-          <Text fontSize="sm" mb={2}>{sections('audhdDescription')}</Text>
-          <Text asChild fontSize="sm" textDecoration="underline">
-            <a href={AUDHD_SOURCE_URL}>{sections('audhdSource')}</a>
-          </Text>
-        </Box>
-      </VStack>
-
-      <VStack as="section" gap={4} w="100%" data-profile-section="triads">
-        <Heading as="h2" size="xl">{sections('triads')}</Heading>
-        {HEXAGRAM_SCALE_CODES.some((code) => getProfileScale(code, scores, relevantCounts).score !== null) && (
-          <Box w="100%" p={{ base: 4, md: 6 }} borderWidth="1px" borderColor="border" borderRadius="lg">
-            <HexagramChart scores={scores} showNarrative />
+      <VStack asChild gap={4} w="100%">
+        <section data-profile-section="neurodivergence">
+          <Heading asChild size="xl">
+            <h2>{sections('neurodivergence')}</h2>
+          </Heading>
+          <Text fontSize="sm" color="fg.muted">{sections('neurodivergenceNote')}</Text>
+          <Card.Root w="100%" variant="outline">
+            <Card.Body gap={3}>
+              <Heading asChild size="md">
+                <h3>{sections('attention')}</h3>
+              </Heading>
+              <ProfileScaleRows codes={ATTENTION_CODES} {...scaleProps} />
+            </Card.Body>
+          </Card.Root>
+          <ProfileScaleRows codes={['ASD']} {...scaleProps} />
+          <Box w="100%" p={4} borderWidth="1px" borderColor="border" borderRadius="lg">
+            <Heading asChild size="md" mb={2}>
+              <h3>{sections('audhdTitle')}</h3>
+            </Heading>
+            <Text fontSize="sm" mb={2}>{sections('audhdDescription')}</Text>
+            <Text asChild fontSize="sm" textDecoration="underline">
+              <a href={AUDHD_SOURCE_URL}>{sections('audhdSource')}</a>
+            </Text>
           </Box>
-        )}
-        <ProfileScaleRows codes={HEXAGRAM_SCALE_CODES} {...scaleProps} />
+        </section>
+      </VStack>
+
+      <VStack asChild gap={4} w="100%">
+        <section data-profile-section="triads">
+          <Heading asChild size="xl">
+            <h2>{sections('triads')}</h2>
+          </Heading>
+          {HEXAGRAM_SCALE_CODES.some((code) => getProfileScale(code, scores, relevantCounts).score !== null) && (
+            <Box w="100%" p={{ base: 4, md: 6 }} borderWidth="1px" borderColor="border" borderRadius="lg">
+              <HexagramChart scores={scores} showNarrative />
+            </Box>
+          )}
+          <ProfileScaleRows codes={HEXAGRAM_SCALE_CODES} {...scaleProps} />
+        </section>
       </VStack>
     </VStack>
   )
