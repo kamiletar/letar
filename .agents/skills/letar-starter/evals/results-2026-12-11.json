@@ -1,0 +1,25 @@
+{
+  "skill_name": "letar-starter",
+  "date": "2026-12-11",
+  "method": "Чистая установка EXDN в стартере 0.4.4 из публичного npm. Сверка gitlink со свежим клоном приватного origin.",
+  "limits": "Браузерный вход EXDN с пакетом из npm в сценарии 7 отдельно не запускался. Автоматический выбор скилла отдельно не тестировался.",
+  "results": [
+    {
+      "id": 7,
+      "status": "passed",
+      "actual": "В новом workspace версии create-letar и @letar/nx 0.4.4. EXDN 0.3.1 подключён на 6023692. Обычная и frozen-установка прошли. Integrity записи @letar/email-auth@0.1.0 совпал с npm. Пакет разрешился из каталога EXDN через изолированный node_modules Bun. Lint, typecheck, шесть тестов и production-сборка прошли на свежей установке.",
+      "sources": [
+        "https://www.npmjs.com/package/@letar/email-auth/v/0.1.0",
+        "https://www.npmjs.com/package/create-letar/v/0.4.4"
+      ]
+    },
+    {
+      "id": 8,
+      "status": "passed",
+      "actual": "git ls-tree в Letar на 42e99887e вернул gitlink режима 160000 на 6023692e19952c2a8731e371aa65f21cf0d84276. В свежем клоне приватного origin merge-base --is-ancestor подтвердил, что SHA входит в origin/main. В package.json этой ревизии EXDN 0.3.1 закрепляет @letar/email-auth 0.1.0.",
+      "sources": [
+        "https://github.com/kamiletar/letar/commit/42e99887eee8848ba792793f82f95d8e42d0d3ad"
+      ]
+    }
+  ]
+}
