@@ -18,6 +18,46 @@
   ],
   "overridePins": [
     {
+      "package": "app-builder-lib@26.18.0>tar",
+      "override": "^8.1.7",
+      "since": "2026-12-11",
+      "reason": "Исправления tar 8 для архивирования и распаковки в Electron Builder.",
+      "doc": ".claude/docs/root-pin-peer-drift.md",
+      "unpinWhen": "App Builder Lib наследует исправленную ветку tar 8 без override."
+    },
+    {
+      "package": "@electron/rebuild@4.2.1>node-gyp",
+      "override": "^13.2.0",
+      "since": "2026-12-11",
+      "reason": "Node-gyp 13 использует совместимый с tar 8 потоковый API.",
+      "doc": ".claude/docs/root-pin-peer-drift.md",
+      "unpinWhen": "Electron Rebuild штатно использует node-gyp 13 или новее с исправленным tar."
+    },
+    {
+      "package": "@zenstackhq/cli@3.10.4>@hono/node-server",
+      "override": "^2.1.11",
+      "since": "2026-12-11",
+      "reason": "Исправление GHSA-rmxm-3fg6-px4f требует Node-адаптер Hono 2.",
+      "doc": ".claude/docs/root-pin-peer-drift.md",
+      "unpinWhen": "ZenStack CLI объявляет исправленный Node-адаптер Hono. Повторить generate, proxy и audit."
+    },
+    {
+      "package": "glob@>=9 <14.0.6",
+      "override": "^14.0.9",
+      "since": "2026-12-11",
+      "reason": "У веток glob 9, 10 и 13 нет исправленных релизов для всех находок LT-112.",
+      "doc": ".claude/docs/root-pin-peer-drift.md",
+      "unpinWhen": "Каждый модернизированный потребитель объявляет glob >=14.0.6. Проверить PWA, Jest, Babel и audit."
+    },
+    {
+      "package": "minimatch@>=7 <11.0.12",
+      "override": "^11.0.12",
+      "since": "2026-12-11",
+      "reason": "Устраняет находки minimatch в ветках 8–11. Ветки 3 и 5 сохраняются для старых потребителей.",
+      "doc": ".claude/docs/root-pin-peer-drift.md",
+      "unpinWhen": "Потребители объявляют исправленный minimatch, включая точные зависимости Nx. Повторить Nx и audit."
+    },
+    {
       "package": "@chakra-ui/cli@3.38.0",
       "override": {
         "zod": "4.6.7"

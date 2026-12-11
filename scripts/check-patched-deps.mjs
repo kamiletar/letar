@@ -52,6 +52,12 @@ const SELF = 'scripts/check-patched-deps.mjs'
 // Заводишь новый патч — добавь сюда запись, иначе при следующем bump'е скрипт
 // сможет сказать только «версии разошлись», но не «патч ещё нужен».
 const UPSTREAM_MARKERS = {
+  'babel-plugin-module-resolver': {
+    file: 'lib/normalizeOptions.js',
+    marker: /_interopRequireDefault\(require\("glob"\)\)/,
+    what: 'импорт glob через default-адаптер CommonJS',
+    doc: '.claude/docs/root-pin-peer-drift.md',
+  },
   '@chakra-ui/react': {
     file: 'dist/esm/utils/memo.js',
     marker: /Object\.keys\(value\)\.sort\(\)/,

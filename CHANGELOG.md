@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.0.11] — 2026-12-11
+
+### Security
+
+- Обновлены tar, glob, minimatch и Node-адаптер Hono в транзитивных цепочках (LT-112).
+
 ## [0.0.10] — 2026-12-11
 
 ### Security
