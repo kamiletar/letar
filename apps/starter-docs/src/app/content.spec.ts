@@ -6,7 +6,6 @@ import { codexLessons, codexLessonsMarkdownPath, lessonModes, lessonPrompt } fro
 import { planningMarkdownPath, planningPrompt, planningSteps } from './_codex-planning'
 import {
   createGames,
-  createPreviewApp,
   createStableApp,
   docs,
   quickstartMarkdownPath,
@@ -21,16 +20,12 @@ import { GET as getPlanning } from './docs/idea-to-roadmap.md/route'
 import { GET as getQuickstart } from './docs/quickstart.md/route'
 import { GET as getIndex } from './llms.txt/route'
 
-test('стабильный и предварительный выпуски используют точные версии из npm', () => {
+test('быстрый старт использует точную версию стабильного выпуска из npm', () => {
   expect(createStableApp).toBe(`npx --yes create-letar@${starterReleases.latest.version} my-app`)
-  expect(createPreviewApp).toBe(`npx --yes create-letar@${starterReleases.next.version} my-app`)
-  expect(createPreviewApp).not.toBe(createStableApp)
-  expect(manualQuickstart[0].command).toBe(createPreviewApp)
-  expect(codexPrompt).toContain(createPreviewApp)
-  expect(codexPrompt).not.toContain(createStableApp)
+  expect(manualQuickstart[0].command).toBe(createStableApp)
+  expect(codexPrompt).toContain(createStableApp)
   const readme = readFileSync(new URL('../../README.md', import.meta.url), 'utf8')
   expect(readme).toContain(createStableApp)
-  expect(readme).toContain(createPreviewApp)
 })
 
 test('промпт совпадает с заданием в Markdown и доводит до проверяемого превью', async () => {

@@ -32,9 +32,8 @@ nx dev starter-docs
 [манифестом совместимости](../../libs/nx-starter/src/compatibility/compatibility.json).
 
 Для чистого проекта нужны Node.js 24 от 24.22.1 и Bun 1.4.4 или 1.4.5. В родительской папке
-выполните `npx --yes create-letar@0.4.2 my-app` для выпуска `next` с навыками Codex и Claude Code.
-Для стабильного канала `latest` используйте `npx --yes create-letar@0.3.1 my-app` в отдельной
-родительской папке. Из созданной папки запустите `bun run dev` и откройте
+выполните `npx --yes create-letar@0.5.0 my-app`. Версия 0.5.0 доступна в обоих каналах npm.
+Из созданной папки запустите `bun run dev` и откройте
 [localhost:3000](http://localhost:3000). На главной «Начать с Codex» копирует задание
 до первой правки и проверенного превью.
 

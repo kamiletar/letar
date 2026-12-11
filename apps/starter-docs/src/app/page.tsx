@@ -12,7 +12,7 @@ export default function HomePage() {
         <div className="shell hero-grid">
           <div>
             <p className="release">
-              <span aria-hidden="true" /> Letar Starter {starterVersion} в npm · канал next
+              <span aria-hidden="true" /> Letar Starter {starterVersion} в npm · стабильный канал
             </p>
             <h1>
               Ведите несколько проектов <em>с ИИ</em>

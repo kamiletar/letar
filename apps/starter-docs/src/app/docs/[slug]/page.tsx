@@ -18,9 +18,10 @@ import {
   quickstartPath,
   setupGames,
   starterVersion,
+  updateStarter,
   verificationCommands,
 } from '@/app/_content'
-import { defaultPreviewUrl, manualQuickstart, previewLifetime, stableRelease } from '@/app/_quickstart'
+import { defaultPreviewUrl, manualQuickstart, previewLifetime } from '@/app/_quickstart'
 
 function Quickstart() {
   return (
@@ -48,9 +49,12 @@ function Quickstart() {
       <p>
         <Link href={codexLessonsPath}>Выбрать следующее задание для Codex</Link>
       </p>
-      <h2>{stableRelease.title}</h2>
-      <p>{stableRelease.description}</p>
-      <CodeBlock label="Терминал" code={stableRelease.command} />
+      <h2>Настройте вход</h2>
+      <p>
+        В новом проекте можно войти по коду или ссылке из письма. Для отправки писем настройте PostgreSQL и SMTP по{' '}
+        <code>apps/web/AUTH.md</code>. При создании проекта <code>--auth hub</code> подключает Ключницу, а{' '}
+        <code>--auth none</code> создаёт приложение без входа.
+      </p>
       <Link href="/docs/agents" className="guide-card">
         <h3>Навыки и командная работа</h3>
         <p>Выберите проект, добавьте приложение или библиотеку и завершите сессию с проверками и Git SHA.</p>
@@ -249,49 +253,35 @@ function Tutorial() {
 function Updates() {
   return (
     <>
-      <h2>Проверьте путь обновления</h2>
+      <h2>Обновите стартер до {starterVersion}</h2>
       <p>
-        Исходная версия указана в <code>.letar/starter.json</code>. Поддерживаемые переходы перечислены в{' '}
-        <code>@letar/nx/compatibility.json</code> целевой версии. В {starterVersion}{' '}
-        предусмотрен переход с 0.3.1 из npm и с версий 0.1.8 и 0.2.0 из workspace.
+        Проверьте исходную версию в <code>.letar/starter.json</code>{' '}
+        и сохраните свои изменения в Git. Для проектов на 0.4.4 команда обновления уже есть в корневом{' '}
+        <code>package.json</code>.
       </p>
+      <CodeBlock label="Терминал · корень проекта" code={updateStarter} />
       <p>
-        Миграции обновляют настройки Nx и снимок общих инструкций и добавляют недостающие навыки монорепозитория. Ваши
-        инструкции и отредактированные навыки сохраняются. Перед запуском зафиксируйте исходное состояние в Git.
+        Если скрипта ещё нет, вызовите команду целевого пакета. Поддерживаемые исходные версии перечислены в{' '}
+        <code>@letar/nx/compatibility/compatibility.json</code>.
       </p>
-      <h2>Выполните миграции</h2>
-      <p>
-        Когда точная целевая версия будет доступна в вашем реестре, создайте план и просмотрите изменения{' '}
-        <code>package.json</code> и <code>migrations.json</code>.
-      </p>
-      <CodeBlock label="Терминал · проект" code={`bun run nx migrate @letar/nx@${starterVersion} --no-interactive`} />
       <CodeBlock
-        label="Терминал · my-games"
-        code={'bun install\nbun run nx g @letar/nx:upgrade-plan\nbun run nx migrate --run-migrations --agentic=false --create-commits=false --skip-install'}
+        label="Терминал · корень проекта"
+        code={`bun x --package @letar/nx@${starterVersion} letar-update-starter ${starterVersion}`}
       />
       <p>
-        Если изменён снимок{' '}
-        <code>.letar/AGENTS.base.md</code>, сравните его с версией из пакета. Перенесите собственные дополнения в{' '}
-        <code>AGENTS.md</code> или{' '}
-        <code>AGENTS.local.md</code>, восстановите исходный снимок из Git и повторите миграцию.
+        Команда установит пакеты, выполнит миграции Nx и запустит проверки. После успеха проверьте версию в{' '}
+        <code>.letar/starter.json</code> и сравните изменения в Git. Навык <code>update-starter</code>
+        появится в Codex и Claude Code.
       </p>
+      <h2>Подключите вход к существующему приложению</h2>
+      <p>Подставьте имя своего Next.js-проекта. Сначала просмотрите список изменений.</p>
+      <CodeBlock
+        label="Терминал · корень проекта"
+        code="bun run nx g @letar/nx:auth --project=web --mode=email --dry-run"
+      />
       <p>
-        Для существующего приложения или библиотеки добавьте навык командой{' '}
-        <code>bun run nx g @letar/nx:skills --project=catalog</code>, указав имя своего Nx-проекта. Подробнее в{' '}
-        <Link href="/docs/agents">руководстве по навыкам</Link>.
-      </p>
-      <h2>Проверьте проект и подтвердите обновление</h2>
-      <p>
-        Если в проекте есть команда <code>generate</code>, выполните её перед проверками.
-      </p>
-      <CodeBlock label="Терминал · проект" code={'bun run check\nbun run build'} />
-      <p>
-        В ранее созданном проекте без команды <code>check</code> выполните проверки по его README.
-      </p>
-      <CodeBlock label="Терминал · проект" code={'bun run nx g @letar/nx:upgrade-finalize --checks-passed'} />
-      <p>
-        Просмотрите итоговые изменения и зафиксируйте их. SQL-миграции приложения применяются отдельно командой{' '}
-        <code>bun run db:migrate</code>.
+        После проверки повторите команду без <code>--dry-run</code> и настройте вход по
+        <code>AUTH.md</code> в каталоге приложения.
       </p>
     </>
   )

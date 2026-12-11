@@ -1021,7 +1021,7 @@
     },
     "apps/starter-docs": {
       "name": "@letar/starter-docs",
-      "version": "0.1.14",
+      "version": "0.1.15",
     },
     "apps/studio": {
       "name": "@letar/studio",

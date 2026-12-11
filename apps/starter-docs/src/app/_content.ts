@@ -1,14 +1,14 @@
 export const starterReleases = {
-  latest: { version: '0.3.1' },
-  next: { version: '0.4.2' },
+  latest: { version: '0.5.0' },
+  next: { version: '0.5.0' },
 } as const
-export const starterVersion = starterReleases.next.version
+export const starterVersion = starterReleases.latest.version
 
+export const updateStarter = `bun run update-starter ${starterVersion}`
 export const runCommand = 'bun run dev'
 export const setupGames = 'bun run setup:games\nbun run dev'
 
 export const createStableApp = `npx --yes create-letar@${starterReleases.latest.version} my-app`
-export const createPreviewApp = `npx --yes create-letar@${starterReleases.next.version} my-app`
 export const createGames = `npx --yes create-letar@${starterReleases.latest.version} my-games --example games`
 
 export const siteOrigin = 'https://starter.letar.best'
