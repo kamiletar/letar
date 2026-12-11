@@ -37,8 +37,8 @@
       "executor": "nx:run-commands",
       "options": {
         "commands": [
-          "npx webpack --config main/webpack.config.js",
-          "npx vite build --config renderer/vite.config.ts"
+          "webpack --config main/webpack.config.js",
+          "vite build --config renderer/vite.config.ts"
         ],
         "cwd": "apps/kami-key-the",
         "parallel": false
@@ -48,9 +48,9 @@
       "executor": "nx:run-commands",
       "options": {
         "commands": [
-          "npx webpack --config main/webpack.config.js --mode production",
-          "npx vite build --config renderer/vite.config.ts",
-          "npx electron-builder --win --publish never"
+          "webpack --config main/webpack.config.js --mode production",
+          "vite build --config renderer/vite.config.ts",
+          "electron-builder --win --publish never"
         ],
         "cwd": "apps/kami-key-the",
         "parallel": false

@@ -29,8 +29,8 @@
       "options": {
         "commands": [
           "next build renderer",
-          "npx webpack --config main/webpack.config.js",
-          "npx electron-builder --win"
+          "webpack --config main/webpack.config.js",
+          "electron-builder --win"
         ],
         "cwd": "apps/animatrona-ipfs-player",
         "parallel": false

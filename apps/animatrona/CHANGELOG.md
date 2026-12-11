@@ -2,6 +2,12 @@
 
 Формат основан на [Keep a Changelog](https://keepachangelog.com/ru/1.0.0/).
 
+## [0.57.5] — 2026-12-11
+
+### Changed
+
+- Electron обновлён до 44.12.2 (LT-113).
+
 ## [0.57.4] - 2026-12-03
 
 ### Fixed

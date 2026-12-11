@@ -1,7 +1,7 @@
 appId: com.letar.label-printer-desktop
 productName: Label Printer Desktop
 copyright: Copyright © 2025
-electronVersion: 43.3.0
+electronVersion: 44.12.2
 
 # Автообновление через GitHub Releases общего монорепо, тег `label-printer-desktop-v<semver>`.
 # Рантайм не использует этот блок напрямую: `main/services/updater.service.ts` находит свой

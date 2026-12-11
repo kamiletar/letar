@@ -211,6 +211,12 @@
   вместо `file://` — снимает блокировку Worker/WASM (нужны SubtitlesOctopus) и хак
   `assetPrefix: './'`.
 
+## [0.7.5] — 2026-12-11
+
+### Changed
+
+- Electron обновлён до 44.12.2 (LT-113).
+
 ## [0.1.0] - 2026-09-08
 
 ### Added

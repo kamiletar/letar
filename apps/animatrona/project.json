@@ -27,7 +27,7 @@
         "description": "Обновляет resources/template.db через prisma db push (используется в build/release таргетами и e2e-тестами)"
       },
       "options": {
-        "command": "npx tsx scripts/db-template-safe.ts",
+        "command": "tsx scripts/db-template-safe.ts",
         "cwd": "apps/animatrona"
       }
     },
@@ -38,11 +38,11 @@
       ],
       "options": {
         "commands": [
-          "npx tsx scripts/update-splash-version.ts",
-          "npx tsx scripts/download-ffmpeg.ts",
-          "npx tsx scripts/download-fpcalc.ts",
+          "tsx scripts/update-splash-version.ts",
+          "tsx scripts/download-ffmpeg.ts",
+          "tsx scripts/download-fpcalc.ts",
           "cd renderer && next build --webpack",
-          "npx webpack --config main/webpack.config.js"
+          "webpack --config main/webpack.config.js"
         ],
         "cwd": "apps/animatrona",
         "parallel": false,
@@ -54,14 +54,14 @@
     "download-ffmpeg": {
       "executor": "nx:run-commands",
       "options": {
-        "command": "npx tsx scripts/download-ffmpeg.ts",
+        "command": "tsx scripts/download-ffmpeg.ts",
         "cwd": "apps/animatrona"
       }
     },
     "download-fpcalc": {
       "executor": "nx:run-commands",
       "options": {
-        "command": "npx tsx scripts/download-fpcalc.ts",
+        "command": "tsx scripts/download-fpcalc.ts",
         "cwd": "apps/animatrona"
       }
     },
@@ -69,15 +69,15 @@
       "executor": "nx:run-commands",
       "options": {
         "commands": [
-          "npx tsx scripts/update-splash-version.ts",
-          "npx tsx scripts/download-ffmpeg.ts",
-          "npx tsx scripts/download-fpcalc.ts",
+          "tsx scripts/update-splash-version.ts",
+          "tsx scripts/download-ffmpeg.ts",
+          "tsx scripts/download-fpcalc.ts",
           "cd renderer && next build --webpack",
-          "npx tsx scripts/fix-standalone.ts",
-          "npx webpack --config main/webpack.config.js",
+          "tsx scripts/fix-standalone.ts",
+          "webpack --config main/webpack.config.js",
           "node web-player/build.mjs --prod",
           "cd mobile-ui && bun run build",
-          "npx electron-builder --win --publish never"
+          "electron-builder --win --publish never"
         ],
         "cwd": "apps/animatrona",
         "parallel": false,
@@ -93,14 +93,14 @@
       ],
       "options": {
         "commands": [
-          "npx tsx scripts/update-splash-version.ts",
-          "npx tsx scripts/download-ffmpeg.ts",
-          "npx tsx scripts/download-fpcalc.ts",
+          "tsx scripts/update-splash-version.ts",
+          "tsx scripts/download-ffmpeg.ts",
+          "tsx scripts/download-fpcalc.ts",
           "cd renderer && next build --webpack",
-          "npx webpack --config main/webpack.config.js",
+          "webpack --config main/webpack.config.js",
           "node web-player/build.mjs --prod",
           "cd mobile-ui && bun run build",
-          "npx electron-builder --linux --publish never"
+          "electron-builder --linux --publish never"
         ],
         "cwd": "apps/animatrona",
         "parallel": false,
@@ -116,12 +116,12 @@
       ],
       "options": {
         "commands": [
-          "npx tsx scripts/update-splash-version.ts",
+          "tsx scripts/update-splash-version.ts",
           "cd renderer && next build --webpack",
-          "npx webpack --config main/webpack.config.js",
+          "webpack --config main/webpack.config.js",
           "node web-player/build.mjs --prod",
           "cd mobile-ui && bun run build",
-          "npx electron-builder --mac --publish never"
+          "electron-builder --mac --publish never"
         ],
         "cwd": "apps/animatrona",
         "parallel": false,

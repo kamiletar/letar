@@ -1,6 +1,6 @@
 {
   "name": "@letar/animatrona",
-  "version": "0.57.4",
+  "version": "0.57.5",
   "private": true,
   "description": "Desktop application for anime transcoding and viewing with IPFS support",
   "author": "Kami Letar",
@@ -19,8 +19,8 @@
     ]
   },
   "scripts": {
-    "postinstall": "node -e \"process.platform!=='linux'&&require('child_process').execFileSync('npx', ['--no','@electron/rebuild','-f','-w','classic-level','-v','44.4.3'],{stdio:'inherit',shell:true})\" && node -e \"process.platform==='win32'&&require('child_process').execFileSync('node', ['../../node_modules/ntsuspend/install.cjs'],{stdio:'inherit',cwd:__dirname})\"",
-    "postinstall:dev": "npx --no @electron/rebuild -f -w classic-level -v 44.4.3 && node -e \"process.platform==='win32'&&require('child_process').execFileSync('node', ['../../node_modules/ntsuspend/install.cjs'],{stdio:'inherit',cwd:__dirname})\""
+    "postinstall": "node -e \"process.platform!=='linux'&&require('child_process').execFileSync('bun', ['run','electron-rebuild','-f','-w','classic-level','-v','44.12.2'],{stdio:'inherit',shell:true})\" && node -e \"process.platform==='win32'&&require('child_process').execFileSync('node', ['../../node_modules/ntsuspend/install.cjs'],{stdio:'inherit',cwd:__dirname})\"",
+    "postinstall:dev": "bun run electron-rebuild -f -w classic-level -v 44.12.2 && node -e \"process.platform==='win32'&&require('child_process').execFileSync('node', ['../../node_modules/ntsuspend/install.cjs'],{stdio:'inherit',cwd:__dirname})\""
   },
   "dependencies": {
     "cheerio": "^1.2.0",
@@ -42,6 +42,6 @@
     "@letar/video-player-react": "workspace:*"
   },
   "devDependencies": {
-    "electron": "44.9.3"
+    "electron": "44.12.2"
   }
 }
