@@ -176,6 +176,8 @@ assert.equal(
   'replace-if-unmodified',
 )
 assert.match(read('.letar/AGENTS.base.md'), /`starterVersion`.*`\.letar\/starter\.json`/)
+assert.match(read('.letar/AGENTS.base.md'), /^## Обязательные тесты$/m)
+assert.match(read('README.md'), /\.letar\/AGENTS\.base\.md#обязательные-тесты/)
 assert.match(read('AGENTS.md'), /\]\(\.letar\/AGENTS\.base\.md\)/)
 assert.ok(read('AGENTS.md').includes('AGENTS.local.md'))
 assert.ok(read('.gitignore').split(/\r?\n/).includes('AGENTS.local.md'))
@@ -304,6 +306,7 @@ async function checkMinimalApp() {
   assert.deepEqual(manifest.generatedFiles, [])
   assert.ok(manifest.userFiles.includes('docs/**'))
   assert.match(readFileSync(join(project, 'AGENTS.md'), 'utf8'), /docs\/working-with-agents\.md/)
+  assert.match(readFileSync(join(project, 'README.md'), 'utf8'), /\.letar\/AGENTS\.base\.md#обязательные-тесты/)
   assert.match(readFileSync(join(project, 'docs/working-with-agents.md'), 'utf8'), /Git SHA/)
   for (
     const path of [

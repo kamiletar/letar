@@ -121,7 +121,14 @@ export async function checkUpgrade({ workspace, archive, artifacts, dist, env, d
     })
     assert.deepEqual(
       json('migrations.json').migrations.filter(({ package: name }) => name === plugin).map(({ name }) => name),
-      [...steps, 'install-workspace-skills', 'refresh-project-skill-workflow'],
+      [
+        ...steps,
+        'install-workspace-skills',
+        'refresh-project-skill-workflow',
+        'prepare-workspace-for-starter-doctor',
+        'prepare-workspace-for-end-session',
+        'refresh-testing-workflow',
+      ],
     )
     await run(['install', '--registry', registry + '/'])
     assert.equal(json('node_modules/@letar/nx/package.json').version, targetVersion)
