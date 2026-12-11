@@ -1,10 +1,5 @@
 {
   "generators": {
-    "route-managed-workspace-skills": {
-      "version": "0.4.4",
-      "description": "Подключить обновляемые навыки, очередь задач и шаблон CHANGELOG с сохранением файлов команды",
-      "factory": "./migrations/install-workspace-skills#routeManagedSkillsOnUpgrade"
-    },
     "record-workspace-package-input": {
       "version": "0.3.0",
       "description": "Добавить корневой package.json в общие входы кэша",
@@ -34,6 +29,11 @@
       "version": "0.4.3",
       "description": "Обновить общие инструкции для корневых навыков проектов",
       "factory": "./migrations/install-workspace-skills#installSkillsOnUpgrade"
+    },
+    "route-managed-workspace-skills": {
+      "version": "0.4.4",
+      "description": "Подключить обновляемые навыки, очередь задач и шаблон CHANGELOG с сохранением файлов команды",
+      "factory": "./migrations/install-workspace-skills#routeManagedSkillsOnUpgrade"
     }
   },
   "packageJsonUpdates": {
