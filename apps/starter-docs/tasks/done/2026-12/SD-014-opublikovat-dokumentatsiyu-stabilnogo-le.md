@@ -1,7 +1,7 @@
 ---
 id: SD-014
 title: Опубликовать документацию стабильного Letar Starter 0.5.0
-status: doing
+status: done
 size: S
 area: docs
 priority: 3
@@ -11,6 +11,7 @@ stage: ""
 source: LT-168
 created: 2026-12-11
 updated: 2026-12-11
+closed: 2026-12-11
 ---
 
 ## Что и зачем
@@ -20,7 +21,7 @@ updated: 2026-12-11
 ## Приёмка
 
 - [x] HTML и Markdown production-сборки показывают команды 0.5.0.
-- [ ] Публичные страницы показывают новый быстрый старт и путь обновления.
+- [x] Публичные страницы показывают новый быстрый старт и путь обновления.
 
 ## План
 
@@ -32,3 +33,5 @@ updated: 2026-12-11
 - 11 декабря 2026 года прошли lint, typecheck, 7 тестов и production-сборка сайта 0.1.15.
 
 ## Итог
+
+Starter Docs 0.1.15 выложен с 79e9e3729. Публичные /docs/quickstart, /docs/quickstart.md и /docs/updates ответили HTTP 200 и показывают команды Starter 0.5.0. Оба npm-пакета подтверждены в latest.
