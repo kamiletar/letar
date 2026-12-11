@@ -15,8 +15,8 @@ describe('Печатный отчёт', () => {
           <NextIntlClientProvider locale={locale} messages={locale === 'ru' ? ru : en}>
             <ResultReport
               id="report-test"
-              scores={{ INA: 0, HYI: 60 }}
-              relevantCounts={{ INA: 2, HYI: 0 }}
+              scores={{ INA: 0, HYI: 60, ASD: 90, PAR: 60, MAC: 99 }}
+              relevantCounts={{ INA: 2, HYI: 0, ASD: 7, PAR: 15, MAC: 10 }}
               source="cumulative"
             />
           </NextIntlClientProvider>
@@ -24,7 +24,30 @@ describe('Печатный отчёт', () => {
       )
       const report = document.getElementById('report-test')!
       expect(report.parentElement).toBe(document.body)
-      expect(report.querySelectorAll('tbody tr')).toHaveLength(27)
+      const sections = [...report.querySelectorAll('[data-report-section]')]
+      expect(sections.map((section) => section.getAttribute('data-report-section'))).toEqual([
+        'character',
+        'neurodivergence',
+        'triads',
+        'states',
+        'other',
+      ])
+      expect(
+        new Set(
+          [...report.querySelectorAll('[data-report-summary-scale]')].map((row) =>
+            row.getAttribute('data-report-summary-scale')
+          ),
+        ).size,
+      ).toBe(27)
+      expect(sections[0].querySelector('tbody tr')?.getAttribute('data-report-summary-scale')).toBe('PAR')
+      expect(sections[0].querySelector('[data-report-summary-scale="SZD"]')).not.toBeNull()
+      const neuro = sections[1]
+      expect(neuro.querySelector('[data-report-summary-scale="INA"]')?.textContent)
+        .toContain(locale === 'ru' ? 'Недостаточно' : 'Insufficient')
+      expect(neuro.querySelector('[data-report-summary-scale="HYI"]')?.textContent)
+        .toContain(locale === 'ru' ? 'Нет данных' : 'No data')
+      expect(neuro.querySelector('[data-report-summary-scale="ASD"]')?.textContent).toContain('90%')
+      expect(neuro.textContent).toContain('AuDHD')
       const ina = report.querySelector('[data-report-scale="INA"]')!
       expect(ina.textContent).toContain('0%')
       expect(ina.querySelectorAll('li')).toHaveLength(2)

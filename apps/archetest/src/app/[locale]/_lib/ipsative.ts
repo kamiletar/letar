@@ -75,8 +75,8 @@ export function intervalsOverlap(
  * по алфавиту (детерминированность между сессиями).
  */
 export function computeIpsativeRanking(
-  normalized: Record<PersonalityTypeCode, number>,
-  relevantCounts: Record<PersonalityTypeCode, number>,
+  normalized: Partial<Record<PersonalityTypeCode, number>>,
+  relevantCounts: Partial<Record<PersonalityTypeCode, number>>,
   options?: { exclude?: readonly PersonalityTypeCode[] },
 ): IpsativeScale[] {
   const excluded = new Set(options?.exclude ?? [])

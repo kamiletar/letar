@@ -21,6 +21,7 @@ interface DevelopmentalProfileCardProps {
   ciHigh?: number
   /** Метка достоверности (например «Низкая точность»); null/undefined — не показывать */
   confidenceLabel?: string | null
+  coverageLabel?: string
   /** Показывать ли клинический ярлык (психолог/админ). По умолчанию берётся из роли. */
   showClinicalOverride?: boolean
 }
@@ -40,6 +41,7 @@ export function DevelopmentalProfileCard({
   ciLow,
   ciHigh,
   confidenceLabel,
+  coverageLabel,
   showClinicalOverride,
 }: DevelopmentalProfileCardProps) {
   const locale = useLocale()
@@ -98,6 +100,7 @@ export function DevelopmentalProfileCard({
               >
                 {score}%
               </Text>
+              {coverageLabel && <Text fontSize="xs" color="fg.muted">{coverageLabel}</Text>}
               {/* 95%-интервал точности ipsative-ранжирования (5.6) */}
               {ciLow !== undefined && ciHigh !== undefined && (
                 <Text fontSize="xs" color="fg.muted">

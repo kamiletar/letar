@@ -1,7 +1,7 @@
 import { ChakraProvider, defaultSystem } from '@chakra-ui/react'
 import { render, screen } from '@testing-library/react'
 import { NextIntlClientProvider } from 'next-intl'
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import enMessages from '../../../../messages/en.json'
 import ruMessages from '../../../../messages/ru.json'
 import type { PersonalityTypeCode } from '../_data/personality-types'
@@ -18,12 +18,17 @@ const scores = { ...fill(10), PAR: 80, OBC: 70, SZD: 60, PAG: 45 }
 const confidence: Record<PersonalityTypeCode, ScaleConfidence> = { ...fill<ScaleConfidence>('high'), SZD: 'low' }
 const relevantCounts = fill(60)
 
-function renderIn(locale: 'ru' | 'en', values = scores, counts = relevantCounts) {
+function renderIn(
+  locale: 'ru' | 'en',
+  values = scores,
+  counts = relevantCounts,
+  scaleConfidence: typeof confidence | null = confidence,
+) {
   const onError = vi.fn()
   const view = render(
     <ChakraProvider value={defaultSystem}>
       <NextIntlClientProvider locale={locale} messages={locale === 'ru' ? ruMessages : enMessages} onError={onError}>
-        <ProfileDetails scores={values} confidence={confidence} relevantCounts={counts} />
+        <ProfileDetails scores={values} confidence={scaleConfidence} relevantCounts={counts} />
       </NextIntlClientProvider>
     </ChakraProvider>,
   )
@@ -31,22 +36,40 @@ function renderIn(locale: 'ru' | 'en', values = scores, counts = relevantCounts)
 }
 
 describe('ProfileDetails + DevelopmentalProfileCard: строки из messages', () => {
-  it.each(['INA', 'HYI', 'AAX', 'AAV', 'HON'] as const)(
-    '%s: обычная ведущая черта с практиками без беты на обоих языках',
-    (code) => {
-      for (const locale of ['ru', 'en'] as const) {
-        const values = { ...fill(0), [code]: 100 }
-        const counts = { ...fill(0), [code]: code === 'HON' ? 15 : 9 }
-        const { container, onError, unmount } = renderIn(locale, values, counts)
-        const type = getPersonalityType(code)
-        expect(container.textContent).toContain(locale === 'ru' ? type.archetype : type.archetypeEn)
-        expect(container.textContent).toContain(locale === 'ru' ? 'Практики' : 'Practices')
-        expect(container.textContent).not.toMatch(/β|бета|beta/)
-        expect(onError).not.toHaveBeenCalled()
-        unmount()
-      }
-    },
-  )
+  beforeEach(() => {
+    vi.stubGlobal('matchMedia', () => ({ matches: true }))
+  })
+  afterEach(() => {
+    vi.unstubAllGlobals()
+  })
+
+  it.each(['ru', 'en'] as const)('%s: характер, нейроотличия и триады в отдельном порядке', (locale) => {
+    const values = { ...fill(0), PAR: 60, INA: 0, HYI: 99, ASD: 100, HON: 100, MAC: 100 }
+    const counts = { ...fill(0), PAR: 15, INA: 3, ASD: 7, HON: 20, MAC: 15 }
+    const { container, onError } = renderIn(locale, values, counts, null)
+    const sections = [...container.querySelectorAll('[data-profile-section]')]
+    expect(sections.map((section) => section.getAttribute('data-profile-section'))).toEqual([
+      'character',
+      'neurodivergence',
+      'triads',
+    ])
+    expect(sections[0].querySelector('[data-profile-scale="SZD"]')).not.toBeNull()
+    expect(sections[0].textContent).not.toContain('100%')
+    expect(sections[0].textContent).not.toContain('99%')
+    const neuro = sections[1]
+    expect([...neuro.querySelectorAll('[data-profile-scale]')].map((scale) => scale.getAttribute('data-profile-scale')))
+      .toEqual(['INA', 'HYI', 'ASD'])
+    expect(neuro.querySelector('[data-profile-scale="INA"]')?.textContent).toContain('0%')
+    expect(neuro.querySelector('[data-profile-scale="INA"]')?.textContent)
+      .toContain(locale === 'ru' ? 'Недостаточно данных' : 'Insufficient data')
+    expect(neuro.querySelector('[data-profile-scale="HYI"]')?.textContent).toContain(
+      locale === 'ru' ? 'Нет данных' : 'No data',
+    )
+    expect(neuro.textContent).toContain('AuDHD')
+    expect(neuro.querySelector('a')?.href).toContain('lens.monash.edu')
+    expect(sections[2].querySelector('[data-profile-scale="MAC"]')?.textContent).toContain('100%')
+    expect(onError).not.toHaveBeenCalled()
+  })
   it.each(['ru', 'en'] as const)('%s: без MISSING_MESSAGE и сырых ключей', (locale) => {
     const { onError, container } = renderIn(locale)
     expect(onError).not.toHaveBeenCalled()
