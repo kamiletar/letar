@@ -16,8 +16,8 @@ import {
   ATTENTION_CODES,
   AUDHD_SOURCE_URL,
   CHARACTER_CODES,
+  getLeadingCharacterTraits,
   getProfileScale,
-  getQualifiedLeadingCharacterTraits,
   getTriadCodesByScore,
   isFocusScale,
 } from '../_lib/profile-sections'
@@ -47,7 +47,7 @@ export function ProfileDetails({ scores, confidence, relevantCounts }: ProfileDe
 
   const top3 = useMemo(
     () =>
-      getQualifiedLeadingCharacterTraits(scores, relevantCounts, confidence).map((entry) => ({
+      getLeadingCharacterTraits(scores, relevantCounts, confidence).map((entry) => ({
         ...getPersonalityType(entry.code),
         ...entry,
       })),

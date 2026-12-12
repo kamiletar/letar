@@ -59,35 +59,26 @@ export function getProfileScale(
   }
 }
 
-export function getLeadingCharacterTraits(scores: ScaleValues<number>, counts?: ScaleValues<number> | null) {
-  const available = CHARACTER_CODES.filter((code) => getProfileScale(code, scores, counts).score !== null)
-  if (counts) {
-    return computeIpsativeRanking(scores, counts, {
-      exclude: ALL_SCALE_CODES.filter((code) => !available.includes(code)),
-    }).slice(0, 3).map((entry) => ({ code: entry.code, score: entry.normalized, interval: entry }))
-  }
-
-  return available.map((code) => ({ code, score: scores[code]!, interval: null }))
-    .sort((a, b) => b.score - a.score || a.code.localeCompare(b.code)).slice(0, 3)
+export function canInterpretProfileScale({ score, answered, confidence }: ReturnType<typeof getProfileScale>): boolean {
+  return score !== null && answered !== null && confidence !== 'insufficient'
+    && confidenceFromCount(answered) !== 'insufficient'
 }
 
-export function getQualifiedLeadingCharacterTraits(
+export function getLeadingCharacterTraits(
   scores: ScaleValues<number>,
   counts?: ScaleValues<number> | null,
   confidence?: ScaleValues<ScaleConfidence> | null,
 ) {
   if (!counts) { return [] }
 
-  const qualified: ScaleValues<number> = {}
-  for (const code of CHARACTER_CODES) {
-    const scale = getProfileScale(code, scores, counts, confidence)
-    if (
-      scale.score === null || scale.answered === null || scale.confidence === 'insufficient'
-      || confidenceFromCount(scale.answered) === 'insufficient'
-    ) { continue }
-    qualified[code] = scale.score
-  }
-  return getLeadingCharacterTraits(qualified, counts)
+  const exclude = ALL_SCALE_CODES.filter((code) =>
+    !CHARACTER_CODES.includes(code) || !canInterpretProfileScale(getProfileScale(code, scores, counts, confidence))
+  )
+  return computeIpsativeRanking(scores, counts, { exclude }).slice(0, 3).map((entry) => ({
+    code: entry.code,
+    score: entry.normalized,
+    interval: entry,
+  }))
 }
 
 export function getTriadCodesByScore(scores: ScaleValues<number>, counts?: ScaleValues<number> | null) {

@@ -636,6 +636,7 @@
     "practices": "Ideas to try",
     "beta": "beta",
     "noInterpretation": "No result is available for this scale. No personal interpretation or recommendations have been generated.",
+    "limitedInterpretation": "This scale has too little coverage for a personal interpretation or recommendations.",
     "experimentalTitle": "Additional cabinet indicators",
     "experimentalNote": "Three experimental scales are available to the professional separately from the main profile. They are excluded from the radar and are not diagnostic indicators."
   }

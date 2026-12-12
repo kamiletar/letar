@@ -16,11 +16,18 @@ export default function ReportPreviewPage() {
   const counts = Object.fromEntries(ALL_SCALE_CODES.map((code) => [code, 8]))
   counts.HYI = 0
   scores.INA = 0
+  counts.SZD = 1
+  scores.SZD = 100
   const confidence = Object.fromEntries(ALL_SCALE_CODES.map((code) => [code, 'low' as ScaleConfidence]))
+  confidence.SZD = 'insufficient'
   return (
     <Container py={8}>
       <Heading>PDF: демонстрационный профиль</Heading>
-      <Text mb={5}>INA: честный ноль. HYI: нет данных. Остальные значения искусственные.</Text>
+      <Text mb={5}>
+        {isRu
+          ? 'Искусственные данные: INA — измеренный ноль, HYI — нет данных, SZD — 100% по одному ответу.'
+          : 'Sample data: INA is a measured zero, HYI has no data, and SZD is 100% based on one answer.'}
+      </Text>
       <PrintButton reportId="preview-report" />
       <PersonalityRadarChart
         data={PERSONALITY_TYPES.map((type) => ({

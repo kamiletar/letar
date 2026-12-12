@@ -34,6 +34,7 @@ export function ResultReport(
   const locale = useLocale()
   const t = useTranslations('resultReport')
   const sections = useTranslations('profileSections')
+  const details = useTranslations('profileDetails')
   const hydrated = useIsHydrated()
   const [createdAt] = useState(() => new Date())
   if (!hydrated) {
@@ -41,7 +42,9 @@ export function ResultReport(
   }
   const rows = buildResultReport({ ...input, locale })
   const rowsByCode = new Map(rows.map((row) => [row.code, row]))
-  const leading = getLeadingCharacterTraits(input.scores, input.relevantCounts).map(({ code }) => code)
+  const leading = getLeadingCharacterTraits(input.scores, input.relevantCounts, input.confidence).map(({ code }) =>
+    code
+  )
   const rankByCode = new Map(leading.map((code, index) => [code, index + 1]))
   const groups = PROFILE_SECTIONS.map(({ title, codes }) => ({
     title,
@@ -146,10 +149,21 @@ export function ResultReport(
               <h3>{row.code} · {label(row)} — {percent(row.score)}{row.beta ? ` · ${t('beta')}` : ''}</h3>
               {row.clinical && <p className="report-note">{row.clinical}</p>}
               <p>{isFocusScale(code) ? sections(`scales.${code}.description`) : row.description}</p>
-              {row.score === null
-                ? <p className="report-note">{t('noInterpretation')}</p>
+              {!row.canInterpret
+                ? (
+                  <p className="report-note">
+                    {sections('answered', { count: row.answered ?? sections('unknown') })}.{' '}
+                    {t(row.score === null ? 'noInterpretation' : 'limitedInterpretation')}
+                  </p>
+                )
                 : (
                   <>
+                    {row.confidence === 'low' && (
+                      <p className="report-note">
+                        {sections('answered', { count: row.answered ?? sections('unknown') })}.{' '}
+                        {details('lowConfidenceNote')}
+                      </p>
+                    )}
                     {row.whenHigh && (
                       <p>
                         <strong>{t('context')}</strong>

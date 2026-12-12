@@ -15,8 +15,8 @@ describe('Печатный отчёт', () => {
           <NextIntlClientProvider locale={locale} messages={locale === 'ru' ? ru : en}>
             <ResultReport
               id="report-test"
-              scores={{ INA: 0, HYI: 60, ASD: 90, PAR: 60, MAC: 99 }}
-              relevantCounts={{ INA: 2, HYI: 0, ASD: 7, PAR: 15, MAC: 10 }}
+              scores={{ INA: 0, HYI: 60, ASD: 90, PAR: 60, MAC: 99, SZD: 100 }}
+              relevantCounts={{ INA: 2, HYI: 0, ASD: 7, PAR: 15, MAC: 10, SZD: 1 }}
               source="cumulative"
             />
           </NextIntlClientProvider>
@@ -40,7 +40,10 @@ describe('Печатный отчёт', () => {
         ).size,
       ).toBe(27)
       expect(sections[0].querySelector('tbody tr')?.getAttribute('data-report-summary-scale')).toBe('PAR')
-      expect(sections[0].querySelector('[data-report-summary-scale="SZD"]')).not.toBeNull()
+      const szd = sections[0].querySelector('[data-report-summary-scale="SZD"]')!
+      expect(szd.querySelector('td:nth-child(2)')).not.toHaveTextContent(/^\d+\./)
+      expect(szd).toHaveTextContent('100%')
+      expect(report.querySelector('[data-report-scale="SZD"] li')).toBeNull()
       const neuro = sections[1]
       expect(neuro.querySelector('[data-report-summary-scale="INA"]')?.textContent)
         .toContain(locale === 'ru' ? 'Недостаточно' : 'Insufficient')
@@ -61,11 +64,16 @@ describe('Печатный отчёт', () => {
       expect(codes.slice(10, 14)).toEqual(['INA', 'HYI', 'ASD', 'HUM'])
       const ina = report.querySelector('[data-report-scale="INA"]')!
       expect(ina.textContent).toContain('0%')
-      expect(ina.querySelectorAll('li')).toHaveLength(2)
+      expect(ina.querySelectorAll('li')).toHaveLength(0)
+      expect(ina).toHaveTextContent(locale === 'ru' ? 'Ответов: 2' : 'Answers: 2')
+      expect(report.querySelector('[data-report-scale="MAC"] li')).not.toBeNull()
       expect(report.querySelector('[data-report-scale="HYI"] li')).toBeNull()
       expect(screen.getByRole('img', { hidden: true, name: locale === 'ru' ? 'Радар профиля' : 'Profile radar' }))
         .toBeTruthy()
       expect(report.textContent).not.toMatch(/resultReport\./)
+      expect(report.querySelector('.report-brand')).toHaveTextContent(
+        (locale === 'ru' ? ru : en).resultReport.source.cumulative,
+      )
     },
   )
 })

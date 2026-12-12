@@ -11,19 +11,52 @@ describe('Полный отчёт результатов', () => {
   })
 
   it('использует текущие переводы описаний и практик, без клинических ярлыков для пользователя', () => {
-    const ru = buildResultReport({ scores: { INA: 67.5 }, locale: 'ru' }).find((r) => r.code === 'INA')!
-    const en = buildResultReport({ scores: { INA: 67.5 }, locale: 'en', showClinical: true }).find((r) =>
+    const ru = buildResultReport({ scores: { INA: 67.5 }, relevantCounts: { INA: 20 }, locale: 'ru' }).find((r) =>
       r.code === 'INA'
     )!
+    const en = buildResultReport({
+      scores: { INA: 67.5 },
+      relevantCounts: { INA: 20 },
+      locale: 'en',
+      showClinical: true,
+    }).find((r) => r.code === 'INA')!
     expect(ru.score).toBe(67.5)
     expect(ru.description).not.toBe(en.description)
     expect(ru.practices).toHaveLength(2)
     expect(ru.clinical).toBeNull()
     expect(en.clinical).toBeTruthy()
     expect(ru.practices[0]).not.toBe(en.practices[0])
-    expect(ru.answered).toBeNull()
+    expect(ru.answered).toBe(20)
   })
 
+  it('сохраняет баллы при неизвестном и недостаточном покрытии без персональных подробностей', () => {
+    const scores = { PAR: 100, OBC: 90 }
+    const limited = buildResultReport({
+      scores,
+      relevantCounts: { PAR: 1, OBC: 20 },
+      confidence: { OBC: 'insufficient' },
+      locale: 'en',
+    })
+    const unknown = buildResultReport({ scores, locale: 'en' })
+    expect(limited.find((row) => row.code === 'PAR')).toMatchObject({
+      score: 100,
+      answered: 1,
+      whenHigh: null,
+      practices: [],
+    })
+    expect(limited.find((row) => row.code === 'OBC')).toMatchObject({
+      score: 90,
+      answered: 20,
+      whenHigh: null,
+      practices: [],
+    })
+    expect(unknown.find((row) => row.code === 'PAR')).toMatchObject({
+      score: 100,
+      answered: null,
+      whenHigh: null,
+      practices: [],
+    })
+  })
   it('не интерпретирует отсутствующий, нечисловой или выходящий за диапазон результат', () => {
     const rows = buildResultReport({ scores: { INA: NaN, HYI: Infinity, AAX: -1, AAV: 101 }, locale: 'en' })
     expect(rows.every((r) => r.score === null && r.practices.length === 0)).toBe(true)

@@ -1,6 +1,6 @@
 import { getGrowthPractices } from '../_data/growth-practices'
 import { PERSONALITY_TYPES, type PersonalityTypeCode, replaceTypeCodes } from '../_data/personality-types'
-import { getProfileScale, isFocusScale } from './profile-sections'
+import { canInterpretProfileScale, getProfileScale, isFocusScale } from './profile-sections'
 import type { ScaleConfidence } from './scoring-core'
 
 export interface ResultReportInput {
@@ -18,17 +18,19 @@ export function buildResultReport(
   const isRu = locale === 'ru'
   return PERSONALITY_TYPES.map((type) => {
     const scale = getProfileScale(type.code, scores, relevantCounts, confidence)
+    const canInterpret = canInterpretProfileScale(scale)
     return {
       code: type.code,
       label: `${isRu ? type.label : type.labelEn} ${isRu ? type.archetype : type.archetypeEn}`,
       clinical: showClinical ? (isRu ? type.clinical : type.clinicalEn) : null,
       description: isRu ? type.description : type.descriptionEn,
-      whenHigh: !isFocusScale(type.code) && scale.score !== null && scale.score >= 40
+      whenHigh: canInterpret && !isFocusScale(type.code) && scale.score !== null && scale.score >= 40
         ? (isRu ? type.whenHigh : type.whenHighEn)
         : null,
       beta: type.beta ?? false,
       ...scale,
-      practices: scale.score === null
+      canInterpret,
+      practices: !canInterpret
         ? []
         : getGrowthPractices(type.code).map((practice) =>
           replaceTypeCodes(isRu ? practice.text : practice.textEn, isRu, showClinical)
