@@ -566,6 +566,7 @@ export function QuizContainer({
       <QuizIntro
         onStart={() => handleStart()}
         isAuthenticated={isAuthenticated}
+        questionCount={currentQuestions.length}
         progress={progress}
         initialDisclaimerAccepted={initialDisclaimerAccepted}
       />

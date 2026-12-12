@@ -149,11 +149,16 @@
       "completed": "Completed: {answered} of {total} questions"
     },
     "intro": {
+      "title": "How do you react in everyday situations?",
+      "portion": "{count, plural, one {# question} other {# questions}} · 10–15 minutes",
+      "guestPortion": "{count, plural, one {# question} other {# questions}} · 10–15 minutes · no sign-up needed",
+      "exampleSummary": "View an example result",
+      "examplePractice": "Example practice for a difficult conversation",
+      "exampleExercise": "If you feel like responding right away, pause for a moment. Then say what matters to you in this conversation.",
       "yourProgress": "Your Progress",
       "moreAvailable": "{count} more questions available. More questions = more accurate profile.",
       "allAnswered": "🎉 You have answered all available questions!",
       "sessionsCompleted": "Sessions completed: {count}",
-      "newQuestionsInfo": "50 new scenario questions with 4 answer options",
       "cumulativeProfile": "Cumulative Profile",
       "fadedCodes": "Faded codes on the chart — scales with insufficient answers. Complete more questions to improve accuracy.",
       "continue": "Continue Test"

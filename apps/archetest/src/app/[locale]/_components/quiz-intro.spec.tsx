@@ -1,0 +1,67 @@
+import { ChakraProvider, defaultSystem } from '@chakra-ui/react'
+import { fireEvent, render, screen } from '@testing-library/react'
+import { NextIntlClientProvider } from 'next-intl'
+import type { ReactNode } from 'react'
+import { describe, expect, it, vi } from 'vitest'
+import enMessages from '../../../../messages/en.json'
+import ruMessages from '../../../../messages/ru.json'
+import { DISCLAIMER_CONSENT_KEY } from '../_data/disclaimer'
+import { QuizIntro } from './quiz-intro'
+
+vi.mock('@/i18n/navigation', () => ({
+  Link: ({ children, href }: { children: ReactNode; href: string }) => <a href={href}>{children}</a>,
+}))
+vi.mock('@letar/ui', () => ({ StickyActionBar: ({ children }: { children: ReactNode }) => <div>{children}</div> }))
+vi.mock('../_actions/disclaimer.action', () => ({ acceptDisclaimerAction: vi.fn().mockResolvedValue(null) }))
+vi.mock('./legacy-express-result', () => ({ LegacyExpressResult: () => null }))
+vi.mock('./profile-details', () => ({ ProfileDetails: () => null }))
+vi.mock('./result-report', () => ({ ResultReport: () => null }))
+vi.mock('./personality-radar-chart', () => ({ PersonalityRadarChart: () => null }))
+
+function renderIntro(locale: 'ru' | 'en', isAuthenticated = false) {
+  const onStart = vi.fn()
+  render(
+    <ChakraProvider value={defaultSystem}>
+      <NextIntlClientProvider locale={locale} messages={locale === 'ru' ? ruMessages : enMessages}>
+        <QuizIntro
+          onStart={onStart}
+          isAuthenticated={isAuthenticated}
+          questionCount={37}
+          initialDisclaimerAccepted={isAuthenticated}
+        />
+      </NextIntlClientProvider>
+    </ChakraProvider>,
+  )
+  return onStart
+}
+
+describe('первый экран теста', () => {
+  it('показывает фактический размер порции и пример без изменения согласия', () => {
+    localStorage.clear()
+    const onStart = renderIntro('ru')
+    expect(screen.getByRole('heading', { name: 'Как вы реагируете в привычных ситуациях?' })).toBeVisible()
+    expect(screen.getByText('37 вопросов · 10–15 минут · можно без регистрации')).toBeVisible()
+    const start = screen.getByRole('button', { name: /начать тест/i })
+    const preview = screen.getByText('Посмотреть пример результата')
+    expect(preview.closest('details')).not.toHaveAttribute('open')
+    fireEvent.click(preview)
+    expect(preview.closest('details')).toHaveAttribute('open')
+    fireEvent.click(preview)
+    expect(preview.closest('details')).not.toHaveAttribute('open')
+    expect(start).toBeDisabled()
+    expect(localStorage.getItem(DISCLAIMER_CONSENT_KEY)).toBeNull()
+    expect(onStart).not.toHaveBeenCalled()
+  })
+
+  it('локализует пример и сохраняет ссылку на историю в аккаунте', () => {
+    localStorage.clear()
+    const onStart = renderIntro('en', true)
+    expect(screen.getByText('37 questions · 10–15 minutes')).toBeVisible()
+    expect(screen.queryByText(/no sign-up/i)).not.toBeInTheDocument()
+    expect(screen.getByText('View an example result')).toBeVisible()
+    fireEvent.click(screen.getByRole('button', { name: 'My Profile' }))
+    expect(screen.getByRole('link', { name: /history/i })).toHaveAttribute('href', '/history')
+    fireEvent.click(screen.getByRole('button', { name: 'Start Test' }))
+    expect(onStart).toHaveBeenCalledOnce()
+  })
+})

@@ -1,11 +1,11 @@
 'use client'
 
 import { Link } from '@/i18n/navigation'
-import { Box, Button, Container, Heading, HStack, Progress, Text, VStack } from '@chakra-ui/react'
+import { Box, Button, Container, Grid, Heading, HStack, Progress, Text, VStack } from '@chakra-ui/react'
 import { StickyActionBar } from '@letar/ui'
 import { useLocale, useTranslations } from 'next-intl'
-import { useEffect, useMemo, useState } from 'react'
-import { LuBrain, LuChartNoAxesCombined, LuTrendingUp } from 'react-icons/lu'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { LuChartNoAxesCombined, LuRadar, LuTrendingUp } from 'react-icons/lu'
 import { acceptDisclaimerAction } from '../_actions/disclaimer.action'
 import type { QuizProgress } from '../_actions/quiz.action'
 import { DISCLAIMER_CONSENT_KEY } from '../_data/disclaimer'
@@ -21,13 +21,64 @@ import { STICKY_BAR_BLEED } from './sticky-bar-bleed'
 interface QuizIntroProps {
   onStart: () => void
   isAuthenticated: boolean
+  questionCount: number
   /** Прогресс пользователя (null для неавторизованных / первый раз) */
   progress?: QuizProgress | null
   /** Дисклеймер уже принят (из БД) */
   initialDisclaimerAccepted?: boolean
 }
 
-export function QuizIntro({ onStart, isAuthenticated, progress, initialDisclaimerAccepted }: QuizIntroProps) {
+function IntroResultExample() {
+  const t = useTranslations('quiz.intro')
+  const details = useRef<HTMLDetailsElement>(null)
+
+  useEffect(() => {
+    if (details.current && window.matchMedia?.('(min-width: 62rem)').matches) {
+      details.current.open = true
+    }
+  }, [])
+
+  return (
+    <Box as="details" ref={details} w="full" minW={0} borderWidth="1px" borderRadius="xl" bg="bg.subtle">
+      <Box
+        as="summary"
+        minH="44px"
+        px="5"
+        py="3"
+        cursor="pointer"
+        fontWeight="semibold"
+        _focusVisible={{ outline: 'solid 2px', outlineColor: 'brand.fg', outlineOffset: '2px' }}
+      >
+        {t('exampleSummary')}
+      </Box>
+      <VStack align="stretch" gap="4" px="5" pb="5">
+        <Box
+          display="grid"
+          placeItems="center"
+          h="32"
+          bg="bg.muted"
+          borderRadius="lg"
+          color="fg.muted"
+          aria-hidden="true"
+        >
+          <LuRadar size={84} />
+        </Box>
+        <Box>
+          <Heading as="h2" size="sm">{t('examplePractice')}</Heading>
+          <Text mt="1" fontSize="sm" color="fg.muted">{t('exampleExercise')}</Text>
+        </Box>
+      </VStack>
+    </Box>
+  )
+}
+
+export function QuizIntro({
+  onStart,
+  isAuthenticated,
+  questionCount,
+  progress,
+  initialDisclaimerAccepted,
+}: QuizIntroProps) {
   const t = useTranslations('quiz')
   const history = useTranslations('history')
   const locale = useLocale()
@@ -90,127 +141,125 @@ export function QuizIntro({ onStart, isAuthenticated, progress, initialDisclaime
   }, [progress])
 
   return (
-    <Container maxW={showProfile ? '6xl' : '2xl'} pt={16} pb={0}>
+    <Container maxW={showProfile ? '6xl' : '5xl'} pt={{ base: 8, lg: 16 }} pb={0}>
       {/* pb резервирует место под StickyActionBar (высота панели + отступ от cookie-баннера) */}
-      <VStack
-        gap={8}
-        textAlign="center"
+      <Grid
+        gap={{ base: 6, lg: 8 }}
+        alignItems="start"
+        templateColumns={{
+          base: 'minmax(0, 1fr)',
+          lg: showProfile ? 'minmax(0, 1fr)' : 'minmax(0, 3fr) minmax(0, 2fr)',
+        }}
         pb="calc(var(--letar-sticky-actionbar-height, 0px) + var(--letar-cookie-banner-height, 0px) + 1rem)"
       >
-        <LuBrain size={64} />
-        <Heading size="2xl">{t('title')}</Heading>
-        <Text fontSize="lg" color="fg.muted" maxW="lg">
-          {t('description')}
-        </Text>
-        <LegacyExpressResult isAuthenticated={isAuthenticated} />
+        <VStack gap={6} align="stretch" minW={0}>
+          <Box>
+            <Heading as="h1" size="2xl">{t('intro.title')}</Heading>
+            <Text mt="3" color="fg.muted">
+              {t(isAuthenticated ? 'intro.portion' : 'intro.guestPortion', { count: questionCount })}
+            </Text>
+          </Box>
+          <LegacyExpressResult isAuthenticated={isAuthenticated} />
 
-        {/* Прогресс (для пользователей с историей) */}
-        {hasProgress && (
-          <Box w="100%" maxW="lg" p={5} borderRadius="lg" borderWidth="1px" borderColor="border" bg="bg.subtle">
-            <VStack gap={3}>
-              <HStack gap={2}>
-                <LuTrendingUp />
-                <Text fontWeight="bold">{t('intro.yourProgress')}</Text>
-              </HStack>
+          {/* Прогресс (для пользователей с историей) */}
+          {hasProgress && (
+            <Box w="100%" maxW="lg" p={5} borderRadius="lg" borderWidth="1px" borderColor="border" bg="bg.subtle">
+              <VStack gap={3}>
+                <HStack gap={2}>
+                  <LuTrendingUp />
+                  <Text fontWeight="bold">{t('intro.yourProgress')}</Text>
+                </HStack>
 
-              <HStack w="100%" justify="space-between">
-                <Text fontSize="sm" color="fg.muted">
-                  {t('coverage.completed', { answered: progress!.totalAnswered, total: progress!.totalQuestions })}
-                </Text>
-                <Text fontSize="sm" fontWeight="bold" color="brand.fg">
-                  {progress!.coveragePercent}%
-                </Text>
-              </HStack>
-
-              <Progress.Root value={progress!.coveragePercent} size="sm" colorPalette="brand" w="100%">
-                <Progress.Track>
-                  <Progress.Range />
-                </Progress.Track>
-              </Progress.Root>
-
-              {progress!.availableCount > 0
-                ? (
-                  <Text fontSize="xs" color="fg.muted">
-                    {t('intro.moreAvailable', { count: progress!.availableCount })}
+                <HStack w="100%" justify="space-between">
+                  <Text fontSize="sm" color="fg.muted">
+                    {t('coverage.completed', { answered: progress!.totalAnswered, total: progress!.totalQuestions })}
                   </Text>
-                )
-                : (
-                  <Text fontSize="xs" color="success.fg" fontWeight="bold">
-                    {t('intro.allAnswered')}
+                  <Text fontSize="sm" fontWeight="bold" color="brand.fg">
+                    {progress!.coveragePercent}%
+                  </Text>
+                </HStack>
+
+                <Progress.Root value={progress!.coveragePercent} size="sm" colorPalette="brand" w="100%">
+                  <Progress.Track>
+                    <Progress.Range />
+                  </Progress.Track>
+                </Progress.Root>
+
+                {progress!.availableCount > 0
+                  ? (
+                    <Text fontSize="xs" color="fg.muted">
+                      {t('intro.moreAvailable', { count: progress!.availableCount })}
+                    </Text>
+                  )
+                  : (
+                    <Text fontSize="xs" color="success.fg" fontWeight="bold">
+                      {t('intro.allAnswered')}
+                    </Text>
+                  )}
+
+                {progress!.sessionsCount > 0 && (
+                  <Text fontSize="xs" color="fg.muted">
+                    {t('intro.sessionsCompleted', { count: progress!.sessionsCount })}
                   </Text>
                 )}
+              </VStack>
+            </Box>
+          )}
 
-              {progress!.sessionsCount > 0 && (
-                <Text fontSize="xs" color="fg.muted">
-                  {t('intro.sessionsCompleted', { count: progress!.sessionsCount })}
-                </Text>
+          {/* Сводка дисклеймера (скрываем если уже принято ранее); чекбокс — в StickyActionBar ниже */}
+          {!disclaimerAccepted && <DisclaimerSummary />}
+
+          {isAuthenticated && (
+            <Box id="my-profile" scrollMarginTop="6rem">
+              {showProfile && (
+                <Button asChild variant="outline" colorPalette="brand" minH="44px">
+                  <Link href="/history">
+                    <LuTrendingUp />
+                    {history('title')}
+                  </Link>
+                </Button>
               )}
-            </VStack>
-          </Box>
-        )}
+            </Box>
+          )}
 
-        {/* Информация о тесте */}
-        <VStack gap={3} fontSize="sm" color="fg.muted">
-          <Text>
-            {hasProgress
-              ? t('intro.newQuestionsInfo')
-              : t('info.questions')}
-          </Text>
-          <Text>{t('info.time')}</Text>
-        </VStack>
-
-        {/* Сводка дисклеймера (скрываем если уже принято ранее); чекбокс — в StickyActionBar ниже */}
-        {!disclaimerAccepted && <DisclaimerSummary />}
-
-        {isAuthenticated && (
-          <Box id="my-profile" scrollMarginTop="6rem">
-            {showProfile && (
-              <Button asChild variant="outline" colorPalette="brand" minH="44px">
-                <Link href="/history">
-                  <LuTrendingUp />
-                  {history('title')}
-                </Link>
-              </Button>
-            )}
-          </Box>
-        )}
-
-        {/* Накопительный профиль */}
-        {showProfile && chartData && (
-          <VStack gap={8} w="100%">
-            {progress?.cumulativeScores && (
-              <ProfileDetails
-                scores={progress.cumulativeScores.normalized}
-                confidence={progress.cumulativeScores.confidence}
-                relevantCounts={progress.cumulativeScores.relevantCounts}
-              />
-            )}
-            <PersonalityRadarChart
-              data={chartData}
-              title={t('intro.cumulativeProfile')}
-              color="green.500"
-              confidence={confidenceData as Record<string, string> | undefined}
-            />
-            {confidenceData && (
-              <Text fontSize="xs" color="fg.muted" maxW="lg">
-                {t('intro.fadedCodes')}
-              </Text>
-            )}
-            {progress?.cumulativeScores && (
-              <>
-                <PrintButton reportId="cumulative-result-report" />
-                <ResultReport
-                  id="cumulative-result-report"
-                  source="cumulative"
+          {/* Накопительный профиль */}
+          {showProfile && chartData && (
+            <VStack gap={8} w="100%">
+              {progress?.cumulativeScores && (
+                <ProfileDetails
                   scores={progress.cumulativeScores.normalized}
                   confidence={progress.cumulativeScores.confidence}
                   relevantCounts={progress.cumulativeScores.relevantCounts}
                 />
-              </>
-            )}
-          </VStack>
-        )}
-      </VStack>
+              )}
+              <PersonalityRadarChart
+                data={chartData}
+                title={t('intro.cumulativeProfile')}
+                color="green.500"
+                confidence={confidenceData as Record<string, string> | undefined}
+              />
+              {confidenceData && (
+                <Text fontSize="xs" color="fg.muted" maxW="lg">
+                  {t('intro.fadedCodes')}
+                </Text>
+              )}
+              {progress?.cumulativeScores && (
+                <>
+                  <PrintButton reportId="cumulative-result-report" />
+                  <ResultReport
+                    id="cumulative-result-report"
+                    source="cumulative"
+                    scores={progress.cumulativeScores.normalized}
+                    confidence={progress.cumulativeScores.confidence}
+                    relevantCounts={progress.cumulativeScores.relevantCounts}
+                  />
+                </>
+              )}
+            </VStack>
+          )}
+        </VStack>
+        {!showProfile && <IntroResultExample />}
+      </Grid>
 
       {/* Липкая панель: чекбокс согласия (пока не принято) + CTA, всегда вместе на экране (UX-фикс 2026-07-29) */}
       <StickyActionBar bg="bg" {...STICKY_BAR_BLEED}>

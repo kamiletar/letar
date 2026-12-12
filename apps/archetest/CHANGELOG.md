@@ -5,6 +5,12 @@
 Формат основан на [Keep a Changelog](https://keepachangelog.com/ru/1.0.0/),
 версионирование следует [Semantic Versioning](https://semver.org/lang/ru/).
 
+## [0.39.19] - 2026-12-12
+
+### Changed
+
+- На главной показаны размер текущей порции и пример практики из результата.
+
 ## [0.39.18] - 2026-12-12
 
 ### Changed
