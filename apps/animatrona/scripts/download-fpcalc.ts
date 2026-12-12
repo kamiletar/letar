@@ -13,13 +13,13 @@
  * - Linux:   resources/fpcalc/linux/fpcalc
  */
 
-import { exec } from 'child_process'
 import * as fs from 'fs'
 import * as https from 'https'
+import { execFile } from 'node:child_process'
 import * as path from 'path'
 import { promisify } from 'util'
 
-const execAsync = promisify(exec)
+const execFileAsync = promisify(execFile)
 
 // Версия Chromaprint для скачивания
 const CHROMAPRINT_VERSION = '1.5.1'
@@ -139,18 +139,13 @@ async function main() {
     }
     fs.mkdirSync(extractDir, { recursive: true })
 
-    if (config.ext === 'zip') {
-      await execAsync(
-        `powershell -Command "Expand-Archive -Path '${tempFile}' -DestinationPath '${extractDir}' -Force"`,
-      )
-    } else if (config.ext === 'tar.gz') {
-      const isWindows = process.platform === 'win32'
-      if (isWindows) {
-        const winTar = 'C:\\Windows\\System32\\tar.exe'
-        await execAsync(`"${winTar}" -xzf "${tempFile}" -C "${extractDir}"`)
-      } else {
-        await execAsync(`tar -xzf "${tempFile}" -C "${extractDir}"`)
-      }
+    if (process.platform === 'win32') {
+      const winTar = path.join(process.env.SystemRoot ?? 'C:\\Windows', 'System32', 'tar.exe')
+      await execFileAsync(winTar, ['-xf', tempFile, '-C', extractDir])
+    } else if (config.ext === 'zip') {
+      await execFileAsync('unzip', ['-q', tempFile, '-d', extractDir])
+    } else {
+      await execFileAsync('tar', ['-xzf', tempFile, '-C', extractDir])
     }
 
     // Chromaprint архивы: chromaprint-fpcalc-1.5.1-windows-x86_64/fpcalc.exe

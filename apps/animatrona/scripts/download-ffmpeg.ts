@@ -18,13 +18,14 @@
  *   npx tsx scripts/download-ffmpeg.ts --platform all   # Для release:all
  */
 
-import { exec } from 'child_process'
 import * as fs from 'fs'
 import * as https from 'https'
+import { exec, execFile } from 'node:child_process'
 import * as path from 'path'
 import { promisify } from 'util'
 
 const execAsync = promisify(exec)
+const execFileAsync = promisify(execFile)
 
 type Platform = 'win' | 'linux' | 'mac'
 
@@ -174,34 +175,17 @@ async function main() {
     }
     fs.mkdirSync(extractDir, { recursive: true })
 
-    // Распаковываем в зависимости от формата
-    if (config.ext === 'zip') {
-      // Windows: PowerShell Expand-Archive
-      await execAsync(
-        `powershell -Command "Expand-Archive -Path '${tempFile}' -DestinationPath '${extractDir}' -Force"`,
-      )
-    } else if (config.ext === 'tar.xz') {
-      // tar.xz: используем tar (доступен на Linux и Windows 10+)
-      // На Windows cmd.exe может не видеть tar, используем полный путь
-      const isWindows = process.platform === 'win32'
-      if (isWindows) {
-        // Windows: tar доступен в System32 начиная с Windows 10 1803
-        const winTar = 'C:\\Windows\\System32\\tar.exe'
-        if (fs.existsSync(winTar)) {
-          await execAsync(`"${winTar}" -xf "${tempFile}" -C "${extractDir}"`)
-        } else {
-          // Fallback: tar из Git for Windows
-          const gitTar = 'C:\\Program Files\\Git\\usr\\bin\\tar.exe'
-          if (fs.existsSync(gitTar)) {
-            await execAsync(`"${gitTar}" -xf "${tempFile}" -C "${extractDir}"`)
-          } else {
-            throw new Error('tar не найден. Установите Git for Windows или обновите Windows до 10 1803+')
-          }
-        }
+    if (process.platform !== 'win32') {
+      if (config.ext === 'zip') {
+        await execFileAsync('unzip', ['-q', tempFile, '-d', extractDir])
       } else {
-        // Linux/macOS: tar встроен
-        await execAsync(`tar -xf "${tempFile}" -C "${extractDir}"`)
+        await execFileAsync('tar', ['-xf', tempFile, '-C', extractDir])
       }
+    } else {
+      // Встроенный bsdtar поддерживает и ZIP, и tar.xz.
+      const winTar = path.join(process.env.SystemRoot ?? 'C:\\Windows', 'System32', 'tar.exe')
+      const tar = fs.existsSync(winTar) || config.ext === 'zip' ? winTar : 'C:\\Program Files\\Git\\usr\\bin\\tar.exe'
+      await execFileAsync(tar, ['-xf', tempFile, '-C', extractDir])
     }
 
     // Находим вложенную папку ffmpeg-xxx и извлекаем bin/

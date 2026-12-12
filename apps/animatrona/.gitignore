@@ -1,6 +1,7 @@
 # База данных (локальные данные)
 prisma/data/
 resources/template.db
+resources/.template-*/
 
 # TypeScript build info
 tsconfig.tsbuildinfo

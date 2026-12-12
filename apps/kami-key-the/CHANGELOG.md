@@ -5,6 +5,12 @@
 Формат основан на [Keep a Changelog](https://keepachangelog.com/ru/1.0.0/),
 версионирование следует [Semantic Versioning](https://semver.org/lang/ru/).
 
+## [1.9.34] — 2026-12-12
+
+### Fixed
+
+- Алиасы Vite для @letar/hooks и @letar/ui теперь учитывают импорты подпутей.
+
 ## [1.9.33] - 2026-09-27
 
 ### Chore
