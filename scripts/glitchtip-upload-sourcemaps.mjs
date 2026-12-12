@@ -16,11 +16,13 @@
 //
 // Требует в окружении GLITCHTIP_SOURCEMAPS_AUTH_TOKEN (расшифровать перед вызовом:
 // `sops --decrypt infra/glitchtip/.env.docker.enc`).
+// GLITCHTIP_SOURCEMAPS_TIMEOUT_MS задаёт таймаут каждого вызова Sentry CLI (по умолчанию 120 с).
 //
 // После успешной загрузки удаляет *.js.map из apps/<app>/.next/static — иначе они уедут в
 // docker-образ и станут публично доступны (Dockerfile.production копирует .next/static целиком).
 
-import { execFileSync } from 'node:child_process'
+import { SentryCli } from '@sentry/cli'
+import { execFileSync, spawnSync } from 'node:child_process'
 import { existsSync, readdirSync, rmSync, statSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -29,12 +31,21 @@ const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..
 const SENTRY_URL = 'https://errors.s3.letar.best/'
 const SENTRY_ORG = 'kami'
 
-function resolveSentryCli() {
-  for (const name of ['sentry-cli', 'sentry-cli.exe']) {
-    const p = path.join(REPO_ROOT, 'node_modules', '.bin', name)
-    if (existsSync(p)) { return p }
+function runSentryCli(binary, step, args, env, timeout) {
+  // Запускаем сам бинарник: JS-обёртка Sentry CLI преобразует выход по сигналу в код 0.
+  const { status, signal, error } = spawnSync(binary, ['sourcemaps', step, ...args], {
+    stdio: 'inherit',
+    env,
+    timeout,
+    killSignal: 'SIGKILL',
+  })
+
+  if (error?.code === 'ETIMEDOUT') { throw new Error(`${step}: таймаут ${timeout} мс`) }
+  if (error) { throw new Error(`${step}: ошибка запуска Sentry CLI (${error.code ?? 'неизвестная'})`) }
+  if (signal) { throw new Error(`${step}: Sentry CLI остановлен сигналом ${signal}`) }
+  if (status !== 0) {
+    throw new Error(`${step}: Sentry CLI завершился с кодом ${status ?? 'неизвестен'}`)
   }
-  throw new Error('sentry-cli не найден в node_modules/.bin — запусти `bun install`')
 }
 
 function findSourceMaps(dir) {
@@ -70,7 +81,11 @@ function main() {
   const release = releaseArg
     ?? execFileSync('git', ['rev-parse', '--short', 'HEAD'], { cwd: REPO_ROOT }).toString().trim()
 
-  const sentryCli = resolveSentryCli()
+  const timeout = Number(process.env.GLITCHTIP_SOURCEMAPS_TIMEOUT_MS ?? 120_000)
+  if (!Number.isInteger(timeout) || timeout < 1 || timeout > 2_147_483_647) {
+    throw new Error('GLITCHTIP_SOURCEMAPS_TIMEOUT_MS должен быть целым числом от 1 до 2147483647')
+  }
+  const sentryCli = SentryCli.getPath()
   const env = {
     ...process.env,
     SENTRY_URL,
@@ -80,14 +95,10 @@ function main() {
   }
 
   console.log(`[glitchtip-sourcemaps] ${app}: inject debug id в ${staticDir}`)
-  execFileSync(sentryCli, ['sourcemaps', 'inject', staticDir], { stdio: 'inherit', env })
+  runSentryCli(sentryCli, 'inject', [staticDir], env, timeout)
 
   console.log(`[glitchtip-sourcemaps] ${app}: загрузка release=${release}`)
-  execFileSync(
-    sentryCli,
-    ['sourcemaps', 'upload', '--release', release, staticDir],
-    { stdio: 'inherit', env },
-  )
+  runSentryCli(sentryCli, 'upload', ['--release', release, staticDir], env, timeout)
 
   const maps = findSourceMaps(staticDir)
   console.log(`[glitchtip-sourcemaps] ${app}: удаляю ${maps.length} .js.map из образа сборки`)
@@ -96,4 +107,9 @@ function main() {
   console.log(`[glitchtip-sourcemaps] ${app}: готово (release=${release})`)
 }
 
-main()
+try {
+  main()
+} catch (error) {
+  console.error(`[glitchtip-sourcemaps] ${error.message}`)
+  process.exitCode = 1
+}
