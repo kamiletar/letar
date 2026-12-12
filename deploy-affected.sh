@@ -201,6 +201,7 @@ SEED_ARGS=()
 # для production-деплоя приложений из BUILD_ON_S1_APPS (libs/infra-config); руками — только при
 # отладке. Без флага скрипт ведёт себя ровно как раньше (сборка и запуск на одной машине).
 REMOTE_RELEASE=false
+TARGET_SHA=""
 
 while [[ $# -gt 0 ]]; do
   case $1 in
@@ -211,6 +212,14 @@ while [[ $# -gt 0 ]]; do
     --remote-release)
       REMOTE_RELEASE=true
       shift
+      ;;
+    --target-sha)
+      if [[ ! "${2:-}" =~ ^[a-f0-9]{40}$ ]]; then
+        echo -e "${RED}❌ --target-sha требует полного SHA коммита${NC}"
+        exit 1
+      fi
+      TARGET_SHA="$2"
+      shift 2
       ;;
     --skip-git)
       SKIP_GIT=true
@@ -265,6 +274,7 @@ while [[ $# -gt 0 ]]; do
       echo "  --seed            Run nx db:seed after successful deploy"
       echo "  --seed-arg ARG    Extra arg for db:seed (repeatable): --sync-texts | --dry-run (needs --seed)"
       echo "  --remote-release  (s1) Собрать образ здесь, запушить в registry, релиз выполнить на s2 (§157)"
+      echo "  --target-sha SHA   Остановиться, если после git pull HEAD отличается от ревизии Deploy MCP"
       echo "  --dry-run         Show what would be deployed without actually deploying"
       echo "  --help            Show this help message"
       echo ""
@@ -625,6 +635,15 @@ if [ "$SKIP_GIT" = false ]; then
   rm -rf "${NX_WORKSPACE_DATA_DIRECTORY:-.nx/workspace-data}" 2>/dev/null || true
   echo -e "${GREEN}✅ Nx project graph cleared${NC}"
   echo ""
+fi
+
+# Deploy MCP выбирает маршрут и проверяет staging-гейт для этой же ревизии.
+if [ -n "$TARGET_SHA" ]; then
+  DEPLOY_HEAD_SHA=$(git rev-parse HEAD)
+  if [ "$DEPLOY_HEAD_SHA" != "$TARGET_SHA" ]; then
+    echo -e "${RED}❌ Ревизия сменилась: ожидали ${TARGET_SHA}, в чекауте ${DEPLOY_HEAD_SHA}. Повтори запрос через Deploy MCP.${NC}"
+    exit 1
+  fi
 fi
 
 # Step 3: Install dependencies
@@ -1371,41 +1390,22 @@ for app in $AFFECTED_APPS; do
   # git-хуках, ни здесь) — держалась только на ручной дисциплине «прогнал перед коммитом».
   # Без условия по $DEPLOY_ENV — одинаково для прода (s2) и стейджа (s1), для всех приложений.
 
-  # §19.1 Трек 1b — снятие дублирования для E2E_GATED_APPS на проде. deploy-mcp (evaluateE2eGate)
-  # уже ОТКАЗЫВАЕТ в production-деплое этих приложений без свежего зелёного e2e на staging для
-  # текущего коммита (не affected с прогона) — а staging-деплой того же коммита уже прогнал этот
-  # самый typecheck (Трек 1 безусловен для staging). Повторный прогон на проде — чистое
-  # дублирование по времени, не по надёжности. Не распространяется на STAGING=true (там typecheck
-  # и есть то, что делает гейт возможным) и на резервный SSH-канал в обход deploy-mcp — если
-  # bun/резолв списка не удался, безопасный дефолт — НЕ пропускать (typecheck остаётся).
-  # ⚠️ До 2026-09-22 список назывался HARD_GATED_APPS (fail-closed подмножество warn-only
-  # E2E_GATED_APPS) — оба схлопнуты в один, всегда fail-closed, см. libs/infra-config/src/index.ts.
-  SKIP_TYPECHECK=false
-  if [ "$STAGING" != true ]; then
-    IS_GATED=$(bun -e "import('./libs/infra-config/src/index.ts').then(m => console.log(m.E2E_GATED_APPS.includes('$app')))" 2>/dev/null)
-    if [ "$IS_GATED" = "true" ]; then
-      SKIP_TYPECHECK=true
-    fi
+  # Результат e2e-гейта проверяется в Deploy MCP, но не передаётся сюда для ревизии сборки.
+  # Членство в E2E_GATED_APPS не подтверждает прогон на staging, в том числе при резервном SSH.
+  TYPECHECK_TARGET="typecheck:tsgo"
+  if ! nx show project "$app" --json 2>/dev/null | grep -q '"typecheck:tsgo"'; then
+    # dashboard-agent предоставляет typecheck без отдельного typecheck:tsgo.
+    TYPECHECK_TARGET="typecheck"
   fi
-
-  if [ "$SKIP_TYPECHECK" = true ]; then
-    echo -e "${BLUE}ℹ️  Typecheck пропущен для ${app} — hard e2e-gate уже подтвердил зелёный typecheck на staging для этого коммита (§19.1 Трек 1b)${NC}"
+  echo -e "${YELLOW}🔎 Typecheck (${TYPECHECK_TARGET}) for ${app}...${NC}"
+  if nx "$TYPECHECK_TARGET" "$app"; then
+    echo -e "${GREEN}✅ Typecheck passed for ${app}${NC}"
   else
-    TYPECHECK_TARGET="typecheck:tsgo"
-    if ! nx show project $app --json 2>/dev/null | grep -q '"typecheck:tsgo"'; then
-      # На 2026-09-06 единственное исключение — dashboard-agent (нет typecheck:tsgo, есть typecheck).
-      TYPECHECK_TARGET="typecheck"
-    fi
-    echo -e "${YELLOW}🔎 Typecheck (${TYPECHECK_TARGET}) for ${app}...${NC}"
-    if nx $TYPECHECK_TARGET $app; then
-      echo -e "${GREEN}✅ Typecheck passed for ${app}${NC}"
-    else
-      echo -e "${RED}❌ Typecheck failed for ${app} — деплой прерван${NC}"
-      phase_marker build fail
-      FAILED_APPS+=("$app")
-      echo ""
-      continue
-    fi
+    echo -e "${RED}❌ Typecheck failed for ${app} — деплой прерван${NC}"
+    phase_marker build fail
+    FAILED_APPS+=("$app")
+    echo ""
+    continue
   fi
 
   # Check for build output (skip for Node.js apps - they build inside Docker)

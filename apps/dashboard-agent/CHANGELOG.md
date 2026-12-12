@@ -4,6 +4,10 @@
 
 Формат основан на [Keep a Changelog](https://keepachangelog.com/ru/1.0.0/).
 
+## 0.20.2 — 2026-12-12
+
+- Маршрут `/api/deploy/app/pinned` требует полный SHA и передаёт его скрипту сборки. Старый маршрут сохранён.
+
 ## [Unreleased]
 
 ### Planned

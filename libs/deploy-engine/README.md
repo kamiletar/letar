@@ -78,6 +78,19 @@ bun run libs/deploy-engine/src/cli.ts rollout --app time --deploy-tag abc1234
 nx run @letar/deploy-engine:cli -- doctor --app grandslamcup
 ```
 
+### Автономный CLI для release-фазы на s2
+
+1. Из чекаута с установленными зависимостями собрать `nx run @letar/deploy-engine:bundle-cli`.
+   Результат `dist/deploy-engine/deploy-engine.mjs` включает зависимости CLI.
+2. При подготовке s2 доставить этот файл пользователю `deploy` в
+   `~/.local/lib/letar/deploy-engine.mjs`. Обновлять файл атомарной заменой после копирования.
+   `DEPLOY_ENGINE_BUNDLE` позволяет явно указать путь к установленному бандлу.
+3. Из корня чекаута s2 проверить `bun run ~/.local/lib/letar/deploy-engine.mjs status --app <имя>`.
+   Для запуска нужны Bun и рабочий чекаут с compose-файлами. Для rollout также нужен Docker.
+
+`scripts/deploy-release.sh` выбирает установленный бандл. До его установки release-фаза может
+запускать CLI из чекаута с `node_modules`. Явно указанный путь должен существовать.
+
 `doctor`/`rollout` выходят с кодом `0` при успехе, `1` при провале (диагностика — per-check/
 per-step ✅/❌/⚠️ с деталями). `status` печатает JSON. `rollout` принимает `--proxy-kind npm|traefik`
 (без флага — автоопределение по `detectProxyKind()`, см. «Архитектура» выше), `--npm-container`
