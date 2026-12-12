@@ -107,6 +107,7 @@ export const SERVER_APPS: Record<string, InfraServer> = {
   domwellbes: 's2',
   mugcup: 's2',
   mera: 's2',
+  notebook: 's2',
 }
 
 /** Сервер, обслуживающий приложение в production. Fallback — s2. */
