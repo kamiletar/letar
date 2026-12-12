@@ -31,11 +31,8 @@ services:
     stop_grace_period: 30s
     labels:
       letar.rollout: 'true'
-      # §48 M3 шаг 5, пачка 5 (последняя) — регистрация Traefik docker-provider роутера. Только
-      # регистрация, трафик НЕ переключён (NPM продолжает форвардить напрямую на
-      # kami-key-the-landing-app:3011), см. PLAN-INFRA-2.md §48 M3. Контейнер добавлен также в
-      # kami-network — Traefik сидит только там, старая сеть nginx-proxy-manager_default
-      # сохранена, чтобы NPM продолжал резолвить как раньше.
+      # На s2 HTTPS обслуживает Traefik, хотя параллельно запущен NPM.
+      letar.proxy-kind: 'traefik'
       traefik.enable: 'true'
       traefik.docker.network: 'kami-network'
       traefik.http.routers.kami-key-the-landing.rule: 'Host(`kamikeythe.letar.best`)'
