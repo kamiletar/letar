@@ -32,13 +32,8 @@ description: Используй этот скилл, когда работаеш
 
 ## Синхронизация и запуск
 
-Выполняй Git-команды из `apps/domain-auction`. Сверь `git rev-parse --show-toplevel` и
-`git status -sb`. Ветка `codex/domain-auction` относится к родительскому Letar.
-При запросе на pull в чистой отслеживаемой ветке выполни `git pull --ff-only`.
-Сравни `git rev-list --left-right --count HEAD...origin/main` (слева локальные коммиты,
-справа входящие) и `git log --oneline HEAD..origin/main`. Для разбора ответов достаточно
-`git show origin/main:docs/demo-13-december.md`, если файл есть в этой ревизии.
-
+Для обновления приложения и разбора ответов следуй разделу «Работа в двух окружениях»
+приватного `project-domain-auction`. Ветка `codex/domain-auction` относится к родительскому Letar.
 При расхождении историй сначала проверь `git branch -avv` и `git worktree list --porcelain`.
 Для порученной интеграции сохрани отдельную ссылку на старую локальную main до её замены.
 Проверяй каждый перенос через `git merge-base --is-ancestor <SHA> refs/heads/main`.
@@ -54,15 +49,11 @@ description: Используй этот скилл, когда работаеш
   `node node_modules/nx/dist/bin/nx.js run-many -t format --projects=domain-auction`.
   Для остальных проверок замени часть после `nx.js` по очереди на `lint domain-auction`,
   `typecheck domain-auction` и `test domain-auction`. Путь `nx/bin/nx.js` в этой версии отсутствовал.
-- При проверке почты и оценки сверь переменные именно контейнера приложения.
-  [Справка по s2](references/s2-preview.md) разделяет уведомления о ставках и почтовый вход.
 
 ## Закрытое превью
 
-Для локальной репетиции DA-049 и диагностики незавершившегося прогона прочитай
-[локальную репетицию](references/local-rehearsal.md). Источник порядка задач — `EXECUTION.md`
-в приватном чекауте.
-
-Перед выкладкой, проверкой окружения, приглашений или сквозной приёмкой сделок прочитай
-[приёмку превью на s2](references/s2-preview.md). Для работы с очередью и
-продуктовыми правилами достаточно инструкций приватного проекта.
+Перед выкладкой передай заявку координатору по [правилам Letar](../../../.claude/rules/deploy-coordination.md).
+Из найденного чекаута открой `apps/domain-auction/.agents/skills/project-domain-auction/SKILL.md`.
+В его каталоге находятся `references/local-rehearsal.md` для локального прогона и
+`references/s2-preview.md` для приёмки, приглашений, почты и оценки.
+Сохраняй повторяемые приёмы EXDN в этом приватном навыке. Здесь веди правила оболочки Letar.
