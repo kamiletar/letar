@@ -1,6 +1,6 @@
 'use client'
 
-import { Box, Button, Heading, HStack, SimpleGrid, Text, VStack } from '@chakra-ui/react'
+import { Box, Button, Heading, HStack, SimpleGrid, Switch, Text, VStack } from '@chakra-ui/react'
 import { useTranslations } from 'next-intl'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { LuCheck } from 'react-icons/lu'
@@ -17,6 +17,8 @@ interface QuizQuestionCardProps {
   isSkipped?: boolean
   /** ID строки прогресса с номером вопроса. */
   positionId?: string
+  autoAdvance?: boolean
+  onAutoAdvanceChange?: (enabled: boolean) => void
   isLastQuestion?: boolean
   /** Колбэк при выборе ответа */
   onAnswer: (originalIndex: number) => void
@@ -34,6 +36,8 @@ export function QuizQuestionCard({
   selectedOption,
   isSkipped = false,
   positionId,
+  autoAdvance = true,
+  onAutoAdvanceChange,
   isLastQuestion = false,
   onAnswer,
   onNext,
@@ -73,7 +77,7 @@ export function QuizQuestionCard({
 
   // Авто-переход через 400ms после ответа
   useEffect(() => {
-    if (!justAnswered) {
+    if (!justAnswered || !autoAdvance) {
       return
     }
     const timer = setTimeout(() => {
@@ -81,16 +85,16 @@ export function QuizQuestionCard({
       onNext()
     }, 400)
     return () => clearTimeout(timer)
-  }, [justAnswered, onNext])
+  }, [autoAdvance, justAnswered, onNext])
 
   const handleSelect = useCallback(
     (originalIndex: number) => {
       // Сначала — мгновенная локальная подсветка (0ms lag), затем ответ родителю
       setOptimisticIndex(originalIndex)
       onAnswer(originalIndex)
-      setJustAnswered(true)
+      setJustAnswered(autoAdvance)
     },
-    [onAnswer],
+    [autoAdvance, onAnswer],
   )
 
   return (
@@ -147,7 +151,7 @@ export function QuizQuestionCard({
           onClick={() => {
             setOptimisticIndex(null)
             onSkip()
-            setJustAnswered(true)
+            setJustAnswered(autoAdvance)
           }}
         >
           {t('skipQuestion')}
@@ -164,6 +168,23 @@ export function QuizQuestionCard({
           </Button>
         )}
       </HStack>
+      {onAutoAdvanceChange && (
+        <Switch.Root
+          checked={autoAdvance}
+          colorPalette="brand"
+          minH="11"
+          onCheckedChange={({ checked }) => {
+            if (!checked) { setJustAnswered(false) }
+            onAutoAdvanceChange(checked)
+          }}
+        >
+          <Switch.HiddenInput role="switch" />
+          <Switch.Control>
+            <Switch.Thumb />
+          </Switch.Control>
+          <Switch.Label>{t('autoAdvance')}</Switch.Label>
+        </Switch.Root>
+      )}
     </VStack>
   )
 }

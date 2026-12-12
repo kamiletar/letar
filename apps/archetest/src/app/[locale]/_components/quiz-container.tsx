@@ -52,6 +52,7 @@ export function QuizContainer({
   const [state, setState] = useState<QuizState>('intro')
   const [seed, setSeed] = useState(0)
   const [currentIndex, setCurrentIndex] = useState(0)
+  const [autoAdvance, setAutoAdvance] = useState(true)
   const [answers, setAnswers] = useState<Map<string, number>>(new Map())
   /** Пропущенные вопросы (видел и осознанно пропустил) */
   const [skipped, setSkipped] = useState<Set<string>>(new Set())
@@ -87,17 +88,19 @@ export function QuizContainer({
       phase: state === 'guidance' ? 'guidance' : state === 'mood' ? 'mood' : 'quiz',
       questions: currentQuestions,
       currentIndex,
+      autoAdvance,
       answers: Array.from(answers),
       skipped: Array.from(skipped),
       mood,
       ...changes,
     })
-  }, [userId, seed, state, currentQuestions, currentIndex, answers, skipped, mood])
+  }, [userId, seed, state, currentQuestions, currentIndex, autoAdvance, answers, skipped, mood])
 
   const applyDraft = useCallback((draft: QuizDraft) => {
     setCurrentQuestions(draft.questions)
     setSeed(draft.seed)
     setCurrentIndex(draft.currentIndex)
+    setAutoAdvance(draft.autoAdvance ?? true)
     setAnswers(new Map(draft.answers))
     setSkipped(new Set(draft.skipped))
     setMood(draft.mood)
@@ -235,6 +238,7 @@ export function QuizContainer({
       seed: newSeed,
       phase: 'guidance',
       currentIndex: 0,
+      autoAdvance: true,
       answers: [],
       skipped: [],
       mood: null,
@@ -242,6 +246,7 @@ export function QuizContainer({
     setCurrentQuestions(startingQuestions)
     setSeed(newSeed)
     setCurrentIndex(0)
+    setAutoAdvance(true)
     setAnswers(new Map())
     setSkipped(new Set())
     setMood(null)
@@ -307,6 +312,11 @@ export function QuizContainer({
   const handleChangeIndex = useCallback((index: number) => {
     persistDraft({ currentIndex: index })
     setCurrentIndex(index)
+  }, [persistDraft])
+
+  const handleAutoAdvanceChange = useCallback((enabled: boolean) => {
+    persistDraft({ autoAdvance: enabled })
+    setAutoAdvance(enabled)
   }, [persistDraft])
 
   // Client-side предварительный подсчёт баллов (общий хелпер, авторитет — сервер)
@@ -458,12 +468,14 @@ export function QuizContainer({
         seed: newSeed,
         phase: 'mood',
         currentIndex: 0,
+        autoAdvance: true,
         answers: [],
         skipped: [],
         mood: null,
       })
       setSeed(newSeed)
       setCurrentIndex(0)
+      setAutoAdvance(true)
       setAnswers(new Map())
       setSkipped(new Set())
       setMood(null)
@@ -596,6 +608,8 @@ export function QuizContainer({
             selectedOption={answers.get(currentQuestion.id)}
             isSkipped={skipped.has(currentQuestion.id)}
             positionId={positionId}
+            autoAdvance={autoAdvance}
+            onAutoAdvanceChange={handleAutoAdvanceChange}
             isLastQuestion={currentIndex === shuffledQuestions.length - 1}
             onAnswer={handleAnswer}
             onNext={handleNext}

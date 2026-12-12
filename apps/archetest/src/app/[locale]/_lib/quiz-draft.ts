@@ -18,6 +18,7 @@ const draftSchema = z.object({
   phase: z.enum(['guidance', 'mood', 'quiz']),
   questions: z.array(questionSchema).min(1).max(100),
   currentIndex: z.number().int().min(0),
+  autoAdvance: z.boolean().optional(),
   answers: z.array(z.tuple([z.string(), z.number().int().min(0).max(3)])).max(100),
   skipped: z.array(z.string()).max(100),
   mood: z.object({ valence: z.number().int().min(1).max(3), energy: z.number().int().min(1).max(3) }).nullable(),

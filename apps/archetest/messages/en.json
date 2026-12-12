@@ -62,6 +62,7 @@
     "prev": "Back",
     "next": "Next",
     "deferQuestion": "Save for later",
+    "autoAdvance": "Auto-advance",
     "submitting": "Saving results...",
     "submittingHint": "Calculating your profile",
     "submitError": "Failed to save results to server. Showing preliminary results.",

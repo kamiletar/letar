@@ -28,6 +28,13 @@ const draft: QuizDraft = {
 beforeEach(() => localStorage.clear())
 
 describe('Локальный черновик квиза', () => {
+  it('сохраняет ручной переход вместе с ответами, старый черновик читается без поля', () => {
+    saveQuizDraft('full', null, { ...draft, autoAdvance: false })
+    expect(readQuizDraft('full', null)).toEqual({ ...draft, autoAdvance: false })
+    saveQuizDraft('full', null, draft)
+    expect(readQuizDraft('full', null)).toEqual(draft)
+  })
+
   it('полностью сохраняет снимок, режимы и аккаунты изолированы', () => {
     saveQuizDraft('full', 'first', draft)
     expect(readQuizDraft('full', 'first')).toEqual(draft)

@@ -1,6 +1,7 @@
 import { ChakraProvider, defaultSystem } from '@chakra-ui/react'
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { NextIntlClientProvider } from 'next-intl'
+import { useState } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import messages from '../../../../messages/ru.json'
 import { QuizQuestionCard } from './quiz-question-card'
@@ -11,6 +12,68 @@ afterEach(() => {
 })
 
 describe('Карточка вопроса', () => {
+  it('отменяет отложенный переход и даёт исправить ответ в ручном режиме', async () => {
+    vi.useFakeTimers()
+    const onNext = vi.fn()
+    const onAnswer = vi.fn()
+    function CardWithMode() {
+      const [autoAdvance, setAutoAdvance] = useState(true)
+      const [selected, setSelected] = useState<number>()
+      return (
+        <QuizQuestionCard
+          scenario="Вопрос"
+          options={[{ text: 'Первый', originalIndex: 0 }, { text: 'Второй', originalIndex: 1 }]}
+          autoAdvance={autoAdvance}
+          onAutoAdvanceChange={setAutoAdvance}
+          selectedOption={selected}
+          onAnswer={(index) => {
+            setSelected(index)
+            onAnswer(index)
+          }}
+          onSkip={vi.fn()}
+          onNext={onNext}
+        />
+      )
+    }
+
+    const view = render(
+      <ChakraProvider value={defaultSystem}>
+        <NextIntlClientProvider locale="ru" messages={messages}>
+          <CardWithMode />
+        </NextIntlClientProvider>
+      </ChakraProvider>,
+    )
+    fireEvent.click(screen.getByRole('button', { name: 'Первый' }))
+    const autoAdvance = screen.getByRole('switch', { name: 'Автопереход' })
+    await act(async () => {
+      fireEvent.click(autoAdvance)
+    })
+    expect(autoAdvance).not.toBeChecked()
+    act(() => vi.advanceTimersByTime(1000))
+    expect(onNext).not.toHaveBeenCalled()
+    fireEvent.click(screen.getByRole('button', { name: 'Второй' }))
+    act(() => vi.advanceTimersByTime(1000))
+    expect(onAnswer).toHaveBeenLastCalledWith(1)
+    expect(onNext).not.toHaveBeenCalled()
+    expect(screen.getAllByRole('button', { name: messages.quiz.next })).toHaveLength(1)
+    await act(async () => {
+      fireEvent.click(autoAdvance)
+    })
+    expect(autoAdvance).toBeChecked()
+    act(() => vi.advanceTimersByTime(1000))
+    expect(onNext).not.toHaveBeenCalled()
+    fireEvent.click(screen.getByRole('button', { name: 'Первый' }))
+    act(() => vi.advanceTimersByTime(399))
+    expect(onNext).not.toHaveBeenCalled()
+    act(() => vi.advanceTimersByTime(1))
+    expect(onNext).toHaveBeenCalledOnce()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Второй' }))
+    view.unmount()
+    act(() => vi.advanceTimersByTime(1000))
+    expect(onNext).toHaveBeenCalledOnce()
+  })
+
   it('фокусирует новый заголовок и сохраняет фокус при изменении ответа', () => {
     function view(id: number, selectedOption?: number) {
       return (
