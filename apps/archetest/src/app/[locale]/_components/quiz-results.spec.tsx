@@ -6,7 +6,7 @@ import { describe, expect, it, vi } from 'vitest'
 import enMessages from '../../../../messages/en.json'
 import ruMessages from '../../../../messages/ru.json'
 import type { PersonalityTypeCode } from '../_data/personality-types'
-import { PERSONALITY_TYPES } from '../_data/personality-types'
+import { getPersonalityType, PERSONALITY_TYPES } from '../_data/personality-types'
 import { QuizResults } from './quiz-results'
 
 const clinical = vi.hoisted(() => ({ value: false }))
@@ -40,6 +40,7 @@ function renderResults(locale: 'ru' | 'en', props: Partial<Parameters<typeof Qui
         <QuizResults
           scores={{ ...scores, ...props.scores }}
           averagedScores={null}
+          portion={{ answered: 12, skipped: 0, saveStatus: 'saved' }}
           onRestart={() => undefined}
           onContinue={() => undefined}
           progress={{ totalAnswered: 630, totalQuestions: 2096, coveragePercent: 30, availableCount: 1466 }}
@@ -70,19 +71,47 @@ describe('QuizResults: строки интерфейса из messages', () => {
     },
   )
 
-  it.each(['ru', 'en'] as const)('%s: вход и создание аккаунта ведут на общий маршрут авторизации', (locale) => {
-    renderResults(locale, { isAuthenticated: false })
+  it.each(['ru', 'en'] as const)(
+    '%s: сводка с покрытием и предупреждением выше единственной ссылки входа',
+    (locale) => {
+      renderResults(locale, {
+        isAuthenticated: false,
+        scores: { ...scores, PAR: 75, BAR: 50, SZD: 100 },
+        relevantCounts: { PAR: 9, SZD: 1 },
+        portion: { answered: 15, skipped: 2, saveStatus: 'inTab' },
+      })
+      const ru = locale === 'ru'
+      const summary = screen.getByRole('region', { name: ru ? 'Эта порция' : 'This batch' })
+      const type = getPersonalityType('PAR')
+      expect(summary).toHaveTextContent(ru ? type.label : type.labelEn)
+      expect(summary).toHaveTextContent(ru ? 'Ответов: 15' : 'Answered: 15')
+      expect(summary).toHaveTextContent(ru ? 'Пропусков: 2' : 'Skipped: 2')
+      expect(summary).toHaveTextContent(ru ? 'Ответов по шкале: 9' : 'Answers for this scale: 9')
+      expect(summary).toHaveTextContent(ru ? 'В этой вкладке' : 'In this tab')
+      const warning = screen.getByText(ru ? /^Заметна выраженная переменчивость/ : /^Pronounced mood variability/)
+      expect(warning.compareDocumentPosition(summary) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+      const links = screen.getAllByRole('link').filter((link) => link.getAttribute('href')?.startsWith('/sign-in'))
+      expect(links).toHaveLength(1)
+      expect(links[0]).toHaveAccessibleName(ru ? 'Войти и сохранить' : 'Sign in and save')
+      const url = new URL(links[0].getAttribute('href')!, 'https://archetest.letar.best')
+      expect(url.searchParams.get('callbackURL')).toBe(`${ru ? '/' : '/en'}#quiz-results`)
+      expect(summary.compareDocumentPosition(links[0]) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    },
+  )
 
-    const messages = locale === 'ru' ? ruMessages : enMessages
-    for (const name of [messages.quiz.guestBanner.signIn, messages.quiz.guestBanner.signUp]) {
-      const link = screen.getByRole('link', { name, exact: true })
-      const url = new URL(link.getAttribute('href')!, 'https://archetest.letar.best')
-
-      expect(url.pathname).toBe('/sign-in')
-      expect(url.searchParams.get('callbackURL')).toBe(`${locale === 'ru' ? '/' : '/en'}#quiz-results`)
-    }
-    const banner = screen.getByRole('region', { name: messages.quiz.guestBanner.title })
-    expect(banner.compareDocumentPosition(screen.getByTestId('chart')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  it.each(['ru', 'en'] as const)('%s: один ответ без портрета, ошибка не считается сохранением', (locale) => {
+    renderResults(locale, {
+      scores: { ...scores, SZD: 100 },
+      relevantCounts: { SZD: 1 },
+      portion: { answered: 1, skipped: 49, saveStatus: 'failed' },
+    })
+    const ru = locale === 'ru'
+    const summary = screen.getByRole('region', { name: ru ? 'Эта порция' : 'This batch' })
+    expect(summary).toHaveTextContent(ru ? 'Не сохранено' : 'Not saved')
+    expect(summary).toHaveTextContent(ru ? /мало данных/ : /too little data/)
+    expect(within(summary).getAllByRole('heading')).toHaveLength(1)
+    expect(screen.queryByRole('link', { name: ru ? 'Войти и сохранить' : 'Sign in and save' }))
+      .not.toBeInTheDocument()
   })
 
   it('RU: прогресс, кнопки, дисклеймер', () => {

@@ -21,6 +21,7 @@ import { QuizGuidance } from './quiz-guidance'
 import { QuizIntro } from './quiz-intro'
 import { QuizPausedPortion } from './quiz-paused-portion'
 import { QuizPortionReview } from './quiz-portion-review'
+import { QuizPortionSummary } from './quiz-portion-summary'
 import { QuizProgressBar } from './quiz-progress-bar'
 import { QuizQuestionCard } from './quiz-question-card'
 import { QuizResults } from './quiz-results'
@@ -241,8 +242,8 @@ export function QuizContainer({
       moodEnergy: pending.mood?.energy,
       locale: pending.locale,
     }).then((result) => {
-      if (result.error) {
-        setSubmitError(result.error)
+      if (result.error || !result.data) {
+        setSubmitError(result.error ?? 'network_error')
         setState(pending.previewScores ? 'results' : 'intro')
         return
       }
@@ -394,8 +395,8 @@ export function QuizContainer({
           moodEnergy: mood?.energy,
           locale: sessionLocale,
         })
-        if (result.error) {
-          setSubmitError(result.error)
+        if (result.error || !result.data) {
+          setSubmitError(result.error ?? 'network_error')
           setState('results') // Показываем client-side результаты
           return
         }
@@ -702,7 +703,7 @@ export function QuizContainer({
       <Container maxW="md" py={16}>
         <VStack gap={4} textAlign="center">
           <Heading size="lg">{t('submitting')}</Heading>
-          {scores && <Text color="fg.muted">{t('submittingHint')}</Text>}
+          <QuizPortionSummary portion={{ answered: answers.size, skipped: skipped.size, saveStatus: 'saving' }} />
         </VStack>
       </Container>
     )
@@ -715,7 +716,7 @@ export function QuizContainer({
         {submitError && (
           <Container maxW="2xl" py={2}>
             <VStack gap={2}>
-              <Text color="red.500" fontSize="sm" textAlign="center">
+              <Text role="alert" color="error.fg" fontSize="sm" textAlign="center">
                 {t('submitError')}
               </Text>
               <Button
@@ -739,8 +740,8 @@ export function QuizContainer({
                       moodEnergy: mood?.energy,
                       locale: sessionLocale,
                     })
-                    if (result.error) {
-                      setSubmitError(result.error)
+                    if (result.error || !result.data) {
+                      setSubmitError(result.error ?? 'network_error')
                       setState('results')
                       return
                     }
@@ -789,6 +790,11 @@ export function QuizContainer({
           isAuthenticated={isAuthenticated}
           canRepeatPortion={canRepeatPortion}
           hasUnsavedResult={!isAuthenticated || !!submitError}
+          portion={{
+            answered: answers.size,
+            skipped: skipped.size,
+            saveStatus: submitError ? 'failed' : isAuthenticated ? 'saved' : 'inTab',
+          }}
           onRestart={canContinue ? () => handleReturnToIntro() : handleRestartAttempt}
           onContinue={canContinue ? handleContinue : undefined}
           newAchievements={newAchievements}

@@ -66,13 +66,14 @@ vi.mock('./quiz-question-card', () => ({
 }))
 vi.mock('./quiz-results', () => ({
   QuizResults: (
-    { onRestart, scores, relevantCounts }: Pick<
+    { onRestart, scores, relevantCounts, portion }: Pick<
       React.ComponentProps<typeof import('./quiz-results').QuizResults>,
-      'onRestart' | 'scores' | 'relevantCounts'
+      'onRestart' | 'scores' | 'relevantCounts' | 'portion'
     >,
   ) => (
     <>
       <button onClick={onRestart}>Пройти заново</button>
+      <output data-testid="portion">{JSON.stringify(portion)}</output>
       <output data-testid="coverage">
         {JSON.stringify({
           leading: getLeadingCharacterTraits(scores, relevantCounts),
@@ -465,13 +466,18 @@ describe('Очередь отправки полного теста', () => {
       mode: 'full',
       seed: 42,
       answers: Array.from({ length: 8 }, (_, index) => ({ questionId: `original-${index}`, selectedOption: 0 })),
-      skipped: [],
+      skipped: ['passed-1', 'passed-2'],
       mood: null,
       locale,
       previewScores: scores,
       previewRelevantCounts: relevantCounts,
     })
     mount('другая выборка', null, locale)
+    expect(JSON.parse(screen.getByTestId('portion').textContent!)).toEqual({
+      answered: 8,
+      skipped: 2,
+      saveStatus: 'inTab',
+    })
     expect(JSON.parse(screen.getByTestId('coverage').textContent!)).toEqual({
       leading: getLeadingCharacterTraits(scores, relevantCounts),
       zero: expect.objectContaining({ score: 0, answered: 3 }),
@@ -485,7 +491,9 @@ describe('Очередь отправки полного теста', () => {
     const pending = JSON.parse(sessionStorage.getItem('quiz_pending')!)
     vi.mocked(submitQuizAction).mockResolvedValue(savedResult)
     mount('новая выборка', 'new-user')
+    expect(screen.getByText('Сохраняем', { exact: true })).toBeVisible()
     expect(await screen.findByRole('button', { name: 'Пройти заново' })).toBeInTheDocument()
+    expect(JSON.parse(screen.getByTestId('portion').textContent!)).toHaveProperty('saveStatus', 'saved')
     expect(submitQuizAction).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({
       seed: pending.seed,
       answers: pending.answers,
@@ -499,6 +507,7 @@ describe('Очередь отправки полного теста', () => {
     vi.mocked(submitQuizAction).mockRejectedValue(new Error('offline'))
     const view = mount('новые вопросы', 'user-1')
     expect(await screen.findByRole('button', { name: 'Пройти заново' })).toBeInTheDocument()
+    expect(JSON.parse(screen.getByTestId('portion').textContent!)).toHaveProperty('saveStatus', 'failed')
     expect(JSON.parse(sessionStorage.getItem('quiz_pending')!)).toEqual({ ...pending, userId: 'user-1' })
     view.unmount()
     mount('чужие вопросы', 'user-2')

@@ -70,16 +70,24 @@
     "noQuestionsHint": "The administrator hasn't added questions to the database yet. Please try again later.",
     "backToIntro": "Back",
     "disclaimer": "This test is for entertainment purposes only and is not a clinical diagnosis.",
+    "portionSummary": {
+      "title": "This batch",
+      "answered": "Answered: {count}",
+      "skipped": "Skipped: {count}",
+      "traitAnswers": "Answers for this scale: {count}",
+      "traitCaveat": "This is a preliminary description based on answers from this batch.",
+      "practice": "A practice to try",
+      "noTrait": "There is too little data to describe a trait yet. More answers can help clarify your profile.",
+      "status": {
+        "inTab": "In this tab",
+        "saving": "Saving",
+        "saved": "Saved",
+        "failed": "Not saved"
+      }
+    },
     "guestBanner": {
-      "title": "Keep this result in your profile",
-      "description": "You have already answered the questions — keep that work. Create an account so this result stays with you and future sessions can build on it.",
-      "benefit1": "Keep these answers without taking the test again",
-      "benefit2": "See how your results change over time",
-      "benefit3": "New batches of questions add to your cumulative profile",
-      "benefit4": "Precise normalization — server-side recalculation across all answers",
-      "signIn": "Already have an account? Sign in",
-      "signUp": "Create account and save",
-      "returnHint": "After signing in, you will return to this result. You can create an account now or use an existing one."
+      "save": "Sign in and save",
+      "returnHint": "Until you sign in, your result is available while this tab stays open. Sign in or create an account from this tab to save it to your history."
     },
     "guidance": {
       "title": "How to take the test",

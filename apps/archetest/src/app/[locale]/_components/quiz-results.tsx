@@ -21,8 +21,10 @@ import { useLocale, useTranslations } from 'next-intl'
 import Link from 'next/link'
 import { useMemo, useState } from 'react'
 import { LuArrowRight, LuTriangleAlert } from 'react-icons/lu'
+import { getGrowthPractices } from '../_data/growth-practices'
 import type { PersonalityTypeCode } from '../_data/personality-types'
-import { PERSONALITY_TYPES } from '../_data/personality-types'
+import { getPersonalityType, PERSONALITY_TYPES } from '../_data/personality-types'
+import { getLeadingCharacterTraits } from '../_lib/profile-sections'
 import { getQuizSignInHref } from '../_lib/quiz-navigation'
 import { needsDarkReassurance, needsSafetyNet } from '../_lib/safety-net'
 import type { ScaleConfidence } from '../_lib/scoring-core'
@@ -31,6 +33,7 @@ import { PersonalityRadarChart } from './personality-radar-chart'
 import { PrintButton } from './print-button'
 import { ProfileDetails } from './profile-details'
 import { PsychologistLinkBlock } from './psychologist-link-block'
+import { type QuizPortion, QuizPortionSummary } from './quiz-portion-summary'
 import { RankBadge } from './rank-badge'
 import { ResultReport } from './result-report'
 import { DarkReassuranceNote, SafetyNetBlock } from './safety-net-block'
@@ -48,6 +51,7 @@ interface QuizResultsProps {
   isAuthenticated?: boolean
   canRepeatPortion?: boolean
   hasUnsavedResult?: boolean
+  portion: QuizPortion
   onRestart: () => void | Promise<void>
   /** Продолжить с новыми вопросами (null если все пройдены) */
   onContinue?: () => void
@@ -113,6 +117,7 @@ export function QuizResults({
   isAuthenticated = true,
   canRepeatPortion = false,
   hasUnsavedResult = !isAuthenticated,
+  portion,
   onRestart,
   onContinue,
   newAchievements,
@@ -180,46 +185,61 @@ export function QuizResults({
   const showSafetyNet = useMemo(() => needsSafetyNet(scores), [scores])
   // Мягкая формулировка при высоких «тёмных» шкалах
   const showDarkReassurance = useMemo(() => needsDarkReassurance(scores), [scores])
+  const leading = getLeadingCharacterTraits(scores, relevantCounts, confidence)[0]
+  const leadingType = leading && getPersonalityType(leading.code)
+  const leadingAnswers = leading && relevantCounts?.[leading.code]
+  const practice = leading && getGrowthPractices(leading.code)[0]
 
   return (
     <Container id="quiz-results" maxW="6xl" pt={8} pb="calc(var(--letar-cookie-banner-height, 0px) + 2rem)">
-      <VStack gap={8}>
-        <Heading size="xl" textAlign="center">
+      <VStack gap={{ base: 5, md: 8 }}>
+        <Heading as="h1" size="xl" textAlign="center">
           {t('results.title')}
         </Heading>
 
-        {!isAuthenticated && (
-          <Box
-            role="region"
-            aria-labelledby="save-result-title"
-            w="100%"
-            p={{ base: 5, md: 6 }}
-            borderRadius="xl"
-            bg="bg.subtle"
-            borderWidth="1px"
-            borderColor="border"
-            data-print-hide=""
-          >
-            <Heading id="save-result-title" size="md" mb={3}>{t('guestBanner.title')}</Heading>
-            <Text color="fg.muted" mb={4}>{t('guestBanner.description')}</Text>
-            <SimpleGrid columns={{ base: 1, md: 3 }} gap={3} mb={5}>
-              {(['benefit1', 'benefit2', 'benefit3'] as const).map((key) => (
-                <HStack key={key} gap={2} align="start">
-                  <Text color="brand.fg" aria-hidden="true">✓</Text>
-                  <Text fontSize="sm">{t(`guestBanner.${key}`)}</Text>
-                </HStack>
-              ))}
-            </SimpleGrid>
-            <HStack gap={3} flexWrap="wrap">
-              <Button asChild size="lg" colorPalette="brand" w={{ base: 'full', md: 'auto' }}>
-                <Link href={signInHref}>{t('guestBanner.signUp')}</Link>
-              </Button>
-              <Button asChild size="lg" variant="outline" w={{ base: 'full', md: 'auto' }}>
-                <Link href={signInHref}>{t('guestBanner.signIn')}</Link>
-              </Button>
-            </HStack>
-            <Text fontSize="sm" color="fg.muted" mt={3}>{t('guestBanner.returnHint')}</Text>
+        {showSafetyNet && <SafetyNetBlock />}
+
+        {warnings.map((warning) => (
+          <Alert.Root key={warning.messageKey} status={warning.type} variant="outline" borderRadius="lg">
+            <Alert.Indicator>
+              <LuTriangleAlert />
+            </Alert.Indicator>
+            <Alert.Description>{t(`results.warnings.${warning.messageKey}`)}</Alert.Description>
+          </Alert.Root>
+        ))}
+
+        <QuizPortionSummary portion={portion}>
+          <Box mt="4">
+            {leadingType && leadingAnswers !== undefined
+              ? (
+                <>
+                  <Heading as="h3" size="md">
+                    {isRu ? leadingType.label : leadingType.labelEn}{' '}
+                    {isRu ? leadingType.archetype : leadingType.archetypeEn}
+                  </Heading>
+                  <Text fontSize="sm" mt="1" color="fg.muted">
+                    {t('portionSummary.traitAnswers', { count: leadingAnswers })}
+                  </Text>
+                  <Text fontSize="sm" color="fg.muted">{t('portionSummary.traitCaveat')}</Text>
+                  {practice && (
+                    <Box mt="3">
+                      <Text fontWeight="semibold">{t('portionSummary.practice')}</Text>
+                      <Text fontSize="sm">{isRu ? practice.text : practice.textEn}</Text>
+                    </Box>
+                  )}
+                </>
+              )
+              : <Text fontSize="sm" color="fg.muted">{t('portionSummary.noTrait')}</Text>}
           </Box>
+        </QuizPortionSummary>
+
+        {!isAuthenticated && (
+          <VStack w="full" align="start" gap="2" data-print-hide="">
+            <Button asChild colorPalette="brand" minH="44px">
+              <Link href={signInHref}>{t('guestBanner.save')}</Link>
+            </Button>
+            <Text fontSize="sm" color="fg.muted">{t('guestBanner.returnHint')}</Text>
+          </VStack>
         )}
 
         {/* Прогресс прохождения */}
@@ -270,19 +290,6 @@ export function QuizResults({
             )}
           </VStack>
         )}
-
-        {/* Safety-net: кризисный блок с телефонами доверия (5.6.4) */}
-        {showSafetyNet && <SafetyNetBlock />}
-
-        {/* Предупреждения BAR-фильтра */}
-        {warnings.map((w, i) => (
-          <Alert.Root key={i} status={w.type === 'warning' ? 'warning' : 'info'} variant="outline" borderRadius="lg">
-            <Alert.Indicator>
-              <LuTriangleAlert />
-            </Alert.Indicator>
-            <Alert.Description>{t(`results.warnings.${w.messageKey}`)}</Alert.Description>
-          </Alert.Root>
-        ))}
 
         <ProfileDetails scores={scores} confidence={confidence} relevantCounts={relevantCounts} />
         <StatesBlock scores={scores} confidence={confidence} />
