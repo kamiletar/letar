@@ -41,6 +41,31 @@ describe('Перенос результата из браузера', () => {
 })
 
 describe('Завершённый результат перед входом', () => {
+  it.each(['ru', 'en'] as const)('сохраняет измеренный ноль и покрытие (%s)', (locale) => {
+    const result = {
+      ...pending,
+      locale,
+      answers: ['q1', 'q2', 'q3'].map((questionId) => ({ questionId, selectedOption: 0 })),
+      previewScores: { PAR: 0, HYI: 0 },
+      previewRelevantCounts: { PAR: 3, HYI: 0 },
+    }
+    savePendingQuiz(result)
+    expect(readPendingQuiz(null)).toEqual(result)
+    savePendingQuiz({ ...result, userId: 'user-1' })
+    expect(readPendingQuiz('user-2')).toBeNull()
+  })
+
+  it.each([-1, 0.5, 2, '1'])('отбрасывает только снимок с неверным покрытием (%s)', (count) => {
+    sessionStorage.setItem(
+      PENDING_QUIZ_KEY,
+      JSON.stringify({
+        ...pending,
+        previewRelevantCounts: { PAR: count, HYI: 0 },
+      }),
+    )
+    expect(readPendingQuiz(null)).toEqual(pending)
+  })
+
   it('гостевые ответы доступны для привязки, личные — только своему аккаунту', () => {
     savePendingQuiz(pending)
     expect(readPendingQuiz(null)).toEqual(pending)

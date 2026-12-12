@@ -336,7 +336,8 @@ export function QuizContainer({
     }
 
     const clientScores = calculateClientScores(answers)
-    setRelevantCounts(computeClientRelevantCounts(answers, currentQuestions))
+    const clientRelevantCounts = computeClientRelevantCounts(answers, currentQuestions)
+    setRelevantCounts(clientRelevantCounts)
     // Очередь отправки создаётся только при явном завершении, отдельно от черновика.
     savePendingQuiz({
       completed: true,
@@ -348,6 +349,7 @@ export function QuizContainer({
       mood,
       locale: sessionLocale,
       previewScores: clientScores,
+      previewRelevantCounts: clientRelevantCounts,
     })
 
     if (isAuthenticated) {

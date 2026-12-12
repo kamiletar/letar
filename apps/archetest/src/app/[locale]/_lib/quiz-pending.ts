@@ -1,5 +1,8 @@
 import { z } from 'zod/v4'
+import { ALL_SCALE_CODES } from '../_data/personality-types'
 import { EXPRESS_RESULT_KEY, PENDING_QUIZ_KEY } from './storage-keys'
+
+const previewRelevantCountsSchema = z.partialRecord(z.enum(ALL_SCALE_CODES), z.number().int().min(0))
 
 const pendingSchema = z.object({
   completed: z.literal(true),
@@ -13,6 +16,7 @@ const pendingSchema = z.object({
   locale: z.enum(['ru', 'en']).optional(),
   // Только предварительный показ: при сохранении сервер заново считает баллы из ответов.
   previewScores: z.record(z.string(), z.number().min(0).max(100)).optional(),
+  previewRelevantCounts: previewRelevantCountsSchema.optional().catch(undefined),
 })
 
 export type PendingQuiz = z.infer<typeof pendingSchema>
@@ -44,7 +48,14 @@ export function readPendingQuiz(userId: string | null): PendingQuiz | null {
     const raw = sessionStorage.getItem(PENDING_QUIZ_KEY)
     const parsed = pendingSchema.safeParse(raw ? JSON.parse(raw) : null)
     if (!parsed.success) { return null }
-    return parsed.data.userId && parsed.data.userId !== userId ? null : parsed.data
+    const { previewRelevantCounts, ...pending } = parsed.data
+    if (pending.userId && pending.userId !== userId) { return null }
+    if (
+      previewRelevantCounts && Object.values(previewRelevantCounts).every((count) => count <= pending.answers.length)
+    ) {
+      return { ...pending, previewRelevantCounts }
+    }
+    return pending
   } catch {
     return null
   }
