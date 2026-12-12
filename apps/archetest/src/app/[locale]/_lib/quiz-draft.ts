@@ -19,6 +19,7 @@ const draftSchema = z.object({
   questions: z.array(questionSchema).min(1).max(100),
   currentIndex: z.number().int().min(0),
   autoAdvance: z.boolean().optional(),
+  paused: z.boolean().optional(),
   answers: z.array(z.tuple([z.string(), z.number().int().min(0).max(3)])).max(100),
   skipped: z.array(z.string()).max(100),
   mood: z.object({ valence: z.number().int().min(1).max(3), energy: z.number().int().min(1).max(3) }).nullable(),
@@ -52,11 +53,12 @@ export function readQuizDraft(mode: QuizMode, userId: string | null): QuizDraft 
 }
 
 /** Пишем из обработчика события, чтобы выход сразу после клика не опередил эффект. */
-export function saveQuizDraft(mode: QuizMode, userId: string | null, draft: QuizDraft): void {
+export function saveQuizDraft(mode: QuizMode, userId: string | null, draft: QuizDraft): boolean {
   try {
     localStorage.setItem(quizDraftKey(mode, userId), JSON.stringify(draft))
+    return true
   } catch {
-    // При запрете браузерного хранилища тест остаётся доступным в текущей вкладке.
+    return false
   }
 }
 

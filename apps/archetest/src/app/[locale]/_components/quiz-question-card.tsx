@@ -19,6 +19,7 @@ interface QuizQuestionCardProps {
   positionId?: string
   autoAdvance?: boolean
   onAutoAdvanceChange?: (enabled: boolean) => void
+  onPause?: () => void
   isLastQuestion?: boolean
   /** Колбэк при выборе ответа */
   onAnswer: (originalIndex: number) => void
@@ -38,6 +39,7 @@ export function QuizQuestionCard({
   positionId,
   autoAdvance = true,
   onAutoAdvanceChange,
+  onPause,
   isLastQuestion = false,
   onAnswer,
   onNext,
@@ -185,6 +187,7 @@ export function QuizQuestionCard({
           <Switch.Label>{t('autoAdvance')}</Switch.Label>
         </Switch.Root>
       )}
+      {onPause && <Button size="lg" variant="ghost" onClick={onPause}>{t('pause.action')}</Button>}
     </VStack>
   )
 }

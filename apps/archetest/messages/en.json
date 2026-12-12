@@ -197,6 +197,18 @@
       "cancel": "Cancel",
       "save": "Save your result",
       "replace": "Replace result"
+    },
+    "pause": {
+      "action": "Pause",
+      "title": "Portion paused",
+      "local": "In this browser",
+      "temporary": "You can resume only while this page stays open.",
+      "resume": "Resume from question {number}",
+      "reset": "Reset",
+      "resetTitle": "Reset this portion?",
+      "resetDescription": "The answers and skips in this portion’s draft will be deleted.",
+      "cancel": "Cancel",
+      "discard": "Delete draft"
     }
   },
   "history": {

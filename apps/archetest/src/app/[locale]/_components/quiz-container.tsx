@@ -18,12 +18,13 @@ import type { MoodValue } from './mood-check-in'
 import { MoodCheckIn } from './mood-check-in'
 import { QuizGuidance } from './quiz-guidance'
 import { QuizIntro } from './quiz-intro'
+import { QuizPausedPortion } from './quiz-paused-portion'
 import { QuizPortionReview } from './quiz-portion-review'
 import { QuizProgressBar } from './quiz-progress-bar'
 import { QuizQuestionCard } from './quiz-question-card'
 import { QuizResults } from './quiz-results'
 
-type QuizState = 'intro' | 'guidance' | 'mood' | 'quiz' | 'submitting' | 'results' | 'loading_more'
+type QuizState = 'intro' | 'guidance' | 'mood' | 'quiz' | 'paused' | 'submitting' | 'results' | 'loading_more'
 
 interface QuizContainerProps {
   questions: QuizQuestionDTO[]
@@ -53,6 +54,7 @@ export function QuizContainer({
   const [seed, setSeed] = useState(0)
   const [currentIndex, setCurrentIndex] = useState(0)
   const [autoAdvance, setAutoAdvance] = useState(true)
+  const [isPauseTemporary, setIsPauseTemporary] = useState(false)
   const [answers, setAnswers] = useState<Map<string, number>>(new Map())
   /** Пропущенные вопросы (видел и осознанно пропустил) */
   const [skipped, setSkipped] = useState<Set<string>>(new Set())
@@ -82,7 +84,7 @@ export function QuizContainer({
   const [currentQuestions, setCurrentQuestions] = useState<QuizQuestionDTO[]>(questions)
 
   const persistDraft = useCallback((changes: Partial<QuizDraft> = {}) => {
-    saveQuizDraft('full', userId, {
+    return saveQuizDraft('full', userId, {
       bankVersion: QUESTION_BANK_VERSION,
       seed,
       phase: state === 'guidance' ? 'guidance' : state === 'mood' ? 'mood' : 'quiz',
@@ -104,7 +106,8 @@ export function QuizContainer({
     setAnswers(new Map(draft.answers))
     setSkipped(new Set(draft.skipped))
     setMood(draft.mood)
-    setState(draft.phase)
+    setIsPauseTemporary(false)
+    setState(draft.paused ? 'paused' : draft.phase)
   }, [])
 
   // Перемешанные вопросы (с id)
@@ -319,6 +322,17 @@ export function QuizContainer({
     setAutoAdvance(enabled)
   }, [persistDraft])
 
+  const handlePause = useCallback(() => {
+    const saved = persistDraft({ phase: 'quiz', paused: true })
+    setIsPauseTemporary(!saved)
+    setState('paused')
+  }, [persistDraft])
+
+  const handleResume = useCallback(() => {
+    persistDraft({ phase: 'quiz', paused: false })
+    setState('quiz')
+  }, [persistDraft])
+
   // Client-side предварительный подсчёт баллов (общий хелпер, авторитет — сервер)
   const calculateClientScores = useCallback(
     (answerMap: Map<string, number>): Record<PersonalityTypeCode, number> =>
@@ -497,9 +511,9 @@ export function QuizContainer({
     }
   }, [tc, persistDraft])
 
-  const handleReturnToIntro = useCallback(() => {
+  const handleReturnToIntro = useCallback((preservePending = false) => {
     if (readQuizDraft('full', userId)?.seed === seed) { clearQuizDraft('full', userId) }
-    clearPendingQuiz('full', seed, userId)
+    if (!preservePending) { clearPendingQuiz('full', seed, userId) }
     setState('intro')
     setCurrentIndex(0)
     setAnswers(new Map())
@@ -572,7 +586,7 @@ export function QuizContainer({
         <VStack gap={6} textAlign="center">
           <Heading size="xl">{t('noQuestions')}</Heading>
           <Text color="fg.muted">{t('noQuestionsHint')}</Text>
-          <Button size="lg" variant="outline" onClick={handleReturnToIntro}>
+          <Button size="lg" variant="outline" onClick={() => handleReturnToIntro()}>
             {t('backToIntro')}
           </Button>
         </VStack>
@@ -581,6 +595,17 @@ export function QuizContainer({
   }
 
   // QUIZ
+  if (state === 'paused') {
+    return (
+      <QuizPausedPortion
+        number={currentIndex + 1}
+        temporary={isPauseTemporary}
+        onResume={handleResume}
+        onReset={() => handleReturnToIntro(true)}
+      />
+    )
+  }
+
   if (state === 'quiz' && currentQuestion) {
     return (
       <Container maxW="2xl" pt={8} pb="calc(var(--letar-cookie-banner-height, 0px) + 2rem)">
@@ -610,6 +635,7 @@ export function QuizContainer({
             positionId={positionId}
             autoAdvance={autoAdvance}
             onAutoAdvanceChange={handleAutoAdvanceChange}
+            onPause={handlePause}
             isLastQuestion={currentIndex === shuffledQuestions.length - 1}
             onAnswer={handleAnswer}
             onNext={handleNext}
@@ -743,7 +769,7 @@ export function QuizContainer({
           isAuthenticated={isAuthenticated}
           canRepeatPortion={canRepeatPortion}
           hasUnsavedResult={!isAuthenticated || !!submitError}
-          onRestart={canContinue ? handleReturnToIntro : handleRestartAttempt}
+          onRestart={canContinue ? () => handleReturnToIntro() : handleRestartAttempt}
           onContinue={canContinue ? handleContinue : undefined}
           newAchievements={newAchievements}
           rankInfo={rankInfo}

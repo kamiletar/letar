@@ -1,5 +1,5 @@
 import { ChakraProvider, defaultSystem } from '@chakra-ui/react'
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { NextIntlClientProvider } from 'next-intl'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import englishMessages from '../../../../messages/en.json'
@@ -42,6 +42,8 @@ vi.mock('./quiz-question-card', () => ({
     onAnswer: (index: number) => void
     onNext: () => void
     onSkip: () => void
+    onPause?: () => void
+    onAutoAdvanceChange?: (enabled: boolean) => void
   }) => (
     <div>
       <div data-testid="scenario">{props.scenario}</div>
@@ -49,6 +51,8 @@ vi.mock('./quiz-question-card', () => ({
       <button onClick={() => props.onAnswer(1)}>Ответить</button>
       <button onClick={props.onNext}>Дальше</button>
       <button onClick={props.onSkip}>Пропустить вопрос</button>
+      <button onClick={props.onPause}>Пауза</button>
+      <button onClick={() => props.onAutoAdvanceChange?.(false)}>Ручной режим</button>
     </div>
   ),
 }))
@@ -140,6 +144,81 @@ describe('Инструкция перед полным тестом', () => {
 })
 
 describe('Восстановление полного теста', () => {
+  it('после паузы скрывает ответы, сохраняет личный черновик и возобновляет его', async () => {
+    const view = mount('исходные', 'user-1')
+    start()
+    fireEvent.click(screen.getByRole('button', { name: 'Ручной режим' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Пропустить вопрос' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Дальше' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Ответить' }))
+    const question = screen.getByTestId('scenario').textContent
+    const before = readQuizDraft('full', 'user-1')
+    fireEvent.click(screen.getByRole('button', { name: 'Пауза' }))
+    expect(screen.queryByTestId('selected')).not.toBeInTheDocument()
+    expect(readQuizDraft('full', 'user-1')).toEqual({ ...before, paused: true })
+    expect(sessionStorage.getItem('quiz_pending')).toBeNull()
+    view.unmount()
+
+    const stranger = mount('другая выборка', 'user-2')
+    expect(screen.queryByRole('button', { name: 'Продолжить с вопроса 2' })).not.toBeInTheDocument()
+    stranger.unmount()
+
+    mount('другая выборка', 'user-1')
+    expect(screen.queryByTestId('scenario')).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Сбросить', exact: true }))
+    const confirm = within(await screen.findByRole('dialog'))
+    fireEvent.click(confirm.getByRole('button', { name: 'Отмена' }))
+    expect(readQuizDraft('full', 'user-1')).toEqual({ ...before, paused: true })
+    fireEvent.click(await screen.findByRole('button', { name: 'Продолжить с вопроса 2' }))
+    expect(screen.getByTestId('scenario')).toHaveTextContent(question!)
+    expect(screen.getByTestId('selected')).toHaveTextContent('1')
+    expect(readQuizDraft('full', 'user-1')).toEqual({ ...before, paused: false })
+  })
+
+  it('при отказе хранилища сообщает о временной паузе и позволяет продолжить', () => {
+    mount()
+    start()
+    fireEvent.click(screen.getByRole('button', { name: 'Ответить' }))
+    const writes = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new Error('blocked')
+    })
+    try {
+      fireEvent.click(screen.getByRole('button', { name: 'Пауза' }))
+      expect(screen.getByText('Продолжить можно только пока эта страница открыта.')).toBeInTheDocument()
+      fireEvent.click(screen.getByRole('button', { name: 'Продолжить с вопроса 1' }))
+      expect(screen.getByTestId('selected')).toHaveTextContent('1')
+    } finally {
+      writes.mockRestore()
+    }
+  })
+
+  it('передаёт гостевую паузу вошедшему аккаунту, сброс удаляет только черновик', async () => {
+    const guest = mount()
+    start()
+    fireEvent.click(screen.getByRole('button', { name: 'Пауза' }))
+    const draft = readQuizDraft('full', null)!
+    guest.unmount()
+    mount('другая выборка', 'user-1')
+    expect(readQuizDraft('full', 'user-1')).toEqual(draft)
+    expect(readQuizDraft('full', null)).toBeNull()
+    const pending = {
+      completed: true as const,
+      mode: 'full' as const,
+      userId: 'user-1',
+      seed: draft.seed,
+      answers: [{ questionId: 'example-1', selectedOption: 0 }],
+      skipped: [],
+      mood: null,
+    }
+    savePendingQuiz(pending)
+    fireEvent.click(screen.getByRole('button', { name: 'Сбросить', exact: true }))
+    const confirm = within(await screen.findByRole('dialog'))
+    fireEvent.click(confirm.getByRole('button', { name: 'Удалить черновик' }))
+    expect(readQuizDraft('full', 'user-1')).toBeNull()
+    expect(JSON.parse(sessionStorage.getItem('quiz_pending')!)).toEqual(pending)
+    expect(submitQuizAction).not.toHaveBeenCalled()
+  })
+
   it.each([null, 'user-1'])('переживает закрытие вкладки у %s и сохраняет исходную выборку', (userId) => {
     const view = mount('исходные', userId)
     start()
