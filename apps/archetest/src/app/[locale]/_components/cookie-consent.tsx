@@ -3,11 +3,12 @@
 import { getPathname } from '@/i18n/navigation'
 import { Box } from '@chakra-ui/react'
 import { CookieBanner } from '@letar/ui'
-import { useLocale } from 'next-intl'
+import { useLocale, useTranslations } from 'next-intl'
 
 /** Cookie-баннер Archetest — обёртка над shared @letar/ui CookieBanner, учитывает текущую локаль */
 export function CookieConsent() {
   const locale = useLocale()
+  const t = useTranslations('cookieConsent')
   const privacyUrl = getPathname({ href: '/privacy', locale })
 
   // data-print-hide: баннер fixed-позиции иначе печатается поверх результатов (7.6)
@@ -16,8 +17,15 @@ export function CookieConsent() {
       <CookieBanner
         appKey="archetest"
         privacyUrl={privacyUrl}
-        analyticsLabel="Аналитика (Umami)"
-        marketingLabel="Маркетинг (ретаргетинг)"
+        messageText={t('message')}
+        privacyLinkText={t('privacyLink')}
+        customizeButtonText={t('customize')}
+        acceptAllButtonText={t('acceptAll')}
+        necessaryLabel={t('necessaryLabel')}
+        necessaryHint={t('necessaryHint')}
+        analyticsLabel={t('analyticsLabel')}
+        marketingLabel={t('marketingLabel')}
+        saveChoiceButtonText={t('saveChoice')}
       />
     </Box>
   )

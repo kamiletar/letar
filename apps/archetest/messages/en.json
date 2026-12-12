@@ -25,6 +25,17 @@
     "highContrast": "High contrast",
     "cookieSettings": "Cookie settings"
   },
+  "cookieConsent": {
+    "message": "We use cookies. Necessary cookies are always active.",
+    "privacyLink": "Privacy policy",
+    "customize": "Customize",
+    "acceptAll": "Accept all",
+    "necessaryLabel": "Necessary",
+    "necessaryHint": "(session)",
+    "analyticsLabel": "Analytics (Umami)",
+    "marketingLabel": "Marketing (retargeting)",
+    "saveChoice": "Save choices"
+  },
   "quiz": {
     "legacyResult": {
       "title": "Result from this browser",

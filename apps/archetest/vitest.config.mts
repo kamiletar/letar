@@ -33,6 +33,10 @@ export default defineConfig({
       // баррель резолвится через paths Next; в тестах он мокается (тянет `next/*`), но vi.mock
       // требует, чтобы модуль вообще резолвился
       { find: /^@letar\/ui$/, replacement: resolve(import.meta.dirname, '../../libs/ui/src/index.ts') },
+      {
+        find: /^@letar\/ui\/(cookie-banner|cookie-settings-button)$/,
+        replacement: resolve(import.meta.dirname, '../../libs/ui/src/lib/$1.tsx'),
+      },
       // Лёгкий баррель без next/*: резолвим настоящий модуль, мок не нужен
       { find: /^@letar\/hooks$/, replacement: resolve(import.meta.dirname, '../../libs/hooks/src/index.ts') },
       { find: /^@letar\/hooks\/utility$/, replacement: resolve(import.meta.dirname, '../../libs/hooks/src/utility.ts') },

@@ -5,6 +5,12 @@
 Формат основан на [Keep a Changelog](https://keepachangelog.com/ru/1.0.0/),
 версионирование следует [Semantic Versioning](https://semver.org/lang/ru/).
 
+## [0.39.13] - 2026-12-12
+
+### Fixed
+
+- Баннер cookie и настройки используют язык страницы. Смена языка сохраняет прежний выбор.
+
 ## [0.39.12] - 2026-12-12
 
 ### Fixed

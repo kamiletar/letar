@@ -25,6 +25,17 @@
     "highContrast": "Высокий контраст",
     "cookieSettings": "Настройки cookie"
   },
+  "cookieConsent": {
+    "message": "Мы используем cookie. Необходимые — всегда активны.",
+    "privacyLink": "Подробнее в политике ПДн",
+    "customize": "Настроить",
+    "acceptAll": "Принять все",
+    "necessaryLabel": "Необходимые",
+    "necessaryHint": "(сессия)",
+    "analyticsLabel": "Аналитика (Umami)",
+    "marketingLabel": "Маркетинг (ретаргетинг)",
+    "saveChoice": "Сохранить выбор"
+  },
   "quiz": {
     "legacyResult": {
       "title": "Результат из этого браузера",
