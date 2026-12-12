@@ -1,6 +1,6 @@
 import { joinPathFragments, readProjectConfiguration, type Tree } from '@nx/devkit'
 import { readdirSync, readFileSync } from 'node:fs'
-import { projectSkillName, workspaceProjectSkill } from './project-skill.js'
+import { claudeProjectSkill, projectSkillName, workspaceProjectSkill } from './project-skill.js'
 
 const workspaceSkills = new URL('./files-workspace/', import.meta.url)
 const projectTemplate = new URL('./files-project/SKILL.md', import.meta.url)
@@ -26,10 +26,37 @@ export function installWorkspaceSkills(tree: Tree) {
   if (tree.exists('AGENTS.md')) { addFile(tree, 'CLAUDE.md', '@AGENTS.md\n') }
 }
 
-export function installProjectSkill(tree: Tree, root: string, project: string) {
+interface SkillOptions {
+  project?: string
+  check?: boolean
+  link?: boolean
+}
+
+export function installProjectSkill(tree: Tree, root: string, project: string, options: SkillOptions = {}) {
   const name = projectSkillName(project)
-  const content = readFileSync(projectTemplate, 'utf8').replaceAll('__SKILL_NAME__', name)
-  addSkill(tree, root, name, Buffer.from(content))
+  const source = joinPathFragments(root, '.agents/skills', name, 'SKILL.md')
+  const entry = joinPathFragments(root, '.claude/skills', name, 'SKILL.md')
+  const canonical = tree.read(source, 'utf8')?.replaceAll('\r\n', '\n')
+  const current = tree.read(entry, 'utf8')?.replaceAll('\r\n', '\n')
+  const pointer = claudeProjectSkill(name)
+  const missingSource = canonical === undefined && (options.check || current === pointer)
+  if (missingSource || canonical === pointer || canonical?.trim() === '') {
+    throw new Error(`Восстанови общий навык ${source} из Git.`)
+  }
+  if (options.check) {
+    if (current !== pointer) {
+      throw new Error(
+        `Проверь ${entry} и ${source}. Для перехода на общий навык запусти skills --project=${project} --link.`,
+      )
+    }
+    return
+  }
+  if (options.link && current !== undefined && current !== pointer && current !== canonical) {
+    throw new Error(`Сравни ${entry} с ${source} вручную. Перенеси дополнения и повтори --link с одинаковыми файлами.`)
+  }
+  const template = readFileSync(projectTemplate, 'utf8').replaceAll('__SKILL_NAME__', name)
+  addFile(tree, source, current ?? template)
+  if (current === undefined || (options.link && current !== pointer)) { tree.write(entry, pointer) }
   addSkill(tree, '', name, Buffer.from(workspaceProjectSkill(root, name)))
   addFile(
     tree,
@@ -40,12 +67,15 @@ export function installProjectSkill(tree: Tree, root: string, project: string) {
   addFile(tree, joinPathFragments(root, 'CLAUDE.md'), '@AGENTS.md\n')
 }
 
-export function skillsGenerator(tree: Tree, { project }: { project?: string }) {
+export function skillsGenerator(tree: Tree, options: SkillOptions) {
+  const { project, check, link } = options
+  if (check && link) { throw new Error('Выбери один режим: --check или --link.') }
   if (project === undefined) {
+    if (check || link) { throw new Error('Укажи --project для проверки или переноса навыка.') }
     installWorkspaceSkills(tree)
     return
   }
   const { root } = readProjectConfiguration(tree, project)
   if (!root || root === '.') { throw new Error('Навык проекта нужен проекту с отдельным каталогом.') }
-  installProjectSkill(tree, root, project)
+  installProjectSkill(tree, root, project, options)
 }

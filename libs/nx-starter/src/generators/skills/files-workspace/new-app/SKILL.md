@@ -16,7 +16,7 @@ bun run nx run-many -t lint,typecheck,test --projects=catalog
 bun run nx run catalog:dev
 ```
 
-Навык проекта генерируется в `apps/catalog/.agents/skills/` с копией для Claude Code.
+Навык проекта генерируется в `apps/catalog/.agents/skills/` со ссылкой для Claude Code.
 Общие для нескольких приложений контракты и компоненты размещай в библиотеке workspace.
 Если приложению нужны БД, авторизация и формы, примени навыки `zenstack`, `better-auth` и `forms`.
 Переноси пример из профиля `games` по частям, оставляя доменные модели в своём приложении.

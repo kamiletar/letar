@@ -5,6 +5,14 @@
   "type": "object",
   "additionalProperties": false,
   "properties": {
+    "check": {
+      "type": "boolean",
+      "description": "Проверить общий навык проекта и ссылку Claude Code без записи"
+    },
+    "link": {
+      "type": "boolean",
+      "description": "Заменить совпадающую копию проекта для Claude Code ссылкой на общий навык"
+    },
     "project": {
       "type": "string",
       "minLength": 1,

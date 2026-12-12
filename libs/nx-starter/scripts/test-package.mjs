@@ -156,7 +156,14 @@ const customized = readFileSync(codexSkill, 'utf8') + '\nПравило внеш
 writeFileSync(codexSkill, customized)
 run(process.execPath, [nx, 'g', '@letar/nx:skills', '--project=plain', '--no-interactive'])
 assert.equal(readFileSync(codexSkill, 'utf8'), customized)
-assert.notEqual(readFileSync(claudeSkill, 'utf8'), customized)
+assert.match(readFileSync(claudeSkill, 'utf8'), /\.\.\/\.\.\/\.\.\/\.agents\/skills\/project-plain\/SKILL.md/)
+const checkSkill = [nx, 'g', '@letar/nx:skills', '--project=plain', '--check', '--no-interactive']
+run(process.execPath, checkSkill)
+writeFileSync(claudeSkill, customized)
+assert.throws(() => execFileSync(process.execPath, checkSkill, { cwd: workspace, env, stdio: 'pipe' }))
+run(process.execPath, [nx, 'g', '@letar/nx:skills', '--project=plain', '--link', '--no-interactive'])
+run(process.execPath, checkSkill)
+assert.equal(readFileSync(codexSkill, 'utf8'), customized)
 run(process.execPath, [nx, 'g', '@letar/nx:skills', '--no-interactive'])
 assert.match(readFileSync(join(workspace, '.agents/skills/end-session/SKILL.md'), 'utf8'), /name: end-session/)
 // Проверка CLI-схемы: внутренний профиль недоступен, некорректное имя не создаёт файлов.
@@ -200,8 +207,9 @@ run(process.execPath, [
 ])
 const app = JSON.parse(readFileSync(join(workspace, appRoot, 'package.json'), 'utf8'))
 assert.equal(app.name, '@external/landing')
+const expectedDependencies = { ...compatibility.dependencies, ...compatibility.authDependencies }
 for (const [dependency, version] of Object.entries({ ...app.dependencies, ...app.devDependencies })) {
-  assert.equal(version, compatibility.dependencies[dependency])
+  assert.equal(version, expectedDependencies[dependency], dependency)
 }
 for (
   const [args, reason] of [

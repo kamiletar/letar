@@ -49,9 +49,46 @@ describe('навыки стартера', () => {
       const skill = `skills/${name}/SKILL.md`
       const codex = tree.read(`${root}/.agents/${skill}`, 'utf8')
       expect(codex).toContain(`name: ${name}\n`)
-      expect(tree.read(`${root}/.claude/${skill}`, 'utf8')).toBe(codex)
+      expect(tree.read(`${root}/.claude/${skill}`, 'utf8')).toContain(`../../../.agents/${skill}`)
       expect(tree.read(`${root}/AGENTS.md`, 'utf8')).toContain(`.agents/${skill}`)
     }
+  })
+
+  it('проверяет связь без записи, переносит одинаковые копии и защищает правки команды', () => {
+    const tree = createTreeWithEmptyWorkspace()
+    const project = 'catalog'
+    const root = 'products/catalog'
+    const codex = `${root}/.agents/skills/project-catalog/SKILL.md`
+    const claude = `${root}/.claude/skills/project-catalog/SKILL.md`
+    const check = () => skillsGenerator(tree, { project, check: true })
+    const link = () => skillsGenerator(tree, { project, link: true })
+    tree.write(`${root}/project.json`, JSON.stringify({ name: project, projectType: 'application' }))
+    const before = tree.listChanges()
+    expect(check).toThrow(/SKILL.md/)
+    expect(tree.listChanges()).toEqual(before)
+    skillsGenerator(tree, { project })
+    check()
+    const original = tree.read(codex, 'utf8') ?? ''
+    const pointer = tree.read(claude, 'utf8') ?? ''
+    tree.write(claude, original.replaceAll('\n', '\r\n'))
+    expect(check).toThrow(/--link/)
+    link()
+    expect(tree.read(claude, 'utf8')).toBe(pointer)
+    tree.write(codex, original + '\nОбновление с другой машины.\n')
+    check()
+    link()
+    expect(tree.read(claude, 'utf8')).toBe(pointer)
+    tree.write(claude, original + '\nОсобые правила Claude.\n')
+    expect(check).toThrow(/SKILL.md/)
+    expect(link).toThrow(/вручную/)
+    expect(tree.read(claude, 'utf8')).toContain('Особые правила')
+    expect(tree.read(codex, 'utf8')).toContain('Обновление')
+    tree.write(claude, pointer)
+    tree.delete(codex)
+    expect(check).toThrow(/SKILL.md/)
+    expect(() => skillsGenerator(tree, { project })).toThrow(/восстанови/i)
+    expect(tree.exists(codex)).toBe(false)
+    expect(() => skillsGenerator(tree, { check: true })).toThrow(/--project/)
   })
 
   it('сохраняет настроенный end-session и добавляет его недостающую копию', () => {

@@ -7,6 +7,17 @@ export function projectSkillName(project: string) {
     : `${base.slice(0, 55)}-${createHash('sha256').update(project).digest('hex').slice(0, 8)}`
 }
 
+export function claudeProjectSkill(name: string) {
+  return `---
+name: ${name}
+description: Используй для работы над проектом ${name.slice('project-'.length)} и обновления его правил.
+---
+
+Открой и выполни [общий навык проекта](../../../.agents/skills/${name}/SKILL.md).
+Ссылки внутри разрешай от его каталога. Дополняй общий навык в репозитории проекта.
+`
+}
+
 export function workspaceProjectSkill(root: string, name: string) {
   return `---
 name: ${name}

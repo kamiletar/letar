@@ -30,6 +30,11 @@
       "description": "Сверить базовые инструкции и добавить отсутствующие навыки завершения сессии",
       "factory": "./migrations/install-workspace-skills#installSkillsOnUpgrade"
     },
+    "refresh-project-skill-guidance": {
+      "version": "0.5.2",
+      "description": "Уточнить правила общей работы с проектным навыком Codex и Claude Code",
+      "factory": "./migrations/install-workspace-skills#installSkillsOnUpgrade"
+    },
     "refresh-testing-workflow": {
       "version": "0.5.1",
       "description": "Добавить порядок обязательных unit и E2E-тестов в общие инструкции",

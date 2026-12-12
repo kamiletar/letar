@@ -35,15 +35,15 @@ export function installAuth(tree: Tree, root: string, mode: AuthMode) {
   const pkg = readJson(tree, pkgPath)
   const layout = tree.read(layoutPath, 'utf8')
   const deps = {
-    '@letar/email-auth': '0.1.0',
+    '@letar/email-auth': compatibility.authDependencies['@letar/email-auth'],
     '@letar/forms': compatibility.dependencies['@letar/forms'],
-    'better-auth': '1.7.30',
-    nodemailer: '10.6.1',
+    'better-auth': compatibility.authDependencies['better-auth'],
+    nodemailer: compatibility.authDependencies.nodemailer,
     pg: compatibility.dependencies.pg,
     zod: compatibility.dependencies.zod,
   }
   const devDeps = {
-    '@types/nodemailer': '8.0.2',
+    '@types/nodemailer': compatibility.authDependencies['@types/nodemailer'],
     '@types/pg': compatibility.dependencies['@types/pg'],
   }
   const scripts = { 'auth:migrate': 'bun scripts/auth-db.ts migrate', 'auth:allow': 'bun scripts/auth-db.ts allow' }
