@@ -4,6 +4,7 @@ import { NextIntlClientProvider } from 'next-intl'
 import { cloneElement, isValidElement, type ReactNode } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import ruMessages from '../../../../messages/ru.json'
+import { buildResultReport } from '../_lib/result-report'
 import { PersonalityRadarChart } from './personality-radar-chart'
 
 vi.mock('@/app/_hooks/use-psychologist', () => ({ useShowClinicalNames: () => false }))
@@ -38,6 +39,36 @@ function renderChart() {
 }
 
 describe('PersonalityRadarChart: расшифровка сокращений', () => {
+  it('показывает все коды с именами и покрытием, не подменяя отсутствие данных нулём', () => {
+    const rows = buildResultReport({ locale: 'ru', scores: { PAR: 0, MAC: 95 }, relevantCounts: { PAR: 2, MAC: 0 } })
+    const { container } = render(
+      <ChakraProvider value={defaultSystem}>
+        <NextIntlClientProvider locale="ru" messages={ruMessages}>
+          <PersonalityRadarChart
+            data={rows.map((row) => ({
+              type: row.code,
+              label: row.label,
+              clinicalLabel: 'Скрытый клинический ярлык',
+              value: row.score,
+              answered: row.answered,
+            }))}
+            title="Профиль"
+            color="currentColor"
+            showCoverage
+          />
+        </NextIntlClientProvider>
+      </ChakraProvider>,
+    )
+    const legend = container.querySelector('[data-scope="collapsible"][data-part="root"]')!
+    const items = [...legend.querySelectorAll('li[data-radar-scale]')]
+    expect(new Set(items.map((item) => item.getAttribute('data-radar-scale'))).size).toBe(27)
+    expect(legend).not.toHaveTextContent('Скрытый клинический ярлык')
+    expect(legend.querySelector('[data-radar-scale="PAR"]')).toHaveTextContent(/0%.*Ответов: 2/)
+    expect(legend.querySelector('[data-radar-scale="MAC"]')).toHaveTextContent(/Нет данных.*Ответов: 0/)
+    const macTitle = [...container.querySelectorAll('svg title')].find((item) => item.textContent?.startsWith('MAC'))
+    expect(macTitle).toHaveTextContent('Нет данных')
+  })
+
   it('группирует оси в порядке отчёта и связывает сравнение по коду, даже когда порядок расходится', () => {
     const axes = [
       { type: 'MAC', label: 'Гроссмейстер', value: 50 },

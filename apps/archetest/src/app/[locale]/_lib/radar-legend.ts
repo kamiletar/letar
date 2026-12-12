@@ -11,11 +11,11 @@ import { type PersonalityTypeCode, STATE_CODES } from '../_data/personality-type
  * При равных баллах сохраняется исходный порядок шкал (сортировка устойчивая), поэтому список не
  * «прыгает» между показами.
  */
-export function groupLegendPoints<T extends { code: string; value: number; lowConfidence?: boolean }>(
+export function groupLegendPoints<T extends { code: string; value: number | null; lowConfidence?: boolean }>(
   points: readonly T[],
 ): { traits: T[]; uncertain: T[]; states: T[] } {
   const isState = (code: string) => STATE_CODES.includes(code as PersonalityTypeCode)
-  const byValueDesc = (a: T, b: T) => b.value - a.value
+  const byValueDesc = (a: T, b: T) => (b.value ?? -1) - (a.value ?? -1)
   return {
     traits: points.filter((p) => !isState(p.code) && !p.lowConfidence).sort(byValueDesc),
     uncertain: points.filter((p) => !isState(p.code) && p.lowConfidence).sort(byValueDesc),

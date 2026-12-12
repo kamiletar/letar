@@ -2,7 +2,7 @@ import { ChakraProvider, defaultSystem } from '@chakra-ui/react'
 import { fireEvent, render, screen, within } from '@testing-library/react'
 import { NextIntlClientProvider, useLocale } from 'next-intl'
 import type { ReactNode } from 'react'
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import enMessages from '../../../../messages/en.json'
 import ruMessages from '../../../../messages/ru.json'
 import type { PersonalityTypeCode } from '../_data/personality-types'
@@ -20,7 +20,14 @@ vi.mock('@/i18n/navigation', () => ({
   },
 }))
 // Тяжёлые дочерние блоки не относятся к проверяемым строкам
-vi.mock('./personality-radar-chart', () => ({ PersonalityRadarChart: () => <div data-testid="chart" /> }))
+vi.mock('./personality-radar-chart', () => ({
+  PersonalityRadarChart: (
+    { title, comparisonTitle }: Pick<
+      React.ComponentProps<typeof import('./personality-radar-chart').PersonalityRadarChart>,
+      'title' | 'comparisonTitle'
+    >,
+  ) => <div data-testid="chart">{title}{comparisonTitle}</div>,
+}))
 vi.mock('./hexagram-chart', () => ({ HexagramChart: () => null }))
 vi.mock('./profile-details', () => ({
   ProfileDetails: (
@@ -62,6 +69,34 @@ function renderResults(locale: 'ru' | 'en', props: Partial<Parameters<typeof Qui
 }
 
 describe('QuizResults: строки интерфейса из messages', () => {
+  function viewport(wide: boolean) {
+    vi.stubGlobal('matchMedia', (media: string) => ({
+      media,
+      matches: wide,
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+    }))
+  }
+
+  beforeEach(() => viewport(false))
+  afterEach(() => vi.unstubAllGlobals())
+
+  it('на узком экране монтирует один текущий радар по переходу', () => {
+    renderResults('ru', { averagedScores: { ...scores, PAR: 70 } })
+    expect(screen.queryByTestId('chart')).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Радар' }))
+    const chart = screen.getByTestId('chart')
+    expect(chart).toHaveTextContent(ruMessages.quiz.results.currentSession)
+    expect(chart).toHaveTextContent(ruMessages.quiz.results.averaged)
+  })
+
+  it('на широком экране сразу показывает один радар со сравнением', () => {
+    viewport(true)
+    renderResults('en', { averagedScores: { ...scores, PAR: 70 }, relevantCounts: { PAR: 12 } })
+    expect(screen.getByTestId('chart')).toHaveTextContent(enMessages.quiz.results.averaged)
+    expect(screen.getByRole('region', { name: 'Radar' })).toContainElement(screen.getByTestId('chart'))
+  })
+
   it.each(['ru', 'en'] as const)('%s: навигация переводит фокус и сохраняет адрес возврата', (locale) => {
     const ru = locale === 'ru'
     const previousUrl = window.location.href

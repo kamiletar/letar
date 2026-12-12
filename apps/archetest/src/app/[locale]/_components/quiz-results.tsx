@@ -8,24 +8,26 @@ import {
   Button,
   Container,
   Dialog,
+  Grid,
   Heading,
   HStack,
   Portal,
   Progress,
-  SimpleGrid,
   Text,
+  useBreakpointValue,
   VStack,
 } from '@chakra-ui/react'
 import { useNow } from '@letar/hooks/utility'
 import { useLocale, useTranslations } from 'next-intl'
 import Link from 'next/link'
-import { useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { LuArrowRight, LuTriangleAlert } from 'react-icons/lu'
 import { getGrowthPractices } from '../_data/growth-practices'
 import type { PersonalityTypeCode } from '../_data/personality-types'
 import { getPersonalityType, PERSONALITY_TYPES } from '../_data/personality-types'
-import { getLeadingCharacterTraits } from '../_lib/profile-sections'
+import { getLeadingCharacterTraits, getProfileScale } from '../_lib/profile-sections'
 import { getQuizSignInHref } from '../_lib/quiz-navigation'
+import { buildResultReport } from '../_lib/result-report'
 import { needsDarkReassurance, needsSafetyNet } from '../_lib/safety-net'
 import type { ScaleConfidence } from '../_lib/scoring-core'
 import { AchievementCard } from './achievement-card'
@@ -108,6 +110,11 @@ function getWarnings(
   return warnings
 }
 
+function focusResultSection(section: HTMLElement | null) {
+  section?.focus({ preventScroll: true })
+  section?.scrollIntoView?.({ block: 'start' })
+}
+
 /** Метка достоверности для UI */
 export function QuizResults({
   scores,
@@ -139,6 +146,16 @@ export function QuizResults({
   const scalesRef = useRef<HTMLHeadingElement>(null)
   const radarRef = useRef<HTMLDivElement>(null)
   const reportRef = useRef<HTMLDivElement>(null)
+  const [mobileRadarOpen, setMobileRadarOpen] = useState(false)
+  const focusRadarWhenOpen = useRef(false)
+  const wideLayout = useBreakpointValue({ base: false, lg: true })
+  const radarOpen = wideLayout || mobileRadarOpen
+  useEffect(() => {
+    if (radarOpen && focusRadarWhenOpen.current) {
+      focusRadarWhenOpen.current = false
+      focusResultSection(radarRef.current)
+    }
+  }, [radarOpen])
   const sections = [
     { key: 'traits', ref: traitsRef },
     { key: 'scales', ref: scalesRef },
@@ -156,20 +173,17 @@ export function QuizResults({
       setConfirmRestart(false)
     }
   }
-  // Данные для радарного чарта — формат «Бдительный Страж»
+  // Радар и печать используют одну трактовку измеренных баллов и покрытия.
   const chartData = useMemo(
     () =>
-      PERSONALITY_TYPES.map((type) => {
-        const label = isRu ? type.label : type.labelEn
-        const archetype = isRu ? type.archetype : type.archetypeEn
-        return {
-          type: type.code,
-          label: `${label} ${archetype}`,
-          clinicalLabel: isRu ? type.clinical : type.clinicalEn,
-          value: scores[type.code] ?? 0,
-        }
-      }),
-    [scores, isRu],
+      buildResultReport({ scores, confidence, relevantCounts, locale, showClinical }).map((row) => ({
+        type: row.code,
+        label: row.label,
+        clinicalLabel: row.clinical ?? undefined,
+        value: row.score,
+        answered: row.answered,
+      })),
+    [scores, confidence, relevantCounts, locale, showClinical],
   )
 
   const comparisonData = useMemo(
@@ -182,7 +196,7 @@ export function QuizResults({
             type: type.code,
             label: `${label} ${archetype}`,
             clinicalLabel: isRu ? type.clinical : type.clinicalEn,
-            value: averagedScores[type.code] ?? 0,
+            value: getProfileScale(type.code, averagedScores).score,
           }
         })
         : undefined,
@@ -218,63 +232,101 @@ export function QuizResults({
           </Alert.Root>
         ))}
 
-        <QuizPortionSummary portion={portion}>
-          <Box mt="4">
-            {leadingType && leadingAnswers !== undefined
-              ? (
-                <>
-                  <Heading as="h3" size="md">
-                    {isRu ? leadingType.label : leadingType.labelEn}{' '}
-                    {isRu ? leadingType.archetype : leadingType.archetypeEn}
-                  </Heading>
-                  <Text fontSize="sm" mt="1" color="fg.muted">
-                    {t('portionSummary.traitAnswers', { count: leadingAnswers })}
-                  </Text>
-                  <Text fontSize="sm" color="fg.muted">{t('portionSummary.traitCaveat')}</Text>
-                  {practice && (
-                    <Box mt="3">
-                      <Text fontWeight="semibold">{t('portionSummary.practice')}</Text>
-                      <Text fontSize="sm">{isRu ? practice.text : practice.textEn}</Text>
-                    </Box>
-                  )}
-                </>
-              )
-              : <Text fontSize="sm" color="fg.muted">{t('portionSummary.noTrait')}</Text>}
-          </Box>
-        </QuizPortionSummary>
-
-        <HStack
-          as="nav"
-          aria-label={t('resultNavigation.title')}
+        <Grid
           w="full"
-          gap="2"
-          flexWrap="wrap"
-          data-print-hide=""
+          alignItems="start"
+          templateColumns={{ base: 'minmax(0, 1fr)', lg: 'minmax(0, 1fr) minmax(0, 1fr)' }}
+          gap={{ base: 5, md: 8 }}
         >
-          {sections.map(({ key, ref }) => (
-            <Button
-              key={key}
-              size="sm"
-              variant="outline"
-              minH="44px"
-              onClick={() => {
-                ref.current?.focus({ preventScroll: true })
-                ref.current?.scrollIntoView?.({ block: 'start' })
-              }}
-            >
-              {t(`resultNavigation.${key}`)}
-            </Button>
-          ))}
-        </HStack>
+          <VStack align="stretch" minW={0} gap="5">
+            <QuizPortionSummary portion={portion}>
+              <Box mt="4">
+                {leadingType && leadingAnswers !== undefined
+                  ? (
+                    <>
+                      <Heading as="h3" size="md">
+                        {isRu ? leadingType.label : leadingType.labelEn}{' '}
+                        {isRu ? leadingType.archetype : leadingType.archetypeEn}
+                      </Heading>
+                      <Text fontSize="sm" mt="1" color="fg.muted">
+                        {t('portionSummary.traitAnswers', { count: leadingAnswers })}
+                      </Text>
+                      <Text fontSize="sm" color="fg.muted">{t('portionSummary.traitCaveat')}</Text>
+                      {practice && (
+                        <Box mt="3">
+                          <Text fontWeight="semibold">{t('portionSummary.practice')}</Text>
+                          <Text fontSize="sm">{isRu ? practice.text : practice.textEn}</Text>
+                        </Box>
+                      )}
+                    </>
+                  )
+                  : <Text fontSize="sm" color="fg.muted">{t('portionSummary.noTrait')}</Text>}
+              </Box>
+            </QuizPortionSummary>
 
-        {!isAuthenticated && (
-          <VStack w="full" align="start" gap="2" data-print-hide="">
-            <Button asChild colorPalette="brand" minH="44px">
-              <Link href={signInHref}>{t('guestBanner.save')}</Link>
-            </Button>
-            <Text fontSize="sm" color="fg.muted">{t('guestBanner.returnHint')}</Text>
+            <HStack
+              as="nav"
+              aria-label={t('resultNavigation.title')}
+              w="full"
+              gap="2"
+              flexWrap="wrap"
+              data-print-hide=""
+            >
+              {sections.map(({ key, ref }) => (
+                <Button
+                  key={key}
+                  size="sm"
+                  variant="outline"
+                  minH="44px"
+                  aria-controls={key === 'radar' ? 'quiz-result-radar' : undefined}
+                  aria-expanded={key === 'radar' && !wideLayout ? radarOpen : undefined}
+                  onClick={() => {
+                    if (key === 'radar' && !radarOpen) {
+                      focusRadarWhenOpen.current = true
+                      setMobileRadarOpen(true)
+                    } else {
+                      focusResultSection(ref.current)
+                    }
+                  }}
+                >
+                  {t(`resultNavigation.${key}`)}
+                </Button>
+              ))}
+            </HStack>
+
+            {!isAuthenticated && (
+              <VStack w="full" align="start" gap="2" data-print-hide="">
+                <Button asChild colorPalette="brand" minH="44px">
+                  <Link href={signInHref}>{t('guestBanner.save')}</Link>
+                </Button>
+                <Text fontSize="sm" color="fg.muted">{t('guestBanner.returnHint')}</Text>
+              </VStack>
+            )}
           </VStack>
-        )}
+          <Box
+            id="quiz-result-radar"
+            ref={radarRef}
+            display={radarOpen ? 'block' : 'none'}
+            minW={0}
+            tabIndex={-1}
+            role="region"
+            aria-label={t('resultNavigation.radar')}
+            scrollMarginTop="6rem"
+          >
+            {radarOpen && (
+              <PersonalityRadarChart
+                data={chartData}
+                title={t('results.currentSession')}
+                color="green.500"
+                comparisonData={comparisonData}
+                comparisonColor="gray.400"
+                comparisonTitle={averagedScores ? t('results.averaged') : undefined}
+                confidence={confidence ?? undefined}
+                showCoverage
+              />
+            )}
+          </Box>
+        </Grid>
 
         {/* Прогресс прохождения */}
         {progress && (
@@ -333,31 +385,6 @@ export function QuizResults({
           sectionRefs={{ traits: traitsRef, scales: scalesRef }}
         />
         <StatesBlock scores={scores} confidence={confidence} />
-
-        {/* Радарные диаграммы */}
-        <SimpleGrid
-          ref={radarRef}
-          tabIndex={-1}
-          role="region"
-          aria-label={t('resultNavigation.radar')}
-          scrollMarginTop="6rem"
-          columns={{ base: 1, lg: averagedScores ? 2 : 1 }}
-          gap={8}
-          w="100%"
-        >
-          <PersonalityRadarChart
-            data={chartData}
-            title={t('results.currentSession')}
-            color="green.500"
-            comparisonData={comparisonData}
-            comparisonColor="gray.400"
-            comparisonTitle={averagedScores ? t('results.averaged') : undefined}
-            confidence={confidence as Record<string, string> | undefined}
-          />
-          {averagedScores && (
-            <PersonalityRadarChart data={comparisonData!} title={t('results.averaged')} color="gray.400" />
-          )}
-        </SimpleGrid>
 
         {/* Индикаторы достоверности для шкал с низкой точностью */}
         {confidence && <LowConfidenceWarnings confidence={confidence} isRu={isRu} />}

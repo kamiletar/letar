@@ -635,6 +635,7 @@
     "emailLabel": "Psychologist email"
   },
   "radar": {
+    "scaleList": "Scale list",
     "abbreviations": "Abbreviations",
     "traits": "Traits",
     "states": "States",

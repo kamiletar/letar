@@ -2,10 +2,11 @@
 
 import { useShowClinicalNames } from '@/app/_hooks/use-psychologist'
 import { Box, Collapsible, Heading, HStack, Text, useToken, VStack } from '@chakra-ui/react'
-import { useTranslations } from 'next-intl'
+import { useLocale, useTranslations } from 'next-intl'
 import { useEffect, useMemo, useState } from 'react'
 import { LuChevronDown } from 'react-icons/lu'
 import { PolarAngleAxis, PolarGrid, PolarRadiusAxis, Radar, RadarChart, ResponsiveContainer, Tooltip } from 'recharts'
+import { formatProfilePercent } from '../_lib/profile-sections'
 import { groupLegendPoints } from '../_lib/radar-legend'
 import { groupRadarAxes, radarSectorArc } from '../_lib/radar-sectors'
 import { RadarSectorLegend } from './radar-sectors'
@@ -22,7 +23,8 @@ interface ChartDataPoint {
   label: string
   /** Клиническое название (показывается только админу/психологу) */
   clinicalLabel?: string
-  value: number
+  value: number | null
+  answered?: number | null
   /** Цвет кластера для точки */
   clusterColor?: string
 }
@@ -38,6 +40,7 @@ interface PersonalityRadarChartProps {
   /** Достоверность шкал (для визуальных индикаторов) */
   confidence?: Record<string, string>
   onScaleSelect?: (code: string) => void
+  showCoverage?: boolean
 }
 
 /** Точка данных recharts: код на оси, полные названия — для тултипа и расшифровки */
@@ -45,8 +48,9 @@ interface RadarPoint {
   code: string
   name: string
   clinical?: string
-  value: number
-  comparison?: number
+  value: number | null
+  answered?: number | null
+  comparison?: number | null
   lowConfidence: boolean
 }
 
@@ -90,6 +94,8 @@ function AxisTick({
   isMobile: boolean
   onScaleSelect?: (code: string) => void
 }) {
+  const locale = useLocale()
+  const t = useTranslations('profileSections')
   const code = payload?.value ?? ''
   const point = points.get(code)
   const sector = sectorsByFirstCode.get(code)
@@ -113,7 +119,9 @@ function AxisTick({
   // Один строковый child у <title>: массив детей рвёт гидратацию
   // (см. .claude/docs/react19-svg-title-array-children-hydration.md)
   const hint = point
-    ? `${code} — ${point.name}${point.clinical ? ` (${point.clinical})` : ''}: ${Math.round(point.value)}%`
+    ? `${code} — ${point.name}${point.clinical ? ` (${point.clinical})` : ''}: ${
+      point.value === null ? t('noData') : formatProfilePercent(point.value, locale)
+    }`
     : code
 
   return (
@@ -171,6 +179,8 @@ function RadarTooltip({
   payload?: ReadonlyArray<{ name?: unknown; value?: unknown; color?: string; payload?: RadarPoint }>
 }) {
   const t = useTranslations('radar')
+  const sections = useTranslations('profileSections')
+  const locale = useLocale()
   const point = payload?.[0]?.payload
   if (!active || !point) {
     return null
@@ -208,7 +218,11 @@ function RadarTooltip({
           <Text color="fg.muted" flex="1">
             {String(entry.name)}
           </Text>
-          <Text fontWeight="semibold">{Math.round(Number(entry.value) || 0)}%</Text>
+          <Text fontWeight="semibold">
+            {typeof entry.value === 'number' && Number.isFinite(entry.value)
+              ? formatProfilePercent(entry.value, locale)
+              : sections('noData')}
+          </Text>
         </HStack>
       ))}
       {point.lowConfidence && (
@@ -222,12 +236,32 @@ function RadarTooltip({
 
 /** Строка расшифровки: код → название → балл (и средний балл слоя сравнения) */
 function LegendRow({ point: p, hasComparison }: { point: RadarPoint; hasComparison: boolean }) {
+  const t = useTranslations('profileSections')
+  const locale = useLocale()
+  const showCoverage = p.answered !== undefined
   return (
-    <HStack gap={2} fontSize="sm" py={0.5} opacity={p.lowConfidence ? 0.7 : 1} minW={0} breakInside="avoid">
+    <HStack
+      as="li"
+      data-radar-scale={p.code}
+      gap={2}
+      fontSize="sm"
+      py={showCoverage ? 2 : 0.5}
+      align="baseline"
+      flexWrap={showCoverage ? 'wrap' : undefined}
+      opacity={p.lowConfidence && !showCoverage ? 0.7 : 1}
+      minW={0}
+      breakInside="avoid"
+    >
       <Text fontFamily="mono" fontWeight="bold" fontSize="xs" w="2.5rem" flexShrink={0}>
         {p.code}
       </Text>
-      <Text flex="1" minW={0} truncate title={p.clinical ? `${p.name} (${p.clinical})` : p.name}>
+      <Text
+        flex="1"
+        minW={showCoverage ? '7rem' : 0}
+        truncate={!showCoverage}
+        overflowWrap="anywhere"
+        title={showCoverage ? undefined : p.clinical ? `${p.name} (${p.clinical})` : p.name}
+      >
         {p.name}
         {p.clinical && (
           <Box asChild color="fg.muted">
@@ -235,12 +269,17 @@ function LegendRow({ point: p, hasComparison }: { point: RadarPoint; hasComparis
           </Box>
         )}
       </Text>
-      <Text fontWeight={p.value >= HIGH_SCORE ? 'bold' : 'normal'} flexShrink={0}>
-        {Math.round(p.value)}%
+      <Text fontWeight={(p.value ?? 0) >= HIGH_SCORE ? 'bold' : 'normal'} flexShrink={0}>
+        {p.value === null ? t('noData') : formatProfilePercent(p.value, locale)}
       </Text>
       {hasComparison && (
         <Text color="fg.muted" fontSize="xs" flexShrink={0} w="2.75rem" textAlign="end">
-          ⌀ {Math.round(p.comparison ?? 0)}
+          ⌀ {typeof p.comparison === 'number' ? Math.round(p.comparison) : '—'}
+        </Text>
+      )}
+      {showCoverage && (
+        <Text w="full" color="fg.muted" fontSize="xs">
+          {t('answered', { count: p.answered ?? t('unknown') })}
         </Text>
       )}
     </HStack>
@@ -275,7 +314,7 @@ function LegendGroup({
         /* Многоколоночная раскладка, а не сетка: сетка шла бы по строкам (1-й слева, 2-й справа),
           а ранжированный список читается столбцом */
       }
-      <Box columnCount={columns ? { base: 1, sm: 2 } : 1} columnGap={6}>
+      <Box as="ul" role="list" listStyle="none" columnCount={columns ? { base: 1, sm: 2 } : 1} columnGap={6}>
         {points.map((p) => <LegendRow key={p.code} point={p} hasComparison={hasComparison} />)}
       </Box>
     </Box>
@@ -291,9 +330,11 @@ function LegendGroup({
 function RadarLegend({
   points,
   hasComparison,
+  showCoverage,
 }: {
   points: RadarPoint[]
   hasComparison: boolean
+  showCoverage: boolean
 }) {
   const t = useTranslations('radar')
   const { traits, uncertain, states } = useMemo(() => groupLegendPoints(points), [points])
@@ -315,7 +356,7 @@ function RadarLegend({
           css={{ '&[data-state=open] svg': { transform: 'rotate(180deg)' } }}
         >
           <button type="button">
-            {t('abbreviations')}
+            {t(showCoverage ? 'scaleList' : 'abbreviations')}
             <LuChevronDown />
           </button>
         </HStack>
@@ -346,6 +387,7 @@ export function PersonalityRadarChart({
   comparisonTitle,
   confidence,
   onScaleSelect,
+  showCoverage = false,
 }: PersonalityRadarChartProps) {
   const showClinical = useShowClinicalNames()
   const isMobile = useIsMobile()
@@ -372,7 +414,8 @@ export function PersonalityRadarChart({
           name: d.label,
           clinical: showClinical ? d.clinicalLabel : undefined,
           value: d.value,
-          ...(comparisonData ? { comparison: comparisonByCode.get(d.type) ?? 0 } : {}),
+          answered: d.answered,
+          ...(comparisonData ? { comparison: comparisonByCode.get(d.type) ?? null } : {}),
           lowConfidence: conf === 'insufficient' || conf === 'low',
         }
       })
@@ -406,7 +449,9 @@ export function PersonalityRadarChart({
           }
           <RadarChart data={points} cx="50%" cy="50%" outerRadius={outerRadius} accessibilityLayer>
             <PolarGrid stroke={resolvedBorder} />
-            {onScaleSelect && <PolarRadiusAxis domain={[0, 100]} allowDataOverflow tick={false} axisLine={false} />}
+            {(onScaleSelect || showCoverage) && (
+              <PolarRadiusAxis domain={[0, 100]} allowDataOverflow tick={false} axisLine={false} />
+            )}
             <PolarAngleAxis
               dataKey="code"
               tick={(props: Record<string, unknown>) => (
@@ -420,6 +465,7 @@ export function PersonalityRadarChart({
               )}
             />
             <Tooltip
+              filterNull={false}
               content={({ active, payload }) => (
                 <RadarTooltip
                   active={active}
@@ -474,7 +520,7 @@ export function PersonalityRadarChart({
           {hasLowConfidence && t('legendFaded')}
         </Text>
       </HStack>
-      <RadarLegend points={points} hasComparison={!!comparisonData} />
+      <RadarLegend points={points} hasComparison={!!comparisonData} showCoverage={showCoverage} />
     </Box>
   )
 }

@@ -635,6 +635,7 @@
     "emailLabel": "Email психолога"
   },
   "radar": {
+    "scaleList": "Список шкал",
     "abbreviations": "Расшифровка сокращений",
     "traits": "Черты",
     "states": "Состояния",
