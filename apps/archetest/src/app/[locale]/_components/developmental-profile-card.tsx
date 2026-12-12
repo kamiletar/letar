@@ -3,12 +3,14 @@
 import { useShowClinicalNames } from '@/app/_hooks/use-psychologist'
 import { Badge, Box, Card, Heading, HStack, Text, VStack } from '@chakra-ui/react'
 import { useLocale, useTranslations } from 'next-intl'
+import { useRef } from 'react'
 import { LuShieldAlert, LuSparkles, LuTarget } from 'react-icons/lu'
 import { getGrowthPractices, PRACTICE_METHOD_LABELS } from '../_data/growth-practices'
 import type { PersonalityTypeCode } from '../_data/personality-types'
 import { getPersonalityType, replaceTypeCodes } from '../_data/personality-types'
 import { getPositiveProfile } from '../_data/positive-profiles'
 import { formatProfilePercent } from '../_lib/profile-sections'
+import { ProfileDisclosure } from './profile-disclosure'
 
 interface DevelopmentalProfileCardProps {
   code: PersonalityTypeCode
@@ -24,6 +26,7 @@ interface DevelopmentalProfileCardProps {
   confidenceLabel?: string | null
   coverageLabel?: string
   confidenceNote?: string
+  compact?: boolean
   /** Показывать ли клинический ярлык (психолог/админ). По умолчанию берётся из роли. */
   showClinicalOverride?: boolean
 }
@@ -45,6 +48,7 @@ export function DevelopmentalProfileCard({
   confidenceLabel,
   coverageLabel,
   confidenceNote,
+  compact = false,
   showClinicalOverride,
 }: DevelopmentalProfileCardProps) {
   const locale = useLocale()
@@ -52,6 +56,7 @@ export function DevelopmentalProfileCard({
   const t = useTranslations('developmentalCard')
   const showClinicalRole = useShowClinicalNames()
   const showClinical = showClinicalOverride ?? showClinicalRole
+  const practiceHeading = useRef<HTMLHeadingElement>(null)
 
   const type = getPersonalityType(code)
   const profile = getPositiveProfile(code)
@@ -65,7 +70,7 @@ export function DevelopmentalProfileCard({
     : null
 
   return (
-    <Card.Root w="100%" variant="outline" borderColor={type.color}>
+    <Card.Root w="100%" variant="outline" borderColor={type.color} data-trait-card={code}>
       <Card.Body>
         <VStack align="stretch" gap={5}>
           {/* Заголовок: архетип (+ клиника только для психолога) + бета-метка */}
@@ -115,59 +120,71 @@ export function DevelopmentalProfileCard({
 
           {confidenceNote && <Text fontSize="sm" color="warning.fg">{confidenceNote}</Text>}
 
-          {/* Блок 1: Суперсила */}
-          {superpower && (
-            <Box>
-              <HStack gap={2} mb={2} color="success.fg">
-                <LuSparkles />
-                <Heading size="sm">{t('superpower')}</Heading>
-              </HStack>
-              <Text whiteSpace="pre-line" fontSize="sm" lineHeight="tall" color="fg">
-                {superpower}
-              </Text>
-            </Box>
-          )}
+          <ProfileDisclosure compact={compact} practiceHeading={practices.length ? practiceHeading : undefined}>
+            {/* Блок 1: Суперсила */}
+            {superpower && (
+              <Box>
+                <HStack gap={2} mb={2} color="success.fg">
+                  <LuSparkles />
+                  <Heading size="sm">{t('superpower')}</Heading>
+                </HStack>
+                <Text whiteSpace="pre-line" fontSize="sm" lineHeight="tall" color="fg">
+                  {superpower}
+                </Text>
+              </Box>
+            )}
 
-          {/* Блок 2: Ловушка */}
-          {trap && (
-            <Box p={3} bg="bg.subtle" borderRadius="md" borderLeft="3px solid" borderLeftColor="warning.solid">
-              <HStack gap={2} mb={2} color="warning.fg">
-                <LuShieldAlert />
-                <Heading size="sm">{t('trap')}</Heading>
-              </HStack>
-              {/* fg.muted, не fg.subtle: на карточке bg.subtle приглушённый текст проваливал AA */}
-              <Text fontSize="sm" lineHeight="tall" color="fg.muted">
-                {replaceTypeCodes(trap, isRu, showClinical)}
-              </Text>
-            </Box>
-          )}
+            {/* Блок 2: Ловушка */}
+            {trap && (
+              <Box p={3} bg="bg.subtle" borderRadius="md" borderLeft="3px solid" borderLeftColor="warning.solid">
+                <HStack gap={2} mb={2} color="warning.fg">
+                  <LuShieldAlert />
+                  <Heading size="sm">{t('trap')}</Heading>
+                </HStack>
+                {/* fg.muted, не fg.subtle: на карточке bg.subtle приглушённый текст проваливал AA */}
+                <Text fontSize="sm" lineHeight="tall" color="fg.muted">
+                  {replaceTypeCodes(trap, isRu, showClinical)}
+                </Text>
+              </Box>
+            )}
 
-          {/* Блок 3: Практики */}
-          {practices.length > 0 && (
-            <Box>
-              <HStack gap={2} mb={3} color="info.fg">
-                <LuTarget />
-                <Heading size="sm">{t('practices')}</Heading>
-              </HStack>
-              <VStack align="stretch" gap={3}>
-                {practices.map((practice, i) => (
-                  <HStack key={i} align="start" gap={3}>
-                    <Text color="info.fg" fontWeight="bold" fontSize="sm" lineHeight="tall">
-                      {i + 1}.
-                    </Text>
-                    <Box>
-                      <Text fontSize="sm" lineHeight="tall">
-                        {isRu ? practice.text : practice.textEn}
+            {/* Блок 3: Практики */}
+            {practices.length > 0 && (
+              <Box>
+                <HStack gap={2} mb={3} color="info.fg">
+                  <LuTarget />
+                  <Heading
+                    as="h4"
+                    size="sm"
+                    ref={practiceHeading}
+                    tabIndex={compact ? -1 : undefined}
+                    scrollMarginTop="6rem"
+                  >
+                    {t('practices')}
+                  </Heading>
+                </HStack>
+                <VStack align="stretch" gap={3}>
+                  {practices.map((practice, i) => (
+                    <HStack key={i} align="start" gap={3}>
+                      <Text color="info.fg" fontWeight="bold" fontSize="sm" lineHeight="tall">
+                        {i + 1}.
                       </Text>
-                      <Badge mt={1} colorPalette="info" variant="surface" size="sm">
-                        {isRu ? PRACTICE_METHOD_LABELS[practice.method].ru : PRACTICE_METHOD_LABELS[practice.method].en}
-                      </Badge>
-                    </Box>
-                  </HStack>
-                ))}
-              </VStack>
-            </Box>
-          )}
+                      <Box>
+                        <Text fontSize="sm" lineHeight="tall">
+                          {isRu ? practice.text : practice.textEn}
+                        </Text>
+                        <Badge mt={1} colorPalette="info" variant="surface" size="sm">
+                          {isRu
+                            ? PRACTICE_METHOD_LABELS[practice.method].ru
+                            : PRACTICE_METHOD_LABELS[practice.method].en}
+                        </Badge>
+                      </Box>
+                    </HStack>
+                  ))}
+                </VStack>
+              </Box>
+            )}
+          </ProfileDisclosure>
         </VStack>
       </Card.Body>
     </Card.Root>

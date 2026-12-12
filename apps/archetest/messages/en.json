@@ -70,6 +70,13 @@
     "noQuestionsHint": "The administrator hasn't added questions to the database yet. Please try again later.",
     "backToIntro": "Back",
     "disclaimer": "This test is for entertainment purposes only and is not a clinical diagnosis.",
+    "resultNavigation": {
+      "title": "Result sections",
+      "traits": "Traits",
+      "scales": "Scales",
+      "radar": "Radar",
+      "report": "Report"
+    },
     "portionSummary": {
       "title": "This batch",
       "answered": "Answered: {count}",
@@ -519,6 +526,9 @@
     }
   },
   "profileDetails": {
+    "disclosure": "Details",
+    "goToPractice": "Go to practices",
+    "collapseDetails": "Collapse details",
     "advice": "Advice",
     "strengths": "Strengths",
     "dynamic": "Dynamic",

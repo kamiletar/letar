@@ -1,5 +1,5 @@
 import { ChakraProvider, defaultSystem } from '@chakra-ui/react'
-import { fireEvent, render, screen, within } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { NextIntlClientProvider } from 'next-intl'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import enMessages from '../../../../messages/en.json'
@@ -23,12 +23,13 @@ function renderIn(
   values = scores,
   counts: React.ComponentProps<typeof ProfileDetails>['relevantCounts'] = relevantCounts,
   scaleConfidence: typeof confidence | null = confidence,
+  compact = false,
 ) {
   const onError = vi.fn()
   const view = render(
     <ChakraProvider value={defaultSystem}>
       <NextIntlClientProvider locale={locale} messages={locale === 'ru' ? ruMessages : enMessages} onError={onError}>
-        <ProfileDetails scores={values} confidence={scaleConfidence} relevantCounts={counts} />
+        <ProfileDetails scores={values} confidence={scaleConfidence} relevantCounts={counts} compact={compact} />
       </NextIntlClientProvider>
     </ChakraProvider>,
   )
@@ -41,6 +42,24 @@ describe('ProfileDetails + DevelopmentalProfileCard: строки из messages'
   })
   afterEach(() => {
     vi.unstubAllGlobals()
+  })
+
+  it.each(['ru', 'en'] as const)('%s: переход открывает только практики нужной черты', async (locale) => {
+    const ru = locale === 'ru'
+    renderIn(locale, scores, relevantCounts, confidence, true)
+    const card = screen.getByRole('heading', { name: /^2\./ }).closest('[data-trait-card]') as HTMLElement
+    expect(card).toBeTruthy()
+    const practice = within(card).getByRole('button', { name: ru ? 'К практике' : 'Go to practices' })
+    const details = card.querySelector('details')!
+    const trigger = details.querySelector('summary')!
+    expect(details).not.toHaveAttribute('open')
+    fireEvent.click(practice)
+    expect(details).toHaveAttribute('open')
+    expect(within(card).getByRole('heading', { name: ru ? 'Практики' : 'Practices' })).toHaveFocus()
+    expect(document.querySelectorAll('[data-trait-card] details[open]')).toHaveLength(1)
+    fireEvent.click(trigger)
+    expect(details).not.toHaveAttribute('open')
+    await waitFor(() => expect(trigger).toHaveFocus())
   })
 
   it.each(['ru', 'en'] as const)(

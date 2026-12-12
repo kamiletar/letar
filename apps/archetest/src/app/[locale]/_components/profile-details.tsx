@@ -3,7 +3,7 @@
 import { useShowClinicalNames } from '@/app/_hooks/use-psychologist'
 import { Box, Card, Heading, HStack, Text, VStack } from '@chakra-ui/react'
 import { useLocale, useTranslations } from 'next-intl'
-import { Fragment, useMemo } from 'react'
+import { Fragment, type Ref, useMemo } from 'react'
 import { LuCircleCheck, LuTriangleAlert } from 'react-icons/lu'
 import type { PersonalityTypeCode } from '../_data/personality-types'
 import {
@@ -26,6 +26,7 @@ import {
 import type { ScaleConfidence } from '../_lib/scoring-core'
 import { DevelopmentalProfileCard } from './developmental-profile-card'
 import { HexagramChart } from './hexagram-chart'
+import { ProfileDisclosure } from './profile-disclosure'
 import { useScaleConfidenceLabel } from './use-scale-confidence-label'
 
 interface ProfileDetailsProps {
@@ -33,13 +34,17 @@ interface ProfileDetailsProps {
   confidence?: Record<PersonalityTypeCode, ScaleConfidence> | null
   /** Число отвеченных релевантных вопросов по шкалам — включает ipsative-интервалы (5.6) */
   relevantCounts?: Partial<Record<PersonalityTypeCode, number>> | null
+  compact?: boolean
+  sectionRefs?: { traits: Ref<HTMLHeadingElement>; scales: Ref<HTMLHeadingElement> }
 }
 
 /**
  * Текстовые детали профиля: топ-3 типа, суперсила, взаимодействие, модификаторы.
  * Переиспользуется в quiz-results и quiz-intro (кнопка "Мой профиль").
  */
-export function ProfileDetails({ scores, confidence, relevantCounts }: ProfileDetailsProps) {
+export function ProfileDetails(
+  { scores, confidence, relevantCounts, compact = false, sectionRefs }: ProfileDetailsProps,
+) {
   const locale = useLocale()
   const isRu = locale === 'ru'
   const t = useTranslations('profileDetails')
@@ -66,8 +71,14 @@ export function ProfileDetails({ scores, confidence, relevantCounts }: ProfileDe
       {!relevantCounts && <Text color="fg.muted">{sections('answerCountsUnavailable')}</Text>}
       <VStack asChild gap={4} w="100%">
         <section data-profile-section="character">
-          <Heading asChild size="xl">
-            <h2>{sections('character')}</h2>
+          <Heading
+            as="h2"
+            size="xl"
+            ref={sectionRefs?.traits}
+            tabIndex={compact ? -1 : undefined}
+            scrollMarginTop="6rem"
+          >
+            {sections('character')}
           </Heading>
           <Box maxW="2xl" w="full" textAlign="start">
             <Text fontSize="sm" color="fg.muted">{sections('scoreMeaning')}</Text>
@@ -111,6 +122,7 @@ export function ProfileDetails({ scores, confidence, relevantCounts }: ProfileDe
                   confidenceLabel={confidenceLabel(scale.confidence ?? undefined)}
                   coverageLabel={sections('answered', { count: scale.answered ?? sections('unknown') })}
                   confidenceNote={scale.confidence === 'low' ? t('lowConfidenceNote') : undefined}
+                  compact={compact}
                   showClinicalOverride={showClinical}
                 />
                 {tiedWithNext && (
@@ -143,62 +155,64 @@ export function ProfileDetails({ scores, confidence, relevantCounts }: ProfileDe
                     <Heading size="md" mb={3}>
                       {label1} + {label2}
                     </Heading>
-                    <VStack align="start" gap={3}>
-                      <Box>
-                        <Text fontWeight="bold" fontSize="sm" color="fg.muted" mb={1}>
-                          {t('dynamic')}
-                        </Text>
-                        <Text fontSize="sm">
-                          {replaceTypeCodes(
-                            isRu ? interaction.dynamic : interaction.dynamicEn || interaction.dynamic,
-                            isRu,
-                            showClinical,
-                          )}
-                        </Text>
-                      </Box>
-                      <Box>
-                        <HStack mb={1}>
-                          <Box asChild color="success.fg">
-                            <LuCircleCheck aria-hidden="true" />
-                          </Box>
-                          <Text fontWeight="bold" fontSize="sm" color="fg">{t('strengths')}</Text>
-                        </HStack>
-                        <Text fontSize="sm">
-                          {replaceTypeCodes(
-                            isRu ? interaction.strengths : interaction.strengthsEn || interaction.strengths,
-                            isRu,
-                            showClinical,
-                          )}
-                        </Text>
-                      </Box>
-                      <Box>
-                        <HStack mb={1}>
-                          <Box asChild color="warning.fg">
-                            <LuTriangleAlert aria-hidden="true" />
-                          </Box>
-                          <Text fontWeight="bold" fontSize="sm" color="fg">{t('risks')}</Text>
-                        </HStack>
-                        <Text fontSize="sm">
-                          {replaceTypeCodes(
-                            isRu ? interaction.risks : interaction.risksEn || interaction.risks,
-                            isRu,
-                            showClinical,
-                          )}
-                        </Text>
-                      </Box>
-                      <Box p={3} bg="bg.subtle" borderRadius="md" w="100%">
-                        <Text fontWeight="bold" fontSize="sm" mb={1}>
-                          {t('advice')}
-                        </Text>
-                        <Text fontSize="sm">
-                          {replaceTypeCodes(
-                            isRu ? interaction.advice : interaction.adviceEn || interaction.advice,
-                            isRu,
-                            showClinical,
-                          )}
-                        </Text>
-                      </Box>
-                    </VStack>
+                    <ProfileDisclosure compact={compact}>
+                      <VStack align="start" gap={3}>
+                        <Box>
+                          <Text fontWeight="bold" fontSize="sm" color="fg.muted" mb={1}>
+                            {t('dynamic')}
+                          </Text>
+                          <Text fontSize="sm">
+                            {replaceTypeCodes(
+                              isRu ? interaction.dynamic : interaction.dynamicEn || interaction.dynamic,
+                              isRu,
+                              showClinical,
+                            )}
+                          </Text>
+                        </Box>
+                        <Box>
+                          <HStack mb={1}>
+                            <Box asChild color="success.fg">
+                              <LuCircleCheck aria-hidden="true" />
+                            </Box>
+                            <Text fontWeight="bold" fontSize="sm" color="fg">{t('strengths')}</Text>
+                          </HStack>
+                          <Text fontSize="sm">
+                            {replaceTypeCodes(
+                              isRu ? interaction.strengths : interaction.strengthsEn || interaction.strengths,
+                              isRu,
+                              showClinical,
+                            )}
+                          </Text>
+                        </Box>
+                        <Box>
+                          <HStack mb={1}>
+                            <Box asChild color="warning.fg">
+                              <LuTriangleAlert aria-hidden="true" />
+                            </Box>
+                            <Text fontWeight="bold" fontSize="sm" color="fg">{t('risks')}</Text>
+                          </HStack>
+                          <Text fontSize="sm">
+                            {replaceTypeCodes(
+                              isRu ? interaction.risks : interaction.risksEn || interaction.risks,
+                              isRu,
+                              showClinical,
+                            )}
+                          </Text>
+                        </Box>
+                        <Box p={3} bg="bg.subtle" borderRadius="md" w="100%">
+                          <Text fontWeight="bold" fontSize="sm" mb={1}>
+                            {t('advice')}
+                          </Text>
+                          <Text fontSize="sm">
+                            {replaceTypeCodes(
+                              isRu ? interaction.advice : interaction.adviceEn || interaction.advice,
+                              isRu,
+                              showClinical,
+                            )}
+                          </Text>
+                        </Box>
+                      </VStack>
+                    </ProfileDisclosure>
                   </Card.Body>
                 </Card.Root>
               )
@@ -223,11 +237,13 @@ export function ProfileDetails({ scores, confidence, relevantCounts }: ProfileDe
                       archetype: (isRu ? type?.archetype : type?.archetypeEn) ?? '',
                     })}
                   </Heading>
-                  <VStack align="start" gap={2}>
-                    <Text fontSize="sm">
-                      {replaceTypeCodes(isRu ? mod.forSelf : mod.forSelfEn || mod.forSelf, isRu, showClinical)}
-                    </Text>
-                  </VStack>
+                  <ProfileDisclosure compact={compact}>
+                    <VStack align="start" gap={2}>
+                      <Text fontSize="sm">
+                        {replaceTypeCodes(isRu ? mod.forSelf : mod.forSelfEn || mod.forSelf, isRu, showClinical)}
+                      </Text>
+                    </VStack>
+                  </ProfileDisclosure>
                 </Card.Body>
               </Card.Root>
             )
@@ -237,8 +253,14 @@ export function ProfileDetails({ scores, confidence, relevantCounts }: ProfileDe
 
       <VStack asChild gap={4} w="100%">
         <section data-profile-section="neurodivergence">
-          <Heading asChild size="xl">
-            <h2>{sections('neurodivergence')}</h2>
+          <Heading
+            as="h2"
+            size="xl"
+            ref={sectionRefs?.scales}
+            tabIndex={compact ? -1 : undefined}
+            scrollMarginTop="6rem"
+          >
+            {sections('neurodivergence')}
           </Heading>
           <Text fontSize="sm" color="fg.muted">{sections('neurodivergenceNote')}</Text>
           <Card.Root w="100%" variant="outline">

@@ -22,7 +22,16 @@ vi.mock('@/i18n/navigation', () => ({
 // Тяжёлые дочерние блоки не относятся к проверяемым строкам
 vi.mock('./personality-radar-chart', () => ({ PersonalityRadarChart: () => <div data-testid="chart" /> }))
 vi.mock('./hexagram-chart', () => ({ HexagramChart: () => null }))
-vi.mock('./profile-details', () => ({ ProfileDetails: () => null }))
+vi.mock('./profile-details', () => ({
+  ProfileDetails: (
+    { sectionRefs }: Pick<React.ComponentProps<typeof import('./profile-details').ProfileDetails>, 'sectionRefs'>,
+  ) => (
+    <>
+      <h2 ref={sectionRefs?.traits} tabIndex={-1}>Traits target</h2>
+      <h2 ref={sectionRefs?.scales} tabIndex={-1}>Scales target</h2>
+    </>
+  ),
+}))
 vi.mock('./psychologist-link-block', () => ({ PsychologistLinkBlock: () => null }))
 vi.mock('./states-block', () => ({ StatesBlock: () => null }))
 vi.mock('./safety-net-block', () => ({ SafetyNetBlock: () => null, DarkReassuranceNote: () => null }))
@@ -53,6 +62,29 @@ function renderResults(locale: 'ru' | 'en', props: Partial<Parameters<typeof Qui
 }
 
 describe('QuizResults: строки интерфейса из messages', () => {
+  it.each(['ru', 'en'] as const)('%s: навигация переводит фокус и сохраняет адрес возврата', (locale) => {
+    const ru = locale === 'ru'
+    const previousUrl = window.location.href
+    window.history.replaceState(null, '', '#quiz-results')
+    try {
+      renderResults(locale)
+      const nav = within(screen.getByRole('navigation', { name: ru ? 'Разделы результата' : 'Result sections' }))
+      const names = ru ? ['Черты', 'Шкалы', 'Радар', 'Отчёт'] : ['Traits', 'Scales', 'Radar', 'Report']
+      expect(nav.getAllByRole('button')).toHaveLength(names.length)
+      names.forEach((name, index) => {
+        fireEvent.click(nav.getByRole('button', { name }))
+        expect(document.activeElement).toHaveAttribute('tabindex', '-1')
+        expect(document.activeElement).not.toBe(nav.getByRole('button', { name }))
+        expect(window.location.hash).toBe('#quiz-results')
+        if (index < 2) {
+          expect(document.activeElement).toHaveTextContent(index === 0 ? 'Traits target' : 'Scales target')
+        }
+      })
+    } finally {
+      window.history.replaceState(null, '', previousUrl)
+    }
+  })
+
   it.each(['ru', 'en'] as const)(
     '%s: гость может отменить замену результата или сохранить его через вход',
     async (locale) => {

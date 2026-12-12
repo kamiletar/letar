@@ -19,7 +19,7 @@ import {
 import { useNow } from '@letar/hooks/utility'
 import { useLocale, useTranslations } from 'next-intl'
 import Link from 'next/link'
-import { useMemo, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import { LuArrowRight, LuTriangleAlert } from 'react-icons/lu'
 import { getGrowthPractices } from '../_data/growth-practices'
 import type { PersonalityTypeCode } from '../_data/personality-types'
@@ -135,6 +135,16 @@ export function QuizResults({
   const now = useNow()
   const [confirmRestart, setConfirmRestart] = useState(false)
   const [isRestarting, setIsRestarting] = useState(false)
+  const traitsRef = useRef<HTMLHeadingElement>(null)
+  const scalesRef = useRef<HTMLHeadingElement>(null)
+  const radarRef = useRef<HTMLDivElement>(null)
+  const reportRef = useRef<HTMLDivElement>(null)
+  const sections = [
+    { key: 'traits', ref: traitsRef },
+    { key: 'scales', ref: scalesRef },
+    { key: 'radar', ref: radarRef },
+    { key: 'report', ref: reportRef },
+  ] as const
 
   async function restart() {
     if (isRestarting) { return }
@@ -233,6 +243,30 @@ export function QuizResults({
           </Box>
         </QuizPortionSummary>
 
+        <HStack
+          as="nav"
+          aria-label={t('resultNavigation.title')}
+          w="full"
+          gap="2"
+          flexWrap="wrap"
+          data-print-hide=""
+        >
+          {sections.map(({ key, ref }) => (
+            <Button
+              key={key}
+              size="sm"
+              variant="outline"
+              minH="44px"
+              onClick={() => {
+                ref.current?.focus({ preventScroll: true })
+                ref.current?.scrollIntoView?.({ block: 'start' })
+              }}
+            >
+              {t(`resultNavigation.${key}`)}
+            </Button>
+          ))}
+        </HStack>
+
         {!isAuthenticated && (
           <VStack w="full" align="start" gap="2" data-print-hide="">
             <Button asChild colorPalette="brand" minH="44px">
@@ -291,11 +325,26 @@ export function QuizResults({
           </VStack>
         )}
 
-        <ProfileDetails scores={scores} confidence={confidence} relevantCounts={relevantCounts} />
+        <ProfileDetails
+          scores={scores}
+          confidence={confidence}
+          relevantCounts={relevantCounts}
+          compact
+          sectionRefs={{ traits: traitsRef, scales: scalesRef }}
+        />
         <StatesBlock scores={scores} confidence={confidence} />
 
         {/* Радарные диаграммы */}
-        <SimpleGrid columns={{ base: 1, lg: averagedScores ? 2 : 1 }} gap={8} w="100%">
+        <SimpleGrid
+          ref={radarRef}
+          tabIndex={-1}
+          role="region"
+          aria-label={t('resultNavigation.radar')}
+          scrollMarginTop="6rem"
+          columns={{ base: 1, lg: averagedScores ? 2 : 1 }}
+          gap={8}
+          w="100%"
+        >
           <PersonalityRadarChart
             data={chartData}
             title={t('results.currentSession')}
@@ -378,7 +427,15 @@ export function QuizResults({
           {/* Поделиться результатом (5.4) */}
           <ShareResultButton shareText={t('shareText')} shareTitle={t('results.title')} size="md" />
           {/* Сохранить в PDF / распечатать (7.6) */}
-          <PrintButton size="md" reportId="session-result-report" />
+          <Box
+            ref={reportRef}
+            tabIndex={-1}
+            role="region"
+            aria-label={t('resultNavigation.report')}
+            scrollMarginTop="6rem"
+          >
+            <PrintButton size="md" reportId="session-result-report" />
+          </Box>
           {isAuthenticated && (
             <Button asChild size="md" variant="outline" minH="44px">
               <LocalizedLink href="/history">{history('title')}</LocalizedLink>

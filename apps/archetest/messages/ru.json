@@ -70,6 +70,13 @@
     "noQuestionsHint": "Администратор ещё не добавил вопросы в базу данных. Попробуйте позже.",
     "backToIntro": "Назад",
     "disclaimer": "Этот тест носит развлекательный характер и не является клинической диагностикой.",
+    "resultNavigation": {
+      "title": "Разделы результата",
+      "traits": "Черты",
+      "scales": "Шкалы",
+      "radar": "Радар",
+      "report": "Отчёт"
+    },
     "portionSummary": {
       "title": "Эта порция",
       "answered": "Ответов: {count}",
@@ -519,6 +526,9 @@
     }
   },
   "profileDetails": {
+    "disclosure": "Подробности",
+    "goToPractice": "К практике",
+    "collapseDetails": "Свернуть подробности",
     "advice": "Совет",
     "strengths": "Сильные стороны",
     "dynamic": "Динамика",
