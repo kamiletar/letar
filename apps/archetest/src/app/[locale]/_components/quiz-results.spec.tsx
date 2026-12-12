@@ -14,6 +14,7 @@ const clinical = vi.hoisted(() => ({ value: false }))
 vi.mock('@/app/_hooks/use-psychologist', () => ({ useShowClinicalNames: () => clinical.value }))
 // Обёртка next-intl добавляет префикс для EN; простой <a href={href}> скрывал эту регрессию.
 vi.mock('@/i18n/navigation', () => ({
+  getPathname: ({ href, locale }: { href: string; locale: string }) => locale === 'en' ? '/en' : href,
   Link: ({ children, href }: { children: ReactNode; href: string }) => {
     const locale = useLocale()
     return <a href={locale === 'en' ? `/en${href}` : href}>{children}</a>
@@ -42,7 +43,12 @@ vi.mock('./profile-details', () => ({
 vi.mock('./psychologist-link-block', () => ({ PsychologistLinkBlock: () => null }))
 vi.mock('./states-block', () => ({ StatesBlock: () => null }))
 vi.mock('./safety-net-block', () => ({ SafetyNetBlock: () => null, DarkReassuranceNote: () => null }))
-vi.mock('./share-result-button', () => ({ ShareResultButton: () => null }))
+const share = vi.hoisted(() => vi.fn())
+vi.mock('./share-result-button', () => ({
+  ShareResultButton: (
+    { shareText, getUrl }: React.ComponentProps<typeof import('./share-result-button').ShareResultButton>,
+  ) => <button onClick={() => share({ text: shareText, url: getUrl?.() })}>Поделиться</button>,
+}))
 vi.mock('./achievement-card', () => ({ AchievementCard: () => null }))
 vi.mock('./rank-badge', () => ({ RankBadge: () => null }))
 
@@ -80,6 +86,23 @@ describe('QuizResults: строки интерфейса из messages', () => {
 
   beforeEach(() => viewport(false))
   afterEach(() => vi.unstubAllGlobals())
+
+  it.each(['ru', 'en'] as const)('%s: приглашение содержит только URL главной текущего языка', (locale) => {
+    const previousUrl = window.location.href
+    const pathname = locale === 'ru' ? '/' : '/en'
+    window.history.replaceState(null, '', pathname + '?x=1#quiz-results')
+    try {
+      share.mockClear()
+      renderResults(locale, { isAuthenticated: false, scores: { ...scores, PAR: 47.15 } })
+      fireEvent.click(screen.getByRole('button', { name: 'Поделиться' }))
+      expect(share).toHaveBeenCalledExactlyOnceWith({
+        text: locale === 'ru' ? 'Попробуйте Архетест.' : 'Try Archetest.',
+        url: window.location.origin + pathname,
+      })
+    } finally {
+      window.history.replaceState(null, '', previousUrl)
+    }
+  })
 
   it('на узком экране монтирует один текущий радар по переходу', () => {
     renderResults('ru', { averagedScores: { ...scores, PAR: 70 } })

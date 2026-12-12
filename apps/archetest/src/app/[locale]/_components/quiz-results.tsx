@@ -1,7 +1,7 @@
 'use client'
 
 import { useShowClinicalNames } from '@/app/_hooks/use-psychologist'
-import { Link as LocalizedLink } from '@/i18n/navigation'
+import { getPathname, Link as LocalizedLink } from '@/i18n/navigation'
 import {
   Alert,
   Box,
@@ -451,8 +451,12 @@ export function QuizResults({
                 {t(canRepeatPortion ? 'restart.repeatPortion' : 'restart.newAttempt')}
               </Button>
             )}
-          {/* Поделиться результатом (5.4) */}
-          <ShareResultButton shareText={t('shareText')} shareTitle={t('results.title')} size="md" />
+          <ShareResultButton
+            shareText={t('shareText')}
+            getUrl={() => new URL(getPathname({ href: '/', locale }), window.location.origin).href}
+            size="md"
+            minH="44px"
+          />
           {/* Сохранить в PDF / распечатать (7.6) */}
           <Box
             ref={reportRef}

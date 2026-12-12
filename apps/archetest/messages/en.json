@@ -4,7 +4,7 @@
     "signOut": "Sign Out",
     "loading": "Loading...",
     "share": {
-      "cta": "Share",
+      "cta": "Share the test",
       "copied": "Link copied",
       "error": "Couldn't share"
     }
@@ -57,7 +57,7 @@
       "time": "Estimated time: 10–15 minutes"
     },
     "progress": "Question {current} of {total}",
-    "shareText": "I took the archetype test and discovered my 27-scale personality profile. Check yourself:",
+    "shareText": "Try Archetest.",
     "finish": "Finish Test",
     "prev": "Back",
     "next": "Next",
