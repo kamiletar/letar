@@ -2,11 +2,24 @@
 
 import { useShowClinicalNames } from '@/app/_hooks/use-psychologist'
 import { Link as LocalizedLink } from '@/i18n/navigation'
-import { Alert, Box, Button, Container, Heading, HStack, Progress, SimpleGrid, Text, VStack } from '@chakra-ui/react'
+import {
+  Alert,
+  Box,
+  Button,
+  Container,
+  Dialog,
+  Heading,
+  HStack,
+  Portal,
+  Progress,
+  SimpleGrid,
+  Text,
+  VStack,
+} from '@chakra-ui/react'
 import { useNow } from '@letar/hooks/utility'
 import { useLocale, useTranslations } from 'next-intl'
 import Link from 'next/link'
-import { useMemo } from 'react'
+import { useMemo, useState } from 'react'
 import { LuArrowRight, LuTriangleAlert } from 'react-icons/lu'
 import type { PersonalityTypeCode } from '../_data/personality-types'
 import { PERSONALITY_TYPES } from '../_data/personality-types'
@@ -33,7 +46,9 @@ interface QuizResultsProps {
   averagedScores: Record<PersonalityTypeCode, number> | null
   /** Авторизирован ли пользователь */
   isAuthenticated?: boolean
-  onRestart: () => void
+  canRepeatPortion?: boolean
+  hasUnsavedResult?: boolean
+  onRestart: () => void | Promise<void>
   /** Продолжить с новыми вопросами (null если все пройдены) */
   onContinue?: () => void
   newAchievements?: string[]
@@ -96,6 +111,8 @@ export function QuizResults({
   relevantCounts,
   averagedScores,
   isAuthenticated = true,
+  canRepeatPortion = false,
+  hasUnsavedResult = !isAuthenticated,
   onRestart,
   onContinue,
   newAchievements,
@@ -111,6 +128,19 @@ export function QuizResults({
   const signInHref = getQuizSignInHref(locale, 'results')
   const showClinical = useShowClinicalNames()
   const now = useNow()
+  const [confirmRestart, setConfirmRestart] = useState(false)
+  const [isRestarting, setIsRestarting] = useState(false)
+
+  async function restart() {
+    if (isRestarting) { return }
+    setIsRestarting(true)
+    try {
+      await onRestart()
+    } finally {
+      setIsRestarting(false)
+      setConfirmRestart(false)
+    }
+  }
   // Данные для радарного чарта — формат «Бдительный Страж»
   const chartData = useMemo(
     () =>
@@ -329,8 +359,13 @@ export function QuizResults({
               </>
             )
             : (
-              <Button size="lg" colorPalette="brand" onClick={onRestart}>
-                {t('results.retake')}
+              <Button
+                size="lg"
+                colorPalette="brand"
+                loading={isRestarting}
+                onClick={() => hasUnsavedResult ? setConfirmRestart(true) : void restart()}
+              >
+                {t(canRepeatPortion ? 'restart.repeatPortion' : 'restart.newAttempt')}
               </Button>
             )}
           {/* Поделиться результатом (5.4) */}
@@ -356,6 +391,40 @@ export function QuizResults({
           {t('results.shortDisclaimer')}
         </Text>
       </VStack>
+      <Dialog.Root
+        open={confirmRestart}
+        onOpenChange={({ open }) => {
+          if (!isRestarting) { setConfirmRestart(open) }
+        }}
+        size="md"
+      >
+        <Portal>
+          <Dialog.Backdrop />
+          <Dialog.Positioner pb="calc(var(--letar-cookie-banner-height, 0px) + 2rem)">
+            <Dialog.Content data-print-hide="">
+              <Dialog.Header>
+                <Dialog.Title>{t('restart.title')}</Dialog.Title>
+              </Dialog.Header>
+              <Dialog.Body>
+                <Dialog.Description>{t('restart.warning')}</Dialog.Description>
+              </Dialog.Body>
+              <Dialog.Footer flexWrap="wrap">
+                <Button variant="ghost" disabled={isRestarting} onClick={() => setConfirmRestart(false)}>
+                  {t('restart.cancel')}
+                </Button>
+                {!isAuthenticated && (
+                  <Button asChild colorPalette="brand" disabled={isRestarting}>
+                    <Link href={signInHref}>{t('restart.save')}</Link>
+                  </Button>
+                )}
+                <Button variant="outline" loading={isRestarting} onClick={() => void restart()}>
+                  {t('restart.replace')}
+                </Button>
+              </Dialog.Footer>
+            </Dialog.Content>
+          </Dialog.Positioner>
+        </Portal>
+      </Dialog.Root>
     </Container>
   )
 }

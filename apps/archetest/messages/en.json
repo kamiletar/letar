@@ -90,7 +90,6 @@
         "title": "Why take it again?",
         "description": "Your answers reflect your current mood and life situation, not a fixed character. Take the test periodically — an averaged profile across multiple sessions will show a more accurate picture of your personality."
       },
-      "retake": "Take Again",
       "moreAvailable": "{count} more questions available for better accuracy",
       "answerMore": "Answer {count} more questions",
       "xpAlreadyEarned": "Today’s XP is already earned — every new answer refines your profile",
@@ -176,6 +175,15 @@
       "discardTitle": "Delete this portion’s draft?",
       "discardDescription": "This portion’s progress will be deleted from this browser.",
       "discard": "Delete and exit"
+    },
+    "restart": {
+      "repeatPortion": "Repeat these questions",
+      "newAttempt": "Start another attempt",
+      "title": "Start a new attempt?",
+      "warning": "Your result is available in this tab. Save it before starting a new test.",
+      "cancel": "Cancel",
+      "save": "Save your result",
+      "replace": "Replace result"
     }
   },
   "history": {

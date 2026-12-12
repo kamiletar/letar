@@ -14,7 +14,6 @@ import { clearQuizDraft, type QuizDraft, readQuizDraft, restoreQuizDraft, saveQu
 import { clearLegacyExpressResult, clearPendingQuiz, readPendingQuiz, savePendingQuiz } from '../_lib/quiz-pending'
 import type { ScaleConfidence } from '../_lib/scoring-core'
 import { shuffleWithSeed } from '../_lib/seeded-shuffle'
-import { PENDING_QUIZ_KEY } from '../_lib/storage-keys'
 import type { MoodValue } from './mood-check-in'
 import { MoodCheckIn } from './mood-check-in'
 import { QuizGuidance } from './quiz-guidance'
@@ -23,8 +22,6 @@ import { QuizPortionReview } from './quiz-portion-review'
 import { QuizProgressBar } from './quiz-progress-bar'
 import { QuizQuestionCard } from './quiz-question-card'
 import { QuizResults } from './quiz-results'
-
-const STORAGE_KEY = PENDING_QUIZ_KEY
 
 type QuizState = 'intro' | 'guidance' | 'mood' | 'quiz' | 'submitting' | 'results' | 'loading_more'
 
@@ -63,6 +60,7 @@ export function QuizContainer({
   /** Показано ли мягкое напоминание о пропусках */
   const [skipReminderShown, setSkipReminderShown] = useState(false)
   const [showPortionReview, setShowPortionReview] = useState(false)
+  const [canRepeatPortion, setCanRepeatPortion] = useState(false)
   const finishedSeed = useRef<number | null>(null)
   const [scores, setScores] = useState<Record<PersonalityTypeCode, number> | null>(null)
   /** Достоверность шкал (от сервера) */
@@ -95,6 +93,16 @@ export function QuizContainer({
       ...changes,
     })
   }, [userId, seed, state, currentQuestions, currentIndex, answers, skipped, mood])
+
+  const applyDraft = useCallback((draft: QuizDraft) => {
+    setCurrentQuestions(draft.questions)
+    setSeed(draft.seed)
+    setCurrentIndex(draft.currentIndex)
+    setAnswers(new Map(draft.answers))
+    setSkipped(new Set(draft.skipped))
+    setMood(draft.mood)
+    setState(draft.phase)
+  }, [])
 
   // Перемешанные вопросы (с id)
   const shuffledQuestions = useMemo(() => {
@@ -149,13 +157,7 @@ export function QuizContainer({
     if (draft) {
       // Синхронизация с браузерным хранилищем после гидратации, не чтение в рендере.
       // oxlint-disable-next-line react/set-state-in-effect -- восстановление внешнего состояния
-      setCurrentQuestions(draft.questions)
-      setSeed(draft.seed)
-      setCurrentIndex(draft.currentIndex)
-      setAnswers(new Map(draft.answers))
-      setSkipped(new Set(draft.skipped))
-      setMood(draft.mood)
-      setState(draft.phase)
+      applyDraft(draft)
       return
     }
 
@@ -221,23 +223,30 @@ export function QuizContainer({
       setSubmitError('network_error')
       setState(pending.previewScores ? 'results' : 'intro')
     })
-  }, [isAuthenticated, userId, showAchievementToasts])
+  }, [isAuthenticated, userId, showAchievementToasts, applyDraft])
 
   // Начать тест — сначала инструкция, затем mood check-in (5.9.2).
-  const handleStart = useCallback(() => {
+  const handleStart = useCallback((startingQuestions = currentQuestions) => {
     // seed должен влезать в Int (max ~2.1 млрд), Date.now() > 1.7 трлн
-    const newSeed = Date.now() % 2_000_000_000 || 1
-    clearQuizDraft('full', userId)
-    try {
-      sessionStorage.removeItem(STORAGE_KEY)
-    } catch { /* хранилище может быть недоступно */ }
-    persistDraft({ seed: newSeed, phase: 'guidance', currentIndex: 0, answers: [], skipped: [], mood: null })
+    const clockSeed = Date.now() % 2_000_000_000 || 1
+    const newSeed = clockSeed === seed ? clockSeed + 1 : clockSeed
+    persistDraft({
+      questions: startingQuestions,
+      seed: newSeed,
+      phase: 'guidance',
+      currentIndex: 0,
+      answers: [],
+      skipped: [],
+      mood: null,
+    })
+    setCurrentQuestions(startingQuestions)
     setSeed(newSeed)
     setCurrentIndex(0)
     setAnswers(new Map())
     setSkipped(new Set())
     setMood(null)
     setSkipReminderShown(false)
+    setCanRepeatPortion(false)
     setScores(null)
     setConfidence(null)
     setRelevantCounts(null)
@@ -246,7 +255,7 @@ export function QuizContainer({
     setRankInfo(null)
     setXpCountedToday(undefined)
     setState('guidance')
-  }, [userId, persistDraft])
+  }, [currentQuestions, persistDraft, seed])
 
   // Mood check-in завершён (выбор или пропуск) — переходим к вопросам
   const handleMoodDone = useCallback((value: MoodValue | null) => {
@@ -311,6 +320,7 @@ export function QuizContainer({
   const handleFinish = useCallback(async (completedSkipped: string[]) => {
     if (answers.size === 0 || finishedSeed.current === seed) { return }
     finishedSeed.current = seed
+    setCanRepeatPortion(true)
     setShowPortionReview(false)
     setSkipped(new Set(completedSkipped))
     const answersArray = Array.from(answers.entries()).map(([questionId, selectedOption]) => ({
@@ -475,32 +485,50 @@ export function QuizContainer({
     }
   }, [tc, persistDraft])
 
-  // Начать заново (вернуться на интро)
-  const handleRestart = useCallback(() => {
-    clearQuizDraft('full', userId)
-    try {
-      sessionStorage.removeItem(STORAGE_KEY)
-    } catch { /* хранилище может быть недоступно */ }
+  const handleReturnToIntro = useCallback(() => {
+    if (readQuizDraft('full', userId)?.seed === seed) { clearQuizDraft('full', userId) }
+    clearPendingQuiz('full', seed, userId)
     setState('intro')
     setCurrentIndex(0)
     setAnswers(new Map())
     setSkipped(new Set())
     setMood(null)
     setSkipReminderShown(false)
+    setCanRepeatPortion(false)
     setScores(null)
     setConfidence(null)
     setRelevantCounts(null)
+    setAveragedScores(null)
     setSubmitError(null)
     setNewAchievements([])
     setRankInfo(null)
     setXpCountedToday(undefined)
-  }, [userId])
+  }, [seed, userId])
+
+  const handleRestartAttempt = useCallback(async () => {
+    try {
+      const newQuestions = canRepeatPortion ? currentQuestions : await getRandomQuestionsAction(50)
+      if (newQuestions.length === 0) {
+        toaster.info({ title: tc('allDoneTitle'), description: tc('allDoneText') })
+        return
+      }
+
+      const otherDraft = readQuizDraft('full', userId)
+      handleReturnToIntro()
+      if (otherDraft && otherDraft.seed !== seed) { applyDraft(otherDraft) }
+      else { handleStart(newQuestions) }
+    } catch {
+      toaster.error({ title: tc('loadErrorTitle'), description: tc('loadErrorText') })
+    }
+  }, [canRepeatPortion, currentQuestions, userId, handleReturnToIntro, seed, applyDraft, handleStart, tc])
+
+  const canContinue = isAuthenticated && !submitError && progress && progress.availableCount > 0
 
   // INTRO
   if (state === 'intro') {
     return (
       <QuizIntro
-        onStart={handleStart}
+        onStart={() => handleStart()}
         isAuthenticated={isAuthenticated}
         progress={progress}
         initialDisclaimerAccepted={initialDisclaimerAccepted}
@@ -532,7 +560,7 @@ export function QuizContainer({
         <VStack gap={6} textAlign="center">
           <Heading size="xl">{t('noQuestions')}</Heading>
           <Text color="fg.muted">{t('noQuestionsHint')}</Text>
-          <Button size="lg" variant="outline" onClick={handleRestart}>
+          <Button size="lg" variant="outline" onClick={handleReturnToIntro}>
             {t('backToIntro')}
           </Button>
         </VStack>
@@ -588,7 +616,7 @@ export function QuizContainer({
               onFinish={() => void handleFinish([...skipped, ...unresolvedQuestions.map(({ id }) => id)])}
               onDiscard={() => {
                 setShowPortionReview(false)
-                handleRestart()
+                handleReturnToIntro()
               }}
             />
           )}
@@ -698,8 +726,10 @@ export function QuizContainer({
           relevantCounts={relevantCounts}
           averagedScores={averagedScores}
           isAuthenticated={isAuthenticated}
-          onRestart={handleRestart}
-          onContinue={progress && progress.availableCount > 0 ? handleContinue : undefined}
+          canRepeatPortion={canRepeatPortion}
+          hasUnsavedResult={!isAuthenticated || !!submitError}
+          onRestart={canContinue ? handleReturnToIntro : handleRestartAttempt}
+          onContinue={canContinue ? handleContinue : undefined}
           newAchievements={newAchievements}
           rankInfo={rankInfo}
           xpCountedToday={xpCountedToday}

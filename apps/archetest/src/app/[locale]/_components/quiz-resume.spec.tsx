@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import englishMessages from '../../../../messages/en.json'
 import messages from '../../../../messages/ru.json'
 import type { QuizQuestionDTO } from '../_actions/quiz.action'
-import { submitQuizAction } from '../_actions/quiz.action'
+import { getRandomQuestionsAction, submitQuizAction } from '../_actions/quiz.action'
 import { DISCLAIMER_CONSENT_KEY } from '../_data/disclaimer'
 import { getLeadingCharacterTraits, getProfileScale } from '../_lib/profile-sections'
 import { readQuizDraft, saveQuizDraft } from '../_lib/quiz-draft'
@@ -108,6 +108,7 @@ beforeEach(() => {
   sessionStorage.clear()
   localStorage.setItem(DISCLAIMER_CONSENT_KEY, '1')
   vi.mocked(submitQuizAction).mockReset()
+  vi.mocked(getRandomQuestionsAction).mockReset()
 })
 
 afterEach(cleanup)
@@ -180,7 +181,6 @@ describe('Восстановление полного теста', () => {
   })
 
   it('после завершения и нового старта не возвращает старый черновик', async () => {
-    vi.mocked(submitQuizAction).mockResolvedValue({ error: 'network_error' })
     const view = mount()
     start()
     for (let index = 0; index < 3; index++) {
@@ -188,6 +188,8 @@ describe('Восстановление полного теста', () => {
       fireEvent.click(screen.getByRole('button', { name: 'Дальше' }))
     }
     fireEvent.click(await screen.findByRole('button', { name: 'Пройти заново' }))
+    expect(readQuizDraft('full', null)).toMatchObject({ questions: questions('исходные'), phase: 'guidance' })
+    expect(getRandomQuestionsAction).not.toHaveBeenCalled()
     view.unmount()
     mount('новый тест')
     expect(screen.queryByTestId('scenario')).not.toBeInTheDocument()
@@ -288,6 +290,47 @@ describe('Очередь отправки полного теста', () => {
     mount('новая выборка')
     expect(await screen.findByRole('button', { name: 'Пройти заново' })).toBeInTheDocument()
     expect(submitQuizAction).not.toHaveBeenCalled()
+  })
+
+  it('после F5 сохраняет профиль при сбое загрузки и меняет порцию только после успеха', async () => {
+    finishAsGuest()
+    const pending = sessionStorage.getItem('quiz_pending')
+    vi.mocked(getRandomQuestionsAction)
+      .mockRejectedValueOnce(new Error('offline'))
+      .mockResolvedValueOnce([])
+      .mockResolvedValueOnce(questions('загруженная выборка'))
+    mount('подменённая выборка')
+    fireEvent.click(screen.getByRole('button', { name: 'Пройти заново' }))
+    await screen.findByRole('button', { name: 'Пройти заново' })
+    expect(sessionStorage.getItem('quiz_pending')).toBe(pending)
+    fireEvent.click(screen.getByRole('button', { name: 'Пройти заново' }))
+    await screen.findByRole('button', { name: 'Пройти заново' })
+    expect(sessionStorage.getItem('quiz_pending')).toBe(pending)
+    fireEvent.click(screen.getByRole('button', { name: 'Пройти заново' }))
+    await screen.findByRole('heading', { name: 'Как проходить тест' })
+    expect(sessionStorage.getItem('quiz_pending')).toBeNull()
+    expect(readQuizDraft('full', null)?.questions).toEqual(questions('загруженная выборка'))
+  })
+
+  it('после подтверждения восстанавливает черновик другой порции', async () => {
+    finishAsGuest()
+    const draft = {
+      bankVersion: 3,
+      phase: 'quiz' as const,
+      seed: 7,
+      currentIndex: 1,
+      questions: questions('независимая выборка'),
+      answers: [['независимая выборка-0', 0]] as [string, number][],
+      skipped: [],
+      mood: null,
+    }
+    saveQuizDraft('full', null, draft)
+    vi.mocked(getRandomQuestionsAction).mockResolvedValue(questions('загруженная выборка'))
+    mount()
+    fireEvent.click(screen.getByRole('button', { name: 'Пройти заново' }))
+    await screen.findByTestId('scenario')
+    expect(sessionStorage.getItem('quiz_pending')).toBeNull()
+    expect(readQuizDraft('full', null)).toEqual(draft)
   })
 
   it.each(['ru', 'en'] as const)('восстанавливает измеренный ноль и интервал по исходным ответам (%s)', (locale) => {

@@ -1,5 +1,5 @@
 import { ChakraProvider, defaultSystem } from '@chakra-ui/react'
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen, within } from '@testing-library/react'
 import { NextIntlClientProvider, useLocale } from 'next-intl'
 import type { ReactNode } from 'react'
 import { describe, expect, it, vi } from 'vitest'
@@ -52,6 +52,24 @@ function renderResults(locale: 'ru' | 'en', props: Partial<Parameters<typeof Qui
 }
 
 describe('QuizResults: строки интерфейса из messages', () => {
+  it.each(['ru', 'en'] as const)(
+    '%s: гость может отменить замену результата или сохранить его через вход',
+    async (locale) => {
+      const onRestart = vi.fn()
+      renderResults(locale, { isAuthenticated: false, onContinue: undefined, onRestart })
+      const attempt = screen.getByRole('button', {
+        name: locale === 'ru' ? 'Начать другую попытку' : 'Start another attempt',
+      })
+      fireEvent.click(attempt)
+      const dialog = within(await screen.findByRole('dialog'))
+      const save = dialog.getByRole('link', { name: locale === 'ru' ? 'Сохранить результат' : 'Save your result' })
+      expect(new URL(save.getAttribute('href')!, 'https://archetest.letar.best').searchParams.get('callbackURL'))
+        .toBe(`${locale === 'ru' ? '/' : '/en'}#quiz-results`)
+      fireEvent.click(dialog.getByRole('button', { name: locale === 'ru' ? 'Отмена' : 'Cancel' }))
+      expect(onRestart).not.toHaveBeenCalled()
+    },
+  )
+
   it.each(['ru', 'en'] as const)('%s: вход и создание аккаунта ведут на общий маршрут авторизации', (locale) => {
     renderResults(locale, { isAuthenticated: false })
 
