@@ -11,6 +11,12 @@
 - Отправка метрик в Dashboard
 - WebSocket для real-time
 
+## [0.20.1] — 2026-12-12
+
+### Fixed
+
+- В реестр приложений добавлен Notebook на s2 в соответствии с `@letar/infra-config`.
+
 ## [0.20.0] — 2026-10-07
 
 ### Added
