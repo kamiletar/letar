@@ -1,0 +1,27 @@
+{
+  "skill_name": "letar-starter",
+  "date": "2026-12-13",
+  "method": "Повторная проверка Nx Migrator, GitHub Actions, CI-архивов, npm и двух временных проектов на Windows.",
+  "limits": "В этом прогоне проверялись только сценарии 12–14. Не проверялись автоматический выбор навыка, показ сообщения агентом и проект пользователя. Публикаций и изменений тегов не было.",
+  "results": [
+    {
+      "id": 12,
+      "status": "passed",
+      "actual": "check-migrations.mjs вернул код 1 на 0592ce29f. В ожидании отсутствовали refresh-update-reminder и refresh-project-skill-guidance. На 81e2037dd совпали 9 шагов, на 0289d7c16 — 10. Исторические планы сформированы установленным Nx без применения миграций."
+    },
+    {
+      "id": 13,
+      "status": "passed",
+      "actual": "Оба удалённых тега и headSha обоих успешных прогонов совпали с 0289d7c169e01c7a5a179fb1e0ded1d010621b08. Прогон 49027394630 завершился 2026-12-12 21:23:29 UTC, 49028221175 начался в 21:25:36 UTC. Оба next указывали на 0.5.3. SHA-512 скачанных архивов совпали с versions[0.5.3].dist.integrity.",
+      "integrity": {
+        "@letar/nx": "sha512-5IwHQaJGUhOJBMgCjp965qYsKvkcACxamTmTJDmYN9udXBxu7zWklL+vskQBqRJehzCTNvEvAu46rMr1LiCH0A==",
+        "create-letar": "sha512-+pbftufDYQ0YV7djlyzXHqhXZQ8AnwKx4ogLr1UQWOfVXwEwo4jHiu51nrF0qISkHWJW/0FrlUGeFi1DMfnHEA=="
+      }
+    },
+    {
+      "id": 14,
+      "status": "passed",
+      "actual": "Установка create-letar@next и обновление с 0.5.1 после локального коммита через bun run update-starter 0.5.3 прошли. В обоих проектах starterVersion и версия плагина 0.5.3, в базовых правилах есть check-update.js. Вывод пустой, срок кэша 7 суток. В upgrade-check изменены .letar/AGENTS.base.md, .letar/starter.json, bun.lock и package.json."
+    }
+  ]
+}
