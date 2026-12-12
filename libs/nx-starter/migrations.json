@@ -44,6 +44,11 @@
       "version": "0.5.1",
       "description": "Добавить порядок обязательных unit и E2E-тестов в общие инструкции",
       "factory": "./migrations/install-workspace-skills#installSkillsOnUpgrade"
+    },
+    "refresh-update-reminder": {
+      "version": "0.5.3",
+      "description": "Добавить еженедельную проверку обновлений в общие инструкции агента",
+      "factory": "./migrations/install-workspace-skills#installSkillsOnUpgrade"
     }
   },
   "packageJsonUpdates": {

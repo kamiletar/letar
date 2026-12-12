@@ -283,6 +283,8 @@ const presetPath = (path) => join(presetWorkspace, path)
 const preset = JSON.parse(readFileSync(presetPath('package.json'), 'utf8'))
 assert.equal(preset.scripts.dev, 'nx run web:dev')
 assert.equal(preset.scripts.generate, undefined)
+assert.ok(existsSync(presetPath('node_modules/@letar/nx/cli/check-update.js')))
+assert.match(readFileSync(presetPath('.letar/AGENTS.base.md'), 'utf8'), /check-update\.js[\s\S]*отдельную сессию/)
 assert.equal(preset.scripts['db:up'], undefined)
 assert.deepEqual(JSON.parse(readFileSync(presetPath('.letar/starter.json'), 'utf8')).generatedFiles, [])
 for (
