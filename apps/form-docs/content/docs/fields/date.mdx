@@ -60,12 +60,14 @@ const Schema = z.object({
 
 **API:** `Form.Field.DateTimePicker`
 
-Combined date and time selection.
+Combined date and time selection. In Chakra, the two inputs announce the field label followed by
+“Date” or “Time”. Both inputs share the field’s helper or error message. With both parts set,
+the field stores a string such as `2026-12-03T14:30:00`.
 
 ```tsx
 const Schema = z.object({
-  eventDate: z.date().meta({
-    ui: { title: 'Event Date & Time' },
+  eventDate: z.string().meta({
+    ui: { title: 'Event Date & Time', description: 'Use your local time.' },
   }),
 })
 

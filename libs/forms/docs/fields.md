@@ -45,6 +45,10 @@
 | `Form.Field.Duration`       | Длительность (HH:MM)           |
 | `Form.Field.Schedule`       | Редактор недельного расписания |
 
+В Chakra `Form.Field.DateTimePicker` к подписи поля добавляются названия частей «Дата» и «Время».
+Обе части используют общую подсказку или сообщение об ошибке. Названия частей локализуются через
+`FormI18nProvider` с ключами `dateTimePicker.dateLabel` и `dateTimePicker.timeLabel`.
+
 ## Выбор из списка
 
 | Компонент                    | Описание                                     |
