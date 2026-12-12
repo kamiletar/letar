@@ -204,6 +204,75 @@ describe('Очередь отправки полного теста', () => {
     },
   } as Awaited<ReturnType<typeof submitQuizAction>>
 
+  function prepareLastQuestion(answered: number, skipped: number) {
+    const portion = Array.from({ length: 50 }, (_, index) => ({
+      ...questions('пример')[0]!,
+      id: `example-${index}`,
+    }))
+    const answers: [string, number][] = portion.slice(0, answered).map(({ id }) => [id, 0])
+    const skippedIds = portion.slice(answered, answered + skipped).map(({ id }) => id)
+    saveQuizDraft('full', 'user-1', {
+      bankVersion: 3,
+      phase: 'quiz',
+      seed: 420,
+      currentIndex: 49,
+      questions: portion,
+      answers,
+      skipped: skippedIds,
+      mood: null,
+    })
+    return { portion, answers, skippedIds }
+  }
+
+  it.each(['ru', 'en'] as const)('проверяет незаполненные вопросы перед отправкой (%s)', async (locale) => {
+    const { portion, answers, skippedIds } = prepareLastQuestion(1, 2)
+    vi.mocked(submitQuizAction).mockResolvedValue(savedResult)
+    mount('другая выборка', 'user-1', locale)
+    const next = screen.getByRole('button', { name: 'Дальше' })
+    fireEvent.click(next)
+    expect(screen.getByRole('dialog')).toBeInTheDocument()
+    expect(submitQuizAction).not.toHaveBeenCalled()
+    expect(sessionStorage.getItem('quiz_pending')).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: locale === 'ru' ? 'Отмена' : 'Cancel', exact: true }))
+    expect(readQuizDraft('full', 'user-1')).toMatchObject({ answers, skipped: skippedIds, currentIndex: 49 })
+
+    fireEvent.click(next)
+    const confirm = screen.getByRole('button', {
+      name: locale === 'ru' ? 'Завершить с пропусками' : 'Finish with skips',
+    })
+    fireEvent.click(confirm)
+    fireEvent.click(confirm)
+    await screen.findByRole('button', { name: 'Пройти заново' })
+    expect(submitQuizAction).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({
+      answers: [{ questionId: answers[0]![0], selectedOption: 0 }],
+      skipped: expect.arrayContaining(portion.slice(1).map(({ id }) => id)),
+    }))
+    expect(vi.mocked(submitQuizAction).mock.calls[0]?.[0].skipped).toHaveLength(49)
+  })
+
+  it('при нуле ответов предлагает вернуться к первому вопросу и сохраняет черновик', () => {
+    const { skippedIds } = prepareLastQuestion(0, 50)
+    mount('другая выборка', 'user-1')
+    fireEvent.click(screen.getByRole('button', { name: 'Дальше' }))
+    expect(screen.getByRole('dialog')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Завершить с пропусками' })).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Вернуться к первому вопросу' }))
+    expect(readQuizDraft('full', 'user-1')).toMatchObject({ answers: [], skipped: skippedIds, currentIndex: 0 })
+    expect(submitQuizAction).not.toHaveBeenCalled()
+  })
+
+  it.each([0, 1])('быстро сохраняет заполненную порцию с числом пропусков %s', async (skips) => {
+    const { skippedIds } = prepareLastQuestion(50 - skips, skips)
+    vi.mocked(submitQuizAction).mockResolvedValue(savedResult)
+    mount('другая выборка', 'user-1')
+    const next = screen.getByRole('button', { name: 'Дальше' })
+    fireEvent.click(next)
+    fireEvent.click(next)
+    await screen.findByRole('button', { name: 'Пройти заново' })
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(submitQuizAction).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ skipped: skippedIds }))
+  })
+
   function finishAsGuest() {
     const view = mount()
     start()

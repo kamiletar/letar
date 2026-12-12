@@ -19,6 +19,7 @@ import type { MoodValue } from './mood-check-in'
 import { MoodCheckIn } from './mood-check-in'
 import { QuizGuidance } from './quiz-guidance'
 import { QuizIntro } from './quiz-intro'
+import { QuizPortionReview } from './quiz-portion-review'
 import { QuizProgressBar } from './quiz-progress-bar'
 import { QuizQuestionCard } from './quiz-question-card'
 import { QuizResults } from './quiz-results'
@@ -60,6 +61,8 @@ export function QuizContainer({
   const [mood, setMood] = useState<MoodValue | null>(null)
   /** Показано ли мягкое напоминание о пропусках */
   const [skipReminderShown, setSkipReminderShown] = useState(false)
+  const [showPortionReview, setShowPortionReview] = useState(false)
+  const finishedSeed = useRef<number | null>(null)
   const [scores, setScores] = useState<Record<PersonalityTypeCode, number> | null>(null)
   /** Достоверность шкал (от сервера) */
   const [confidence, setConfidence] = useState<Record<PersonalityTypeCode, ScaleConfidence> | null>(null)
@@ -296,20 +299,6 @@ export function QuizContainer({
     setCurrentIndex(index)
   }, [persistDraft])
 
-  // Ref для handleFinish (нужен в handleNext до определения handleFinish)
-  // eslint-disable-next-line @typescript-eslint/no-empty-function
-  const handleFinishRef = useRef<() => void>(() => {})
-
-  // Следующий вопрос (или автозавершение на последнем)
-  const handleNext = useCallback(() => {
-    if (currentIndex < shuffledQuestions.length - 1) {
-      handleChangeIndex(currentIndex + 1)
-    } else {
-      // Последний вопрос — автоматически завершаем
-      handleFinishRef.current()
-    }
-  }, [currentIndex, shuffledQuestions.length, handleChangeIndex])
-
   // Client-side предварительный подсчёт баллов (общий хелпер, авторитет — сервер)
   const calculateClientScores = useCallback(
     (answerMap: Map<string, number>): Record<PersonalityTypeCode, number> =>
@@ -318,22 +307,15 @@ export function QuizContainer({
   )
 
   // Завершить тест
-  const handleFinish = useCallback(async () => {
+  const handleFinish = useCallback(async (completedSkipped: string[]) => {
+    if (answers.size === 0 || finishedSeed.current === seed) { return }
+    finishedSeed.current = seed
+    setShowPortionReview(false)
+    setSkipped(new Set(completedSkipped))
     const answersArray = Array.from(answers.entries()).map(([questionId, selectedOption]) => ({
       questionId,
       selectedOption,
     }))
-
-    // Если все вопросы пропущены — нечего сабмитить
-    if (answersArray.length === 0) {
-      clearQuizDraft('full', userId)
-      toaster.error({
-        title: tc('noAnswersTitle'),
-        description: tc('noAnswersText'),
-      })
-      setState('intro')
-      return
-    }
 
     const clientScores = calculateClientScores(answers)
     const clientRelevantCounts = computeClientRelevantCounts(answers, currentQuestions)
@@ -345,7 +327,7 @@ export function QuizContainer({
       mode: 'full',
       seed,
       answers: answersArray,
-      skipped: Array.from(skipped),
+      skipped: completedSkipped,
       mood,
       locale: sessionLocale,
       previewScores: clientScores,
@@ -362,7 +344,7 @@ export function QuizContainer({
         const result = await submitQuizAction({
           seed,
           answers: answersArray,
-          skipped: Array.from(skipped),
+          skipped: completedSkipped,
           moodValence: mood?.valence,
           moodEnergy: mood?.energy,
           locale: sessionLocale,
@@ -416,19 +398,34 @@ export function QuizContainer({
     seed,
     calculateClientScores,
     currentQuestions,
-    skipped,
     mood,
     sessionLocale,
     showAchievementToasts,
-    tc,
     userId,
   ])
 
-  // Обновляем ref для автозавершения вне рендера — чтение/запись ref.current
-  // в теле компонента не отслеживается React (react/refs), нужен эффект
-  useEffect(() => {
-    handleFinishRef.current = handleFinish
-  }, [handleFinish])
+  const unresolvedQuestions = useMemo(
+    () => shuffledQuestions.filter(({ id }) => !answers.has(id) && !skipped.has(id)),
+    [shuffledQuestions, answers, skipped],
+  )
+
+  const handleNext = useCallback(() => {
+    if (currentIndex < shuffledQuestions.length - 1) {
+      handleChangeIndex(currentIndex + 1)
+    } else if (answers.size === 0 || unresolvedQuestions.length > 0) {
+      setShowPortionReview(true)
+    } else {
+      void handleFinish([...skipped])
+    }
+  }, [
+    currentIndex,
+    shuffledQuestions.length,
+    handleChangeIndex,
+    answers.size,
+    unresolvedQuestions.length,
+    handleFinish,
+    skipped,
+  ])
 
   // Продолжить (загрузить новые вопросы и начать следующую порцию)
   const handleContinue = useCallback(async () => {
@@ -574,6 +571,24 @@ export function QuizContainer({
             onPrevious={currentIndex > 0 ? () => handleChangeIndex(currentIndex - 1) : undefined}
             onSkip={handleSkip}
           />
+          {showPortionReview && (
+            <QuizPortionReview
+              answered={answers.size}
+              skipped={skipped.size}
+              unresolved={unresolvedQuestions.length}
+              onCancel={() => setShowPortionReview(false)}
+              onReturn={() => {
+                const firstUnresolved = shuffledQuestions.findIndex(({ id }) => id === unresolvedQuestions[0]?.id)
+                handleChangeIndex(answers.size === 0 ? 0 : Math.max(firstUnresolved, 0))
+                setShowPortionReview(false)
+              }}
+              onFinish={() => void handleFinish([...skipped, ...unresolvedQuestions.map(({ id }) => id)])}
+              onDiscard={() => {
+                setShowPortionReview(false)
+                handleRestart()
+              }}
+            />
+          )}
         </VStack>
       </Container>
     )

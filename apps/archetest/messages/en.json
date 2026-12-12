@@ -151,8 +151,6 @@
       "retry": "Retry",
       "skipReminderTitle": "Try to choose the closest option",
       "skipReminderText": "Even if no answer perfectly describes you — choose the closest one. This will improve accuracy.",
-      "noAnswersTitle": "No answers",
-      "noAnswersText": "You skipped all questions. Please answer at least one.",
       "allDoneTitle": "All questions completed!",
       "allDoneText": "You have answered all available questions. Congratulations!",
       "loadErrorTitle": "Loading error",
@@ -163,6 +161,20 @@
       "portion": "Portion progress",
       "portionCounts": "{answered, plural, one {# answer} other {# answers}} · {skipped, plural, one {# skip} other {# skips}}",
       "total": "Total: {totalAnswered} / {totalQuestions}"
+    },
+    "portionReview": {
+      "title": "Review this portion",
+      "summary": "Answered: {answered} · Skipped: {skipped} · Left undecided: {unresolved}",
+      "remainingBecomeSkips": "If you finish now, any questions left undecided will count as skips.",
+      "requiresAnswer": "You need at least one answer to see a result.",
+      "returnUnresolved": "Go to the first undecided question",
+      "returnFirst": "Go to the first question",
+      "finish": "Finish with skips",
+      "cancel": "Cancel",
+      "exit": "Exit this portion",
+      "discardTitle": "Delete this portion’s draft?",
+      "discardDescription": "This portion’s progress will be deleted from this browser.",
+      "discard": "Delete and exit"
     }
   },
   "history": {
