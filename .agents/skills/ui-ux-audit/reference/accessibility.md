@@ -1,281 +1,73 @@
-# Accessibility Audit Reference
-
-## WCAG 2.1 AA Критерии
-
-### Perceivable (Воспринимаемость)
-
-#### 1.1 Text Alternatives
-
-```tsx
-// ✅ Правильно — alt для изображений
-<Image src={src} alt="Описание изображения" />
-
-// ✅ Правильно — aria-label для иконок
-<IconButton aria-label="Удалить"><LuTrash2 /></IconButton>
-
-// ❌ Неправильно — пустой alt для значимого изображения
-<Image src={src} alt="" />
-```
-
-#### 1.4 Distinguishable
-
-**Цветовой контраст:**
-
-| Элемент                                   | Минимальный контраст |
-| ----------------------------------------- | -------------------- |
-| Обычный текст                             | 4.5:1                |
-| Крупный текст (≥18px bold, ≥24px regular) | 3:1                  |
-| UI компоненты и графика                   | 3:1                  |
-
-```tsx
-// Проверка через Chakra tokens
-<Text color="gray.700">Текст на белом фоне</Text>  // ✅ Контраст ОК
-<Text color="gray.400">Текст на белом фоне</Text>  // ❌ Контраст слабый
-```
-
-### Operable (Управляемость)
-
-#### 2.1 Keyboard Accessible
-
-```tsx
-// ✅ Правильно — все интерактивные элементы доступны с клавиатуры
-<Button onClick={handleClick}>Действие</Button>
-
-// ✅ Правильно — кастомный элемент с keyboard support
-<Box asChild>
-  <button type="button" onClick={handleClick}>Кастомная кнопка</button>
-</Box>
-// нативный <button> уже фокусируется и реагирует на Enter/Space — tabIndex и onKeyDown не нужны
-
-// ❌ Неправильно — div с onClick без keyboard support
-<Box onClick={handleClick}>Кликабельный div</Box>
-```
-
-#### 2.4 Navigable
-
-**Focus management:**
-
-```tsx
-// ✅ Правильно — visible focus
-<Button _focus={{ outline: '2px solid', outlineColor: 'blue.500' }}>
-  Кнопка
-</Button>
-
-// ✅ Правильно — skip link
-<Link href="#main-content" position="absolute" left="-9999px" _focus={{ left: 0 }}>
-  Перейти к контенту
-</Link>
-
-// ❌ Неправильно — скрытый focus
-<Button _focus={{ outline: 'none' }}>Кнопка</Button>
-```
-
-### Understandable (Понятность)
-
-#### 3.3 Input Assistance
-
-```tsx
-// ✅ Правильно — labels для форм
-<Field.Root>
-  <Field.Label>Email</Field.Label>
-  <Input type="email" />
-  <Field.ErrorMessage>Некорректный email</Field.ErrorMessage>
-</Field.Root>
-
-// ✅ Правильно — aria-describedby для подсказок
-<Input aria-describedby="email-hint" />
-<Text id="email-hint" fontSize="sm">Формат: example@domain.com</Text>
-```
-
-### Robust (Надёжность)
-
-#### 4.1 Compatible
-
-```tsx
-// ✅ Правильно — semantic HTML
-<nav>
-  <ul>
-    <li><Link href="/">Главная</Link></li>
-  </ul>
-</nav>
-
-// ❌ Неправильно — div soup
-<Box>
-  <Box>
-    <Box onClick={...}>Главная</Box>
-  </Box>
-</Box>
-```
-
----
-
-## ARIA Patterns
-
-### Roles
-
-```tsx
-// Navigation landmark
-<Box asChild>
-  <nav aria-label="Главное меню">…</nav>
-</Box>
-
-// Alert для уведомлений
-<Alert role="alert" aria-live="polite">
-  Сообщение сохранено
-</Alert>
-
-// Dialog для модальных окон
-<Dialog.Content role="dialog" aria-modal="true" aria-labelledby="dialog-title">
-```
-
-### States
-
-```tsx
-// Expanded state
-<Button aria-expanded={isOpen} aria-controls="dropdown-menu">
-  Меню
-</Button>
-
-// Selected state
-<Tab aria-selected={isActive}>Вкладка</Tab>
-
-// Disabled state
-<Button aria-disabled={isDisabled} disabled={isDisabled}>
-  Кнопка
-</Button>
-
-// Busy state
-<Button aria-busy={isLoading}>
-  {isLoading ? <Spinner /> : 'Сохранить'}
-</Button>
-```
-
-### Live Regions
-
-```tsx
-// Статус сообщения (вежливое уведомление)
-<Box aria-live="polite" aria-atomic="true">
-  {statusMessage}
-</Box>
-
-// Срочное уведомление
-<Box role="alert" aria-live="assertive">
-  {errorMessage}
-</Box>
-```
-
----
-
-## Keyboard Navigation
-
-### Focus Order
-
-```tsx
-// ✅ Правильно — логичный порядок через DOM
-<VStack>
-  <Input />      {/* tabIndex: 0 (auto) */}
-  <Input />      {/* tabIndex: 0 (auto) */}
-  <Button />     {/* tabIndex: 0 (auto) */}
-</VStack>
-
-// ❌ Неправильно — кастомный tabIndex нарушает порядок
-<VStack>
-  <Input tabIndex={2} />
-  <Input tabIndex={1} />
-  <Button tabIndex={3} />
-</VStack>
-```
-
-### Focus Trap
-
-```tsx
-// Модальные окна должны ловить focus
-import { FocusTrap } from '@chakra-ui/react'
-<Dialog.Content>
-  <FocusTrap>
-    <Dialog.Header />
-    <Dialog.Body>
-      <Input autoFocus /> {/* Первый фокус */}
-    </Dialog.Body>
-    <Dialog.Footer>
-      <Button>Отмена</Button>
-      <Button>Сохранить</Button>
-    </Dialog.Footer>
-  </FocusTrap>
-</Dialog.Content>
-```
-
-### Keyboard Shortcuts
-
-```tsx
-// Escape для закрытия
-useEffect(() => {
-  const handleEscape = (e: KeyboardEvent) => {
-    if (e.key === 'Escape') { onClose() }
-  }
-  document.addEventListener('keydown', handleEscape)
-  return () => document.removeEventListener('keydown', handleEscape)
-}, [onClose])
-```
-
----
-
-## Screen Reader Support
-
-### Визуально скрытый текст
-
-```tsx
-import { VisuallyHidden } from '@chakra-ui/react'
-
-// Для screen readers
-<IconButton aria-label="Удалить">
-  <LuTrash2 />
-</IconButton>
-
-// Дополнительный контекст
-<Button>
-  Подробнее
-  <VisuallyHidden> о товаре {productName}</VisuallyHidden>
-</Button>
-```
-
-### Announce динамических изменений
-
-```tsx
-// Уведомление об изменениях
-const [announcement, setAnnouncement] = useState('')
-
-// При добавлении в корзину
-setAnnouncement(`${productName} добавлен в корзину`)
-
-<VisuallyHidden aria-live="polite" aria-atomic="true">
-  {announcement}
-</VisuallyHidden>
-```
-
----
-
-## Чеклист Accessibility Аудита
-
-### Критичные (MUST)
-
-- [ ] Все изображения имеют alt текст
-- [ ] Цветовой контраст ≥ 4.5:1 для текста
-- [ ] Все интерактивные элементы доступны с клавиатуры
-- [ ] Focus visible на всех интерактивных элементах
-- [ ] Формы имеют связанные labels
-- [ ] Ошибки форм объявляются screen readers
-
-### Важные (SHOULD)
-
-- [ ] Используются semantic HTML элементы
-- [ ] ARIA landmarks для навигации
-- [ ] Skip links для длинных страниц
-- [ ] Focus trap в модальных окнах
-- [ ] aria-live для динамического контента
-
-### Рекомендуемые (COULD)
-
-- [ ] Поддержка reduced motion
-- [ ] High contrast mode
-- [ ] Масштабирование до 200% без потери функциональности
+# Доступность веб-интерфейса
+
+Если версия не задана, ориентируйся на [WCAG 2.2, уровни A и AA](https://www.w3.org/TR/WCAG22/).
+Это выборка проверок по рискам. Для заключения о соответствии нужны все применимые критерии
+выбранного уровня на полных страницах и во всех шагах процесса, включая состояния после ввода.
+
+## Пройди путь без мыши
+
+1. Проверь заголовок страницы, язык, ориентиры, структуру заголовков и обход повторяющихся
+   блоков. В дереве доступности сопоставь роль, имя, значение и состояние с видимым UI.
+   Видимая подпись действия должна входить в доступное имя (2.5.3). Для кнопки с иконкой
+   проверь имя и контекст объекта. Для изображения проверь смысл альтернативы, декору подходит `alt=""`.
+2. Пройди вперёд и назад через Tab и Shift+Tab. Проверь активацию по нативной семантике,
+   стрелки внутри составных виджетов и выход из них. После ошибки, удаления, автоперехода
+   и смены маршрута найди фокус и следующий шаг. Проверь порядок (2.4.3), видимость
+   индикатора (2.4.7) и отсутствие ловушки (2.1.2).
+3. С открытыми баннерами проверь, виден ли сам компонент при получении фокуса.
+   [2.4.11 AA](https://www.w3.org/WAI/WCAG22/Understanding/focus-not-obscured-minimum.html)
+   запрещает полное перекрытие авторским содержимым. Для слоя, открытого пользователем,
+   проверь возможность показать элемент без продвижения фокуса. Частичное перекрытие
+   оцени отдельно от видимости индикатора и попадания указателем.
+4. У [модального диалога](https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/) проверь
+   имя, осмысленный начальный фокус, недоступность фона, цикл Tab в обе стороны, Escape,
+   видимую кнопку закрытия и возврат к инициатору или логичному продолжению, если он исчез.
+   У вложенного меню первым закрывается верхний слой. Проверь встроенное поведение Chakra
+   до предложения дополнительного перехвата фокуса или Escape.
+
+## Измерь, прежде чем классифицировать
+
+- **Контраст.** Зафиксируй текст, размер, насыщенность, итоговые цвета с учётом прозрачности,
+  фон, состояние и отношение без округления вверх. По 1.4.3 AA обычный текст требует ≥ 4,5:1,
+  крупный (от 18 pt или 14 pt жирного, соответственно 24 и примерно 18,67 CSS px) ≥ 3:1.
+  По 1.4.11 AA значимые части графики и признаки, нужные для распознавания элемента или
+  состояния, требуют ≥ 3:1 к соседнему цвету. Учитывай исключения, в том числе неактивные
+  элементы. На градиенте проверь худший участок. Цвет не должен быть единственным сигналом (1.4.1).
+- **Цели указателя.** Измерь область, реально принимающую нажатие, и расстояние
+  до соседей. По [2.5.8 AA](https://www.w3.org/WAI/WCAG22/Understanding/target-size-minimum.html)
+  в цель должен помещаться квадрат 24 × 24 CSS px. Для меньшей цели проверь исключение
+  по расстоянию. Помести круг диаметром 24 CSS px в центр её ограничивающего прямоугольника. Он
+  не должен пересекать другую цель или такой же круг другой малой цели. Проверь и другие
+  исключения — строчная ссылка в предложении, равноценный контрол на странице, размер от
+  браузера без авторской правки, существенная форма представления. 44 × 44 — ориентир
+  Letar для удобства касания и размер в 2.5.5 AAA со своими исключениями.
+- **Перетаскивание.** Для сортировки, ползунка или карты попробуй один указатель без
+  удержания и переноса, например кнопки «Выше» и «Ниже» (2.5.7 AA, кроме существенного
+  перетаскивания и поведения под управлением браузера). Отдельно проверь клавиатуру.
+- **Чтение и движение.** Проверь [масштаб и перестроение](responsive.md), подсказки при
+  наведении и фокусе (1.4.13), остановку автодвижения (2.2.2). Для медиа проверь субтитры
+  и доступность существенной визуальной информации. Поддержку reduced motion оцени отдельно.
+
+## Ввод и объявления
+
+Сопоставь подписи, формат и ошибки с конкретными полями. Проверь объяснение и способ
+исправления (3.3.1–3.3.3), повторный ввод уже предоставленного в одном процессе (3.3.7 A,
+учти исключения для безопасности, устаревших и необходимых данных). При входе проверь вставку
+кода целиком, менеджер паролей и альтернативы когнитивным заданиям с учётом
+[3.3.8 AA](https://www.w3.org/WAI/WCAG22/Understanding/accessible-authentication-minimum.html).
+
+Проверь, что статус доступен без перевода фокуса (4.1.3). Обычному подтверждению подходит
+`role="status"`, срочной ошибке — `role="alert"`. Проверь повторы и потерю объявления.
+Для вывода об озвучивании пройди шаги экранным диктором и назови сочетание браузера и диктора.
+Дерево доступности позволяет проверить семантику, фактическое озвучивание остаётся отдельной проверкой.
+
+## Автоматизация
+
+Найди существующий тест с `@axe-core/playwright`. Дождись нужного состояния и проверь
+страницу целиком, включая порталы. Повтори после открытия меню, диалога и появления ошибок.
+При фильтрации сверяй доступные теги установленной версии. В Letar для A/AA используются
+`wcag2a`, `wcag2aa`, `wcag21a`, `wcag21aa` и `wcag22aa`. Один `wcag22aa` пропускает предыдущие критерии.
+Запиши версию, теги, исключения и область. Разбери `violations` по узлам, `incomplete` проверь
+вручную или оставь открытыми. Ноль нарушений относится только к выполненным правилам
+в проверенном состоянии. См. [Playwright](https://playwright.dev/docs/accessibility-testing)
+и [ограничения инструментов W3C](https://www.w3.org/WAI/test-evaluate/tools/selecting/).
