@@ -25,6 +25,40 @@ describe('CookieBanner', () => {
   it('показывается, если в localStorage ещё нет согласия', () => {
     renderWithProvider(<CookieBanner appKey="test-app" />)
     expect(screen.getByText(/Мы используем cookie/)).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Только необходимые' })).not.toBeInTheDocument()
+  })
+
+  it('сохраняет только обязательную категорию и восстанавливает выбор при повторном открытии', async () => {
+    const user = userEvent.setup()
+    const { storageKey, openSettingsEvent, consentChangeEvent } = createConsentConfig('test-app', 'v2')
+    const listener = vi.fn()
+    window.addEventListener(consentChangeEvent, listener, { once: true })
+    const banner = (
+      <CookieBanner
+        appKey="test-app"
+        policyVersion="v2"
+        necessaryOnlyButtonText="Только необходимые"
+        analyticsLabel="Аналитика"
+        marketingLabel="Маркетинг"
+      />
+    )
+    const { unmount } = renderWithProvider(banner)
+    await user.click(screen.getByRole('button', { name: 'Только необходимые' }))
+    const saved = JSON.parse(window.localStorage.getItem(storageKey) ?? 'null')
+    expect(saved).toMatchObject({ necessary: true, analytics: false, marketing: false, version: 'v2' })
+    expect(new Date(saved.acceptedAt).toISOString()).toBe(saved.acceptedAt)
+    expect(listener).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ detail: saved }))
+    expect(fetch).toHaveBeenCalledExactlyOnceWith(
+      '/api/consent',
+      expect.objectContaining({ body: JSON.stringify(saved) }),
+    )
+    unmount()
+
+    renderWithProvider(banner)
+    expect(screen.queryByRole('button', { name: 'Только необходимые' })).not.toBeInTheDocument()
+    act(() => window.dispatchEvent(new Event(openSettingsEvent)))
+    expect(screen.getByRole('checkbox', { name: 'Аналитика' })).not.toBeChecked()
+    expect(screen.getByRole('checkbox', { name: 'Маркетинг' })).not.toBeChecked()
   })
 
   it('при клиентском монтаже не создаёт неисполняемый script', () => {

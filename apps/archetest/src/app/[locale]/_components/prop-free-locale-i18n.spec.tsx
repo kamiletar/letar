@@ -77,6 +77,8 @@ describe('компоненты без пропа isRu: локаль из next-in
     }
     expect(content.getByRole('link')).toHaveAttribute('href', locale === 'ru' ? '/privacy' : '/en/privacy')
     expect(content.getByRole('button', { name: locale === 'ru' ? 'Принять все' : 'Accept all' })).toBeVisible()
+    expect(content.getByRole('button', { name: locale === 'ru' ? 'Только необходимые' : 'Necessary only' }))
+      .toBeVisible()
     fireEvent.click(content.getByRole('button', { name: locale === 'ru' ? 'Настроить' : 'Customize' }))
     expect(content.getAllByRole('checkbox')).toHaveLength(3)
     expect(content.getByRole('button', { name: locale === 'ru' ? 'Сохранить выбор' : 'Save choices' })).toBeVisible()

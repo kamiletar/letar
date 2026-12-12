@@ -30,6 +30,7 @@
     "privacyLink": "Подробнее в политике ПДн",
     "customize": "Настроить",
     "acceptAll": "Принять все",
+    "necessaryOnly": "Только необходимые",
     "necessaryLabel": "Необходимые",
     "necessaryHint": "(сессия)",
     "analyticsLabel": "Аналитика (Umami)",

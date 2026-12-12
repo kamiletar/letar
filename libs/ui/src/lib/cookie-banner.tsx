@@ -46,6 +46,8 @@ export interface CookieBannerProps {
   customizeButtonText?: string
   /** Подпись кнопки принятия всех категорий */
   acceptAllButtonText?: string
+  /** Если задана, показывает кнопку выбора только обязательной категории на первом уровне */
+  necessaryOnlyButtonText?: string
   /** Подпись категории «Необходимые» (всегда включена, чекбокс disabled) */
   necessaryLabel?: string
   /** Уточнение под подписью «Необходимые», напр. «(сессия)» */
@@ -66,6 +68,7 @@ export function CookieBanner({
   privacyLinkText = 'Подробнее в политике ПДн',
   customizeButtonText = 'Настроить',
   acceptAllButtonText = 'Принять все',
+  necessaryOnlyButtonText,
   necessaryLabel = 'Необходимые',
   necessaryHint = '(сессия)',
   saveChoiceButtonText = 'Сохранить выбор',
@@ -144,7 +147,13 @@ export function CookieBanner({
     }
   }, [expanded])
 
-  function persist(state: CookieConsentState) {
+  function persist(categories: Pick<CookieConsentState, 'analytics' | 'marketing'>) {
+    const state: CookieConsentState = {
+      necessary: true,
+      ...categories,
+      version: policyVersion,
+      acceptedAt: new Date().toISOString(),
+    }
     window.localStorage.setItem(config.storageKey, JSON.stringify(state))
     window.dispatchEvent(new CustomEvent(config.consentChangeEvent, { detail: state }))
     if (consentApiUrl) {
@@ -158,25 +167,13 @@ export function CookieBanner({
   }
 
   function handleSaveCustom() {
-    persist({
-      necessary: true,
-      analytics,
-      marketing,
-      version: policyVersion,
-      acceptedAt: new Date().toISOString(),
-    })
+    persist({ analytics, marketing })
   }
 
   function handleAcceptAll() {
     setAnalytics(true)
     setMarketing(true)
-    persist({
-      necessary: true,
-      analytics: true,
-      marketing: true,
-      version: policyVersion,
-      acceptedAt: new Date().toISOString(),
-    })
+    persist({ analytics: true, marketing: true })
   }
 
   if (!shown) {
@@ -242,7 +239,22 @@ export function CookieBanner({
               {!expanded && (
                 // На телефоне (колонка) кнопки прижаты вправо — как «Сохранить выбор»/«Принять все»
                 // в развёрнутой панели ниже; на десктопе (строка) выравнивание задаёт родитель
-                <HStack gap={2} flexShrink={0} justify={{ base: 'flex-end', md: 'initial' }}>
+                <HStack
+                  gap={2}
+                  flexShrink={0}
+                  flexWrap={necessaryOnlyButtonText ? 'wrap' : undefined}
+                  justify={{ base: 'flex-end', md: 'initial' }}
+                >
+                  {necessaryOnlyButtonText && (
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      minH={{ base: '2.75rem', md: 'auto' }}
+                      onClick={() => persist({ analytics: false, marketing: false })}
+                    >
+                      {necessaryOnlyButtonText}
+                    </Button>
+                  )}
                   <Button
                     size="sm"
                     variant="ghost"

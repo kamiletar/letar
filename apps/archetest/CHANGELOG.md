@@ -5,6 +5,12 @@
 Формат основан на [Keep a Changelog](https://keepachangelog.com/ru/1.0.0/),
 версионирование следует [Semantic Versioning](https://semver.org/lang/ru/).
 
+## [0.39.14] - 2026-12-12
+
+### Added
+
+- На первом экране баннера можно оставить только необходимые cookie.
+
 ## [0.39.13] - 2026-12-12
 
 ### Fixed

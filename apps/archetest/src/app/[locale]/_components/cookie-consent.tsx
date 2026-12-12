@@ -21,6 +21,7 @@ export function CookieConsent() {
         privacyLinkText={t('privacyLink')}
         customizeButtonText={t('customize')}
         acceptAllButtonText={t('acceptAll')}
+        necessaryOnlyButtonText={t('necessaryOnly')}
         necessaryLabel={t('necessaryLabel')}
         necessaryHint={t('necessaryHint')}
         analyticsLabel={t('analyticsLabel')}

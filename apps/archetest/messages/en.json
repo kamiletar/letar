@@ -30,6 +30,7 @@
     "privacyLink": "Privacy policy",
     "customize": "Customize",
     "acceptAll": "Accept all",
+    "necessaryOnly": "Necessary only",
     "necessaryLabel": "Necessary",
     "necessaryHint": "(session)",
     "analyticsLabel": "Analytics (Umami)",
