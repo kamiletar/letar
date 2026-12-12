@@ -31,6 +31,7 @@ closed: 2026-12-10
 ## Журнал
 
 - 2026-12-10: Lint, typecheck:tsgo, тесты и production build прошли. В сгенерированных HTML сверены новые команды, версия и ссылки.
+- 2026-12-10: Production 0.1.9 на s2, фактический root fa073abe3690452c389144ab2876a8896918e498, контейнер healthy. /docs/agents, /docs/quickstart и /docs/updates вернули HTTPS 200 с ожидаемыми командами и версией. Итог Agent Mail #2904 подтверждён.
 
 ## Итог
 
