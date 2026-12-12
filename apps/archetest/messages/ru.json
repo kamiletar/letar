@@ -662,9 +662,15 @@
     "description": "Узнайте свой архетип личности. {totalQuestions} вопросов, {coreScales} шкал — по 50 за сессию, в удобном темпе."
   },
   "print": {
+    "format": "Формат отчёта",
+    "full": "Полный",
+    "brief": "Краткий",
+    "printOrPdf": "Печать / PDF",
     "button": "Сохранить в PDF"
   },
   "resultReport": {
+    "briefTitle": "Кратко для обсуждения",
+    "briefPractice": "Практика, которую можно обсудить",
     "title": "Отчёт о результатах",
     "source": {
       "session": "Результат этой порции",

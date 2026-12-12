@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import enMessages from '../../../../messages/en.json'
 import ruMessages from '../../../../messages/ru.json'
 import { PrintButton } from './print-button'
+import { ReportPrintControls } from './report-print-controls'
 
 /*
  * «Сохранить в PDF» (волна 7.6): кнопка зовёт системную печать, сама на бумагу не попадает,
@@ -29,6 +30,34 @@ afterEach(() => {
 })
 
 describe('PrintButton', () => {
+  it('краткий формат печатается из того же портала и сохраняет выбор после отмены', () => {
+    root.className = 'dark'
+    const print = vi.spyOn(window, 'print').mockImplementation(() => {
+      window.dispatchEvent(new Event('beforeprint'))
+      expect(document.querySelectorAll('body > [data-print-active]')).toHaveLength(1)
+      expect(root.className).toBe('light')
+      window.dispatchEvent(new Event('afterprint'))
+    })
+    render(
+      <ChakraProvider value={defaultSystem}>
+        <NextIntlClientProvider locale="ru" messages={ruMessages}>
+          <ReportPrintControls id="chosen-report" source="session" scores={{}} relevantCounts={{}} />
+        </NextIntlClientProvider>
+      </ChakraProvider>,
+    )
+    expect(screen.getByRole('radio', { name: 'Полный' })).toBeChecked()
+    fireEvent.click(screen.getByRole('radio', { name: 'Краткий' }))
+    const report = document.getElementById('chosen-report')
+    expect(report).toHaveAttribute('data-report-format', 'brief')
+    expect(report).toHaveTextContent('Для описания черт пока мало данных')
+    expect(document.querySelectorAll('[data-result-report]')).toHaveLength(1)
+    fireEvent.click(screen.getByRole('button', { name: 'Печать / PDF' }))
+    expect(print).toHaveBeenCalledOnce()
+    expect(root.className).toBe('dark')
+    expect(screen.getByRole('radio', { name: 'Краткий' })).toBeChecked()
+    expect(report).not.toHaveAttribute('data-print-active')
+  })
+
   it('печатает отдельный полный отчёт и убирает режим после отмены или размонтирования', () => {
     const report = document.createElement('article')
     report.id = 'test-report'

@@ -32,12 +32,11 @@ import { needsDarkReassurance, needsSafetyNet } from '../_lib/safety-net'
 import type { ScaleConfidence } from '../_lib/scoring-core'
 import { AchievementCard } from './achievement-card'
 import { PersonalityRadarChart } from './personality-radar-chart'
-import { PrintButton } from './print-button'
 import { ProfileDetails } from './profile-details'
 import { PsychologistLinkBlock } from './psychologist-link-block'
 import { type QuizPortion, QuizPortionSummary } from './quiz-portion-summary'
 import { RankBadge } from './rank-badge'
-import { ResultReport } from './result-report'
+import { ReportPrintControls } from './report-print-controls'
 import { DarkReassuranceNote, SafetyNetBlock } from './safety-net-block'
 import { ShareResultButton } from './share-result-button'
 import { StatesBlock } from './states-block'
@@ -465,21 +464,20 @@ export function QuizResults({
             aria-label={t('resultNavigation.report')}
             scrollMarginTop="6rem"
           >
-            <PrintButton size="md" reportId="session-result-report" />
+            <ReportPrintControls
+              id="session-result-report"
+              source="session"
+              scores={scores}
+              confidence={confidence}
+              relevantCounts={relevantCounts}
+              showClinical={showClinical}
+            />
           </Box>
           {isAuthenticated && (
             <Button asChild size="md" variant="outline" minH="44px">
               <LocalizedLink href="/history">{history('title')}</LocalizedLink>
             </Button>
           )}
-          <ResultReport
-            id="session-result-report"
-            source="session"
-            scores={scores}
-            confidence={confidence}
-            relevantCounts={relevantCounts}
-            showClinical={showClinical}
-          />
         </VStack>
         {/* Сокращённый дисклеймер */}
         <Text fontSize="xs" color="fg.subtle" textAlign="center" maxW="lg">

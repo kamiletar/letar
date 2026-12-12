@@ -662,9 +662,15 @@
     "description": "Discover your personality archetype. {totalQuestions} questions, {coreScales} scales — 50 per session, at your own pace."
   },
   "print": {
+    "format": "Report format",
+    "full": "Full",
+    "brief": "Brief",
+    "printOrPdf": "Print / PDF",
     "button": "Save as PDF"
   },
   "resultReport": {
+    "briefTitle": "Brief for discussion",
+    "briefPractice": "A practice to discuss",
     "title": "Results report",
     "source": {
       "session": "This portion’s results",

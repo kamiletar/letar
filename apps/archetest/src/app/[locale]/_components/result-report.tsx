@@ -22,6 +22,7 @@ import './result-report.css'
 interface ResultReportProps extends Omit<ResultReportInput, 'locale'> {
   id: string
   source: 'session' | 'cumulative'
+  format?: 'full' | 'brief'
   subject?: string
   /** Экспериментальный блок — только для кабинета, в прежних границах доступа. */
   experimentalScores?: Partial<Record<ScaleCode, number>> | null
@@ -30,7 +31,7 @@ interface ResultReportProps extends Omit<ResultReportInput, 'locale'> {
 
 /** Полный отчёт лежит вне экранных контейнеров: их overflow и скрытые вкладки не обрезают PDF. */
 export function ResultReport(
-  { id, source, subject, experimentalScores, experimentalCounts, ...input }: ResultReportProps,
+  { id, source, format = 'full', subject, experimentalScores, experimentalCounts, ...input }: ResultReportProps,
 ) {
   const locale = useLocale()
   const t = useTranslations('resultReport')
@@ -40,6 +41,9 @@ export function ResultReport(
   const [createdAt] = useState(() => new Date())
   if (!hydrated) {
     return null
+  }
+  if (format === 'brief') {
+    return createPortal(<BriefReport id={id} source={source} createdAt={createdAt} input={input} />, document.body)
   }
   const rows = buildResultReport({ ...input, locale })
   const rowsByCode = new Map(rows.map((row) => [row.code, row]))
@@ -98,7 +102,7 @@ export function ResultReport(
   }
 
   return createPortal(
-    <article id={id} data-result-report="" className="result-report" lang={locale}>
+    <article id={id} data-result-report="" data-report-format="full" className="result-report" lang={locale}>
       <div className="report-cover">
         <p className="report-brand">ARCHETEST · {t('source.' + source)}</p>
         <h1>{t('title')}</h1>
@@ -203,6 +207,55 @@ export function ResultReport(
       <footer>{t('limits')} · archetest.letar.best</footer>
     </article>,
     document.body,
+  )
+}
+
+function BriefReport({ id, source, createdAt, input }: {
+  id: string
+  source: ResultReportProps['source']
+  createdAt: Date
+  input: Omit<ResultReportInput, 'locale'>
+}) {
+  const locale = useLocale()
+  const t = useTranslations('resultReport')
+  const sections = useTranslations('profileSections')
+  const rows = buildResultReport({ ...input, locale, showClinical: false })
+  const ranked = getLeadingCharacterTraits(input.scores, input.relevantCounts, input.confidence)
+  const leading = ranked.flatMap(({ code }) => rows.filter((row) => row.code === code))
+  const practice = leading.find((row) => row.practices.length > 0)?.practices[0]
+
+  return (
+    <article id={id} data-result-report="" data-report-format="brief" className="result-report" lang={locale}>
+      <header className="report-cover">
+        <p className="report-brand">ARCHETEST · {t(`source.${source}`)}</p>
+        <h1>{t('briefTitle')}</h1>
+        <p>{t('created', { date: new Intl.DateTimeFormat(locale, { dateStyle: 'long' }).format(createdAt) })}</p>
+      </header>
+      {leading.length > 0
+        ? (
+          <section>
+            <h2>{sections('character')}</h2>
+            <ul>
+              {leading.map((row) => (
+                <li key={row.code} data-brief-trait={row.code}>
+                  <strong>{row.label}</strong> ·{' '}
+                  {row.score === null ? t('noData') : formatProfilePercent(row.score, locale)}
+                  {' · '}
+                  {sections('answered', { count: row.answered ?? sections('unknown') })}
+                </li>
+              ))}
+            </ul>
+          </section>
+        )
+        : <p>{sections('noCharacterData')}</p>}
+      {practice && (
+        <section data-brief-practice="">
+          <h2>{t('briefPractice')}</h2>
+          <p>{practice}</p>
+        </section>
+      )}
+      <footer>{t('limits')}</footer>
+    </article>
   )
 }
 

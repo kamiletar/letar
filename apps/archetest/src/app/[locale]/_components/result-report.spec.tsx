@@ -7,6 +7,32 @@ import ru from '../../../../messages/ru.json'
 import { ResultReport } from './result-report'
 
 describe('Печатный отчёт', () => {
+  it.each(['ru', 'en'] as const)('%s: краткая версия содержит лидеров и одну практику без имени', (locale) => {
+    const ruLocale = locale === 'ru'
+    render(
+      <ChakraProvider value={defaultSystem}>
+        <NextIntlClientProvider locale={locale} messages={ruLocale ? ru : en}>
+          <ResultReport
+            id="brief-test"
+            source="session"
+            format="brief"
+            scores={{ PAR: 70, OBC: 68, ANT: 60, SZD: 100 }}
+            relevantCounts={{ PAR: 30, OBC: 20, ANT: 12, SZD: 1 }}
+            subject="Личные данные для полного отчёта"
+          />
+        </NextIntlClientProvider>
+      </ChakraProvider>,
+    )
+    const brief = document.getElementById('brief-test')!
+    expect(brief).toHaveAttribute('data-report-format', 'brief')
+    expect(brief.querySelectorAll('[data-brief-trait]')).toHaveLength(3)
+    expect(brief.querySelectorAll('[data-brief-practice]')).toHaveLength(1)
+    expect(brief).toHaveTextContent(ruLocale ? 'Ответов: 30' : 'Answers: 30')
+    expect(brief).not.toHaveTextContent('Личные данные для полного отчёта')
+    expect(brief.querySelector('[data-brief-trait="SZD"]')).toBeNull()
+    expect(brief.querySelector('[data-report-summary-scale]')).toBeNull()
+  })
+
   it.each(['ru', 'en'] as const)(
     '%s: все строки, расшифровки, практики и статичный радар, без личных выводов при отсутствии данных',
     (locale) => {

@@ -51,14 +51,14 @@ function useLightThemeWhilePrinting(reportId?: string) {
  * принтеров. Серверного рендера PDF нет намеренно (`.claude/rules/heavy-work-off-main-thread.md`);
  * что прячется на бумаге — `@media print` в `theme/index.ts` и атрибут `data-print-hide`.
  */
-export function PrintButton({ reportId, ...props }: Omit<ButtonProps, 'onClick'> & { reportId?: string }) {
+export function PrintButton({ reportId, children, ...props }: Omit<ButtonProps, 'onClick'> & { reportId?: string }) {
   const t = useTranslations('print')
   useLightThemeWhilePrinting(reportId)
 
   return (
     <Button variant="outline" {...props} onClick={() => window.print()} data-print-hide="">
       <LuPrinter />
-      {t('button')}
+      {children ?? t('button')}
     </Button>
   )
 }

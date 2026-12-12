@@ -34,6 +34,8 @@
   .result-report ul { padding-left: 5mm; list-style: disc; }
   .result-report li { margin-bottom: 2mm; }
   .result-report footer { margin-top: 8mm; font-size: 8pt; border-top: 1px solid var(--chakra-colors-border); padding-top: 3mm; }
+  .result-report[data-report-format="brief"] section { margin-bottom: 5mm; break-inside: avoid; }
+  .result-report[data-report-format="brief"] li { padding-bottom: 1mm; }
   .report-radar { display: block; width: 115mm; height: 115mm; margin: 3mm auto; }
   .report-grid { stroke: var(--chakra-colors-border-emphasized); stroke-width: 0.7; fill: none; }
   .report-axis { font-size: 10px; fill: var(--chakra-colors-fg); }
