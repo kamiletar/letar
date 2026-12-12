@@ -79,7 +79,7 @@ export function Footer() {
               _hover={{ color: 'brand.400' }}
               asChild
             >
-              <NextLink href="/changelog">Ченджлог</NextLink>
+              <NextLink href="/changelog/">Ченджлог</NextLink>
             </Box>
             <Box
               display="inline-flex"
@@ -92,7 +92,7 @@ export function Footer() {
               _hover={{ color: 'brand.400' }}
               asChild
             >
-              <NextLink href="/privacy">Конфиденциальность</NextLink>
+              <NextLink href="/privacy/">Конфиденциальность</NextLink>
             </Box>
           </HStack>
         </Flex>

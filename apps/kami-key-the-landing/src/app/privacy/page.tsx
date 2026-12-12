@@ -3,7 +3,7 @@ import { Navbar } from '@/app/_components/navbar'
 import { Box, Container, Heading, Text, VStack } from '@chakra-ui/react'
 import type { Metadata } from 'next'
 
-const PAGE_URL = 'https://kamikeythe.letar.best/privacy'
+const PAGE_URL = 'https://kamikeythe.letar.best/privacy/'
 const PAGE_TITLE = 'Политика конфиденциальности'
 const PAGE_DESCRIPTION =
   'Политика обработки персональных данных KamiKeyThe — какие cookie использует сайт и почему на нём нет форм сбора ПДн.'

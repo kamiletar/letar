@@ -103,6 +103,11 @@ export function HeroSection({ download }: HeroSectionProps) {
             </Box>
           </VStack>
 
+          <Text maxW="38rem" color="gray.300">
+            KamiKeyThe — бесплатная типографская раскладка для Windows. Зажмите правый Alt (AltGr) и нажмите минус,
+            чтобы поставить длинное тире (—), или левую квадратную скобку для кавычки «.
+          </Text>
+
           {/* Примеры маппингов */}
           <Flex
             direction={{ base: 'column', sm: 'row' }}
