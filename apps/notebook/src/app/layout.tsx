@@ -1,3 +1,4 @@
+import { getOwner } from '@/lib/owner'
 import { UmamiScript } from '@letar/analytics'
 import type { Metadata } from 'next'
 
@@ -9,13 +10,14 @@ export const metadata: Metadata = {
   description: 'Заметки с версиями, откатом, офлайн-режимом и публикацией в рубрики сайта',
 }
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  const owner = await getOwner()
   return (
     <html lang="ru" suppressHydrationWarning>
       <body>
         <Providers>
           {children}
-          <OfflineSync />
+          <OfflineSync ownerId={owner?.id} />
         </Providers>
         <UmamiScript />
       </body>

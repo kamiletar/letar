@@ -991,9 +991,10 @@
     },
     "apps/notebook": {
       "name": "@letar/notebook",
-      "version": "0.4.2",
+      "version": "0.4.3",
       "dependencies": {
         "@letar/auth": "workspace:*",
+        "@letar/email-auth": "0.1.0",
         "@letar/env-load": "workspace:*",
         "@letar/pg-url": "workspace:*",
       },

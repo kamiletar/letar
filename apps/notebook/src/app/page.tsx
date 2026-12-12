@@ -1,3 +1,4 @@
+import { LogoutButton } from '@/app/_components/logout-button'
 import { getEnhancedPrisma } from '@/lib/db'
 import { DATE_FORMAT } from '@/lib/format'
 import { requireOwner } from '@/lib/owner'
@@ -30,9 +31,12 @@ export default async function HomePage() {
           <Heading asChild size="2xl">
             <h1>Блокнот Ками</h1>
           </Heading>
-          <Button asChild colorPalette="teal">
-            <NextLink href="/notes/new">Новая заметка</NextLink>
-          </Button>
+          <HStack>
+            <Button asChild colorPalette="teal">
+              <NextLink href="/notes/new">Новая заметка</NextLink>
+            </Button>
+            <LogoutButton />
+          </HStack>
         </HStack>
 
         <Stack direction="row" wrap="wrap" gap={2}>

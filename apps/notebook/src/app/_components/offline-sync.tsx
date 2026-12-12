@@ -2,6 +2,7 @@
 
 import { flushOutbox, getOutbox, OUTBOX_EVENT } from '@/lib/offline/outbox-store'
 import { Box, Text } from '@chakra-ui/react'
+import { usePathname } from 'next/navigation'
 import { useEffect, useState, useSyncExternalStore } from 'react'
 
 function isLocalHost() {
@@ -21,7 +22,9 @@ function subscribeOnline(callback: () => void) {
  * Регистрирует service worker, отправляет очередь при появлении сети и показывает статус.
  * Service worker не включается на localhost: в dev чанки Turbopack меняются на каждой правке.
  */
-export function OfflineSync() {
+export function OfflineSync({ ownerId }: { ownerId?: string }) {
+  const pathname = usePathname()
+  const canSync = Boolean(ownerId) && !pathname.startsWith('/login')
   const online = useSyncExternalStore(subscribeOnline, () => navigator.onLine, () => true)
   const [pending, setPending] = useState(0)
 
@@ -44,14 +47,23 @@ export function OfflineSync() {
     }
   }, [])
 
-  // Сеть вернулась (или страницу только открыли с сетью) — отправляем накопленное
+  // Гостевая вкладка хранит очередь, отправка возобновляется после входа владельца.
   useEffect(() => {
-    if (online) {
-      void flushOutbox()
+    let active = true
+    if (online && canSync) {
+      // Очередь могла опустеть в другой вкладке, пока эта ждала блокировку.
+      void flushOutbox().catch(() => undefined).then(getOutbox).then((queue) => {
+        if (active) {
+          setPending(queue.length)
+        }
+      })
     }
-  }, [online])
+    return () => {
+      active = false
+    }
+  }, [online, canSync])
 
-  if (online && pending === 0) {
+  if (!canSync || (online && pending === 0)) {
     return null
   }
   return (
