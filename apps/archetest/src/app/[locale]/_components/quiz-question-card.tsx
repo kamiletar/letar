@@ -154,12 +154,12 @@ export function QuizQuestionCard({
         </Button>
         {isSkipped && <Text fontSize="sm" color="fg.muted">{t('skippedQuestion')}</Text>}
       </SimpleGrid>
-      <HStack>
-        <Button size="lg" variant="ghost" disabled={!onPrevious} onClick={onPrevious}>
+      <HStack wrap="wrap" justify="center">
+        <Button size="lg" minH="11" variant="ghost" disabled={!onPrevious} onClick={onPrevious}>
           {t('prev')}
         </Button>
         {!justAnswered && (
-          <Button size="lg" colorPalette="brand" disabled={isLastQuestion && !resolved} onClick={onNext}>
+          <Button size="lg" minH="11" colorPalette="brand" disabled={isLastQuestion && !resolved} onClick={onNext}>
             {t(nextLabel)}
           </Button>
         )}

@@ -91,7 +91,7 @@ export function Header() {
                 Контраст теперь — подписанный переключатель в меню */
             }
             <HStack gap={1} display={{ base: 'flex', md: 'none' }}>
-              <ColorModeButton aria-label={t('toggleTheme')} />
+              <ColorModeButton aria-label={t('toggleTheme')} boxSize="11" minW="11" minH="11" />
               <MobileDrawer />
             </HStack>
           </HStack>

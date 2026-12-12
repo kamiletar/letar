@@ -4,6 +4,7 @@ import { useShowClinicalNames } from '@/app/_hooks/use-psychologist'
 import { Box, Card, Heading, HStack, Text, VStack } from '@chakra-ui/react'
 import { useLocale, useTranslations } from 'next-intl'
 import { Fragment, useMemo } from 'react'
+import { LuCircleCheck, LuTriangleAlert } from 'react-icons/lu'
 import type { PersonalityTypeCode } from '../_data/personality-types'
 import {
   getPersonalityType,
@@ -142,9 +143,12 @@ export function ProfileDetails({ scores, confidence, relevantCounts }: ProfileDe
                         </Text>
                       </Box>
                       <Box>
-                        <Text fontWeight="bold" fontSize="sm" color="green.500" mb={1}>
-                          {t('strengths')}
-                        </Text>
+                        <HStack mb={1}>
+                          <Box asChild color="success.fg">
+                            <LuCircleCheck aria-hidden="true" />
+                          </Box>
+                          <Text fontWeight="bold" fontSize="sm" color="fg">{t('strengths')}</Text>
+                        </HStack>
                         <Text fontSize="sm">
                           {replaceTypeCodes(
                             isRu ? interaction.strengths : interaction.strengthsEn || interaction.strengths,
@@ -154,9 +158,12 @@ export function ProfileDetails({ scores, confidence, relevantCounts }: ProfileDe
                         </Text>
                       </Box>
                       <Box>
-                        <Text fontWeight="bold" fontSize="sm" color="orange.500" mb={1}>
-                          {t('risks')}
-                        </Text>
+                        <HStack mb={1}>
+                          <Box asChild color="warning.fg">
+                            <LuTriangleAlert aria-hidden="true" />
+                          </Box>
+                          <Text fontWeight="bold" fontSize="sm" color="fg">{t('risks')}</Text>
+                        </HStack>
                         <Text fontSize="sm">
                           {replaceTypeCodes(
                             isRu ? interaction.risks : interaction.risksEn || interaction.risks,

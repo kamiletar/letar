@@ -108,7 +108,7 @@ export function MobileDrawer() {
   return (
     <DrawerRoot placement="end" size="xs" open={open} onOpenChange={(e) => setOpen(e.open)}>
       <DrawerTrigger asChild>
-        <IconButton aria-label={t('menu')} variant="ghost" size="sm">
+        <IconButton aria-label={t('menu')} variant="ghost" size="sm" boxSize="11" minW="11" minH="11">
           <LuMenu />
         </IconButton>
       </DrawerTrigger>
@@ -121,7 +121,7 @@ export function MobileDrawer() {
               <HStack justify="space-between" w="full">
                 <DrawerTitle fontSize="lg">{t('menu')}</DrawerTitle>
                 <DrawerCloseTrigger asChild position="static">
-                  <IconButton aria-label={t('close')} variant="ghost" size="sm">
+                  <IconButton aria-label={t('close')} variant="ghost" size="sm" boxSize="11" minW="11" minH="11">
                     <LuX />
                   </IconButton>
                 </DrawerCloseTrigger>

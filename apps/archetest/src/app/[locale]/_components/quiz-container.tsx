@@ -660,6 +660,7 @@ export function QuizContainer({
               </Text>
               <Button
                 size="sm"
+                minH="11"
                 variant="outline"
                 colorPalette="red"
                 loading={false}
