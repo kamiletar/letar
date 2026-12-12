@@ -104,6 +104,7 @@ export function ResultReport(
         <p>{t('meaning')}</p>
         <p>{t('limits')}</p>
         <p className="report-note">{t('countsNote')}</p>
+        {!input.relevantCounts && <p className="report-note">{sections('answerCountsUnavailable')}</p>}
       </div>
 
       {groups.map(({ title, codes }) => (

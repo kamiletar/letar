@@ -29,7 +29,7 @@ interface ProfileDetailsProps {
   scores: Record<PersonalityTypeCode, number>
   confidence?: Record<PersonalityTypeCode, ScaleConfidence> | null
   /** Число отвеченных релевантных вопросов по шкалам — включает ipsative-интервалы (5.6) */
-  relevantCounts?: Record<PersonalityTypeCode, number> | null
+  relevantCounts?: Partial<Record<PersonalityTypeCode, number>> | null
 }
 
 /**
@@ -56,6 +56,7 @@ export function ProfileDetails({ scores, confidence, relevantCounts }: ProfileDe
 
   return (
     <VStack gap={8} w="100%">
+      {!relevantCounts && <Text color="fg.muted">{sections('answerCountsUnavailable')}</Text>}
       <VStack asChild gap={4} w="100%">
         <section data-profile-section="character">
           <Heading asChild size="xl">

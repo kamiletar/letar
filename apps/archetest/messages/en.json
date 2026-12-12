@@ -483,6 +483,7 @@
     "audhdSource": "On co-occurring autism and ADHD · Monash University",
     "noCharacterData": "There are no answers yet to identify leading character traits.",
     "leadingRank": "{rank}. {label}",
+    "answerCountsUnavailable": "The number of answers per scale is unavailable.",
     "noData": "No data",
     "unknown": "unknown",
     "answered": "Answers: {count}",

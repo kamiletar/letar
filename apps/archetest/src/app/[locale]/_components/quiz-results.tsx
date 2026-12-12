@@ -29,7 +29,7 @@ interface QuizResultsProps {
   /** Достоверность шкал (от сервера) */
   confidence?: Record<PersonalityTypeCode, ScaleConfidence> | null
   /** Число отвеченных релевантных вопросов по шкалам (от сервера) — вход ipsative-интервалов (5.6) */
-  relevantCounts?: Record<PersonalityTypeCode, number> | null
+  relevantCounts?: Partial<Record<PersonalityTypeCode, number>> | null
   averagedScores: Record<PersonalityTypeCode, number> | null
   /** Авторизирован ли пользователь */
   isAuthenticated?: boolean

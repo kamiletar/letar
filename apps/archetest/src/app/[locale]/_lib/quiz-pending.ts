@@ -68,3 +68,14 @@ export function savePendingQuiz(pending: PendingQuiz): void {
     // При недоступном хранилище текущий экран результатов остаётся доступен.
   }
 }
+
+/** Успех отправки очищает только ту порцию, которую принял сервер. */
+export function clearPendingQuiz(mode: PendingQuiz['mode'], seed: number, userId: string | null): void {
+  const pending = readPendingQuiz(userId)
+  if (pending?.mode !== mode || pending.seed !== seed || (pending.userId ?? null) !== userId) { return }
+  try {
+    sessionStorage.removeItem(PENDING_QUIZ_KEY)
+  } catch {
+    // Результат уже принят сервером.
+  }
+}

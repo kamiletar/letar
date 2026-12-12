@@ -2,11 +2,14 @@ import { ChakraProvider, defaultSystem } from '@chakra-ui/react'
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { NextIntlClientProvider } from 'next-intl'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import englishMessages from '../../../../messages/en.json'
 import messages from '../../../../messages/ru.json'
 import type { QuizQuestionDTO } from '../_actions/quiz.action'
 import { submitQuizAction } from '../_actions/quiz.action'
 import { DISCLAIMER_CONSENT_KEY } from '../_data/disclaimer'
+import { getLeadingCharacterTraits, getProfileScale } from '../_lib/profile-sections'
 import { readQuizDraft, saveQuizDraft } from '../_lib/quiz-draft'
+import { savePendingQuiz } from '../_lib/quiz-pending'
 import { QuizContainer } from './quiz-container'
 
 vi.mock('@/app/_components/ui/toaster', () => ({
@@ -50,7 +53,23 @@ vi.mock('./quiz-question-card', () => ({
   ),
 }))
 vi.mock('./quiz-results', () => ({
-  QuizResults: ({ onRestart }: { onRestart: () => void }) => <button onClick={onRestart}>Пройти заново</button>,
+  QuizResults: (
+    { onRestart, scores, relevantCounts }: Pick<
+      React.ComponentProps<typeof import('./quiz-results').QuizResults>,
+      'onRestart' | 'scores' | 'relevantCounts'
+    >,
+  ) => (
+    <>
+      <button onClick={onRestart}>Пройти заново</button>
+      <output data-testid="coverage">
+        {JSON.stringify({
+          leading: getLeadingCharacterTraits(scores, relevantCounts),
+          zero: getProfileScale('SAD', scores, relevantCounts),
+          unmeasured: getProfileScale('MAC', scores, relevantCounts),
+        })}
+      </output>
+    </>
+  ),
 }))
 vi.mock('./disclaimer-consent', () => ({ DisclaimerConsentCheckbox: () => null, DisclaimerSummary: () => null }))
 
@@ -63,10 +82,10 @@ function questions(prefix: string): QuizQuestionDTO[] {
   }))
 }
 
-function mount(prefix = 'исходные', userId: string | null = null) {
+function mount(prefix = 'исходные', userId: string | null = null, locale: 'ru' | 'en' = 'ru') {
   return render(
     <ChakraProvider value={defaultSystem}>
-      <NextIntlClientProvider locale="ru" messages={messages}>
+      <NextIntlClientProvider locale={locale} messages={locale === 'ru' ? messages : englishMessages}>
         <QuizContainer
           questions={questions(prefix)}
           isAuthenticated={!!userId}
@@ -202,6 +221,29 @@ describe('Очередь отправки полного теста', () => {
     expect(submitQuizAction).not.toHaveBeenCalled()
   })
 
+  it.each(['ru', 'en'] as const)('восстанавливает измеренный ноль и интервал по исходным ответам (%s)', (locale) => {
+    const scores = { PAR: 50, SAD: 0, MAC: 0 }
+    const relevantCounts = { PAR: 8, SAD: 3, MAC: 0 }
+    savePendingQuiz({
+      completed: true,
+      mode: 'full',
+      seed: 42,
+      answers: Array.from({ length: 8 }, (_, index) => ({ questionId: `original-${index}`, selectedOption: 0 })),
+      skipped: [],
+      mood: null,
+      locale,
+      previewScores: scores,
+      previewRelevantCounts: relevantCounts,
+    })
+    mount('другая выборка', null, locale)
+    expect(JSON.parse(screen.getByTestId('coverage').textContent!)).toEqual({
+      leading: getLeadingCharacterTraits(scores, relevantCounts),
+      zero: expect.objectContaining({ score: 0, answered: 3 }),
+      unmeasured: expect.objectContaining({ score: null, answered: 0 }),
+    })
+    expect(submitQuizAction).not.toHaveBeenCalled()
+  })
+
   it('после регистрации сохраняет гостевые ответы и показывает результаты', async () => {
     finishAsGuest()
     const pending = JSON.parse(sessionStorage.getItem('quiz_pending')!)
@@ -217,14 +259,26 @@ describe('Очередь отправки полного теста', () => {
 
   it('при ошибке сохранения остаётся на результатах и закрепляет очередь за вошедшим аккаунтом', async () => {
     finishAsGuest()
+    const pending = JSON.parse(sessionStorage.getItem('quiz_pending')!)
     vi.mocked(submitQuizAction).mockRejectedValue(new Error('offline'))
     const view = mount('новые вопросы', 'user-1')
     expect(await screen.findByRole('button', { name: 'Пройти заново' })).toBeInTheDocument()
-    expect(JSON.parse(sessionStorage.getItem('quiz_pending')!).userId).toBe('user-1')
+    expect(JSON.parse(sessionStorage.getItem('quiz_pending')!)).toEqual({ ...pending, userId: 'user-1' })
     view.unmount()
     mount('чужие вопросы', 'user-2')
     expect(screen.queryByRole('button', { name: 'Пройти заново' })).not.toBeInTheDocument()
     expect(submitQuizAction).toHaveBeenCalledOnce()
+  })
+
+  it('после сохранения не очищает очередь новой порции', async () => {
+    finishAsGuest()
+    const pending = JSON.parse(sessionStorage.getItem('quiz_pending')!)
+    vi.mocked(submitQuizAction).mockResolvedValue(savedResult)
+    mount('новая выборка', 'user-1')
+    const replacement = { ...pending, seed: pending.seed + 1, userId: 'user-1' }
+    savePendingQuiz(replacement)
+    await screen.findByRole('button', { name: 'Пройти заново' })
+    expect(JSON.parse(sessionStorage.getItem('quiz_pending')!)).toEqual(replacement)
   })
 
   it('завершённый гостевой результат не вытесняется личным незавершённым тестом', async () => {

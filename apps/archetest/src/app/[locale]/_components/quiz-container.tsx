@@ -11,7 +11,7 @@ import type { PersonalityTypeCode } from '../_data/personality-types'
 import { QUESTION_BANK_VERSION } from '../_data/question-bank-version'
 import { computeClientRelevantCounts, computeClientScores } from '../_lib/client-scoring'
 import { clearQuizDraft, type QuizDraft, readQuizDraft, restoreQuizDraft, saveQuizDraft } from '../_lib/quiz-draft'
-import { clearLegacyExpressResult, readPendingQuiz, savePendingQuiz } from '../_lib/quiz-pending'
+import { clearLegacyExpressResult, clearPendingQuiz, readPendingQuiz, savePendingQuiz } from '../_lib/quiz-pending'
 import type { ScaleConfidence } from '../_lib/scoring-core'
 import { shuffleWithSeed } from '../_lib/seeded-shuffle'
 import { PENDING_QUIZ_KEY } from '../_lib/storage-keys'
@@ -64,7 +64,7 @@ export function QuizContainer({
   /** Достоверность шкал (от сервера) */
   const [confidence, setConfidence] = useState<Record<PersonalityTypeCode, ScaleConfidence> | null>(null)
   /** Число отвеченных релевантных вопросов по шкалам (от сервера) — вход ipsative-интервалов (5.6) */
-  const [relevantCounts, setRelevantCounts] = useState<Record<PersonalityTypeCode, number> | null>(null)
+  const [relevantCounts, setRelevantCounts] = useState<Partial<Record<PersonalityTypeCode, number>> | null>(null)
   const [averagedScores, setAveragedScores] = useState<Record<PersonalityTypeCode, number> | null>(
     initialProgress?.averagedScores ?? null,
   )
@@ -165,6 +165,7 @@ export function QuizContainer({
     setSkipped(new Set(pending.skipped))
     setMood(pending.mood)
     if (pending.previewScores) { setScores(pending.previewScores as Record<PersonalityTypeCode, number>) }
+    setRelevantCounts(pending.previewRelevantCounts ?? null)
     if (!isAuthenticated) {
       setState('results')
       return
@@ -190,7 +191,7 @@ export function QuizContainer({
         return
       }
       if (result.data) {
-        sessionStorage.removeItem(STORAGE_KEY)
+        clearPendingQuiz(pendingMode, pending.seed, userId)
         if (pendingMode === 'express') { clearLegacyExpressResult(pending.seed) }
         if (readQuizDraft(pendingMode, userId)?.seed === pending.seed) { clearQuizDraft(pendingMode, userId) }
         setScores(result.data.scores.normalized)
@@ -373,8 +374,7 @@ export function QuizContainer({
           return
         }
         if (result.data) {
-          // Успех — очищаем sessionStorage
-          sessionStorage.removeItem(STORAGE_KEY)
+          clearPendingQuiz('full', seed, userId)
           if (readQuizDraft('full', userId)?.seed === seed) { clearQuizDraft('full', userId) }
           setScores(result.data.scores.normalized)
           setConfidence(result.data.scores.confidence)
@@ -640,7 +640,7 @@ export function QuizContainer({
                       return
                     }
                     if (result.data) {
-                      sessionStorage.removeItem(STORAGE_KEY)
+                      clearPendingQuiz('full', seed, userId)
                       if (readQuizDraft('full', userId)?.seed === seed) { clearQuizDraft('full', userId) }
                       setScores(result.data.scores.normalized)
                       setConfidence(result.data.scores.confidence)
