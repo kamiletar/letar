@@ -127,6 +127,8 @@ export async function checkUpgrade({ workspace, archive, artifacts, dist, env, d
         'refresh-project-skill-workflow',
         'prepare-workspace-for-starter-doctor',
         'prepare-workspace-for-end-session',
+        'refresh-update-reminder',
+        'refresh-project-skill-guidance',
         'refresh-testing-workflow',
       ],
     )
