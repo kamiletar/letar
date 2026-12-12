@@ -1,0 +1,24 @@
+{
+  "name": "letar-starter",
+  "version": "0.1.0",
+  "description": "Создайте проект Letar Starter и проверьте первую правку в локальном превью.",
+  "author": {
+    "name": "Letar",
+    "url": "https://starter.letar.best"
+  },
+  "homepage": "https://starter.letar.best",
+  "repository": "https://github.com/kamiletar/letar",
+  "license": "MIT",
+  "skills": "./skills/",
+  "interface": {
+    "displayName": "Letar Starter",
+    "shortDescription": "Запуск проекта с Codex",
+    "longDescription": "Из пустой папки установите опубликованный Letar Starter, прочитайте инструкции проекта и проверьте первую правку в локальном превью.",
+    "developerName": "Letar",
+    "category": "Developer Tools",
+    "capabilities": ["Read", "Write"],
+    "websiteURL": "https://starter.letar.best",
+    "supportURL": "https://github.com/kamiletar/letar/issues",
+    "defaultPrompt": ["Создай проект Letar Starter и доведи меня до первой проверенной правки."]
+  }
+}

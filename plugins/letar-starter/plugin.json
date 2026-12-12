@@ -1,0 +1,13 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "letar-starter",
+  "version": "0.1.0",
+  "description": "Создайте проект Letar Starter и проверьте первую правку в локальном превью.",
+  "author": {
+    "name": "Letar",
+    "url": "https://starter.letar.best"
+  },
+  "homepage": "https://starter.letar.best",
+  "repository": "https://github.com/kamiletar/letar",
+  "license": "MIT"
+}
