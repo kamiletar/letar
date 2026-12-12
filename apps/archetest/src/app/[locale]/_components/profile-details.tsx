@@ -15,8 +15,9 @@ import { getInteraction, getMoodModifier } from '../_data/type-interactions'
 import {
   ATTENTION_CODES,
   AUDHD_SOURCE_URL,
-  getLeadingCharacterTraits,
+  CHARACTER_CODES,
   getProfileScale,
+  getQualifiedLeadingCharacterTraits,
   getTriadCodesByScore,
   isFocusScale,
 } from '../_lib/profile-sections'
@@ -46,11 +47,15 @@ export function ProfileDetails({ scores, confidence, relevantCounts }: ProfileDe
 
   const top3 = useMemo(
     () =>
-      getLeadingCharacterTraits(scores, relevantCounts).map((entry) => ({
+      getQualifiedLeadingCharacterTraits(scores, relevantCounts, confidence).map((entry) => ({
         ...getPersonalityType(entry.code),
         ...entry,
       })),
-    [scores, relevantCounts],
+    [scores, relevantCounts, confidence],
+  )
+  const remainingTraits = CHARACTER_CODES.filter((code) =>
+    !top3.some((trait) => trait.code === code)
+    && (code === 'SZD' || getProfileScale(code, scores, relevantCounts).score !== null)
   )
   const scaleProps = { scores, confidence, relevantCounts }
 
@@ -90,6 +95,7 @@ export function ProfileDetails({ scores, confidence, relevantCounts }: ProfileDe
                   ciHigh={type.interval?.ciHigh}
                   confidenceLabel={confidenceLabel(scale.confidence ?? undefined)}
                   coverageLabel={sections('answered', { count: scale.answered ?? sections('unknown') })}
+                  confidenceNote={scale.confidence === 'low' ? t('lowConfidenceNote') : undefined}
                   showClinicalOverride={showClinical}
                 />
                 {tiedWithNext && (
@@ -101,7 +107,7 @@ export function ProfileDetails({ scores, confidence, relevantCounts }: ProfileDe
             )
           })}
 
-          {!top3.some(({ code }) => code === 'SZD') && <ProfileScaleRows codes={['SZD']} {...scaleProps} />}
+          {remainingTraits.length > 0 && <ProfileScaleRows codes={remainingTraits} {...scaleProps} />}
 
           {/* Взаимодействие топ-2 */}
           {top3.length >= 2

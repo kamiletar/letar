@@ -480,6 +480,7 @@
     "title": "Your leading traits",
     "resourceNote": "Each trait is a resource, not a verdict: it has a superpower, a trap, and concrete practices for growth.",
     "tiedNote": "≈ these traits are about equally pronounced — their order may swap between sessions",
+    "lowConfidenceNote": "You’ve answered only a few questions on this scale. This description is preliminary and your result may change.",
     "ipsativeNote": "Trait order is ipsative: scales are compared within your own profile, not against other people. The range next to the score is a 95% precision guide that narrows as you answer more questions.",
     "risks": "Risk areas"
   },
@@ -494,7 +495,7 @@
     "audhdTitle": "AuDHD",
     "audhdDescription": "AuDHD is a term for autism and ADHD occurring in the same person. A predictable routine may help with overwhelm, for example, while following it day to day can be difficult. The same answer can have different explanations. Developmental history and everyday functioning matter when assessing both conditions.",
     "audhdSource": "On co-occurring autism and ADHD · Monash University",
-    "noCharacterData": "There are no answers yet to identify leading character traits.",
+    "noCharacterData": "There is too little data to describe your traits",
     "leadingRank": "{rank}. {label}",
     "answerCountsUnavailable": "The number of answers per scale is unavailable.",
     "noData": "No data",

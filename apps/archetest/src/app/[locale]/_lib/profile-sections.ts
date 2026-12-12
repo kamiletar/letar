@@ -71,6 +71,25 @@ export function getLeadingCharacterTraits(scores: ScaleValues<number>, counts?: 
     .sort((a, b) => b.score - a.score || a.code.localeCompare(b.code)).slice(0, 3)
 }
 
+export function getQualifiedLeadingCharacterTraits(
+  scores: ScaleValues<number>,
+  counts?: ScaleValues<number> | null,
+  confidence?: ScaleValues<ScaleConfidence> | null,
+) {
+  if (!counts) { return [] }
+
+  const qualified: ScaleValues<number> = {}
+  for (const code of CHARACTER_CODES) {
+    const scale = getProfileScale(code, scores, counts, confidence)
+    if (
+      scale.score === null || scale.answered === null || scale.confidence === 'insufficient'
+      || confidenceFromCount(scale.answered) === 'insufficient'
+    ) { continue }
+    qualified[code] = scale.score
+  }
+  return getLeadingCharacterTraits(qualified, counts)
+}
+
 export function getTriadCodesByScore(scores: ScaleValues<number>, counts?: ScaleValues<number> | null) {
   return HEXAGRAM_SCALE_CODES.map((code) => ({ code, score: getProfileScale(code, scores, counts).score }))
     .sort((a, b) => (b.score ?? -1) - (a.score ?? -1))

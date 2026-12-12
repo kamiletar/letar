@@ -21,7 +21,7 @@ const relevantCounts = fill(60)
 function renderIn(
   locale: 'ru' | 'en',
   values = scores,
-  counts = relevantCounts,
+  counts: React.ComponentProps<typeof ProfileDetails>['relevantCounts'] = relevantCounts,
   scaleConfidence: typeof confidence | null = confidence,
 ) {
   const onError = vi.fn()
@@ -41,6 +41,54 @@ describe('ProfileDetails + DevelopmentalProfileCard: строки из messages'
   })
   afterEach(() => {
     vi.unstubAllGlobals()
+  })
+
+  it.each(['ru', 'en'] as const)('%s: оставляет 100% с одним ответом только в измеренных строках', (locale) => {
+    const values = { ...fill(0), SZD: 100 }
+    const counts = { SZD: 1 }
+    const messages = locale === 'ru' ? ruMessages : enMessages
+    const { container } = renderIn(locale, values, counts, null)
+    expect(screen.queryAllByRole('heading', { name: /^\d+\./ })).toHaveLength(0)
+    expect(screen.queryByText(messages.profileDetails.dynamic, { exact: true })).not.toBeInTheDocument()
+    expect(container.querySelector('[data-profile-scale="SZD"]')).toHaveTextContent('100%')
+    expect(
+      screen.getByText(
+        locale === 'ru' ? 'Для описания черт пока мало данных' : 'There is too little data to describe your traits',
+      ),
+    )
+      .toBeInTheDocument()
+  })
+
+  it.each(['ru', 'en'] as const)('%s: выбирает 1, 2 или 3 подтверждённые черты до расчёта мест', (locale) => {
+    const messages = locale === 'ru' ? ruMessages : enMessages
+    const values = { ...fill(0), SZD: 100, PAR: 80, OBC: 80, DEP: 60 }
+    const { unmount } = renderIn(locale, values, { SZD: 1, PAR: 15 }, null)
+    expect(screen.getAllByRole('heading', { name: /^\d+\./ })).toHaveLength(1)
+    expect(screen.queryByText(messages.profileDetails.dynamic, { exact: true })).not.toBeInTheDocument()
+    unmount()
+
+    const two = renderIn(locale, values, { SZD: 1, PAR: 15, OBC: 8 }, null)
+    expect(screen.getAllByRole('heading', { name: /^\d+\./ })).toHaveLength(2)
+    expect(screen.getByText(messages.profileDetails.dynamic, { exact: true })).toBeInTheDocument()
+    expect(screen.getByText(messages.profileDetails.tiedNote)).toBeInTheDocument()
+    expect(screen.getByText(locale === 'ru' ? 'Ответов: 8' : 'Answers: 8')).toBeInTheDocument()
+    expect(screen.getAllByText(/Низкая точность|Low accuracy/).length).toBeGreaterThan(0)
+    two.unmount()
+
+    renderIn(locale, values, { SZD: 1, PAR: 15, OBC: 8, DEP: 12 }, null)
+    const dependency = getPersonalityType('DEP')
+    expect(
+      screen.getByRole('heading', {
+        name: `3. ${locale === 'ru' ? dependency.label : dependency.labelEn} ${
+          locale === 'ru' ? dependency.archetype : dependency.archetypeEn
+        }`,
+      }),
+    ).toBeInTheDocument()
+  })
+
+  it.each(['ru', 'en'] as const)('%s: неизвестное покрытие не даёт места даже с высокой точностью', (locale) => {
+    renderIn(locale, scores, null)
+    expect(screen.queryAllByRole('heading', { name: /^\d+\./ })).toHaveLength(0)
   })
 
   it.each(['ru', 'en'] as const)('%s: характер, нейроотличия и триады в отдельном порядке', (locale) => {

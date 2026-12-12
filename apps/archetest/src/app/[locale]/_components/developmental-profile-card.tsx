@@ -22,6 +22,7 @@ interface DevelopmentalProfileCardProps {
   /** Метка достоверности (например «Низкая точность»); null/undefined — не показывать */
   confidenceLabel?: string | null
   coverageLabel?: string
+  confidenceNote?: string
   /** Показывать ли клинический ярлык (психолог/админ). По умолчанию берётся из роли. */
   showClinicalOverride?: boolean
 }
@@ -42,6 +43,7 @@ export function DevelopmentalProfileCard({
   ciHigh,
   confidenceLabel,
   coverageLabel,
+  confidenceNote,
   showClinicalOverride,
 }: DevelopmentalProfileCardProps) {
   const locale = useLocale()
@@ -109,6 +111,8 @@ export function DevelopmentalProfileCard({
               )}
             </HStack>
           )}
+
+          {confidenceNote && <Text fontSize="sm" color="warning.fg">{confidenceNote}</Text>}
 
           {/* Блок 1: Суперсила */}
           {superpower && (
