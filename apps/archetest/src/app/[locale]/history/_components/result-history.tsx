@@ -1,7 +1,7 @@
 'use client'
 
 import { Box, Button, Heading, HStack, Icon, SimpleGrid, Tabs, Text, VStack } from '@chakra-ui/react'
-import { useFormatter, useTranslations } from 'next-intl'
+import { useFormatter, useLocale, useTranslations } from 'next-intl'
 import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import {
   LuArrowLeft,
@@ -15,9 +15,11 @@ import {
 } from 'react-icons/lu'
 import type { getResultHistoryAction } from '../../_actions/result-history.action'
 import { PersonalityRadarChart } from '../../_components/personality-radar-chart'
+import { findRecentProfileChange, getHistoryScalePoint } from '../../_lib/profile-history'
+import { formatProfilePercent } from '../../_lib/profile-sections'
 
 type History = NonNullable<Awaited<ReturnType<typeof getResultHistoryAction>>>
-type ProfilePoint = { id: string; completedAt: Date; score: number; relevantCount: number }
+type ProfilePoint = NonNullable<ReturnType<typeof getHistoryScalePoint>>
 const PLAY_INTERVAL_MS = 2000
 
 function HistorySelect({ label, value, onChange, options }: {
@@ -242,6 +244,7 @@ function ProfileComparison({ rows }: { rows: ProfilePoint[] }) {
 export function ResultHistory({ data }: { data: History }) {
   const t = useTranslations('history')
   const format = useFormatter()
+  const locale = useLocale()
   const [selectedIndex, setSelectedIndex] = useState(data.snapshots.length - 1)
   const [playing, setPlaying] = useState(false)
   const [scaleCode, setScaleCode] = useState<string | null>(null)
@@ -260,13 +263,18 @@ export function ResultHistory({ data }: { data: History }) {
     [data.scales, profile],
   )
   const points = activeScale
-    ? data.snapshots.flatMap(({ id, completedAt, profile }) => {
-      const code = activeScale.code
-      return !profile || profile.confidence[code] === 'insufficient'
-        ? []
-        : [{ id, completedAt, score: profile.normalized[code], relevantCount: profile.relevantCounts[code] }]
+    ? data.snapshots.flatMap((snapshot) => {
+      const point = getHistoryScalePoint(snapshot, activeScale.code)
+      return point ? [point] : []
     })
     : []
+  const recent = useMemo(() =>
+    findRecentProfileChange(
+      data.snapshots,
+      data.scales.map(({ code }) => code),
+      (date) => format.dateTime(date, { dateStyle: 'medium' }),
+    ), [data.scales, data.snapshots, format])
+  const recentLabel = data.scales.find(({ code }) => code === recent?.code)?.label
 
   useEffect(() => {
     if (!playing) {
@@ -335,6 +343,42 @@ export function ResultHistory({ data }: { data: History }) {
 
       <Tabs.Content value="changes" pt={4}>
         <VStack align="stretch" gap={5} borderWidth="1px" borderRadius="2xl" p={{ base: 4, md: 7 }}>
+          <Box
+            as="section"
+            id="recent-profile-change"
+            aria-labelledby="recent-profile-title"
+            scrollMarginTop="6rem"
+            p={{ base: 3, md: 4 }}
+            bg="bg.subtle"
+            borderRadius="lg"
+          >
+            <Heading as="h2" id="recent-profile-title" size="md">{t('whatChanged')}</Heading>
+            {recent
+              ? (
+                <VStack mt="2" align="stretch" gap="1">
+                  <Text fontWeight="semibold">{recentLabel}</Text>
+                  {[recent.earlier, recent.later].map((point) => (
+                    <Text key={point.id} fontSize="sm">
+                      {t('recentPoint', {
+                        date: format.dateTime(point.completedAt, { dateStyle: 'medium' }),
+                        score: formatProfilePercent(point.score, locale),
+                        answers: t('answers', { count: point.relevantCount }),
+                      })}
+                    </Text>
+                  ))}
+                  <Text fontWeight="semibold">
+                    {t('points', {
+                      value: format.number(recent.difference, {
+                        maximumFractionDigits: 1,
+                        signDisplay: 'exceptZero',
+                      }),
+                    })}
+                  </Text>
+                  <Text color="fg.muted" fontSize="sm">{t('recentChangeHint')}</Text>
+                </VStack>
+              )
+              : <Text mt="2" color="fg.muted" fontSize="sm">{t('noRecentChange')}</Text>}
+          </Box>
           {activeScale
             ? (
               <>

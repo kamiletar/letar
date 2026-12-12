@@ -230,6 +230,10 @@
     }
   },
   "history": {
+    "whatChanged": "What changed",
+    "recentPoint": "{date} · {score} · {answers}",
+    "recentChangeHint": "New answers affect the scale score. The difference shows how the score changed as answers accumulated.",
+    "noRecentChange": "There are no two dates yet with enough data and new answers for the same scale.",
     "title": "Result history",
     "profile": "My profile",
     "description": "See how your profile took shape as you completed the test.",

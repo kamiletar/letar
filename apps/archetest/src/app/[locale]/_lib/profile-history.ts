@@ -1,3 +1,4 @@
+import type { PersonalityTypeCode } from '../_data/personality-types'
 import { type AnsweredQuestionInput, computeScoresCore, type QuizOptionData, type QuizScores } from './scoring-core'
 
 interface CompletedPortion {
@@ -40,4 +41,36 @@ export function buildProfileHistory(portions: readonly CompletedPortion[], quest
     }
     return [{ id, completedAt, profile }]
   })
+}
+
+type Snapshot = ReturnType<typeof buildProfileHistory>[number]
+
+export function getHistoryScalePoint({ id, completedAt, profile }: Snapshot, code: PersonalityTypeCode) {
+  const confidence = profile?.confidence[code]
+  const score = profile?.normalized[code]
+  const relevantCount = profile?.relevantCounts[code]
+  if (
+    !confidence || confidence === 'insufficient'
+    || score === undefined || !Number.isFinite(score) || score < 0 || score > 100
+    || relevantCount === undefined || !Number.isInteger(relevantCount) || relevantCount <= 0
+  ) { return null }
+  return { id, completedAt, score, relevantCount }
+}
+
+export function findRecentProfileChange(
+  snapshots: readonly Snapshot[],
+  order: readonly PersonalityTypeCode[],
+  dayKey: (date: Date) => string,
+) {
+  const [before, after] = snapshots.filter(({ profile }) => profile !== null).slice(-2)
+  if (!before || !after || dayKey(before.completedAt) === dayKey(after.completedAt)) { return null }
+
+  for (const code of order) {
+    const earlier = getHistoryScalePoint(before, code)
+    const later = getHistoryScalePoint(after, code)
+    if (earlier && later && later.relevantCount > earlier.relevantCount) {
+      return { code, earlier, later, difference: later.score - earlier.score }
+    }
+  }
+  return null
 }

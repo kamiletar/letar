@@ -65,7 +65,13 @@ function renderResults(locale: 'ru' | 'en', props: Partial<Parameters<typeof Qui
           portion={{ answered: 12, skipped: 0, saveStatus: 'saved' }}
           onRestart={() => undefined}
           onContinue={() => undefined}
-          progress={{ totalAnswered: 630, totalQuestions: 2096, coveragePercent: 30, availableCount: 1466 }}
+          progress={{
+            totalAnswered: 630,
+            totalQuestions: 2096,
+            coveragePercent: 30,
+            availableCount: 1466,
+            sessionsCount: 1,
+          }}
           xpCountedToday={false}
           {...props}
         />
@@ -86,6 +92,32 @@ describe('QuizResults: строки интерфейса из messages', () => {
 
   beforeEach(() => viewport(false))
   afterEach(() => vi.unstubAllGlobals())
+
+  it.each(['ru', 'en'] as const)('%s: после второй сохранённой порции ведёт к изменениям', (locale) => {
+    const ru = locale === 'ru'
+    const progress = { totalAnswered: 8, totalQuestions: 20, coveragePercent: 40, availableCount: 12, sessionsCount: 2 }
+    renderResults(locale, { progress })
+    expect(screen.getByRole('link', { name: ru ? 'Что добавилось' : 'What changed' })).toHaveAttribute(
+      'href',
+      (ru ? '' : '/en') + '/history#recent-profile-change',
+    )
+  })
+
+  it('первая порция и ошибка остаются ссылкой на историю, гостю она не предлагается', () => {
+    const progress = { totalAnswered: 8, totalQuestions: 20, coveragePercent: 40, availableCount: 12, sessionsCount: 1 }
+    const first = renderResults('ru', { progress })
+    expect(screen.getByRole('link', { name: 'История результатов' })).toHaveAttribute('href', '/history')
+    first.unmount()
+    const error = renderResults('ru', {
+      progress: { ...progress, sessionsCount: 2 },
+      portion: { answered: 8, skipped: 0, saveStatus: 'failed' },
+    })
+    expect(screen.getByRole('link', { name: 'История результатов' })).toHaveAttribute('href', '/history')
+    expect(screen.queryByRole('link', { name: 'Что добавилось' })).not.toBeInTheDocument()
+    error.unmount()
+    renderResults('ru', { isAuthenticated: false, progress })
+    expect(screen.queryByRole('link', { name: 'История результатов' })).not.toBeInTheDocument()
+  })
 
   it.each(['ru', 'en'] as const)('%s: приглашение содержит только URL главной текущего языка', (locale) => {
     const previousUrl = window.location.href
@@ -226,7 +258,13 @@ describe('QuizResults: строки интерфейса из messages', () => {
 
   it('число кнопки «ещё» ограничено доступными вопросами', () => {
     renderResults('ru', {
-      progress: { totalAnswered: 2080, totalQuestions: 2096, coveragePercent: 99, availableCount: 16 },
+      progress: {
+        totalAnswered: 2080,
+        totalQuestions: 2096,
+        coveragePercent: 99,
+        availableCount: 16,
+        sessionsCount: 1,
+      },
     })
     expect(screen.getAllByText('Пройти ещё 16 вопросов').length).toBe(2)
   })

@@ -84,6 +84,7 @@ export interface SubmitQuizResult {
     totalQuestions: number
     coveragePercent: number
     availableCount: number
+    sessionsCount: number
   } | null
 }
 
@@ -254,10 +255,10 @@ export async function submitQuizAction(
     validity.isValid ? recalcLeaderboardEntry(session.user.id) : Promise.resolve(null),
     // Считаем прогресс после сохранения
     (async () => {
-      const [totalQuestions, _answeredCount, skippedCount] = await Promise.all([
+      const [totalQuestions, sessionsCount, skippedCount] = await Promise.all([
         db.quizQuestion.count({ where: { active: true } }),
-        db.quizAnswer.count({
-          where: { session: { userId: session.user.id } },
+        db.quizSession.count({
+          where: { userId: session.user.id, completedAt: { not: null } },
         }),
         db.quizSkippedQuestion.count({
           where: { session: { userId: session.user.id } },
@@ -276,6 +277,7 @@ export async function submitQuizAction(
         totalQuestions,
         coveragePercent: totalQuestions > 0 ? Math.round((totalAnswered / totalQuestions) * 1000) / 10 : 0,
         availableCount,
+        sessionsCount,
       }
     })(),
     // Валидные сессии этих UTC-суток, созданные ДО текущей (сама сессия уже в БД)

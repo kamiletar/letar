@@ -262,7 +262,6 @@ export function QuizContainer({
           setProgress((prev) => ({
             ...result.data!.progress!,
             totalSkipped: prev?.totalSkipped ?? 0,
-            sessionsCount: (prev?.sessionsCount ?? 0) + 1,
             cumulativeScores: prev?.cumulativeScores ?? null,
             averagedScores: result.data!.averagedScores,
           }))
@@ -418,7 +417,7 @@ export function QuizContainer({
               totalQuestions: result.data!.progress!.totalQuestions,
               coveragePercent: result.data!.progress!.coveragePercent,
               availableCount: result.data!.progress!.availableCount,
-              sessionsCount: (prev?.sessionsCount ?? 0) + 1,
+              sessionsCount: result.data!.progress!.sessionsCount,
               cumulativeScores: prev?.cumulativeScores ?? null,
               averagedScores: result.data!.averagedScores,
             }))
@@ -762,7 +761,7 @@ export function QuizContainer({
                           totalQuestions: result.data!.progress!.totalQuestions,
                           coveragePercent: result.data!.progress!.coveragePercent,
                           availableCount: result.data!.progress!.availableCount,
-                          sessionsCount: (prev?.sessionsCount ?? 0) + 1,
+                          sessionsCount: result.data!.progress!.sessionsCount,
                           cumulativeScores: prev?.cumulativeScores ?? null,
                           averagedScores: result.data!.averagedScores,
                         }))
@@ -806,6 +805,7 @@ export function QuizContainer({
               totalQuestions: progress.totalQuestions,
               coveragePercent: progress.coveragePercent,
               availableCount: progress.availableCount,
+              sessionsCount: progress.sessionsCount,
             }
             : undefined}
         />

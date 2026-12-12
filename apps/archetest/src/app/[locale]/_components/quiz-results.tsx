@@ -69,6 +69,7 @@ interface QuizResultsProps {
     totalQuestions: number
     coveragePercent: number
     availableCount: number
+    sessionsCount: number
   }
 }
 
@@ -212,6 +213,7 @@ export function QuizResults({
   const leadingType = leading && getPersonalityType(leading.code)
   const leadingAnswers = leading && relevantCounts?.[leading.code]
   const practice = leading && getGrowthPractices(leading.code)[0]
+  const hasRecentChange = portion.saveStatus === 'saved' && (progress?.sessionsCount ?? 0) >= 2
 
   return (
     <Container id="quiz-results" maxW="6xl" pt={8} pb="calc(var(--letar-cookie-banner-height, 0px) + 2rem)">
@@ -475,7 +477,9 @@ export function QuizResults({
           </Box>
           {isAuthenticated && (
             <Button asChild size="md" variant="outline" minH="44px">
-              <LocalizedLink href="/history">{history('title')}</LocalizedLink>
+              <LocalizedLink href={hasRecentChange ? '/history#recent-profile-change' : '/history'}>
+                {history(hasRecentChange ? 'whatChanged' : 'title')}
+              </LocalizedLink>
             </Button>
           )}
         </VStack>

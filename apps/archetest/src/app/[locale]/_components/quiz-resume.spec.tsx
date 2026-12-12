@@ -66,14 +66,15 @@ vi.mock('./quiz-question-card', () => ({
 }))
 vi.mock('./quiz-results', () => ({
   QuizResults: (
-    { onRestart, scores, relevantCounts, portion }: Pick<
+    { onRestart, scores, relevantCounts, portion, progress }: Pick<
       React.ComponentProps<typeof import('./quiz-results').QuizResults>,
-      'onRestart' | 'scores' | 'relevantCounts' | 'portion'
+      'onRestart' | 'scores' | 'relevantCounts' | 'portion' | 'progress'
     >,
   ) => (
     <>
       <button onClick={onRestart}>Пройти заново</button>
       <output data-testid="portion">{JSON.stringify(portion)}</output>
+      <output data-testid="session-count">{progress?.sessionsCount}</output>
       <output data-testid="coverage">
         {JSON.stringify({
           leading: getLeadingCharacterTraits(scores, relevantCounts),
@@ -489,11 +490,17 @@ describe('Очередь отправки полного теста', () => {
   it('после регистрации сохраняет гостевые ответы и показывает результаты', async () => {
     finishAsGuest()
     const pending = JSON.parse(sessionStorage.getItem('quiz_pending')!)
-    vi.mocked(submitQuizAction).mockResolvedValue(savedResult)
+    vi.mocked(submitQuizAction).mockResolvedValue({
+      data: {
+        ...savedResult.data!,
+        progress: { totalAnswered: 8, totalQuestions: 20, coveragePercent: 40, availableCount: 12, sessionsCount: 2 },
+      },
+    })
     mount('новая выборка', 'new-user')
     expect(screen.getByText('Сохраняем', { exact: true })).toBeVisible()
     expect(await screen.findByRole('button', { name: 'Пройти заново' })).toBeInTheDocument()
     expect(JSON.parse(screen.getByTestId('portion').textContent!)).toHaveProperty('saveStatus', 'saved')
+    expect(screen.getByTestId('session-count')).toHaveTextContent('2')
     expect(submitQuizAction).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({
       seed: pending.seed,
       answers: pending.answers,
