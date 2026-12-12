@@ -1,6 +1,6 @@
 # create-letar
 
-CLI для самостоятельного workspace Nx и Bun. Версия 0.5.1. Требуются Node.js 24 от 24.22.1,
+CLI для самостоятельного workspace Nx и Bun. Версия 0.5.2. Требуются Node.js 24 от 24.22.1,
 Bun 1.4.4 или 1.4.5 и доступ к npm registry и plugins.dprint.dev. Глобальный Nx не требуется.
 
 ## Создание workspace из npm
@@ -21,6 +21,26 @@ npx create-letar@next my-app
 Для проекта Ками укажи `--auth hub`, чтобы подключить Ключницу. Для приложения без аккаунтов
 передай `--auth none`. Настройка SQL, SMTP и OIDC — в [README генератора](/libs/nx-starter/README.md#вход-и-аккаунты).
 
+## Диагностика установки
+
+```sh
+npx create-letar@next my-app --doctor
+npx create-letar@next my-games --doctor --example games --json
+```
+
+Перед установкой укажи новый путь, после сбоя или для проверки укажи корень проекта.
+Диагностика читает файлы и версии инструментов. Она проверяет Node, Bun, Git, а для
+игрового профиля ещё Docker Compose и доступность Docker Engine. Для существующего
+проекта профиль определяется по `package.json`. Проверяются `bun.lock`, `AGENTS.md`,
+`.letar/AGENTS.base.md`, установленный Nx и совпадение версии `@letar/nx` с манифестом.
+При проверке локального архива перед установкой передай тот же `--plugin-tarball`.
+
+JSON содержит `schemaVersion: 1`, `cliVersion`, `destination`, `state`, `profile`,
+`starterVersion`, `ok`, `checks` и `nextStep`. `state` описывает каталог: `absent`,
+`ready`, `incomplete`, `foreign` или `inaccessible`. `ok` учитывает и проверки среды.
+Код `0` означает, что блокирующих проблем нет, `2` — в отчёте есть блокирующая проблема,
+`1` — ошибка вызова CLI. Отсутствие Git показывается как предупреждение.
+
 ## Создание workspace из локальных пакетов
 
 Для проверки локальной сборки собери пакеты из корня Letar и упакуй оба артефакта:
@@ -32,7 +52,7 @@ npm pack ./libs/create-letar/dist --pack-destination .claude/artifacts/starter
 npm pack ./libs/nx-starter/dist --pack-destination .claude/artifacts/starter
 $artifacts = (Resolve-Path .claude/artifacts/starter).Path
 Set-Location $env:TEMP
-bunx --package "$artifacts/create-letar-0.5.1.tgz" create-letar my-app --plugin-tarball "$artifacts/letar-nx-0.5.1.tgz"
+bunx --package "$artifacts/create-letar-0.5.2.tgz" create-letar my-app --plugin-tarball "$artifacts/letar-nx-0.5.2.tgz"
 Set-Location my-app
 bun run dev
 ```

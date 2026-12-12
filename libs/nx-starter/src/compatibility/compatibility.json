@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pluginVersion": "0.5.1",
+  "pluginVersion": "0.5.2",
   "status": "workspace",
   "runtime": {
     "node": "24.22.1",
