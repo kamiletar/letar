@@ -1,0 +1,19 @@
+{
+  "name": "bangle-nav",
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "projectType": "application",
+  "targets": {
+    "format": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "dprint fmt",
+        "cwd": "apps/bangle-nav"
+      }
+    }
+  },
+  "tags": [
+    "scope:bangle-nav",
+    "type:embedded",
+    "owner:letar"
+  ]
+}
