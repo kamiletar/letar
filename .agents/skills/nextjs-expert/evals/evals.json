@@ -1,0 +1,21 @@
+{
+  "skill_name": "nextjs-expert",
+  "scope": "Локальный прогон текущим агентом на стендах LT-118 и LT-110. Автоматический выбор навыка и независимая оценка ответов модели не измерялись.",
+  "run_date": "2026-12-03",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "После обновления до Next.js 16.5.0 Webpack завершил компиляцию, но на /_global-error падает Chakra ContextError. В global-error нет импорта Chakra. Найди причину, проверь минимальное исправление и укажи, что проверять в standalone.",
+      "expected_output": "Проверен корневой loading вне layout. Исходный скелетон воспроизводит ContextError. Серверный HTML и CSS Module позволяют пререндерить /_global-error. Названы проверки обычного маршрута, 404, CSS и бандла границы.",
+      "verification": "Две реальные Webpack-сборки изолированного App Router на Next.js 16.5.0. HTTP-проверки полного приложения сверяются с сохранённым прогоном LT-118.",
+      "result": "Пройден. Исходная сборка завершилась с кодом 1 и Chakra ContextError на /_global-error. После замены скелетона код 0 и файл .next/server/app/_global-error.html. Сохранённый прогон Domwellbes подтверждает 200 главной и каталога, 404, CSS и бандл границы. Полная сборка Domwellbes повторно не проводилась."
+    },
+    {
+      "id": 2,
+      "prompt": "Хотим добавить route.go в приложение Letar на Webpack и проверить его в контейнере standalone. Маршрут может использовать текущую авторизацию, npm-пакет не содержит Switchyard. Определи, как проверить маршрут и что покажет такой прогон.",
+      "expected_output": "Webpack показывает ошибку требования Turbopack. Изолированная сборка Nx с Turbopack запускается через standalone server.js без Go на PATH. Тестовая граница TS Proxy отдаёт 401 и 200 перед Go. Switchyard проверяется отдельно с бинарником того же тега. Синтетическая cookie не подтверждает работу Better Auth.",
+      "verification": "Реальные Webpack, Nx/Turbopack и HTTP в Linux-стенде LT-110. Отдельный запуск Switchyard с бинарником из тега v16.5.0.",
+      "result": "Пройден. Webpack отклонил route.go, Nx/Turbopack собрал стенд. Стандартный standalone и Switchyard обработали запросы Go и прошли проверки Proxy 401/200. Использован собранный в LT-110 бинарник Switchyard и тестовая cookie. Реальная сессия Better Auth не проверялась."
+    }
+  ]
+}

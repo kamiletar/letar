@@ -1,7 +1,7 @@
 ---
 name: infra-deps-update
-description: Используй этот скилл, когда нужно обновить зависимости монорепо Letar через Bun, устранить audit-находки обновлением пакетов или продолжить прерванные проверки после обновления. Проверяет намеренные пины, патчи, регрессии ORM и безопасный граф сборки.
-allowed-tools: Bash(bun outdated:*), Bash(bun update:*), Bash(bun add:*), Bash(bun audit:*), Bash(bun install:*), Bash(bun scripts/check-all.mjs:*), Bash(bun scripts/check-peer-deps.mjs:*), Bash(bun scripts/check-patched-deps.mjs:*), Bash(bun patch:*), Bash(nx run-many:*), Bash(nx typecheck:tsgo:*)
+description: Используй этот скилл, когда нужно обновить зависимости монорепо Letar через Bun, устранить audit-находки обновлением пакетов, разобраться в расхождении bun.lock с версиями сабмодулей или продолжить прерванные проверки после обновления. Проверяет намеренные пины, патчи, регрессии ORM и безопасный граф сборки.
+allowed-tools: Bash(bun outdated:*), Bash(bun update:*), Bash(bun add:*), Bash(bun audit:*), Bash(bun install:*), Bash(bun scripts/check-all.mjs:*), Bash(bun scripts/check-lock-workspace-versions.mjs:*), Bash(bun scripts/check-peer-deps.mjs:*), Bash(bun scripts/check-patched-deps.mjs:*), Bash(bun patch:*), Bash(nx run-many:*), Bash(nx typecheck:tsgo:*)
 disable-model-invocation: true
 ---
 
@@ -29,6 +29,22 @@ bun scripts/check-all.mjs --group=deps
 peer-отчёт и diff lockfile с исходным состоянием. `check-peer-deps.mjs` всегда возвращает 0:
 это отчёт, а не gate; Bun install может вообще не предупредить о peer-конфликте.
 Pre-commit повторяет часть проверок. Зелёный CI не покрывает отсутствующие приватные submodules.
+
+### Lock-файл и записанные SHA сабмодулей
+
+Если обновление меняет `bun.lock`, после подготовки файлов в индексе и после коммита
+выполни соответственно:
+
+```bash
+bun scripts/check-lock-workspace-versions.mjs --index
+bun scripts/check-lock-workspace-versions.mjs --ref=HEAD
+```
+
+Первый запуск читает `bun.lock`, манифесты и SHA сабмодулей из индекса. Второй проверяет
+те же данные в коммите. При расхождении прерви коммит и исправь подготовленный lock-файл.
+При сообщении «неполное покрытие» укажи непроверенные workspace в отчёте, даже при коде 0.
+Если Bun подтянул локальные версии сабмодулей или отличаются карты зависимостей, прочитай
+[сверку lock-файла](references/verification.md#lock-файл-и-записанные-sha-сабмодулей).
 
 ### Пины
 
@@ -72,9 +88,10 @@ nx run-many -t build --graph=.claude/artifacts/deps-build-graph.json
 
 Проверь `tasks.tasks`, пути `tasks.dependencies` и команды сомнительных prerequisites.
 Исключение проекта не исключает транзитивно востребованный `db:template`.
-Шаг сброса пользовательской dev-БД ради шаблона изолируй либо исключи зависящие
-от него build-targets; затем пересоздай и проверь итоговый граф.
-Разбор: [транзитивный build и dev-БД](/.claude/docs/nx-build-transitive-dev-db-reset.md).
+Если команда пишет в пользовательскую dev-БД, изолируй её или исключи зависимые targets.
+Перед исполнением повторно проверь итоговый граф. Для SQLite-шаблона проверь сохранность
+предыдущего шаблона, dev-БД и журналов при успехе и ошибке генератора.
+Порядок проверки описан в [разборе транзитивной сборки](/.claude/docs/nx-build-transitive-dev-db-reset.md).
 
 После проверки графа запускай build с выбранными `--projects`/`--exclude`.
 Проверь запуск представительного собранного приложения по HTTP и останови свой временный сервер.
@@ -92,17 +109,30 @@ nx run-many -t build --graph=.claude/artifacts/deps-build-graph.json
 Для продолжения и диагностики среды прочитай
 [references/verification.md](references/verification.md#повторы-и-среда).
 
+### Сбой после обновления
+
+Если происхождение сбоя неизвестно, повтори один и тот же target до и после обновления
+в отдельных checkout с записанными lock-файлами и SHA сабмодулей. Для DB-тестов подготовь
+пустую БД со схемой для каждой пары «проект и ревизия». Сверь, что тест использует URL этой БД
+и выполнился без пропуска. См. [контрольный прогон](references/verification.md#контрольный-прогон-до-и-после-обновления).
+
 ## Типичные ошибки и подводные камни
 
+- При обновлении в общем рабочем дереве Bun записал в lock версии шести приватных приложений из рабочего дерева.
+  Локальный frozen install прошёл. Сверка подготовленного lock по записанным SHA
+  отделила это расхождение от обновления зависимостей.
 - Minor ORM может нарушить права: в LT-086 сравнение 3.9.8/3.10.3 обнаружило реальный обход.
   Защита и условия снятия пинов — LT-087.
 - Не переноси патч механически: Chakra 3.38.0 уже исправил порядок ключей memo.
 - Общий `theme:typegen` перезаписывает одну копию Chakra. `run-many --parallel=1` не гарантирует
   пару генерация+проверка; проверенный повтор — отдельные последовательные команды по приложениям.
 - Не отключай `NX_ISOLATE_PLUGINS` как постоянный рецепт: это ломало относительный next-intl config.
-- Не применяй db:push ради исправления отсутствующей колонки в тестовом dependency-прогоне.
+- Ошибка подключения Postgres может породить вторичные ошибки очистки фикстур. Сначала
+  сверяй адрес и схему тестовой БД. Для подготовки схемы используй только временную БД.
 - Успешный отдельный повтор flaky-теста не превращает общий gate в зелёный.
 - Проверяй конкретный отсутствующий бинарник Electron; не разрешай все lifecycle scripts подряд.
+- При `npx: EINVALIDTAGNAME` на scoped override Bun проверь вызов локального CLI через Nx.
+  См. [локальные инструменты сборки](references/verification.md#локальные-инструменты-сборки-и-electron).
 
 ## Завершение
 
@@ -113,6 +143,8 @@ nx run-many -t build --graph=.claude/artifacts/deps-build-graph.json
 
 ## Проверка навыка
 
-[evals/evals.json](evals/evals.json) — три сценария. Локальный запуск:
+[evals/evals.json](evals/evals.json) описывает сценарии. Локальный запуск:
 `bun .agents/skills/infra-deps-update/evals/run-evals.mjs`.
-Это изолированный dry-run, не независимая LLM-оценка и не новая установка зависимостей монорепо.
+Раннер использует установленные пакеты, Node с npm, Git и Docker с локальным образом
+`postgres:16-alpine`. Он выполняет проверки на фикстурах и явно помечает воспроизведение
+исторических измерений. Независимая LLM-оценка в этот запуск не входит.
