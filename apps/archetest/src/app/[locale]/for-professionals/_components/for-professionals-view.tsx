@@ -1,12 +1,13 @@
 import { Link } from '@/i18n/navigation'
-import { Box, Container, Heading, Link as ChakraLink, Table, Text, VStack } from '@chakra-ui/react'
+import { Box, Container, Heading, HStack, Link as ChakraLink, Table, Text, VStack } from '@chakra-ui/react'
 import { TouchLink } from '@letar/ui'
 import { useTranslations } from 'next-intl'
 import { Fragment, Suspense, useId } from 'react'
 import { ProfessionalLeadForm } from '../../_components/professional-lead-form'
 import { CORE_SCALE_COUNT, TOTAL_QUESTIONS } from '../../_data/bank-stats'
-import { PERSONALITY_TYPES } from '../../_data/personality-types'
+import { getPersonalityType, PERSONALITY_TYPES } from '../../_data/personality-types'
 import { SCALE_PROTOTYPES } from '../../_data/scale-prototypes'
+import { formatProfilePercent } from '../../_lib/profile-sections'
 import { ScaleTableScrollArea } from './scale-table-scroll-area'
 
 /**
@@ -20,6 +21,11 @@ export function ForProfessionalsView({ locale }: { locale: string }) {
   const t = useTranslations('forProfessionals')
   const scaleTableHeadingId = useId()
   const isRu = locale === 'ru'
+  const shortcuts = [
+    { id: 'read-profile', label: t('shortcuts.read') },
+    { id: 'report-example', label: t('shortcuts.example') },
+    { id: 'request-cabinet', label: t('shortcuts.request') },
+  ]
 
   return (
     <Container maxW="4xl" py={12}>
@@ -28,6 +34,22 @@ export function ForProfessionalsView({ locale }: { locale: string }) {
         <Text color="fg.muted">
           {t('subtitle')}
         </Text>
+        <HStack as="nav" aria-label={t('shortcuts.title')} gap="3" flexWrap="wrap">
+          {shortcuts.map(({ id, label }) => (
+            <ChakraLink
+              key={id}
+              href={`#${id}`}
+              minH="44px"
+              px="3"
+              borderWidth="1px"
+              borderRadius="md"
+              alignItems="center"
+              fontWeight="semibold"
+            >
+              {label}
+            </ChakraLink>
+          ))}
+        </HStack>
 
         {/* О тесте */}
         <Section title={t('about.title')}>
@@ -39,10 +61,14 @@ export function ForProfessionalsView({ locale }: { locale: string }) {
           </Text>
         </Section>
 
-        <Section title={t('reading.title')}>
+        <Section title={t('reading.title')} headingId="read-profile" shortcutTarget>
           <Text>{t('reading.percent')}</Text>
           <Text>{t('reading.missing')}</Text>
           <Text>{t('reading.newScales')}</Text>
+        </Section>
+
+        <Section title={t('shortcuts.example')} headingId="report-example" shortcutTarget>
+          <ReportExample locale={locale} />
         </Section>
 
         <Section title={t('export.title')}>
@@ -287,7 +313,7 @@ export function ForProfessionalsView({ locale }: { locale: string }) {
         </Section>
 
         {/* Заявка на связь (этап 5.7) */}
-        <Section title={t('lead.title')}>
+        <Section title={t('lead.title')} headingId="request-cabinet" shortcutTarget>
           <Text>
             {t('lead.text')}
           </Text>
@@ -315,13 +341,59 @@ export function ForProfessionalsView({ locale }: { locale: string }) {
   )
 }
 
+function ReportExample({ locale }: { locale: string }) {
+  const t = useTranslations('forProfessionals.reportExample')
+  const sections = useTranslations('profileSections')
+  const rows = [
+    { code: 'PAR', score: 47.1, answers: 14 },
+    { code: 'INA', score: 0, answers: 2 },
+    { code: 'HYI', score: null, answers: 0 },
+  ] as const
+  const captionId = useId()
+  return (
+    <>
+      <Text id={captionId} fontWeight="semibold">{t('synthetic')}</Text>
+      <Table.Root size="sm" tableLayout="fixed" aria-labelledby={captionId} w="full">
+        <Table.Header>
+          <Table.Row>
+            <Table.ColumnHeader w="45%">{t('scale')}</Table.ColumnHeader>
+            <Table.ColumnHeader>{t('score')}</Table.ColumnHeader>
+            <Table.ColumnHeader>{t('answers')}</Table.ColumnHeader>
+          </Table.Row>
+        </Table.Header>
+        <Table.Body>
+          {rows.map(({ code, score, answers }) => {
+            const type = getPersonalityType(code)
+            return (
+              <Table.Row key={code}>
+                <Table.Cell asChild overflowWrap="anywhere">
+                  <th scope="row">{code} · {locale === 'ru' ? type.label : type.labelEn}</th>
+                </Table.Cell>
+                <Table.Cell>{score === null ? sections('noData') : formatProfilePercent(score, locale)}</Table.Cell>
+                <Table.Cell>{answers}</Table.Cell>
+              </Table.Row>
+            )
+          })}
+        </Table.Body>
+      </Table.Root>
+      <Text color="fg.muted" fontSize="sm">{t('limits')}</Text>
+    </>
+  )
+}
+
 /** Секция с заголовком. `id` даёт якорь для ссылок из презентации и раздатки */
 function Section(
-  { title, id, headingId, children }: { title: string; id?: string; headingId?: string; children: React.ReactNode },
+  { title, id, headingId, shortcutTarget, children }: {
+    title: string
+    id?: string
+    headingId?: string
+    shortcutTarget?: boolean
+    children: React.ReactNode
+  },
 ) {
   return (
     <Box w="100%" id={id} scrollMarginTop="80px">
-      <Heading id={headingId} size="lg" mb={3}>
+      <Heading id={headingId} size="lg" mb={3} tabIndex={shortcutTarget ? -1 : undefined} scrollMarginTop="80px">
         {title}
       </Heading>
       <VStack align="start" gap={2}>

@@ -420,6 +420,19 @@
     }
   },
   "forProfessionals": {
+    "shortcuts": {
+      "title": "Professional guide sections",
+      "read": "How to read the profile",
+      "example": "Sample report",
+      "request": "Request cabinet access"
+    },
+    "reportExample": {
+      "synthetic": "Synthetic data",
+      "scale": "Scale",
+      "score": "Score",
+      "answers": "Answers",
+      "limits": "A score of 0% comes from answered items. A scale with no answers has no score. Coverage shows the number of answers, and drawing conclusions requires further assessment."
+    },
     "lead": {
       "title": "Want a cabinet for your clients?",
       "text": "Leave your contact and we will reach out to help set up your psychologist cabinet."
@@ -536,7 +549,7 @@
     "export": {
       "title": "PDF report",
       "contents": "The report includes a radar, a table of 27 scales with percentages and answer counts, interpretations and practices. The professional cabinet adds the three experimental indicators separately. A portion’s results and the cumulative profile are clearly labelled.",
-      "how": "Select “Save as PDF” on the results screen, in the expanded “My profile” section or in a client’s record. The browser opens a complete report in its print dialog; choose “Save as PDF”.",
+      "how": "On the results screen, select a report format and choose “Print / PDF”. In My Profile and a client’s record, “Save as PDF” opens the full report. Choose “Save as PDF” in the browser’s print dialog.",
       "privacy": "The browser creates the file. Individual answers, email, private professional notes and internal data are excluded. A client report contains the client’s name if provided. Obtain the client’s agreement before sharing the report with them or another professional."
     }
   },
