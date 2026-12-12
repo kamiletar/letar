@@ -87,6 +87,7 @@ export function QuizIntro({
   const locale = useLocale()
   const isRu = locale === 'ru'
   const [showProfile, setShowProfile] = useState(false)
+  const startButton = useRef<HTMLButtonElement>(null)
   useEffect(() => {
     if (window.location.hash === '#my-profile') {
       // oxlint-disable-next-line react/set-state-in-effect
@@ -171,7 +172,6 @@ export function QuizIntro({
             </Text>
           </Box>
           <LegacyExpressResult isAuthenticated={isAuthenticated} />
-          {isAuthenticated && userId && <PracticeBookmark key={userId} userId={userId} />}
 
           {/* Прогресс (для пользователей с историей) */}
           {hasProgress && (
@@ -286,6 +286,7 @@ export function QuizIntro({
           }
           <HStack gap={3} justify="center" w="100%">
             <Button
+              ref={startButton}
               size="lg"
               colorPalette="brand"
               flex={{ base: '1', sm: 'initial' }}
@@ -309,6 +310,7 @@ export function QuizIntro({
               </Button>
             )}
           </HStack>
+          {isAuthenticated && userId && <PracticeBookmark key={userId} userId={userId} returnFocus={startButton} />}
         </VStack>
       </StickyActionBar>
     </Container>

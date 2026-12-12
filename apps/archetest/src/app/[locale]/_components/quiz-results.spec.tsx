@@ -62,7 +62,7 @@ function renderResults(locale: 'ru' | 'en', props: Partial<Parameters<typeof Qui
         <QuizResults
           scores={{ ...scores, ...props.scores }}
           averagedScores={null}
-          portion={{ answered: 12, skipped: 0, saveStatus: 'saved' }}
+          portion={{ answered: 12, skipped: 0, saveStatus: props.isAuthenticated === false ? 'inTab' : 'saved' }}
           onRestart={() => undefined}
           onContinue={() => undefined}
           progress={{
@@ -92,6 +92,20 @@ describe('QuizResults: строки интерфейса из messages', () => {
 
   beforeEach(() => viewport(false))
   afterEach(() => vi.unstubAllGlobals())
+
+  it.each(['ru', 'en'] as const)('%s: подтверждает запись только сохранённой порции', (locale) => {
+    const ru = locale === 'ru'
+    const name = ru ? 'Эта порция' : 'This batch'
+    const confirmation = ru ? 'Порция сохранена' : 'Batch saved'
+    const saved = renderResults(locale)
+    expect(within(screen.getByRole('region', { name })).getByRole('status')).toHaveTextContent(confirmation)
+    saved.unmount()
+    const guest = renderResults(locale, { isAuthenticated: false })
+    expect(within(screen.getByRole('region', { name })).getByRole('status')).not.toHaveTextContent(confirmation)
+    guest.unmount()
+    renderResults(locale, { portion: { answered: 12, skipped: 3, saveStatus: 'failed' } })
+    expect(within(screen.getByRole('region', { name })).getByRole('status')).not.toHaveTextContent(confirmation)
+  })
 
   it.each(['ru', 'en'] as const)('%s: после второй сохранённой порции ведёт к изменениям', (locale) => {
     const ru = locale === 'ru'
@@ -241,7 +255,7 @@ describe('QuizResults: строки интерфейса из messages', () => {
     expect(screen.getByText('Пройдено: 630 из 2096 вопросов')).toBeTruthy()
     expect(screen.getByText('Ещё 1466 вопросов доступно для повышения точности')).toBeTruthy()
     expect(screen.getAllByText('Пройти ещё 50 вопросов').length).toBe(2)
-    expect(screen.getByText('XP за сегодня уже получены — каждый новый ответ уточняет профиль')).toBeTruthy()
+    expect(screen.getByText('XP за сегодня уже начислены.')).toBeVisible()
     expect(screen.getByText('Вернуться на главную')).toBeTruthy()
     expect(screen.getByText(/^Тест носит ориентировочный характер/)).toBeTruthy()
   })
@@ -251,7 +265,7 @@ describe('QuizResults: строки интерфейса из messages', () => {
     expect(screen.getByText('Completed: 630 of 2096 questions')).toBeTruthy()
     expect(screen.getByText('1466 more questions available for better accuracy')).toBeTruthy()
     expect(screen.getAllByText('Answer 50 more questions').length).toBe(2)
-    expect(screen.getByText('Today’s XP is already earned — every new answer refines your profile')).toBeTruthy()
+    expect(screen.getByText('Today’s XP has already been awarded.')).toBeVisible()
     expect(screen.getByText('Back to main')).toBeTruthy()
     expect(screen.getByText(/^This test is indicative/)).toBeTruthy()
   })

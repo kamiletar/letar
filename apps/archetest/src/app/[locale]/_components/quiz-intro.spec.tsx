@@ -38,25 +38,31 @@ function renderIntro(locale: 'ru' | 'en', isAuthenticated = false, userId?: stri
 }
 
 describe('первый экран теста', () => {
-  it('показывает локализованную закладку только владельцу и удаляет её', () => {
+  it('показывает локализованную закладку только владельцу и удаляет её', async () => {
     localStorage.clear()
     const key = 'archetest-practice-bookmark:account-a'
     localStorage.setItem(key, JSON.stringify({ version: 1, code: 'PAR', index: 0 }))
     const practice = getGrowthPractices('PAR')[0]!
     const ru = renderIntro('ru', true, 'account-a')
-    expect(screen.getByText(practice.text)).toBeVisible()
+    expect(screen.queryByText(practice.text)).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'К моей практике' }))
+    expect(await screen.findByText(practice.text)).toBeVisible()
     ru.unmount()
     const other = renderIntro('ru', true, 'account-b')
+    expect(screen.queryByRole('button', { name: 'К моей практике' })).not.toBeInTheDocument()
     expect(screen.queryByText(practice.text)).not.toBeInTheDocument()
     other.unmount()
     const guest = renderIntro('ru', false, 'account-a')
+    expect(screen.queryByRole('button', { name: 'К моей практике' })).not.toBeInTheDocument()
     expect(screen.queryByText(practice.text)).not.toBeInTheDocument()
     guest.unmount()
     renderIntro('en', true, 'account-a')
-    expect(screen.getByText(practice.textEn)).toBeVisible()
+    fireEvent.click(screen.getByRole('button', { name: 'Open my practice' }))
+    expect(await screen.findByText(practice.textEn)).toBeVisible()
     fireEvent.click(screen.getByRole('button', { name: 'Remove bookmark' }))
     expect(localStorage.getItem(key)).toBeNull()
     expect(screen.queryByText(practice.textEn)).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Open my practice' })).not.toBeInTheDocument()
   })
 
   it('показывает фактический размер порции и пример без изменения согласия', () => {

@@ -88,7 +88,7 @@
       "status": {
         "inTab": "In this tab",
         "saving": "Saving",
-        "saved": "Saved",
+        "saved": "Batch saved",
         "failed": "Not saved"
       }
     },
@@ -118,7 +118,7 @@
       },
       "moreAvailable": "{count} more questions available for better accuracy",
       "answerMore": "Answer {count} more questions",
-      "xpAlreadyEarned": "Today’s XP is already earned — every new answer refines your profile",
+      "xpAlreadyEarned": "Today’s XP has already been awarded.",
       "architectureTitle": "Personality Architecture",
       "backToMain": "Back to main",
       "shortDisclaimer": "This test is indicative and is not a diagnostic tool. Results do not replace a specialist consultation. If you experience difficulties, consult a qualified psychologist or psychotherapist.",
@@ -570,6 +570,8 @@
     "risks": "Risk areas"
   },
   "practiceBookmark": {
+    "open": "Open my practice",
+    "close": "Close",
     "title": "Saved practice",
     "save": "Save in this browser",
     "saved": "Saved in this browser",

@@ -1,8 +1,8 @@
 'use client'
 
-import { Box, Button, Heading, Text, VStack } from '@chakra-ui/react'
+import { Box, Button, Dialog, Portal, Text } from '@chakra-ui/react'
 import { useLocale, useTranslations } from 'next-intl'
-import { useId, useState, useSyncExternalStore } from 'react'
+import { type RefObject, useRef, useState, useSyncExternalStore } from 'react'
 import type { PersonalityTypeCode } from '../_data/personality-types'
 import {
   PRACTICE_BOOKMARK_CHANGED,
@@ -26,28 +26,57 @@ function usePracticeBookmark(userId: string) {
   return resolvePracticeBookmark(raw)
 }
 
-export function PracticeBookmark({ userId }: { userId: string }) {
+export function PracticeBookmark({ userId, returnFocus }: {
+  userId: string
+  returnFocus: RefObject<HTMLButtonElement | null>
+}) {
   const t = useTranslations('practiceBookmark')
   const isRu = useLocale() === 'ru'
-  const headingId = useId()
   const bookmark = usePracticeBookmark(userId)
   const [failedFor, setFailedFor] = useState<string | null>(null)
+  const close = useRef<HTMLButtonElement>(null)
 
   if (!bookmark) { return null }
   return (
-    <VStack as="section" aria-labelledby={headingId} align="start" p="4" borderWidth="1px" borderRadius="lg">
-      <Heading id={headingId} as="h2" size="sm">{t('title')}</Heading>
-      <Text fontSize="sm">{isRu ? bookmark.practice.text : bookmark.practice.textEn}</Text>
-      <Button
-        variant="outline"
-        size="sm"
-        minH="44px"
-        onClick={() => setFailedFor(removePracticeBookmark(userId) ? null : userId)}
-      >
-        {t('remove')}
-      </Button>
-      {failedFor === userId && <Text role="alert" fontSize="sm" color="error.fg">{t('removeError')}</Text>}
-    </VStack>
+    <Dialog.Root lazyMount unmountOnExit initialFocusEl={() => close.current}>
+      <Dialog.Trigger asChild>
+        <Button size="sm" variant="plain" minH="44px">{t('open')}</Button>
+      </Dialog.Trigger>
+      <Portal>
+        <Dialog.Backdrop />
+        <Dialog.Positioner pb="calc(var(--letar-cookie-banner-height, 0px) + 1rem)">
+          <Dialog.Content>
+            <Dialog.Header>
+              <Dialog.Title>{t('title')}</Dialog.Title>
+            </Dialog.Header>
+            <Dialog.Body>
+              <Dialog.Description>{isRu ? bookmark.practice.text : bookmark.practice.textEn}</Dialog.Description>
+              {failedFor === userId && (
+                <Text role="alert" mt="2" fontSize="sm" color="error.fg">{t('removeError')}</Text>
+              )}
+            </Dialog.Body>
+            <Dialog.Footer flexWrap="wrap">
+              <Button
+                variant="ghost"
+                minH="44px"
+                onClick={() => {
+                  if (removePracticeBookmark(userId)) {
+                    window.requestAnimationFrame(() => returnFocus.current?.focus())
+                  } else {
+                    setFailedFor(userId)
+                  }
+                }}
+              >
+                {t('remove')}
+              </Button>
+              <Dialog.CloseTrigger asChild>
+                <Button ref={close} variant="outline" position="static" minH="44px">{t('close')}</Button>
+              </Dialog.CloseTrigger>
+            </Dialog.Footer>
+          </Dialog.Content>
+        </Dialog.Positioner>
+      </Portal>
+    </Dialog.Root>
   )
 }
 

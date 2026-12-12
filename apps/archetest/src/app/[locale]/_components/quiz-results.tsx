@@ -371,12 +371,6 @@ export function QuizResults({
               <LuArrowRight />
               {t('results.answerMore', { count: Math.min(50, progress.availableCount) })}
             </Button>
-            {/* 5.9.3 (гибрид): XP раз в сутки — повторные порции дня уточняют профиль без XP */}
-            {xpCountedToday === false && (
-              <Text fontSize="xs" color="fg.muted" textAlign="center">
-                {t('results.xpAlreadyEarned')}
-              </Text>
-            )}
           </VStack>
         )}
 
@@ -424,6 +418,11 @@ export function QuizResults({
               {newAchievements.map((code) => <AchievementCard key={code} code={code} unlocked unlockedAt={now} />)}
             </HStack>
           </Box>
+        )}
+        {xpCountedToday === false && onContinue && progress && progress.availableCount > 0 && (
+          <Text fontSize="xs" color="fg.muted" textAlign="center">
+            {t('results.xpAlreadyEarned')}
+          </Text>
         )}
 
         {/* Блок привязки психолога — не для бумаги */}
