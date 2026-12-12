@@ -24,7 +24,7 @@ function NavLink({ href, children, active }: { href: string; children: string; a
       asChild
       variant="ghost"
       size="sm"
-      display={{ base: 'none', md: 'inline-flex' }}
+      display={{ base: 'none', lg: 'inline-flex' }}
       color={active ? 'brand.fg' : undefined}
       bg={active ? 'brand.subtle' : undefined}
     >
@@ -69,7 +69,7 @@ export function Header() {
             </HStack>
 
             {/* Десктоп: язык + авторизация */}
-            <HStack gap={3} display={{ base: 'none', md: 'flex' }}>
+            <HStack gap={3} display={{ base: 'none', lg: 'flex' }}>
               <CookieSettingsButton />
               <LanguageSwitcher />
               <HighContrastToggle />
@@ -90,7 +90,7 @@ export function Header() {
                 её принимали за переключатель темы («темы не различаются», аудит 2026-09-24).
                 Контраст теперь — подписанный переключатель в меню */
             }
-            <HStack gap={1} display={{ base: 'flex', md: 'none' }}>
+            <HStack gap={1} display={{ base: 'flex', lg: 'none' }}>
               <ColorModeButton aria-label={t('toggleTheme')} boxSize="11" minW="11" minH="11" />
               <MobileDrawer />
             </HStack>
