@@ -9,6 +9,9 @@
 больше не расходует весь бюджет `toPass` до повторного ввода. Браузерная регрессия
 `mugcup-e2e/src/hydration-retry.spec.ts` намеренно сбрасывает первый ввод.
 
+`checkWithHydrationRetry` и `setInputFilesWithHydrationRetry` используют такой же бюджет для
+вложенных действий и проверок. Регрессии без сервера запускаются через `nx e2e @letar/e2e-testing`.
+
 ## Проблема
 
 Staging-раннер (s3, `run_e2e`) физически не имеет доступа к `DATABASE_URL` приложения — прямая

@@ -391,7 +391,7 @@
     },
     "apps/animatrona": {
       "name": "@letar/animatrona",
-      "version": "0.57.4",
+      "version": "0.57.5",
       "dependencies": {
         "@letar/animatrona-types": "workspace:*",
         "@letar/animatrona-ui": "workspace:*",
@@ -1300,7 +1300,7 @@
     },
     "libs/e2e-testing": {
       "name": "@letar/e2e-testing",
-      "version": "0.2.1",
+      "version": "0.2.2",
     },
     "libs/eager-jsx-check": {
       "name": "@letar/eager-jsx-check",
