@@ -1,127 +1,72 @@
 'use client'
 
-import { Link } from '@/i18n/navigation'
 import { useSession } from '@/lib/auth-client'
-import { Alert, Button, Card, HStack, Input, Text, VStack } from '@chakra-ui/react'
+import { Card, HStack, Text, VStack } from '@chakra-ui/react'
 import { useTranslations } from 'next-intl'
-import { useCallback, useEffect, useState } from 'react'
-import { LuLink, LuSettings, LuShieldCheck, LuUser } from 'react-icons/lu'
-import { getMyLinkedPsychologistsAction, linkPsychologistAction } from '../_actions/psychologist.action'
+import { useEffect, useRef, useState } from 'react'
+import { LuShieldCheck, LuUser } from 'react-icons/lu'
+import { getMyLinkedPsychologistsAction } from '../_actions/psychologist.action'
+import { PsychologistAccessPreview, PsychologistAccessSettingsLink } from './psychologist-access-preview'
 
-/**
- * Блок привязки психолога на странице результатов
- */
 export function PsychologistLinkBlock() {
   const { data: session } = useSession()
+  return session?.user ? <PsychologistLink key={session.user.id} /> : null
+}
+
+function PsychologistLink() {
   const t = useTranslations('psychologistLink')
+  const [name, setName] = useState<string | null>(null)
+  const focusStatus = useRef(false)
+  const status = useRef<HTMLParagraphElement>(null)
 
-  const [email, setEmail] = useState('')
-  const [loading, setLoading] = useState(false)
-  const [message, setMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null)
-  const [hasActiveLink, setHasActiveLink] = useState(false)
-  const [psychologistName, setPsychologistName] = useState<string | null>(null)
-
-  const loadLinks = useCallback(async () => {
-    const result = await getMyLinkedPsychologistsAction()
-    const active = result.data.find((l) => l.status === 'ACTIVE')
-    if (active) {
-      setHasActiveLink(true)
-      setPsychologistName(active.psychologist.name || active.psychologist.email)
+  useEffect(() => {
+    let active = true
+    void getMyLinkedPsychologistsAction().then((result) => {
+      const link = result.data.find(({ status }) => status === 'ACTIVE')
+      if (active && link) { setName((current) => current ?? (link.psychologist.name || link.psychologist.email)) }
+    }).catch(() => undefined)
+    return () => {
+      active = false
     }
   }, [])
 
   useEffect(() => {
-    if (session?.user) {
-      // Загрузка данных с сервера при монтировании/смене сессии, не производное
-      // от пропсов значение
-      // oxlint-disable-next-line react/set-state-in-effect
-      loadLinks()
+    if (name && focusStatus.current) {
+      focusStatus.current = false
+      status.current?.focus()
     }
-  }, [session?.user, loadLinks])
+  }, [name])
 
-  // Не показываем незалогиненным
-  if (!session?.user) {
-    return null
-  }
-
-  const handleLink = async () => {
-    if (!email.trim()) {
-      return
-    }
-    setLoading(true)
-    setMessage(null)
-
-    const result = await linkPsychologistAction({ email: email.trim() })
-    setLoading(false)
-
-    if (result.error) {
-      setMessage({ type: 'error', text: result.error })
-    } else {
-      setMessage({ type: 'success', text: t('linked') })
-      setEmail('')
-      setHasActiveLink(true)
-      setPsychologistName(result.data?.psychologistName || result.data?.psychologistEmail || null)
-    }
-  }
-
-  // Уже привязан
-  if (hasActiveLink) {
-    return (
-      <Card.Root w="100%" variant="subtle">
-        <Card.Body py={3}>
-          <HStack gap={2}>
-            <LuShieldCheck size={16} />
-            <Text fontSize="sm">
-              {t('canSee', { psychologistName: psychologistName ?? '' })}
-            </Text>
-            <Button asChild variant="ghost" size="xs">
-              <Link href="/settings">
-                <LuSettings size={12} />
-              </Link>
-            </Button>
-          </HStack>
-        </Card.Body>
-      </Card.Root>
-    )
-  }
-
-  // Не привязан — показываем компактную форму
   return (
-    <Card.Root w="100%" variant="outline" borderColor="border">
-      <Card.Body py={3}>
-        <VStack align="start" gap={2}>
-          <HStack gap={2}>
-            <LuUser size={16} />
-            <Text fontSize="sm" fontWeight="bold">
-              {t('title')}
-            </Text>
-          </HStack>
-          <Text fontSize="xs" color="fg.muted">
-            {t('hint')}
-          </Text>
-          <HStack w="100%" gap={2}>
-            <Input
-              size="sm"
-              placeholder={t('emailLabel')}
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              onKeyDown={(e) => e.key === 'Enter' && handleLink()}
-              flex={1}
-            />
-            <Button size="sm" onClick={handleLink} loading={loading} colorPalette="brand">
-              <LuLink size={14} />
-            </Button>
-          </HStack>
-          {message && (
-            <Alert.Root
-              status={message.type === 'error' ? 'error' : 'success'}
-              variant="outline"
-              borderRadius="md"
-              py={2}
-            >
-              <Alert.Description fontSize="xs">{message.text}</Alert.Description>
-            </Alert.Root>
-          )}
+    <Card.Root w="full" variant={name ? 'subtle' : 'outline'}>
+      <Card.Body py="3">
+        <VStack align="start" gap="2">
+          {name
+            ? (
+              <>
+                <HStack gap="2">
+                  <LuShieldCheck aria-hidden="true" />
+                  <Text ref={status} role="status" tabIndex={-1} fontSize="sm">
+                    {t('canSee', { psychologistName: name })}
+                  </Text>
+                </HStack>
+                <PsychologistAccessSettingsLink />
+              </>
+            )
+            : (
+              <>
+                <HStack gap="2">
+                  <LuUser aria-hidden="true" />
+                  <Text fontSize="sm" fontWeight="bold">{t('title')}</Text>
+                </HStack>
+                <PsychologistAccessPreview
+                  onLinked={(value) => {
+                    focusStatus.current = true
+                    setName(value)
+                  }}
+                />
+              </>
+            )}
         </VStack>
       </Card.Body>
     </Card.Root>

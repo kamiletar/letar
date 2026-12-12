@@ -381,6 +381,16 @@
     }
   },
   "settings": {
+    "accessTitle": "Psychologist access",
+    "accessEmailInvalid": "Check the psychologist’s email address.",
+    "accessRevokeHint": "You can revoke access under My psychologist in Settings.",
+    "accessEdit": "Edit",
+    "accessConfirm": "Confirm access",
+    "accessError": "Couldn't grant access. Try again.",
+    "accessLinked": "Access granted to {name}.",
+    "accessManage": "Manage or revoke access in Settings",
+    "accessRevoked": "Access revoked.",
+    "accessRevokeError": "Couldn't revoke access. Try again.",
     "title": "Settings",
     "myPsychologist": "My Psychologist",
     "myPsychologistDesc": "Link a psychologist by email — they will be able to see your quiz results with clinical names and dynamics. You can revoke access at any time.",

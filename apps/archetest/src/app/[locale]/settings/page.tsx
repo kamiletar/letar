@@ -1,29 +1,13 @@
 'use client'
 
 import { useSession } from '@/lib/auth-client'
-import {
-  Alert,
-  Box,
-  Button,
-  Card,
-  Container,
-  Dialog,
-  Heading,
-  HStack,
-  Input,
-  Portal,
-  Text,
-  VStack,
-} from '@chakra-ui/react'
+import { Alert, Box, Button, Card, Container, Dialog, Heading, HStack, Portal, Text, VStack } from '@chakra-ui/react'
 import { useTranslations } from 'next-intl'
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { LuLink, LuShieldOff, LuTrash2, LuTriangleAlert, LuUser } from 'react-icons/lu'
+import { LuShieldOff, LuTrash2, LuTriangleAlert, LuUser } from 'react-icons/lu'
 import { deleteMyQuizDataAction } from '../_actions/data-deletion.action'
-import {
-  getMyLinkedPsychologistsAction,
-  linkPsychologistAction,
-  revokePsychologistAction,
-} from '../_actions/psychologist.action'
+import { getMyLinkedPsychologistsAction, revokePsychologistAction } from '../_actions/psychologist.action'
+import { PsychologistAccessPreview, PsychologistAccessSettingsLink } from '../_components/psychologist-access-preview'
 import { removePracticeBookmark } from '../_lib/practice-bookmark'
 import { PsychologistMessages } from './_components/psychologist-messages'
 
@@ -34,12 +18,14 @@ export default function SettingsPage() {
   const { data: session } = useSession()
   const t = useTranslations('settings')
 
-  const [email, setEmail] = useState('')
-  const [loading, setLoading] = useState(false)
-  const [message, setMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null)
+  const [message, setMessage] = useState<{ type: 'success' | 'error'; text: string; linkToAccess?: boolean } | null>(
+    null,
+  )
   const [links, setLinks] = useState<Awaited<ReturnType<typeof getMyLinkedPsychologistsAction>>['data']>([])
   const [revokeTarget, setRevokeTarget] = useState<{ id: string; name: string } | null>(null)
   const cancelRef = useRef<HTMLButtonElement>(null)
+  const revokeInitiator = useRef<HTMLButtonElement>(null)
+  const accessHeading = useRef<HTMLHeadingElement>(null)
   // Удаление своих данных (152-ФЗ, право на удаление)
   const [deleteOpen, setDeleteOpen] = useState(false)
   const [deleting, setDeleting] = useState(false)
@@ -58,28 +44,6 @@ export default function SettingsPage() {
       loadLinks()
     }
   }, [session?.user, loadLinks])
-
-  const handleLink = async () => {
-    if (!email.trim()) {
-      return
-    }
-    setLoading(true)
-    setMessage(null)
-
-    const result = await linkPsychologistAction({ email: email.trim() })
-    setLoading(false)
-
-    if (result.error) {
-      setMessage({ type: 'error', text: result.error })
-    } else {
-      setMessage({
-        type: 'success',
-        text: `${result.data?.psychologistName || result.data?.psychologistEmail} привязан`,
-      })
-      setEmail('')
-      loadLinks()
-    }
-  }
 
   const handleDeleteData = async () => {
     const userId = session?.user?.id
@@ -100,10 +64,19 @@ export default function SettingsPage() {
     if (!revokeTarget) {
       return
     }
-    const result = await revokePsychologistAction(revokeTarget.id)
-    setRevokeTarget(null)
-    if (!result.error) {
-      loadLinks()
+    const { id } = revokeTarget
+    try {
+      const result = await revokePsychologistAction(id)
+      if (result.error) {
+        setMessage({ type: 'error', text: result.error })
+      } else {
+        setLinks((current) => current.filter((link) => link.id !== id))
+        setMessage({ type: 'success', text: t('accessRevoked') })
+      }
+    } catch {
+      setMessage({ type: 'error', text: t('accessRevokeError') })
+    } finally {
+      setRevokeTarget(null)
     }
   }
 
@@ -126,12 +99,12 @@ export default function SettingsPage() {
         <PsychologistMessages />
 
         {/* Секция привязки психолога */}
-        <Card.Root w="100%" variant="outline">
+        <Card.Root id="psychologist-access" w="100%" variant="outline" scrollMarginTop="6rem">
           <Card.Body>
             <VStack align="start" gap={4}>
               <HStack gap={2}>
                 <LuUser size={20} />
-                <Heading size="md">{t('myPsychologist')}</Heading>
+                <Heading ref={accessHeading} tabIndex={-1} size="md">{t('myPsychologist')}</Heading>
               </HStack>
 
               <Text fontSize="sm" color="fg.muted">
@@ -165,11 +138,13 @@ export default function SettingsPage() {
                         size="sm"
                         variant="outline"
                         colorPalette="red"
-                        onClick={() =>
+                        onClick={(event) => {
+                          revokeInitiator.current = event.currentTarget
                           setRevokeTarget({
                             id: link.id,
                             name: link.psychologist.name || link.psychologist.email,
-                          })}
+                          })
+                        }}
                       >
                         <LuShieldOff size={14} />
                         {t('revoke')}
@@ -180,19 +155,14 @@ export default function SettingsPage() {
               ))}
 
               {/* Форма привязки */}
-              <HStack w="100%" gap={2}>
-                <Input
-                  placeholder={t('psychologistEmail')}
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  onKeyDown={(e) => e.key === 'Enter' && handleLink()}
-                  flex={1}
-                />
-                <Button onClick={handleLink} loading={loading} colorPalette="brand">
-                  <LuLink size={14} />
-                  {t('link')}
-                </Button>
-              </HStack>
+              <PsychologistAccessPreview
+                key={session.user.id}
+                onPreview={() => setMessage(null)}
+                onLinked={(name) => {
+                  setMessage({ type: 'success', text: t('accessLinked', { name }), linkToAccess: true })
+                  void loadLinks()
+                }}
+              />
 
               {message && (
                 <Alert.Root status={message.type === 'error' ? 'error' : 'success'} variant="outline" borderRadius="md">
@@ -201,7 +171,12 @@ export default function SettingsPage() {
                       <LuTriangleAlert />
                     </Alert.Indicator>
                   )}
-                  <Alert.Description>{message.text}</Alert.Description>
+                  <Alert.Description>
+                    <VStack align="start" gap="2">
+                      <Text>{message.text}</Text>
+                      {message.linkToAccess && <PsychologistAccessSettingsLink />}
+                    </VStack>
+                  </Alert.Description>
                 </Alert.Root>
               )}
             </VStack>
@@ -273,6 +248,7 @@ export default function SettingsPage() {
           }
         }}
         initialFocusEl={() => cancelRef.current}
+        finalFocusEl={() => revokeInitiator.current?.isConnected ? revokeInitiator.current : accessHeading.current}
       >
         <Portal>
           <Dialog.Backdrop />

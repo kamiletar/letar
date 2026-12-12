@@ -8,6 +8,7 @@ import SettingsPage from './page'
 
 const mocks = vi.hoisted(() => ({ deleteData: vi.fn(), data: { user: { id: 'a', name: 'A' } } }))
 vi.mock('@/lib/auth-client', () => ({ useSession: () => ({ data: mocks.data }) }))
+vi.mock('@/i18n/navigation', () => ({ Link: () => null }))
 vi.mock('../_actions/data-deletion.action', () => ({ deleteMyQuizDataAction: mocks.deleteData }))
 vi.mock('../_actions/psychologist.action', () => ({
   getMyLinkedPsychologistsAction: vi.fn().mockResolvedValue({ data: [] }),
