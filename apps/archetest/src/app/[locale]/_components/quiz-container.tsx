@@ -3,7 +3,7 @@
 import { toaster } from '@/app/_components/ui/toaster'
 import { Button, Container, Heading, Text, VStack } from '@chakra-ui/react'
 import { useLocale, useTranslations } from 'next-intl'
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
 import type { QuizProgress, QuizQuestionDTO } from '../_actions/quiz.action'
 import { getRandomQuestionsAction, submitQuizAction } from '../_actions/quiz.action'
 import { ACHIEVEMENTS_MAP } from '../_data/achievements'
@@ -47,6 +47,7 @@ export function QuizContainer({
   const t = useTranslations('quiz')
   const tc = useTranslations('quiz.container')
   const locale = useLocale()
+  const positionId = useId()
   const isRu = locale === 'ru'
   /** Локаль прохождения для сохранения в сессию (5.9.5, нормы ru/en) */
   const sessionLocale = isRu ? ('ru' as const) : ('en' as const)
@@ -546,6 +547,7 @@ export function QuizContainer({
         <VStack gap={8}>
           <QuizProgressBar
             current={currentIndex}
+            positionId={positionId}
             total={shuffledQuestions.length}
             answered={answers.size}
             skipped={skipped.size}
@@ -564,7 +566,8 @@ export function QuizContainer({
             scenario={isRu ? currentQuestion.scenario : currentQuestion.scenarioEn}
             options={shuffledOptions}
             selectedOption={answers.get(currentQuestion.id)}
-            canContinue={skipped.has(currentQuestion.id)}
+            isSkipped={skipped.has(currentQuestion.id)}
+            positionId={positionId}
             isLastQuestion={currentIndex === shuffledQuestions.length - 1}
             onAnswer={handleAnswer}
             onNext={handleNext}

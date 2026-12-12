@@ -39,6 +39,7 @@
     "start": "Start Test",
     "myProfile": "My Profile",
     "skipQuestion": "No suitable answer",
+    "skippedQuestion": "Question marked as skipped",
     "info": {
       "questions": "50 scenario questions with 4 answer options",
       "time": "Estimated time: 10–15 minutes"

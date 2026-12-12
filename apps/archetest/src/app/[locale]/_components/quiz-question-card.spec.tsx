@@ -11,6 +11,38 @@ afterEach(() => {
 })
 
 describe('Карточка вопроса', () => {
+  it('фокусирует новый заголовок и сохраняет фокус при изменении ответа', () => {
+    function view(id: number, selectedOption?: number) {
+      return (
+        <ChakraProvider value={defaultSystem}>
+          <NextIntlClientProvider locale="ru" messages={messages}>
+            <QuizQuestionCard
+              key={id}
+              scenario={`Сценарий ${id}`}
+              options={[{ text: 'Вариант', originalIndex: 0 }]}
+              selectedOption={selectedOption}
+              onAnswer={vi.fn()}
+              onSkip={vi.fn()}
+              onNext={vi.fn()}
+            />
+          </NextIntlClientProvider>
+        </ChakraProvider>
+      )
+    }
+
+    const { rerender } = render(view(1))
+    expect(screen.getByRole('heading', { name: 'Сценарий 1' })).toHaveFocus()
+    const option = screen.getByRole('button', { name: 'Вариант' })
+    option.focus()
+    rerender(view(1, 0))
+    expect(option).toHaveFocus()
+    expect(option).toHaveAttribute('aria-pressed', 'true')
+
+    rerender(view(2))
+    expect(screen.getByRole('heading', { name: 'Сценарий 2' })).toHaveFocus()
+    expect(screen.getByRole('button', { name: 'Вариант' })).toHaveAttribute('aria-pressed', 'false')
+  })
+
   it.each([false, true])('откладывает нерешённый вопрос до последнего, последний=%s', (last) => {
     const onNext = vi.fn()
     const onSkip = vi.fn()

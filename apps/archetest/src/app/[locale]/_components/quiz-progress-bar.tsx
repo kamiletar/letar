@@ -5,6 +5,7 @@ import { useTranslations } from 'next-intl'
 
 interface QuizProgressBarProps {
   current: number
+  positionId?: string
   total: number
   answered: number
   skipped: number
@@ -15,7 +16,9 @@ interface QuizProgressBarProps {
   }
 }
 
-export function QuizProgressBar({ current, total, answered, skipped, globalProgress }: QuizProgressBarProps) {
+export function QuizProgressBar(
+  { current, positionId, total, answered, skipped, globalProgress }: QuizProgressBarProps,
+) {
   const t = useTranslations('quiz')
   const tp = useTranslations('quiz.progressBar')
 
@@ -27,7 +30,7 @@ export function QuizProgressBar({ current, total, answered, skipped, globalProgr
   return (
     <Box w="100%">
       <HStack justify="space-between" mb={2} wrap="wrap">
-        <Text fontSize="sm" color="fg.muted" data-testid="quiz-question-number">
+        <Text id={positionId} fontSize="sm" color="fg.muted" data-testid="quiz-question-number">
           {t('progress', { current: current + 1, total })}
         </Text>
         <Text fontSize="sm" color="fg.muted">

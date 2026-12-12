@@ -2,7 +2,8 @@
 
 import { Box, Button, Heading, HStack, SimpleGrid, Text, VStack } from '@chakra-ui/react'
 import { useTranslations } from 'next-intl'
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { LuCheck } from 'react-icons/lu'
 import { getQuestionCopy } from '../_lib/question-copy'
 
 interface QuizQuestionCardProps {
@@ -12,8 +13,10 @@ interface QuizQuestionCardProps {
   options: { text: string; originalIndex: number }[]
   /** Уже выбранный ответ (originalIndex) или undefined */
   selectedOption?: number
-  /** После восстановления пропущенного вопроса доступен явный переход дальше. */
-  canContinue?: boolean
+  /** Явный пропуск, сохранённый в черновике. */
+  isSkipped?: boolean
+  /** ID строки прогресса с номером вопроса. */
+  positionId?: string
   isLastQuestion?: boolean
   /** Колбэк при выборе ответа */
   onAnswer: (originalIndex: number) => void
@@ -29,7 +32,8 @@ export function QuizQuestionCard({
   scenario,
   options,
   selectedOption,
-  canContinue = false,
+  isSkipped = false,
+  positionId,
   isLastQuestion = false,
   onAnswer,
   onNext,
@@ -37,7 +41,7 @@ export function QuizQuestionCard({
   onSkip,
 }: QuizQuestionCardProps) {
   const t = useTranslations('quiz')
-  const resolved = selectedOption !== undefined || canContinue
+  const resolved = selectedOption !== undefined || isSkipped
   const nextLabel = isLastQuestion ? 'finish' : resolved ? 'next' : 'deferQuestion'
   const { question, note } = getQuestionCopy(scenario)
   const [justAnswered, setJustAnswered] = useState(false)
@@ -48,6 +52,24 @@ export function QuizQuestionCard({
   // обнуляет весь локальный стейт компонента (см. React docs: "Resetting all
   // state when a prop changes").
   const [optimisticIndex, setOptimisticIndex] = useState<number | null>(null)
+  const headingRef = useRef<HTMLHeadingElement>(null)
+
+  // Карточка монтируется заново по ID вопроса, поэтому выбор ответа не меняет фокус.
+  useEffect(() => {
+    if (document.activeElement?.closest('[aria-modal="true"]')) { return }
+    const position = positionId ? document.getElementById(positionId) : null
+    if (position) {
+      const top = position.getBoundingClientRect().top
+      const bannerHeight = window.getComputedStyle(document.documentElement).getPropertyValue(
+        '--letar-cookie-banner-height',
+      )
+      const visibleBottom = window.innerHeight - (Number.parseFloat(bannerHeight) || 0)
+      if (top < 0 || top >= visibleBottom) {
+        position.scrollIntoView({ block: 'start', behavior: 'instant' })
+      }
+    }
+    headingRef.current?.focus({ preventScroll: true })
+  }, [positionId])
 
   // Авто-переход через 400ms после ответа
   useEffect(() => {
@@ -74,7 +96,14 @@ export function QuizQuestionCard({
   return (
     <VStack gap={6} w="100%">
       <Box maxW="65ch" textAlign="center">
-        <Heading size="lg" lineHeight="tall" data-testid="quiz-scenario">
+        <Heading
+          ref={headingRef}
+          tabIndex={-1}
+          aria-describedby={positionId}
+          size="lg"
+          lineHeight="tall"
+          data-testid="quiz-scenario"
+        >
           {question}
         </Heading>
         {note && <Text fontSize="sm" color="fg.muted" mt={2} whiteSpace="pre-line">{note}</Text>}
@@ -90,6 +119,7 @@ export function QuizQuestionCard({
             <Button
               key={opt.originalIndex}
               data-testid="quiz-option"
+              aria-pressed={isSelected}
               variant={isSelected ? 'solid' : 'outline'}
               colorPalette={isSelected ? 'brand' : 'gray'}
               size="lg"
@@ -101,12 +131,14 @@ export function QuizQuestionCard({
               justifyContent="flex-start"
               onClick={() => handleSelect(opt.originalIndex)}
             >
+              {isSelected && <LuCheck aria-hidden="true" />}
               <Text>{opt.text}</Text>
             </Button>
           )
         })}
         <Button
           data-testid="quiz-skip"
+          aria-pressed={isSkipped}
           variant="outline"
           size="lg"
           minH="56px"
@@ -120,6 +152,7 @@ export function QuizQuestionCard({
         >
           {t('skipQuestion')}
         </Button>
+        {isSkipped && <Text fontSize="sm" color="fg.muted">{t('skippedQuestion')}</Text>}
       </SimpleGrid>
       <HStack>
         <Button size="lg" variant="ghost" disabled={!onPrevious} onClick={onPrevious}>
