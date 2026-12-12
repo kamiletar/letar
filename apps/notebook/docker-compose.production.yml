@@ -1,0 +1,58 @@
+services:
+  db:
+    image: postgres:17-alpine
+    container_name: notebook-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: notebook
+      POSTGRES_USER: notebook
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+    volumes:
+      - notebook-data:/var/lib/postgresql/data
+    ports:
+      - '127.0.0.1:5468:5432'
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U notebook -d notebook']
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  app:
+    image: notebook:${DEPLOY_TAG:-latest}
+    restart: unless-stopped
+    env_file:
+      - .env.docker
+    environment:
+      DATABASE_URL: postgresql://notebook:${DB_PASSWORD}@db:5432/notebook?schema=public
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test:
+        [
+          'CMD-SHELL',
+          "node -e \"require('http').get('http://0.0.0.0:3127/login', r => process.exit(r.statusCode === 200 ? 0 : 1)).on('error', () => process.exit(1))\"",
+        ]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+      start_period: 15s
+    labels:
+      traefik.enable: 'true'
+      traefik.docker.network: 'kami-network'
+      traefik.http.routers.notebook.rule: 'Host(`notebook.letar.best`)'
+      traefik.http.routers.notebook.entrypoints: 'websecure'
+      traefik.http.routers.notebook.tls.certresolver: 'dns'
+      traefik.http.routers.notebook.tls.domains[0].main: 'letar.best'
+      traefik.http.routers.notebook.tls.domains[0].sans[0]: '*.letar.best'
+      traefik.http.services.notebook.loadbalancer.server.port: '3127'
+    networks:
+      - default
+      - kami-network
+
+volumes:
+  notebook-data:
+
+networks:
+  kami-network:
+    external: true
