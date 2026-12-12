@@ -2,11 +2,12 @@ import { Link } from '@/i18n/navigation'
 import { Box, Container, Heading, Link as ChakraLink, Table, Text, VStack } from '@chakra-ui/react'
 import { TouchLink } from '@letar/ui'
 import { useTranslations } from 'next-intl'
-import { Fragment, Suspense } from 'react'
+import { Fragment, Suspense, useId } from 'react'
 import { ProfessionalLeadForm } from '../../_components/professional-lead-form'
 import { CORE_SCALE_COUNT, TOTAL_QUESTIONS } from '../../_data/bank-stats'
 import { PERSONALITY_TYPES } from '../../_data/personality-types'
 import { SCALE_PROTOTYPES } from '../../_data/scale-prototypes'
+import { ScaleTableScrollArea } from './scale-table-scroll-area'
 
 /**
  * Содержимое страницы «Если вы психолог». Вынесено из `page.tsx`, чтобы его можно было рендерить в
@@ -17,6 +18,7 @@ import { SCALE_PROTOTYPES } from '../../_data/scale-prototypes'
 export function ForProfessionalsView({ locale }: { locale: string }) {
   const tQuiz = useTranslations('quiz')
   const t = useTranslations('forProfessionals')
+  const scaleTableHeadingId = useId()
   const isRu = locale === 'ru'
 
   return (
@@ -247,9 +249,8 @@ export function ForProfessionalsView({ locale }: { locale: string }) {
         </Section>
 
         {/* Таблица соответствия шкал */}
-        <Section title={t('table.title')}>
-          {/* Скролл внутри таблицы: на телефоне она шире экрана и раздвигала всю страницу */}
-          <Table.ScrollArea w="100%" borderWidth="1px" borderColor="border" borderRadius="md">
+        <Section title={t('table.title')} headingId={scaleTableHeadingId}>
+          <ScaleTableScrollArea headingId={scaleTableHeadingId} hint={t('table.scrollHint')}>
             <Table.Root size="sm" w="100%">
               <Table.Header>
                 <Table.Row>
@@ -282,7 +283,7 @@ export function ForProfessionalsView({ locale }: { locale: string }) {
                 ))}
               </Table.Body>
             </Table.Root>
-          </Table.ScrollArea>
+          </ScaleTableScrollArea>
         </Section>
 
         {/* Заявка на связь (этап 5.7) */}
@@ -315,10 +316,12 @@ export function ForProfessionalsView({ locale }: { locale: string }) {
 }
 
 /** Секция с заголовком. `id` даёт якорь для ссылок из презентации и раздатки */
-function Section({ title, id, children }: { title: string; id?: string; children: React.ReactNode }) {
+function Section(
+  { title, id, headingId, children }: { title: string; id?: string; headingId?: string; children: React.ReactNode },
+) {
   return (
     <Box w="100%" id={id} scrollMarginTop="80px">
-      <Heading size="lg" mb={3}>
+      <Heading id={headingId} size="lg" mb={3}>
         {title}
       </Heading>
       <VStack align="start" gap={2}>

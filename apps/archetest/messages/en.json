@@ -385,7 +385,8 @@
       "archetype": "Archetype",
       "name": "Name",
       "code": "Code",
-      "title": "Scale Reference Table"
+      "title": "Scale Reference Table",
+      "scrollHint": "Scroll the table sideways to see every column. On a keyboard, use Tab to focus it, then use the arrow keys."
     },
     "cabinet": {
       "revoke": "The client can revoke access at any time. You cannot see the client's individual answers — only normalized scale scores.",
