@@ -152,7 +152,7 @@ export function QuizResults({
   const showDarkReassurance = useMemo(() => needsDarkReassurance(scores), [scores])
 
   return (
-    <Container id="quiz-results" maxW="6xl" py={8}>
+    <Container id="quiz-results" maxW="6xl" pt={8} pb="calc(var(--letar-cookie-banner-height, 0px) + 2rem)">
       <VStack gap={8}>
         <Heading size="xl" textAlign="center">
           {t('results.title')}

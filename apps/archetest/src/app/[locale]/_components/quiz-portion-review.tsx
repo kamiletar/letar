@@ -30,7 +30,7 @@ export function QuizPortionReview(
     >
       <Portal>
         <Dialog.Backdrop />
-        <Dialog.Positioner>
+        <Dialog.Positioner pb="calc(var(--letar-cookie-banner-height, 0px) + 2rem)">
           <Dialog.Content>
             <Dialog.Header>
               <Dialog.Title>{t(confirmDiscard ? 'discardTitle' : 'title')}</Dialog.Title>

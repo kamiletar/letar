@@ -542,7 +542,7 @@ export function QuizContainer({
   // QUIZ
   if (state === 'quiz' && currentQuestion) {
     return (
-      <Container maxW="2xl" py={8}>
+      <Container maxW="2xl" pt={8} pb="calc(var(--letar-cookie-banner-height, 0px) + 2rem)">
         <VStack gap={8}>
           <QuizProgressBar
             current={currentIndex}
