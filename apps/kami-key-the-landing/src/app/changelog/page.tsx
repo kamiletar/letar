@@ -8,7 +8,7 @@ import { LuArrowUpRight } from 'react-icons/lu'
 import ReactMarkdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 
-const PAGE_URL = 'https://kamikeythe.letar.best/changelog'
+const PAGE_URL = 'https://kamikeythe.letar.best/changelog/'
 const PAGE_TITLE = 'История изменений'
 const PAGE_DESCRIPTION = 'Ченджлог KamiKeyThe — что изменилось в каждой версии.'
 

@@ -125,7 +125,7 @@ export function Navbar() {
               _hover={{ color: 'brand.400', bg: 'rgba(57, 255, 20, 0.05)' }}
               asChild
             >
-              <NextLink href="/changelog">Ченджлог</NextLink>
+              <NextLink href="/changelog/">Ченджлог</NextLink>
             </Box>
           </HStack>
 
@@ -179,7 +179,7 @@ export function Navbar() {
                 setMobileOpen(false)}
               asChild
             >
-              <NextLink href="/changelog">Ченджлог</NextLink>
+              <NextLink href="/changelog/">Ченджлог</NextLink>
             </Box>
           </Box>
         )}
