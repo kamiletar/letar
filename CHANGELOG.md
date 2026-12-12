@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.0.7] — 2026-12-12
+
+- Исправлены цепочки зависимостей Chakra CLI, Jimp, Babel, Electron Builder и ZenStack CLI. Точные версии ZenStack и Better Auth сохранены.
+
 ## [0.0.6] — 2026-12-03
 
 ### Changed

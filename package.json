@@ -1,6 +1,6 @@
 {
   "name": "@letar/source",
-  "version": "0.0.6",
+  "version": "0.0.7",
   "license": "MIT",
   "scripts": {},
   "private": true,
@@ -14,15 +14,14 @@
     "shell-quote": "^1.10.0",
     "websocket-driver": "^0.7.5",
     "@xhmikosr/decompress": "^11.1.4",
-    "tar": "^7.5.22",
     "@xmldom/xmldom": "^0.8.15",
     "app-builder-lib": "^26.15.3",
     "builder-util-runtime": "^9.7.0",
     "fast-uri": "^3.1.7",
     "form-data": "^4.0.6",
-    "engine.io": "^6.6.10",
+    "engine.io": "^6.6.13",
     "engine.io-client": "^6.6.6",
-    "socket.io-adapter": "^2.5.8",
+    "socket.io-adapter": "^2.5.9",
     "socket.io-parser": "^4.2.7",
     "undici": "^7.29.0",
     "@swc/core": "1.16.2",
@@ -53,15 +52,17 @@
     "shell-quote": "^1.10.0",
     "websocket-driver": "^0.7.5",
     "@xhmikosr/decompress": "^11.1.4",
-    "tar": "^7.5.22",
     "@xmldom/xmldom": "^0.8.15",
     "app-builder-lib": "^26.15.3",
     "builder-util-runtime": "^9.7.0",
     "fast-uri": "^3.1.7",
     "form-data": "^4.0.6",
-    "engine.io": "^6.6.10",
-    "engine.io-client": "^6.6.6",
-    "socket.io-adapter": "^2.5.8",
+    "engine.io": "^6.6.13",
+    "engine.io-client": {
+      ".": "^6.6.6",
+      "ws": "^8.23.0"
+    },
+    "socket.io-adapter": "^2.5.9",
     "socket.io-parser": "^4.2.7",
     "undici": "^7.29.0",
     "@swc/core": "1.16.2",
@@ -95,7 +96,15 @@
     "@zenstackhq/cli": "3.9.8",
     "@zenstackhq/language": "3.9.8",
     "@zenstackhq/sdk": "3.9.8",
-    "@zenstackhq/tanstack-query": "3.9.8"
+    "@zenstackhq/tanstack-query": "3.9.8",
+    "@chakra-ui/cli@3.38.0": {
+      "zod": "4.6.7"
+    },
+    "app-builder-lib@26.18.0>tar": "^8.1.7",
+    "@electron/rebuild@4.2.1>node-gyp": "^13.2.0",
+    "@zenstackhq/cli@3.9.8>@hono/node-server": "^2.1.11",
+    "glob@>=9 <14.0.6": "^14.0.9",
+    "minimatch@>=7 <11.0.12": "^11.0.12"
   },
   "dependencies": {
     "@ai-sdk/anthropic": "^4.0.107",
@@ -211,7 +220,7 @@
     "decimal.js": "^10.6.0",
     "dockerode": "^5.0.1",
     "domhandler": "^6.0.1",
-    "dompurify": "^3.4.18",
+    "dompurify": "^3.5.1",
     "electron": "^44.9.3",
     "electron-updater": "^6.8.11",
     "fastify": "^5.12.8",
@@ -232,7 +241,7 @@
     "imapflow": "^1.7.8",
     "import-in-the-middle": "^3.6.0",
     "ioredis": "^6.0.0",
-    "jimp": "^1.6.1",
+    "jimp": "^1.7.0",
     "jose": "^6.2.18",
     "js-base64": "^3.9.7",
     "koffi": "^3.3.8",
@@ -306,7 +315,7 @@
     "web-ifc": "0.0.77",
     "web-push": "^3.6.7",
     "winston": "^3.19.0",
-    "ws": "^8.23.0",
+    "ws": "^8.23.2",
     "xlsx": "https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz",
     "yet-another-react-lightbox": "^3.33.1",
     "zod": "4.6.7",
@@ -442,6 +451,7 @@
     "libs/*"
   ],
   "patchedDependencies": {
-    "@react-pdf/hyphenate@0.1.0": "patches/@react-pdf%2Fhyphenate@0.1.0.patch"
+    "@react-pdf/hyphenate@0.1.0": "patches/@react-pdf%2Fhyphenate@0.1.0.patch",
+    "babel-plugin-module-resolver@5.0.3": "patches/babel-plugin-module-resolver@5.0.3.patch"
   }
 }
