@@ -1,6 +1,6 @@
 ---
 name: kami
-description: Используй этот скилл, когда работаешь над личным сайтом Kami (apps/kami): его публичными страницами, админкой и очередью задач.
+description: Используй этот скилл, когда пользователь вызывает $kami, указывает задачу KM-NNN или просит работать над личным сайтом Kami, его публичными страницами, блогом, админкой или очередью задач.
 disable-model-invocation: true
 ---
 
@@ -39,9 +39,12 @@ disable-model-invocation: true
 
 ## Детали приложения
 
-Репозиторий приватный (submodule). Проверенные решения публичного входа, приёмка и evals лежат внутри него:
-`apps/kami/.claude-skill/references/public-entry.md`, `apps/kami/.claude-skill/evals/`, `apps/kami/docs/`.
-Прочитай справку перед правкой главной, меню и анимации.
+Репозиторий приложения приватный (submodule). Открывай справку под свою задачу.
+
+- `apps/kami/.claude-skill/references/public-entry.md` — перед правкой главной, меню и анимации.
+- `apps/kami/.claude-skill/references/blog-performance.md` — при жалобе на скорость блога,
+  изменении загрузки ленты или запуске `05-blog`.
+- `apps/kami/.claude-skill/evals/evals.json` — при проверке изменений самого навыка.
 
 ## Деплой
 
