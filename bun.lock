@@ -1329,6 +1329,26 @@
         "@types/nodemailer": "^8.0.1",
       },
     },
+    "libs/email-auth": {
+      "name": "@letar/email-auth",
+      "version": "0.1.0",
+      "peerDependencies": {
+        "@chakra-ui/react": "^3.0.0",
+        "better-auth": "~1.7.30",
+        "next": "^16.0.0",
+        "react": "^18.0.0 || ^19.0.0",
+        "react-dom": "^18.0.0 || ^19.0.0",
+        "zod": "^4.0.0",
+      },
+      "optionalPeers": [
+        "@chakra-ui/react",
+        "better-auth",
+        "next",
+        "react",
+        "react-dom",
+        "zod",
+      ],
+    },
     "libs/env-load": {
       "name": "@letar/env-load",
       "version": "0.1.0",
@@ -2990,7 +3010,7 @@
 
     "@letar/email": ["@letar/email@workspace:libs/email"],
 
-    "@letar/email-auth": ["@letar/email-auth@0.1.0", "", { "peerDependencies": { "@chakra-ui/react": "^3.0.0", "better-auth": "~1.7.30", "next": "^16.0.0", "react": "^18.0.0 || ^19.0.0", "react-dom": "^18.0.0 || ^19.0.0", "zod": "^4.0.0" }, "optionalPeers": ["@chakra-ui/react", "better-auth", "next", "react", "react-dom", "zod"] }, "sha512-t0JD2MLV+alii1MopZB7kGWmLmg6Zu2tEhe9K5j318M5GZ4OFUHh5AnD7ntycU866qkc5Kl7FGQQ3bxPYqjULw=="],
+    "@letar/email-auth": ["@letar/email-auth@workspace:libs/email-auth"],
 
     "@letar/env-load": ["@letar/env-load@workspace:libs/env-load"],
 

@@ -28,6 +28,7 @@ on:
       - 'forms-v*.*.*'
       - 'forms-query-v*.*.*'
       - 'zenstack-form-plugin-v*.*.*'
+      - 'email-auth-v*.*.*'
       - 'form-mcp-v*.*.*'
       - 'nx-starter-v*.*.*'
       - 'create-letar-v*.*.*'
@@ -43,6 +44,7 @@ on:
           - forms
           - forms-query
           - zenstack-form-plugin
+          - email-auth
           - form-mcp
           - nx-starter
           - create-letar
@@ -173,6 +175,7 @@ jobs:
               ;;
             forms-core|forms-react|forms|forms-query) PARTS="next,vite"; BUILD=(--build) ;;
             zenstack-form-plugin) PARTS="zenstack" ;;
+            email-auth) export LETAR_EMAIL_AUTH_ARCHIVE="$ARCHIVE"; PARTS="email-auth" ;;
             form-mcp) PARTS="mcp" ;;
             *) echo "неизвестный пакет $TAG"; exit 1 ;;
           esac

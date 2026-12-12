@@ -19,6 +19,12 @@
     },
     { "dir": "libs/forms-query", "tag": "forms-query", "name": "@letar/forms-query" },
     { "dir": "libs/zenstack-form-plugin", "tag": "zenstack-form-plugin", "name": "@letar/zenstack-form-plugin" },
+    {
+      "dir": "libs/email-auth",
+      "tag": "email-auth",
+      "name": "@letar/email-auth",
+      "useClient": { "neutral": ["server.js"] }
+    },
     { "dir": "libs/form-mcp", "tag": "form-mcp", "name": "@letar/form-mcp" },
     {
       "dir": "libs/nx-starter",

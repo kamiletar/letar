@@ -1,0 +1,51 @@
+{
+  "name": "@letar/email-auth",
+  "version": "0.1.0",
+  "exports": {
+    "./package.json": "./package.json",
+    "./client": {
+      "types": "./src/client/index.ts",
+      "import": "./src/client/index.ts",
+      "default": "./src/client/index.ts"
+    },
+    "./server": {
+      "types": "./src/server/index.ts",
+      "import": "./src/server/index.ts",
+      "default": "./src/server/index.ts"
+    },
+    "./next": {
+      "types": "./src/client/next.ts",
+      "import": "./src/client/next.ts",
+      "default": "./src/client/next.ts"
+    }
+  },
+  "peerDependencies": {
+    "@chakra-ui/react": "^3.0.0",
+    "better-auth": "~1.7.30",
+    "next": "^16.0.0",
+    "react": "^18.0.0 || ^19.0.0",
+    "react-dom": "^18.0.0 || ^19.0.0",
+    "zod": "^4.0.0"
+  },
+  "type": "module",
+  "peerDependenciesMeta": {
+    "@chakra-ui/react": {
+      "optional": true
+    },
+    "better-auth": {
+      "optional": true
+    },
+    "next": {
+      "optional": true
+    },
+    "react": {
+      "optional": true
+    },
+    "react-dom": {
+      "optional": true
+    },
+    "zod": {
+      "optional": true
+    }
+  }
+}

@@ -5,7 +5,7 @@
 // и без условия @letar/source), туда ставятся tarball'ы из `npm pack` и зависимости фикстуры.
 //
 // Использование:
-//   node scripts/npm-smoke.mjs                       # всё: next, vite, zenstack, mcp (нужны собранные dist)
+//   node scripts/npm-smoke.mjs                       # все фикстуры (нужны собранные dist)
 //   node scripts/npm-smoke.mjs --build               # сначала nx run-many -t build:npm по всем пакетам реестра
 //   node scripts/npm-smoke.mjs --only=next,vite      # часть проверок
 //   node scripts/npm-smoke.mjs --keep                # не удалять временные каталоги, напечатать пути
@@ -32,11 +32,12 @@ const FIXTURES = path.join(REPO_ROOT, 'scripts', 'npm-smoke')
 // Какие tarball'ы ставятся в какую фикстуру (по tag из реестра)
 const PART_PACKAGES = {
   next: ['forms-core', 'forms-react', 'forms'],
+  'email-auth': ['email-auth'],
   vite: ['forms-core', 'forms-react', 'forms', 'forms-query'],
   zenstack: ['zenstack-form-plugin'],
   mcp: ['form-mcp'],
 }
-const FIXTURE_DIR = { next: 'next-app', vite: 'vite-app', zenstack: 'zenstack-app' }
+const FIXTURE_DIR = { next: 'next-app', vite: 'vite-app', zenstack: 'zenstack-app', 'email-auth': 'email-auth-app' }
 
 class SmokeError extends Error {}
 
@@ -74,6 +75,11 @@ function packAll(registry, tarballsDir, tags) {
   fs.mkdirSync(tarballsDir, { recursive: true })
   const result = {}
   for (const tag of tags) {
+    const preflightArchive = tag === 'email-auth' && process.env.LETAR_EMAIL_AUTH_ARCHIVE
+    if (preflightArchive) {
+      result[tag] = path.resolve(preflightArchive)
+      continue
+    }
     const pkg = registry.packages.find((p) => p.tag === tag)
     if (!pkg) { throw new SmokeError(`в реестре нет пакета ${tag}`) }
     const dist = path.join(REPO_ROOT, pkg.dir, 'dist')
@@ -148,6 +154,14 @@ async function smokeNext(ctx) {
   run('npx', ['tsc', '--noEmit'], { cwd: dir, label: 'next: tsc --noEmit' })
   strictPass(dir, 'next', ctx)
   run('npx', ['next', 'build'], { cwd: dir, label: 'next: next build' })
+}
+
+async function smokeEmailAuth(ctx) {
+  const dir = copyFixture('email-auth', ctx.tmpRoot)
+  ctx.dirs['email-auth'] = dir
+  npmInstall(dir, [ctx.tarballs['email-auth']], 'email-auth')
+  run('npx', ['tsc', '--noEmit'], { cwd: dir, label: 'email-auth: tsc --noEmit' })
+  run('npx', ['next', 'build'], { cwd: dir, label: 'email-auth: next build' })
 }
 
 async function smokeVite(ctx) {
@@ -263,7 +277,7 @@ async function smokeMcp(ctx) {
   }
 }
 
-const PARTS = { next: smokeNext, vite: smokeVite, zenstack: smokeZenstack, mcp: smokeMcp }
+const PARTS = { next: smokeNext, 'email-auth': smokeEmailAuth, vite: smokeVite, zenstack: smokeZenstack, mcp: smokeMcp }
 
 // ─────────────────────────────────────────────────────────────────────────────
 
