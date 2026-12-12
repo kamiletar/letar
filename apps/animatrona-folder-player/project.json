@@ -25,7 +25,7 @@
       "options": {
         "commands": [
           "next build renderer",
-          "npx webpack --config main/webpack.config.js"
+          "webpack --config main/webpack.config.js"
         ],
         "cwd": "apps/animatrona-folder-player",
         "parallel": false
@@ -36,8 +36,8 @@
       "options": {
         "commands": [
           "next build renderer",
-          "npx webpack --config main/webpack.config.js",
-          "npx electron-builder --win"
+          "webpack --config main/webpack.config.js",
+          "electron-builder --win"
         ],
         "cwd": "apps/animatrona-folder-player",
         "parallel": false
@@ -48,8 +48,8 @@
       "options": {
         "commands": [
           "next build renderer",
-          "npx webpack --config main/webpack.config.js",
-          "npx electron-builder --linux"
+          "webpack --config main/webpack.config.js",
+          "electron-builder --linux"
         ],
         "cwd": "apps/animatrona-folder-player",
         "parallel": false

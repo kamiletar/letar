@@ -1,6 +1,6 @@
 {
   "name": "@letar/animatrona-folder-player",
-  "version": "0.7.4",
+  "version": "0.7.5",
   "private": true,
   "description": "Плеер аниме из папки — без импорта, IPFS и транскодирования",
   "author": "Kami Letar",
@@ -23,7 +23,7 @@
     "shaka-player": "^5.2.9"
   },
   "devDependencies": {
-    "electron": "44.9.3",
+    "electron": "44.12.2",
     "electron-builder": "26.15.3"
   }
 }

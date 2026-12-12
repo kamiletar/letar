@@ -5,6 +5,10 @@
 Формат основан на [Keep a Changelog](https://keepachangelog.com/ru/1.0.0/),
 версионирование следует [Semantic Versioning](https://semver.org/lang/ru/).
 
+## 1.9.35 — 2026-12-12
+
+- Сборка использует локальные инструменты workspace и Electron 44.12.2.
+
 ## [1.9.34] — 2026-12-12
 
 ### Fixed
