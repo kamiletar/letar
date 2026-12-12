@@ -1,5 +1,8 @@
 import type { PersonalityTypeCode } from './personality-types'
 
+// Меняй версию, если индексы практик сменили смысл после правки каталога.
+export const GROWTH_PRACTICES_VERSION = 1
+
 /**
  * Доказательная модальность, на которую опирается практика.
  * Определяет бейдж в UI (этап 5.6.1).

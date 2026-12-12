@@ -401,6 +401,7 @@
     "deleteDataConfirm": "All your quiz batches, answers and repeat measurements will be permanently deleted. Achievements and rank may reset. Continue?",
     "deleteDataAction": "Delete permanently",
     "deleteDataSuccess": "Sessions deleted: {count}",
+    "deleteBookmarkError": "The browser could not remove your saved practice.",
     "deleteDataError": "Failed to delete data. Please try again later.",
     "messages": {
       "title": "Messages from your psychologist",
@@ -544,6 +545,14 @@
     "scoreMethod": "How it is calculated",
     "ipsativeNote": "Traits are ranked by comparing scales within your profile. The range next to the score is a 95% precision guide. It narrows as you answer more questions for that scale.",
     "risks": "Risk areas"
+  },
+  "practiceBookmark": {
+    "title": "Saved practice",
+    "save": "Save in this browser",
+    "saved": "Saved in this browser",
+    "remove": "Remove bookmark",
+    "saveError": "The browser could not save this practice.",
+    "removeError": "The browser could not remove the bookmark."
   },
   "profileSections": {
     "character": "Character",

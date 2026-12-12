@@ -566,6 +566,7 @@ export function QuizContainer({
       <QuizIntro
         onStart={() => handleStart()}
         isAuthenticated={isAuthenticated}
+        userId={userId}
         questionCount={currentQuestions.length}
         progress={progress}
         initialDisclaimerAccepted={initialDisclaimerAccepted}
@@ -787,6 +788,7 @@ export function QuizContainer({
           relevantCounts={relevantCounts}
           averagedScores={averagedScores}
           isAuthenticated={isAuthenticated}
+          userId={userId}
           canRepeatPortion={canRepeatPortion}
           hasUnsavedResult={!isAuthenticated || !!submitError}
           portion={{

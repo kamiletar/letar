@@ -13,6 +13,7 @@ import { useScaleConfidenceLabel } from './use-scale-confidence-label'
 interface StatesBlockProps {
   scores: Record<PersonalityTypeCode, number>
   confidence?: Record<PersonalityTypeCode, ScaleConfidence> | null
+  userId?: string | null
   /** Порог отображения состояния (%). По умолчанию 40. */
   threshold?: number
 }
@@ -24,7 +25,7 @@ interface StatesBlockProps {
  * состояния приходят и уходят». Каждое состояние получает тот же developmental-фрейм
  * (суперсила → ловушка → практики), где практики включают опору на сопровождение специалиста.
  */
-export function StatesBlock({ scores, confidence, threshold = 40 }: StatesBlockProps) {
+export function StatesBlock({ scores, confidence, userId, threshold = 40 }: StatesBlockProps) {
   const t = useTranslations('statesBlock')
   const confidenceLabel = useScaleConfidenceLabel()
   const showClinical = useShowClinicalNames()
@@ -51,6 +52,7 @@ export function StatesBlock({ scores, confidence, threshold = 40 }: StatesBlockP
             code={code}
             score={scores[code] ?? 0}
             confidenceLabel={confidenceLabel(confidence?.[code])}
+            userId={userId}
             showClinicalOverride={showClinical}
           />
         ))}

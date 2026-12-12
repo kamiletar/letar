@@ -10,6 +10,7 @@ import type { PersonalityTypeCode } from '../_data/personality-types'
 import { getPersonalityType, replaceTypeCodes } from '../_data/personality-types'
 import { getPositiveProfile } from '../_data/positive-profiles'
 import { formatProfilePercent } from '../_lib/profile-sections'
+import { PracticeBookmarkButton } from './practice-bookmark'
 import { ProfileDisclosure } from './profile-disclosure'
 
 interface DevelopmentalProfileCardProps {
@@ -27,6 +28,7 @@ interface DevelopmentalProfileCardProps {
   coverageLabel?: string
   confidenceNote?: string
   compact?: boolean
+  userId?: string | null
   /** Показывать ли клинический ярлык (психолог/админ). По умолчанию берётся из роли. */
   showClinicalOverride?: boolean
 }
@@ -49,6 +51,7 @@ export function DevelopmentalProfileCard({
   coverageLabel,
   confidenceNote,
   compact = false,
+  userId,
   showClinicalOverride,
 }: DevelopmentalProfileCardProps) {
   const locale = useLocale()
@@ -178,6 +181,7 @@ export function DevelopmentalProfileCard({
                             ? PRACTICE_METHOD_LABELS[practice.method].ru
                             : PRACTICE_METHOD_LABELS[practice.method].en}
                         </Badge>
+                        {userId && <PracticeBookmarkButton key={userId} userId={userId} code={code} index={i} />}
                       </Box>
                     </HStack>
                   ))}

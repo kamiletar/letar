@@ -24,6 +24,7 @@ import {
   linkPsychologistAction,
   revokePsychologistAction,
 } from '../_actions/psychologist.action'
+import { removePracticeBookmark } from '../_lib/practice-bookmark'
 import { PsychologistMessages } from './_components/psychologist-messages'
 
 /**
@@ -81,6 +82,7 @@ export default function SettingsPage() {
   }
 
   const handleDeleteData = async () => {
+    const userId = session?.user?.id
     setDeleting(true)
     const result = await deleteMyQuizDataAction()
     setDeleting(false)
@@ -88,7 +90,9 @@ export default function SettingsPage() {
     if (result.error) {
       setMessage({ type: 'error', text: t('deleteDataError') })
     } else {
-      setMessage({ type: 'success', text: t('deleteDataSuccess', { count: result.deleted ?? 0 }) })
+      const removed = !userId || removePracticeBookmark(userId)
+      const message = t('deleteDataSuccess', { count: result.deleted ?? 0 })
+      setMessage({ type: 'success', text: removed ? message : `${message} ${t('deleteBookmarkError')}` })
     }
   }
 

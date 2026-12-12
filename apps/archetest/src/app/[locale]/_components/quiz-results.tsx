@@ -50,6 +50,7 @@ interface QuizResultsProps {
   averagedScores: Record<PersonalityTypeCode, number> | null
   /** Авторизирован ли пользователь */
   isAuthenticated?: boolean
+  userId?: string | null
   canRepeatPortion?: boolean
   hasUnsavedResult?: boolean
   portion: QuizPortion
@@ -122,6 +123,7 @@ export function QuizResults({
   relevantCounts,
   averagedScores,
   isAuthenticated = true,
+  userId,
   canRepeatPortion = false,
   hasUnsavedResult = !isAuthenticated,
   portion,
@@ -383,9 +385,10 @@ export function QuizResults({
           confidence={confidence}
           relevantCounts={relevantCounts}
           compact
+          userId={isAuthenticated ? userId : null}
           sectionRefs={{ traits: traitsRef, scales: scalesRef }}
         />
-        <StatesBlock scores={scores} confidence={confidence} />
+        <StatesBlock scores={scores} confidence={confidence} userId={isAuthenticated ? userId : null} />
 
         {/* Индикаторы достоверности для шкал с низкой точностью */}
         {confidence && <LowConfidenceWarnings confidence={confidence} isRu={isRu} />}

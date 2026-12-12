@@ -6,6 +6,7 @@ import { describe, expect, it, vi } from 'vitest'
 import enMessages from '../../../../messages/en.json'
 import ruMessages from '../../../../messages/ru.json'
 import { DISCLAIMER_CONSENT_KEY } from '../_data/disclaimer'
+import { getGrowthPractices } from '../_data/growth-practices'
 import { QuizIntro } from './quiz-intro'
 
 vi.mock('@/i18n/navigation', () => ({
@@ -18,24 +19,46 @@ vi.mock('./profile-details', () => ({ ProfileDetails: () => null }))
 vi.mock('./result-report', () => ({ ResultReport: () => null }))
 vi.mock('./personality-radar-chart', () => ({ PersonalityRadarChart: () => null }))
 
-function renderIntro(locale: 'ru' | 'en', isAuthenticated = false) {
+function renderIntro(locale: 'ru' | 'en', isAuthenticated = false, userId?: string) {
   const onStart = vi.fn()
-  render(
+  const view = render(
     <ChakraProvider value={defaultSystem}>
       <NextIntlClientProvider locale={locale} messages={locale === 'ru' ? ruMessages : enMessages}>
         <QuizIntro
           onStart={onStart}
           isAuthenticated={isAuthenticated}
+          userId={userId}
           questionCount={37}
           initialDisclaimerAccepted={isAuthenticated}
         />
       </NextIntlClientProvider>
     </ChakraProvider>,
   )
-  return onStart
+  return Object.assign(onStart, { unmount: view.unmount })
 }
 
 describe('первый экран теста', () => {
+  it('показывает локализованную закладку только владельцу и удаляет её', () => {
+    localStorage.clear()
+    const key = 'archetest-practice-bookmark:account-a'
+    localStorage.setItem(key, JSON.stringify({ version: 1, code: 'PAR', index: 0 }))
+    const practice = getGrowthPractices('PAR')[0]!
+    const ru = renderIntro('ru', true, 'account-a')
+    expect(screen.getByText(practice.text)).toBeVisible()
+    ru.unmount()
+    const other = renderIntro('ru', true, 'account-b')
+    expect(screen.queryByText(practice.text)).not.toBeInTheDocument()
+    other.unmount()
+    const guest = renderIntro('ru', false, 'account-a')
+    expect(screen.queryByText(practice.text)).not.toBeInTheDocument()
+    guest.unmount()
+    renderIntro('en', true, 'account-a')
+    expect(screen.getByText(practice.textEn)).toBeVisible()
+    fireEvent.click(screen.getByRole('button', { name: 'Remove bookmark' }))
+    expect(localStorage.getItem(key)).toBeNull()
+    expect(screen.queryByText(practice.textEn)).not.toBeInTheDocument()
+  })
+
   it('показывает фактический размер порции и пример без изменения согласия', () => {
     localStorage.clear()
     const onStart = renderIntro('ru')

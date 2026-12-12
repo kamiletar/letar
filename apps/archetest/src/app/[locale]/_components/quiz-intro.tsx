@@ -13,6 +13,7 @@ import { PERSONALITY_TYPES } from '../_data/personality-types'
 import { DisclaimerConsentCheckbox, DisclaimerSummary } from './disclaimer-consent'
 import { LegacyExpressResult } from './legacy-express-result'
 import { PersonalityRadarChart } from './personality-radar-chart'
+import { PracticeBookmark } from './practice-bookmark'
 import { PrintButton } from './print-button'
 import { ProfileDetails } from './profile-details'
 import { ResultReport } from './result-report'
@@ -21,6 +22,7 @@ import { STICKY_BAR_BLEED } from './sticky-bar-bleed'
 interface QuizIntroProps {
   onStart: () => void
   isAuthenticated: boolean
+  userId?: string | null
   questionCount: number
   /** Прогресс пользователя (null для неавторизованных / первый раз) */
   progress?: QuizProgress | null
@@ -75,6 +77,7 @@ function IntroResultExample() {
 export function QuizIntro({
   onStart,
   isAuthenticated,
+  userId,
   questionCount,
   progress,
   initialDisclaimerAccepted,
@@ -98,17 +101,25 @@ export function QuizIntro({
 
   // Приоритет: сервер (БД) → localStorage — подтягиваем сохранённое согласие после монтирования
   useEffect(() => {
-    if (!initialDisclaimerAccepted && localStorage.getItem(DISCLAIMER_CONSENT_KEY) === '1') {
-      // Гидратация из localStorage после монтирования, см. комментарий у useState выше
-      // oxlint-disable-next-line react/set-state-in-effect
-      setDisclaimerAccepted(true)
+    if (initialDisclaimerAccepted) { return }
+    try {
+      if (localStorage.getItem(DISCLAIMER_CONSENT_KEY) === '1') {
+        // oxlint-disable-next-line react/set-state-in-effect
+        setDisclaimerAccepted(true)
+      }
+    } catch {
+      // Без localStorage согласие можно подтвердить на текущем экране.
     }
   }, [initialDisclaimerAccepted])
 
   // Сохраняем согласие в localStorage + БД
   useEffect(() => {
     if (disclaimerAccepted) {
-      localStorage.setItem(DISCLAIMER_CONSENT_KEY, '1')
+      try {
+        localStorage.setItem(DISCLAIMER_CONSENT_KEY, '1')
+      } catch {
+        // В этой вкладке продолжает действовать состояние выбранного согласия.
+      }
       // Сохраняем в БД (fire and forget)
       acceptDisclaimerAction().catch(() => {
         /* fire and forget */
@@ -160,6 +171,7 @@ export function QuizIntro({
             </Text>
           </Box>
           <LegacyExpressResult isAuthenticated={isAuthenticated} />
+          {isAuthenticated && userId && <PracticeBookmark key={userId} userId={userId} />}
 
           {/* Прогресс (для пользователей с историей) */}
           {hasProgress && (
@@ -230,6 +242,7 @@ export function QuizIntro({
                   scores={progress.cumulativeScores.normalized}
                   confidence={progress.cumulativeScores.confidence}
                   relevantCounts={progress.cumulativeScores.relevantCounts}
+                  userId={isAuthenticated ? userId : null}
                 />
               )}
               <PersonalityRadarChart

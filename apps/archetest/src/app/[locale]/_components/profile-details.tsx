@@ -35,6 +35,7 @@ interface ProfileDetailsProps {
   /** Число отвеченных релевантных вопросов по шкалам — включает ipsative-интервалы (5.6) */
   relevantCounts?: Partial<Record<PersonalityTypeCode, number>> | null
   compact?: boolean
+  userId?: string | null
   sectionRefs?: { traits: Ref<HTMLHeadingElement>; scales: Ref<HTMLHeadingElement> }
 }
 
@@ -43,7 +44,7 @@ interface ProfileDetailsProps {
  * Переиспользуется в quiz-results и quiz-intro (кнопка "Мой профиль").
  */
 export function ProfileDetails(
-  { scores, confidence, relevantCounts, compact = false, sectionRefs }: ProfileDetailsProps,
+  { scores, confidence, relevantCounts, compact = false, userId, sectionRefs }: ProfileDetailsProps,
 ) {
   const locale = useLocale()
   const isRu = locale === 'ru'
@@ -123,6 +124,7 @@ export function ProfileDetails(
                   coverageLabel={sections('answered', { count: scale.answered ?? sections('unknown') })}
                   confidenceNote={scale.confidence === 'low' ? t('lowConfidenceNote') : undefined}
                   compact={compact}
+                  userId={userId}
                   showClinicalOverride={showClinical}
                 />
                 {tiedWithNext && (
