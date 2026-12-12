@@ -44,12 +44,11 @@
       "time": "Примерное время: 10–15 минут"
     },
     "progress": "Вопрос {current} из {total}",
-    "answered": "Отвечено: {count}",
-    "questionLabel": "Вопрос {number}",
     "shareText": "Мой профиль личности из 27 шкал — тест архетипов. Проверь себя:",
     "finish": "Завершить тест",
     "prev": "Назад",
     "next": "Вперёд",
+    "deferQuestion": "На потом",
     "submitting": "Сохраняем результаты...",
     "submittingHint": "Подсчитываем ваш профиль",
     "submitError": "Не удалось сохранить результаты на сервере. Показаны предварительные результаты.",
@@ -161,6 +160,8 @@
       "loadingMore": "Загружаем новые вопросы..."
     },
     "progressBar": {
+      "portion": "Прогресс порции",
+      "portionCounts": "{answered, plural, one {# ответ} few {# ответа} other {# ответов}} · {skipped, plural, one {# пропуск} few {# пропуска} other {# пропусков}}",
       "total": "Всего: {totalAnswered} / {totalQuestions}"
     }
   },

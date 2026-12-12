@@ -44,12 +44,11 @@
       "time": "Estimated time: 10–15 minutes"
     },
     "progress": "Question {current} of {total}",
-    "answered": "Answered: {count}",
-    "questionLabel": "Question {number}",
     "shareText": "I took the archetype test and discovered my 27-scale personality profile. Check yourself:",
     "finish": "Finish Test",
     "prev": "Back",
     "next": "Next",
+    "deferQuestion": "Save for later",
     "submitting": "Saving results...",
     "submittingHint": "Calculating your profile",
     "submitError": "Failed to save results to server. Showing preliminary results.",
@@ -161,6 +160,8 @@
       "loadingMore": "Loading new questions..."
     },
     "progressBar": {
+      "portion": "Portion progress",
+      "portionCounts": "{answered, plural, one {# answer} other {# answers}} · {skipped, plural, one {# skip} other {# skips}}",
       "total": "Total: {totalAnswered} / {totalQuestions}"
     }
   },

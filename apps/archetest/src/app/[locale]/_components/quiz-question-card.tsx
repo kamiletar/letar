@@ -1,6 +1,6 @@
 'use client'
 
-import { Box, Button, Heading, SimpleGrid, Text, VStack } from '@chakra-ui/react'
+import { Box, Button, Heading, HStack, SimpleGrid, Text, VStack } from '@chakra-ui/react'
 import { useTranslations } from 'next-intl'
 import { useCallback, useEffect, useState } from 'react'
 import { getQuestionCopy } from '../_lib/question-copy'
@@ -10,8 +10,6 @@ interface QuizQuestionCardProps {
   scenario: string
   /** Варианты ответа (уже перемешанные) */
   options: { text: string; originalIndex: number }[]
-  /** Номер вопроса (для отображения) */
-  questionNumber: number
   /** Уже выбранный ответ (originalIndex) или undefined */
   selectedOption?: number
   /** После восстановления пропущенного вопроса доступен явный переход дальше. */
@@ -21,6 +19,8 @@ interface QuizQuestionCardProps {
   onAnswer: (originalIndex: number) => void
   /** Переход к следующему вопросу */
   onNext: () => void
+  /** Переход к предыдущему вопросу, если он есть */
+  onPrevious?: () => void
   /** Пропуск вопроса (убрать ответ если был) */
   onSkip: () => void
 }
@@ -28,15 +28,17 @@ interface QuizQuestionCardProps {
 export function QuizQuestionCard({
   scenario,
   options,
-  questionNumber,
   selectedOption,
   canContinue = false,
   isLastQuestion = false,
   onAnswer,
   onNext,
+  onPrevious,
   onSkip,
 }: QuizQuestionCardProps) {
   const t = useTranslations('quiz')
+  const resolved = selectedOption !== undefined || canContinue
+  const nextLabel = isLastQuestion ? 'finish' : resolved ? 'next' : 'deferQuestion'
   const { question, note } = getQuestionCopy(scenario)
   const [justAnswered, setJustAnswered] = useState(false)
   // Оптимистичное выделение (5.4): подсветка выбранного варианта рендерится
@@ -72,9 +74,6 @@ export function QuizQuestionCard({
   return (
     <VStack gap={6} w="100%">
       <Box maxW="65ch" textAlign="center">
-        <Text fontSize="sm" color="fg.muted" mb={2}>
-          {t('questionLabel', { number: questionNumber })}
-        </Text>
         <Heading size="lg" lineHeight="tall" data-testid="quiz-scenario">
           {question}
         </Heading>
@@ -114,6 +113,7 @@ export function QuizQuestionCard({
           colorPalette="gray"
           mt={2}
           onClick={() => {
+            setOptimisticIndex(null)
             onSkip()
             setJustAnswered(true)
           }}
@@ -121,11 +121,16 @@ export function QuizQuestionCard({
           {t('skipQuestion')}
         </Button>
       </SimpleGrid>
-      {!justAnswered && (selectedOption !== undefined || canContinue) && (
-        <Button size="lg" colorPalette="brand" onClick={onNext}>
-          {t(isLastQuestion ? 'finish' : 'next')}
+      <HStack>
+        <Button size="lg" variant="ghost" disabled={!onPrevious} onClick={onPrevious}>
+          {t('prev')}
         </Button>
-      )}
+        {!justAnswered && (
+          <Button size="lg" colorPalette="brand" disabled={isLastQuestion && !resolved} onClick={onNext}>
+            {t(nextLabel)}
+          </Button>
+        )}
+      </HStack>
     </VStack>
   )
 }

@@ -7,6 +7,7 @@ interface QuizProgressBarProps {
   current: number
   total: number
   answered: number
+  skipped: number
   /** Глобальный прогресс (все сессии) */
   globalProgress?: {
     totalAnswered: number
@@ -14,7 +15,7 @@ interface QuizProgressBarProps {
   }
 }
 
-export function QuizProgressBar({ current, total, answered, globalProgress }: QuizProgressBarProps) {
+export function QuizProgressBar({ current, total, answered, skipped, globalProgress }: QuizProgressBarProps) {
   const t = useTranslations('quiz')
   const tp = useTranslations('quiz.progressBar')
 
@@ -25,16 +26,20 @@ export function QuizProgressBar({ current, total, answered, globalProgress }: Qu
 
   return (
     <Box w="100%">
-      <HStack justify="space-between" mb={2}>
-        <Text fontSize="sm" color="fg.muted">
+      <HStack justify="space-between" mb={2} wrap="wrap">
+        <Text fontSize="sm" color="fg.muted" data-testid="quiz-question-number">
           {t('progress', { current: current + 1, total })}
         </Text>
         <Text fontSize="sm" color="fg.muted">
-          {t('answered', { count: answered })}
+          {tp('portionCounts', { answered, skipped })}
         </Text>
       </HStack>
-      <Progress.Root value={(answered / total) * 100} size="sm" colorPalette="brand">
-        <Progress.Track>
+      <Progress.Root
+        value={total > 0 ? ((answered + skipped) / total) * 100 : 0}
+        size="sm"
+        colorPalette="brand"
+      >
+        <Progress.Track aria-label={tp('portion')}>
           <Progress.Range />
         </Progress.Track>
       </Progress.Root>

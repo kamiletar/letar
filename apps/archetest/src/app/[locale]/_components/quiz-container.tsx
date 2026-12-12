@@ -1,7 +1,7 @@
 'use client'
 
 import { toaster } from '@/app/_components/ui/toaster'
-import { Box, Button, Container, Heading, Text, VStack } from '@chakra-ui/react'
+import { Button, Container, Heading, Text, VStack } from '@chakra-ui/react'
 import { useLocale, useTranslations } from 'next-intl'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { QuizProgress, QuizQuestionDTO } from '../_actions/quiz.action'
@@ -282,8 +282,7 @@ export function QuizContainer({
     setSkipped(nextSkipped)
     // Мягкое напоминание при > 30% пропусков (один раз)
     const seen = currentIndex + 1
-    const skippedCount = skipped.size + 1 // +1 за текущий
-    if (!skipReminderShown && seen >= 10 && skippedCount / seen > 0.3) {
+    if (!skipReminderShown && seen >= 10 && nextSkipped.size / seen > 0.3) {
       setSkipReminderShown(true)
       toaster.info({
         title: tc('skipReminderTitle'),
@@ -552,6 +551,7 @@ export function QuizContainer({
             current={currentIndex}
             total={shuffledQuestions.length}
             answered={answers.size}
+            skipped={skipped.size}
             globalProgress={progress
               ? {
                 totalAnswered: progress.totalAnswered + answers.size,
@@ -566,16 +566,14 @@ export function QuizContainer({
             key={currentQuestion.id}
             scenario={isRu ? currentQuestion.scenario : currentQuestion.scenarioEn}
             options={shuffledOptions}
-            questionNumber={currentIndex + 1}
             selectedOption={answers.get(currentQuestion.id)}
             canContinue={skipped.has(currentQuestion.id)}
             isLastQuestion={currentIndex === shuffledQuestions.length - 1}
             onAnswer={handleAnswer}
             onNext={handleNext}
+            onPrevious={currentIndex > 0 ? () => handleChangeIndex(currentIndex - 1) : undefined}
             onSkip={handleSkip}
           />
-          {/* Навигация между вопросами */}
-          <ButtonGroup currentIndex={currentIndex} total={shuffledQuestions.length} onChange={handleChangeIndex} />
         </VStack>
       </Container>
     )
@@ -701,35 +699,4 @@ export function QuizContainer({
   }
 
   return null
-}
-
-/** Кнопки навигации «Назад / Вперёд» между вопросами */
-function ButtonGroup({
-  currentIndex,
-  total,
-  onChange,
-}: {
-  currentIndex: number
-  total: number
-  onChange: (i: number) => void
-}) {
-  const t = useTranslations('quiz')
-
-  return (
-    <VStack gap={2} direction="row">
-      <Box display="flex" gap={2}>
-        <Button size="sm" variant="ghost" disabled={currentIndex === 0} onClick={() => onChange(currentIndex - 1)}>
-          {t('prev')}
-        </Button>
-        <Button
-          size="sm"
-          variant="ghost"
-          disabled={currentIndex >= total - 1}
-          onClick={() => onChange(currentIndex + 1)}
-        >
-          {t('next')}
-        </Button>
-      </Box>
-    </VStack>
-  )
 }

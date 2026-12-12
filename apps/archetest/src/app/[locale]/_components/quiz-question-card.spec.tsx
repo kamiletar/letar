@@ -11,6 +11,33 @@ afterEach(() => {
 })
 
 describe('Карточка вопроса', () => {
+  it.each([false, true])('откладывает нерешённый вопрос до последнего, последний=%s', (last) => {
+    const onNext = vi.fn()
+    const onSkip = vi.fn()
+    render(
+      <ChakraProvider value={defaultSystem}>
+        <NextIntlClientProvider locale="ru" messages={messages}>
+          <QuizQuestionCard
+            scenario="Новый вопрос"
+            options={[{ text: 'Один ответ', originalIndex: 0 }]}
+            isLastQuestion={last}
+            onAnswer={vi.fn()}
+            onSkip={onSkip}
+            onNext={onNext}
+          />
+        </NextIntlClientProvider>
+      </ChakraProvider>,
+    )
+    const advance = screen.getByRole('button', { name: last ? messages.quiz.finish : messages.quiz.deferQuestion })
+    if (last) {
+      expect(advance).toBeDisabled()
+    } else {
+      fireEvent.click(advance)
+      expect(onNext).toHaveBeenCalledOnce()
+    }
+    expect(onSkip).not.toHaveBeenCalled()
+  })
+
   it('показывает условия ответа отдельным абзацем под вопросом', () => {
     const question = 'Как часто вам трудно дождаться своей очереди?'
     const note = 'Вспомните последние полгода.'
@@ -20,7 +47,6 @@ describe('Карточка вопроса', () => {
           <QuizQuestionCard
             scenario={`${question}\n\n${note}`}
             options={[{ text: 'Редко', originalIndex: 0 }]}
-            questionNumber={1}
             onAnswer={vi.fn()}
             onSkip={vi.fn()}
             onNext={vi.fn()}
@@ -43,7 +69,6 @@ describe('Карточка вопроса', () => {
           <QuizQuestionCard
             scenario={`${context} За последние шесть месяцев ${question.replace('Как', 'как')} ${skip}`}
             options={[{ text: 'Редко', originalIndex: 0 }]}
-            questionNumber={17}
             onAnswer={vi.fn()}
             onSkip={vi.fn()}
             onNext={vi.fn()}
@@ -65,7 +90,6 @@ describe('Карточка вопроса', () => {
           <QuizQuestionCard
             scenario="Восстановленный вопрос"
             options={[{ text: 'Сохранённый ответ', originalIndex: 0 }]}
-            questionNumber={last ? 50 : 1}
             selectedOption={0}
             isLastQuestion={last}
             onAnswer={vi.fn()}

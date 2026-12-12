@@ -52,7 +52,7 @@ test.describe('Mood check-in', () => {
 
     // QUIZ: первый вопрос появляется
     await expect(page.getByTestId('quiz-option').first()).toBeVisible()
-    await expect(page.getByText('Вопрос 1', { exact: true })).toBeVisible()
+    await expect(page.getByTestId('quiz-question-number')).toHaveText(/^Вопрос 1 из \d+$/)
   })
 
   test('пропуск mood check-in тоже ведёт к первому вопросу квиза', async ({ page }) => {

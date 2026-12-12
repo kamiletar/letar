@@ -60,9 +60,10 @@ const all = () => (
     />
     <HighContrastToggle />
     <QuizProgressBar
-      current={3}
+      current={17}
       total={50}
-      answered={2}
+      answered={15}
+      skipped={2}
       globalProgress={{ totalAnswered: 120, totalQuestions: 2096 }}
     />
     <PsychologistLinkBlock />
@@ -70,6 +71,13 @@ const all = () => (
 )
 
 describe('хвост волны 5: строки из messages', () => {
+  it.each(['ru', 'en'] as const)('%s: показывает прогресс порции по ответам и пропускам', (locale) => {
+    renderIn(locale, all())
+    expect(screen.getByText(locale === 'ru' ? 'Вопрос 18 из 50' : 'Question 18 of 50')).toBeInTheDocument()
+    expect(screen.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '34')
+    expect(screen.getByText(locale === 'ru' ? '15 ответов · 2 пропуска' : '15 answers · 2 skips')).toBeInTheDocument()
+  })
+
   it.each(['ru', 'en'] as const)('%s: без MISSING_MESSAGE и сырых ключей', async (locale) => {
     const { onError, container } = renderIn(locale, all())
     await waitFor(() =>
