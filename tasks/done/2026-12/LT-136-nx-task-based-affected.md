@@ -1,7 +1,7 @@
 ---
 id: LT-136
 title: Проверить переход Nx на выбор затронутых задач
-status: ready
+status: done
 size: S
 area: infra
 priority: 3
@@ -10,7 +10,8 @@ owner: ""
 stage: ""
 source: ""
 created: 2026-12-04
-updated: 2026-12-04
+updated: 2026-12-05
+closed: 2026-12-05
 ---
 
 ## Что и зачем
@@ -32,7 +33,7 @@ updated: 2026-12-04
 - [x] Связать `lint` с общими правилами линтинга и сравнить графы.
 - [x] Опубликовать коммиты приватных подмодулей и обновить ссылки в Letar.
 - [x] Удалить `affected.legacy`.
-- [ ] Проверить GitHub Actions.
+- [x] Проверить GitHub Actions.
 
 ## Журнал
 
@@ -50,3 +51,5 @@ updated: 2026-12-04
   зеркала навыков и установка зависимостей без приватных submodule.
 
 ## Итог
+
+Удалён affected.legacy. Сравнение графов подтвердило, что проверки типов и линтинг учитывают общие входы, а изменение одного spec оставляет один тестовый таргет вместо 22 на публичном графе. [CI PR #2](https://github.com/kamiletar/letar/actions/runs/47480076410) и [CI main](https://github.com/kamiletar/letar/actions/runs/47481219696) прошли.

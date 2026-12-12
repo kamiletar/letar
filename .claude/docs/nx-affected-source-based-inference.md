@@ -20,7 +20,7 @@ Letar использует выбор задач по умолчанию в Nx 2
 в `lintRules` в `nx.json`. Задачи, которые запускают только ESLint, используют
 `eslintRules`. Эти входы нужны и при `dependsOn: ["oxlint"]`: у `oxlint` нет
 выходных файлов для `lint`. Для сравнения выборки можно разово задать
-`NX_LEGACY_AFFECTED=true`. См. [LT-136](/tasks/LT-136-nx-task-based-affected.md).
+`NX_LEGACY_AFFECTED=true`. См. [LT-136](/tasks/done/2026-12/LT-136-nx-task-based-affected.md).
 
 **Повод.** §169 `PLAN-INFRA-7.md` изначально формулировал находку как «разрыв графа Nx»: у 22 из
 56 приложений часть импортируемых `@letar/*`-библиотек не была объявлена ни в `dependencies`, ни
