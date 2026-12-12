@@ -4,7 +4,7 @@ import { NextIntlClientProvider } from 'next-intl'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import englishMessages from '../../../../messages/en.json'
 import messages from '../../../../messages/ru.json'
-import type { QuizQuestionDTO } from '../_actions/quiz.action'
+import type { QuizProgress, QuizQuestionDTO } from '../_actions/quiz.action'
 import { getRandomQuestionsAction, submitQuizAction } from '../_actions/quiz.action'
 import { DISCLAIMER_CONSENT_KEY } from '../_data/disclaimer'
 import { getLeadingCharacterTraits, getProfileScale } from '../_lib/profile-sections'
@@ -28,7 +28,15 @@ vi.mock('./quiz-intro', () => ({
   QuizIntro: ({ onStart }: { onStart: () => void }) => <button onClick={onStart}>Начать полный тест</button>,
 }))
 vi.mock('./mood-check-in', () => ({
-  MoodCheckIn: ({ onSkip }: { onSkip: () => void }) => <button onClick={onSkip}>Пропустить настроение</button>,
+  MoodCheckIn: (
+    { onSkip, onSubmit, onShowGuidance }: React.ComponentProps<typeof import('./mood-check-in').MoodCheckIn>,
+  ) => (
+    <>
+      <button onClick={onSkip}>Пропустить настроение</button>
+      <button onClick={() => onSubmit({ valence: 2, energy: 3 })}>Выбрать настроение</button>
+      <button onClick={onShowGuidance}>Инструкция</button>
+    </>
+  ),
 }))
 vi.mock('./quiz-progress-bar', () => ({
   QuizProgressBar: ({ current, answered }: { current: number; answered: number }) => (
@@ -86,7 +94,12 @@ function questions(prefix: string): QuizQuestionDTO[] {
   }))
 }
 
-function mount(prefix = 'исходные', userId: string | null = null, locale: 'ru' | 'en' = 'ru') {
+function mount(
+  prefix = 'исходные',
+  userId: string | null = null,
+  locale: 'ru' | 'en' = 'ru',
+  initialProgress: QuizProgress | null = null,
+) {
   return render(
     <ChakraProvider value={defaultSystem}>
       <NextIntlClientProvider locale={locale} messages={locale === 'ru' ? messages : englishMessages}>
@@ -94,7 +107,7 @@ function mount(prefix = 'исходные', userId: string | null = null, locale
           questions={questions(prefix)}
           isAuthenticated={!!userId}
           userId={userId}
-          initialProgress={null}
+          initialProgress={initialProgress}
         />
       </NextIntlClientProvider>
     </ChakraProvider>,
@@ -118,6 +131,38 @@ beforeEach(() => {
 afterEach(cleanup)
 
 describe('Инструкция перед полным тестом', () => {
+  it('при повторной порции открывает настроение и оставляет кнопку инструкции', () => {
+    mount('исходные', 'user-1', 'ru', {
+      sessionsCount: 1,
+      totalAnswered: 50,
+      totalSkipped: 0,
+      totalQuestions: 500,
+      coveragePercent: 10,
+      availableCount: 450,
+      cumulativeScores: null,
+      averagedScores: null,
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Начать полный тест' }))
+    expect(screen.queryByRole('heading', { name: 'Как проходить тест' })).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Инструкция' }))
+    expect(screen.getByRole('heading', { name: 'Как проходить тест' })).toBeVisible()
+    fireEvent.click(screen.getByRole('button', { name: 'Продолжить', exact: true }))
+    fireEvent.click(screen.getByRole('button', { name: 'Выбрать настроение' }))
+    expect(readQuizDraft('full', 'user-1')).toMatchObject({ phase: 'quiz', mood: { valence: 2, energy: 3 } })
+  })
+
+  it.each(['ru', 'en'] as const)('%s: открывает инструкцию по прямому якорю', (locale) => {
+    window.history.replaceState(null, '', '/#quiz-guidance')
+    try {
+      mount('исходные', null, locale)
+      const currentMessages = locale === 'ru' ? messages : englishMessages
+      expect(screen.getByRole('heading', { name: currentMessages.quiz.guidance.title })).toBeVisible()
+      expect(readQuizDraft('full', null)).toMatchObject({ phase: 'guidance' })
+    } finally {
+      window.history.replaceState(null, '', '/')
+    }
+  })
+
   it('после начала показывает инструкцию и вход, после продолжения — настроение', () => {
     mount()
     fireEvent.click(screen.getByRole('button', { name: 'Начать полный тест' }))
@@ -267,7 +312,7 @@ describe('Восстановление полного теста', () => {
       fireEvent.click(screen.getByRole('button', { name: 'Дальше' }))
     }
     fireEvent.click(await screen.findByRole('button', { name: 'Пройти заново' }))
-    expect(readQuizDraft('full', null)).toMatchObject({ questions: questions('исходные'), phase: 'guidance' })
+    expect(readQuizDraft('full', null)).toMatchObject({ questions: questions('исходные'), phase: 'mood' })
     expect(getRandomQuestionsAction).not.toHaveBeenCalled()
     view.unmount()
     mount('новый тест')
@@ -386,7 +431,7 @@ describe('Очередь отправки полного теста', () => {
     await screen.findByRole('button', { name: 'Пройти заново' })
     expect(sessionStorage.getItem('quiz_pending')).toBe(pending)
     fireEvent.click(screen.getByRole('button', { name: 'Пройти заново' }))
-    await screen.findByRole('heading', { name: 'Как проходить тест' })
+    await screen.findByRole('button', { name: 'Пропустить настроение' })
     expect(sessionStorage.getItem('quiz_pending')).toBeNull()
     expect(readQuizDraft('full', null)?.questions).toEqual(questions('загруженная выборка'))
   })

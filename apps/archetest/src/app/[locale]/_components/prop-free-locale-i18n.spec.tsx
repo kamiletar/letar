@@ -25,9 +25,7 @@ vi.mock('@/app/_components/ui/toaster', () => ({ toaster: { create: vi.fn() } })
 vi.mock('@letar/ui', async () => ({
   CookieBanner: (await import('@letar/ui/cookie-banner')).CookieBanner,
   CookieSettingsButton: (await import('@letar/ui/cookie-settings-button')).CookieSettingsButton,
-  Pressable: ({ children, onClick }: { children: ReactNode; onClick?: () => void }) => (
-    <button type="button" onClick={onClick}>{children}</button>
-  ),
+  Pressable: ({ children }: { children: ReactNode }) => <div>{children}</div>,
   StickyActionBar: ({ children }: { children: ReactNode }) => <div>{children}</div>,
 }))
 // Форма @letar/forms вне предмета теста — только разметка полей и кнопки с их подписями
@@ -62,6 +60,18 @@ const all = () => (
 )
 
 describe('компоненты без пропа isRu: локаль из next-intl', () => {
+  it.each(['ru', 'en'] as const)('%s: настроение добровольно, выбор передаёт валентность и энергию', (locale) => {
+    const onSubmit = vi.fn()
+    const onSkip = vi.fn()
+    renderIn(locale, <MoodCheckIn onSubmit={onSubmit} onSkip={onSkip} />)
+    expect(screen.getByText(locale === 'ru' ? 'По желанию. Можно пропустить.' : 'Optional. You can skip this step.'))
+      .toBeVisible()
+    fireEvent.click(screen.getByRole('button', { name: locale === 'ru' ? /Нейтрально/ : /Neutral/ }))
+    expect(onSubmit).toHaveBeenCalledExactlyOnceWith({ valence: 2, energy: 2 })
+    fireEvent.click(screen.getByRole('button', { name: locale === 'ru' ? 'Пропустить' : 'Skip' }))
+    expect(onSkip).toHaveBeenCalledOnce()
+  })
+
   it.each(['ru', 'en'] as const)('%s: обе панели cookie используют язык страницы', (locale) => {
     const { container, onError } = renderIn(
       locale,

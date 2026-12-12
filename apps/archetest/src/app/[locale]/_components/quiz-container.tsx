@@ -7,6 +7,7 @@ import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
 import type { QuizProgress, QuizQuestionDTO } from '../_actions/quiz.action'
 import { getRandomQuestionsAction, submitQuizAction } from '../_actions/quiz.action'
 import { ACHIEVEMENTS_MAP } from '../_data/achievements'
+import { DISCLAIMER_CONSENT_KEY } from '../_data/disclaimer'
 import type { PersonalityTypeCode } from '../_data/personality-types'
 import { QUESTION_BANK_VERSION } from '../_data/question-bank-version'
 import { computeClientRelevantCounts, computeClientScores } from '../_lib/client-scoring'
@@ -149,6 +150,40 @@ export function QuizContainer({
     [isRu],
   )
 
+  const handleStart = useCallback((startingQuestions = currentQuestions, confirmedRepeat = false) => {
+    const clockSeed = Date.now() % 2_000_000_000 || 1
+    const newSeed = clockSeed === seed ? clockSeed + 1 : clockSeed
+    const returning = confirmedRepeat || (progress?.sessionsCount ?? 0) > 0
+    const phase = returning && window.location.hash !== '#quiz-guidance' ? 'mood' : 'guidance'
+    persistDraft({
+      questions: startingQuestions,
+      seed: newSeed,
+      phase,
+      currentIndex: 0,
+      autoAdvance: true,
+      answers: [],
+      skipped: [],
+      mood: null,
+    })
+    setCurrentQuestions(startingQuestions)
+    setSeed(newSeed)
+    setCurrentIndex(0)
+    setAutoAdvance(true)
+    setAnswers(new Map())
+    setSkipped(new Set())
+    setMood(null)
+    setSkipReminderShown(false)
+    setCanRepeatPortion(false)
+    setScores(null)
+    setConfidence(null)
+    setRelevantCounts(null)
+    setSubmitError(null)
+    setNewAchievements([])
+    setRankInfo(null)
+    setXpCountedToday(undefined)
+    setState(phase)
+  }, [currentQuestions, persistDraft, progress?.sessionsCount, seed])
+
   // Проверяем pending данные из sessionStorage при маунте
   const hasProcessedPending = useRef(false)
   useEffect(() => {
@@ -167,7 +202,16 @@ export function QuizContainer({
       return
     }
 
-    if (!pending) { return }
+    if (!pending) {
+      if (window.location.hash === '#quiz-guidance') {
+        let accepted = !!initialDisclaimerAccepted
+        try {
+          accepted ||= localStorage.getItem(DISCLAIMER_CONSENT_KEY) === '1'
+        } catch { /* при недоступном хранилище действует серверное согласие */ }
+        if (accepted) { handleStart() }
+      }
+      return
+    }
     const pendingMode = pending.mode
     if (!isAuthenticated && (pendingMode !== 'full' || !pending.previewScores)) { return }
 
@@ -229,41 +273,7 @@ export function QuizContainer({
       setSubmitError('network_error')
       setState(pending.previewScores ? 'results' : 'intro')
     })
-  }, [isAuthenticated, userId, showAchievementToasts, applyDraft])
-
-  // Начать тест — сначала инструкция, затем mood check-in (5.9.2).
-  const handleStart = useCallback((startingQuestions = currentQuestions) => {
-    // seed должен влезать в Int (max ~2.1 млрд), Date.now() > 1.7 трлн
-    const clockSeed = Date.now() % 2_000_000_000 || 1
-    const newSeed = clockSeed === seed ? clockSeed + 1 : clockSeed
-    persistDraft({
-      questions: startingQuestions,
-      seed: newSeed,
-      phase: 'guidance',
-      currentIndex: 0,
-      autoAdvance: true,
-      answers: [],
-      skipped: [],
-      mood: null,
-    })
-    setCurrentQuestions(startingQuestions)
-    setSeed(newSeed)
-    setCurrentIndex(0)
-    setAutoAdvance(true)
-    setAnswers(new Map())
-    setSkipped(new Set())
-    setMood(null)
-    setSkipReminderShown(false)
-    setCanRepeatPortion(false)
-    setScores(null)
-    setConfidence(null)
-    setRelevantCounts(null)
-    setSubmitError(null)
-    setNewAchievements([])
-    setRankInfo(null)
-    setXpCountedToday(undefined)
-    setState('guidance')
-  }, [currentQuestions, persistDraft, seed])
+  }, [isAuthenticated, userId, showAchievementToasts, applyDraft, initialDisclaimerAccepted, handleStart])
 
   // Mood check-in завершён (выбор или пропуск) — переходим к вопросам
   const handleMoodDone = useCallback((value: MoodValue | null) => {
@@ -542,7 +552,7 @@ export function QuizContainer({
       const otherDraft = readQuizDraft('full', userId)
       handleReturnToIntro()
       if (otherDraft && otherDraft.seed !== seed) { applyDraft(otherDraft) }
-      else { handleStart(newQuestions) }
+      else { handleStart(newQuestions, true) }
     } catch {
       toaster.error({ title: tc('loadErrorTitle'), description: tc('loadErrorText') })
     }
@@ -576,7 +586,16 @@ export function QuizContainer({
 
   // MOOD CHECK-IN (5.9.2) — перед каждой новой порцией вопросов
   if (state === 'mood') {
-    return <MoodCheckIn onSubmit={(value) => handleMoodDone(value)} onSkip={() => handleMoodDone(null)} />
+    return (
+      <MoodCheckIn
+        onSubmit={handleMoodDone}
+        onSkip={() => handleMoodDone(null)}
+        onShowGuidance={() => {
+          persistDraft({ phase: 'guidance' })
+          setState('guidance')
+        }}
+      />
+    )
   }
 
   // Нет вопросов в БД — показываем сообщение

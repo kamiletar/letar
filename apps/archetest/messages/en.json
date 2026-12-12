@@ -82,16 +82,14 @@
       "returnHint": "After signing in, you will return to this result. You can create an account now or use an existing one."
     },
     "guidance": {
-      "eyebrow": "Before the first question",
       "title": "How to take the test",
-      "intro": "What matters is your usual reaction. There are no right or wrong answers.",
-      "answer": "Read the situation and choose the response that feels closest to you and first resonates. You do not need to compare every option at length, but take the time you need to understand the question.",
-      "honesty": "Do not look for the most moral or socially approved answer. Thinking at length can shift your focus to how you ought to behave rather than how you usually react.",
-      "skip": "If nothing fits, choose “No suitable answer”. You do not need to make yourself fit an option.",
-      "guestTitle": "You are taking the test as a guest",
-      "guestDescription": "Sign in to keep your session in your profile and see your result history. We will bring you back here after signing in, so you will not need to start over.",
+      "answer": "Choose the response closest to how you usually react.",
+      "skip": "If none of the options fit, skip the question.",
+      "advance": "Turn off auto-advance if you want to move on manually.",
+      "learnMore": "More about answering",
+      "details": "There are no right answers. Take time to understand the question and recall how you usually react. You can return to an answer before finishing the portion.",
       "signIn": "Sign in or create account",
-      "guestChoice": "You can continue as a guest and create an account to save your answers on the results screen.",
+      "guestChoice": "You can take the test without signing in and save your result later.",
       "continue": "Continue"
     },
     "results": {
@@ -589,7 +587,9 @@
   "moodCheckIn": {
     "skip": "Skip",
     "title": "How are you feeling?",
-    "hint": "Pick the closest state. This helps separate stable traits from momentary mood."
+    "optional": "Optional. You can skip this step.",
+    "hint": "If you choose a state, your mood and energy level will be saved with this portion.",
+    "guidance": "Instructions"
   },
   "hexagram": {
     "darkTriad": "Dark triad",

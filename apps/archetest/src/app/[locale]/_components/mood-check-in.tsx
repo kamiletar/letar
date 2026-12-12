@@ -16,6 +16,7 @@ export interface MoodValue {
 interface MoodCheckInProps {
   onSubmit: (mood: MoodValue) => void
   onSkip: () => void
+  onShowGuidance?: () => void
 }
 
 /** Сетка 3×3 циркумплекса Рассела: строки — энергия (высокая → низкая), столбцы — валентность (нег → поз) */
@@ -37,17 +38,18 @@ const GRID: { valence: number; energy: number; emoji: string; label: string; lab
  * даёт психологу «профиль в грусти vs профиль в ресурсе» и фундамент для будущей
  * карты стабильности (Фаза 3). Мягкая механика — пропуск доступен без friction.
  */
-export function MoodCheckIn({ onSubmit, onSkip }: MoodCheckInProps) {
+export function MoodCheckIn({ onSubmit, onSkip, onShowGuidance }: MoodCheckInProps) {
   const isRu = useLocale() === 'ru'
   const t = useTranslations('moodCheckIn')
 
   return (
     <Container maxW="md" pt={16} pb={8}>
       <VStack gap={6} textAlign="center">
-        <Heading size="xl">{t('title')}</Heading>
-        <Text color="fg.muted" maxW="sm">
-          {t('hint')}
-        </Text>
+        <VStack gap={2}>
+          <Heading size="xl">{t('title')}</Heading>
+          <Text fontWeight="medium">{t('optional')}</Text>
+          <Text color="fg.muted" maxW="sm">{t('hint')}</Text>
+        </VStack>
 
         <SimpleGrid columns={3} gap={3} w="100%">
           {GRID.map((cell) => (
@@ -94,7 +96,21 @@ export function MoodCheckIn({ onSubmit, onSkip }: MoodCheckInProps) {
          */
       }
       <StickyActionBar bg="bg" {...STICKY_BAR_BLEED} contentProps={{ justify: 'center' }}>
-        <Button variant="ghost" size="sm" onClick={onSkip}>
+        {onShowGuidance && (
+          <Button asChild variant="ghost" size="sm" minH="11">
+            <a
+              href="#quiz-guidance"
+              onClick={(event) => {
+                if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) { return }
+                event.preventDefault()
+                onShowGuidance()
+              }}
+            >
+              {t('guidance')}
+            </a>
+          </Button>
+        )}
+        <Button variant="ghost" size="sm" minH="11" onClick={onSkip}>
           {t('skip')}
         </Button>
       </StickyActionBar>
