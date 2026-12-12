@@ -8,6 +8,7 @@ import { getGrowthPractices, PRACTICE_METHOD_LABELS } from '../_data/growth-prac
 import type { PersonalityTypeCode } from '../_data/personality-types'
 import { getPersonalityType, replaceTypeCodes } from '../_data/personality-types'
 import { getPositiveProfile } from '../_data/positive-profiles'
+import { formatProfilePercent } from '../_lib/profile-sections'
 
 interface DevelopmentalProfileCardProps {
   code: PersonalityTypeCode
@@ -94,13 +95,13 @@ export function DevelopmentalProfileCard({
           </HStack>
 
           {score !== undefined && (
-            <HStack gap={2} mt={-3} align="baseline">
+            <HStack gap={2} mt={-3} align="baseline" flexWrap="wrap">
               <Text
                 fontSize="sm"
                 color={score >= 60 ? 'error.fg' : score >= 40 ? 'warning.fg' : 'fg.muted'}
                 fontWeight={score >= 60 ? 'bold' : 'normal'}
               >
-                {score}%
+                {formatProfilePercent(score, locale)}
               </Text>
               {coverageLabel && <Text fontSize="xs" color="fg.muted">{coverageLabel}</Text>}
               {/* 95%-интервал точности ipsative-ранжирования (5.6) */}

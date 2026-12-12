@@ -17,6 +17,7 @@ import {
   ATTENTION_CODES,
   AUDHD_SOURCE_URL,
   CHARACTER_CODES,
+  formatProfilePercent,
   getLeadingCharacterTraits,
   getProfileScale,
   getTriadCodesByScore,
@@ -68,6 +69,24 @@ export function ProfileDetails({ scores, confidence, relevantCounts }: ProfileDe
           <Heading asChild size="xl">
             <h2>{sections('character')}</h2>
           </Heading>
+          <Box maxW="2xl" w="full" textAlign="start">
+            <Text fontSize="sm" color="fg.muted">{sections('scoreMeaning')}</Text>
+            <Box as="details">
+              <Box
+                as="summary"
+                display="list-item"
+                minH="44px"
+                py="3"
+                fontSize="sm"
+                fontWeight="semibold"
+                cursor="pointer"
+                _focusVisible={{ outline: 'solid 2px', outlineColor: 'brand.fg', outlineOffset: '2px' }}
+              >
+                {t('scoreMethod')}
+              </Box>
+              <Text fontSize="sm" color="fg.muted">{t('ipsativeNote')}</Text>
+            </Box>
+          </Box>
           {top3.length > 0
             ? (
               <Heading asChild size="lg">
@@ -75,11 +94,6 @@ export function ProfileDetails({ scores, confidence, relevantCounts }: ProfileDe
               </Heading>
             )
             : <Text color="fg.muted">{sections('noCharacterData')}</Text>}
-          {relevantCounts && top3.length > 0 && (
-            <Text fontSize="xs" color="fg.subtle" textAlign="center" maxW="2xl">
-              {t('ipsativeNote')}
-            </Text>
-          )}
           {top3.map((type, i) => {
             const scale = getProfileScale(type.code, scores, relevantCounts, confidence)
             // Перекрывающиеся интервалы соседей = статистически неразличимы: честно говорим,
@@ -287,7 +301,7 @@ function ProfileScaleRows({ codes, scores, confidence, relevantCounts }: Profile
           <Box key={code} data-profile-scale={code} p={3} bg="bg.subtle" borderRadius="md">
             <HStack justify="space-between" align="baseline" wrap="wrap">
               <Text fontWeight="semibold">{title}</Text>
-              <Text>{score === null ? t('noData') : t('percent', { score })}</Text>
+              <Text>{score === null ? t('noData') : formatProfilePercent(score, locale)}</Text>
             </HStack>
             {isFocusScale(code) && <Text fontSize="sm">{t(`scales.${code}.description`)}</Text>}
             {HEXAGRAM_SCALE_CODES.includes(code) && <Text fontSize="sm">{t(`triadDescriptions.${code}`)}</Text>}

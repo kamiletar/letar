@@ -10,6 +10,10 @@ import { confidenceFromCount, type ScaleConfidence } from './scoring-core'
 
 type ScaleValues<T> = Partial<Record<PersonalityTypeCode, T>>
 
+export function formatProfilePercent(value: number, locale: string): string {
+  return `${new Intl.NumberFormat(locale, { maximumFractionDigits: 1 }).format(value)}%`
+}
+
 export const CHARACTER_CODES = PERSONALITY_TYPES.filter(({ cluster }) =>
   cluster === 'A' || cluster === 'B' || cluster === 'C'
 ).map(({ code }) => code)

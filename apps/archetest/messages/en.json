@@ -519,7 +519,8 @@
     "resourceNote": "Each trait is a resource, not a verdict: it has a superpower, a trap, and concrete practices for growth.",
     "tiedNote": "≈ these traits are about equally pronounced — their order may swap between sessions",
     "lowConfidenceNote": "You’ve answered only a few questions on this scale. This description is preliminary and your result may change.",
-    "ipsativeNote": "Trait order is ipsative: scales are compared within your own profile, not against other people. The range next to the score is a 95% precision guide that narrows as you answer more questions.",
+    "scoreMethod": "How it is calculated",
+    "ipsativeNote": "Traits are ranked by comparing scales within your profile. The range next to the score is a 95% precision guide. It narrows as you answer more questions for that scale.",
     "risks": "Risk areas"
   },
   "profileSections": {
@@ -539,7 +540,7 @@
     "noData": "No data",
     "unknown": "unknown",
     "answered": "Answers: {count}",
-    "percent": "{score, number}%",
+    "scoreMeaning": "This is the share of the possible points based on your answers to questions for that scale. Your results are not compared with other people’s. Percentages across scales do not add up to 100%.",
     "triadDescriptions": {
       "HUM": "Attentiveness to other people's feelings and dignity.",
       "KAN": "Willingness to respect other people's choices and stick to principles when doing so comes at a cost.",
@@ -651,7 +652,6 @@
       "cumulative": "Cumulative profile"
     },
     "created": "Created {date}",
-    "meaning": "A percentage is the share of the maximum available score for answered items on that scale. It is not a percentile, a diagnostic probability or a comparison with other people. Scores across scales do not add up to 100%.",
     "limits": "Archetest is an author-developed self-observation tool. Results do not establish a diagnosis, attachment type or need for treatment and do not replace a conversation with a professional.",
     "radar": "Profile radar",
     "radarNote": "Only scales with results have markers. Gaps mean missing data; zero is shown at the centre. Codes are explained in the table.",

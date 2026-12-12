@@ -15,7 +15,7 @@ describe('Печатный отчёт', () => {
           <NextIntlClientProvider locale={locale} messages={locale === 'ru' ? ru : en}>
             <ResultReport
               id="report-test"
-              scores={{ INA: 0, HYI: 60, ASD: 90, PAR: 60, MAC: 99, SZD: 100 }}
+              scores={{ INA: 0, HYI: 60, ASD: 90, PAR: 60, MAC: 47.123, SZD: 100 }}
               relevantCounts={{ INA: 2, HYI: 0, ASD: 7, PAR: 15, MAC: 10, SZD: 1 }}
               source="cumulative"
             />
@@ -55,6 +55,12 @@ describe('Печатный отчёт', () => {
       expect(triads.map((row) => row.getAttribute('data-report-summary-scale')))
         .toEqual(['MAC', 'HUM', 'KAN', 'FAI', 'NAR', 'ANT', 'SAD', 'MAS'])
       expect(triads[0].textContent).toContain((locale === 'ru' ? ru : en).profileSections.triadDescriptions.MAC)
+      const score = locale === 'ru' ? '47,1%' : '47.1%'
+      expect(triads[0]).toHaveTextContent(score)
+      expect(report.querySelector('[data-report-scale="MAC"] h3')).toHaveTextContent(score)
+      expect(report.querySelector('.report-cover')).toHaveTextContent(
+        locale === 'ru' ? /это доля возможных баллов/i : /share of the possible points/i,
+      )
       const radar = report.querySelector('svg.report-radar')!
       expect([...radar.querySelectorAll('path.radar-sector-arc')].map((arc) => arc.getAttribute('data-radar-sector')))
         .toEqual(['character', 'neurodivergence', 'triads', 'states', 'other'])

@@ -1,5 +1,5 @@
 import { ChakraProvider, defaultSystem } from '@chakra-ui/react'
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen, within } from '@testing-library/react'
 import { NextIntlClientProvider } from 'next-intl'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import enMessages from '../../../../messages/en.json'
@@ -42,6 +42,27 @@ describe('ProfileDetails + DevelopmentalProfileCard: строки из messages'
   afterEach(() => {
     vi.unstubAllGlobals()
   })
+
+  it.each(['ru', 'en'] as const)(
+    '%s: одинаково показывает доли в карточке и строках, с раскрытием метода',
+    (locale) => {
+      const values = { ...fill(0), PAR: 47.1, MAC: 47.123, SAD: 0 }
+      const counts = { PAR: 45, MAC: 6, SAD: 2, NAR: 0 }
+      const { container } = renderIn(locale, values, counts, null)
+      const score = locale === 'ru' ? '47,1%' : '47.1%'
+      expect(screen.getAllByText(score, { exact: true })).toHaveLength(2)
+      expect(container.querySelector('[data-profile-scale="SAD"]')).toHaveTextContent('0%')
+      expect(container.querySelector('[data-profile-scale="NAR"]')).toHaveTextContent(
+        locale === 'ru' ? 'Нет данных' : 'No data',
+      )
+      expect(screen.getByText(locale === 'ru' ? /это доля возможных баллов/i : /share of the possible points/i))
+        .toBeVisible()
+      const summary = screen.getByText(locale === 'ru' ? 'Как считается' : 'How it is calculated')
+      expect(summary.closest('details')).not.toHaveAttribute('open')
+      fireEvent.click(summary)
+      expect(summary.closest('details')).toHaveAttribute('open')
+    },
+  )
 
   it.each(['ru', 'en'] as const)('%s: оставляет 100% с одним ответом только в измеренных строках', (locale) => {
     const values = { ...fill(0), SZD: 100 }
@@ -102,7 +123,7 @@ describe('ProfileDetails + DevelopmentalProfileCard: строки из messages'
       'triads',
     ])
     expect(sections[0].querySelector('[data-profile-scale="SZD"]')).not.toBeNull()
-    expect(sections[0].textContent).not.toContain('100%')
+    expect(within(sections[0]).queryByText('100%', { exact: true })).not.toBeInTheDocument()
     expect(sections[0].textContent).not.toContain('99%')
     const neuro = sections[1]
     expect([...neuro.querySelectorAll('[data-profile-scale]')].map((scale) => scale.getAttribute('data-profile-scale')))

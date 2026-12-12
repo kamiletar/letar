@@ -8,6 +8,7 @@ import { EXPERIMENTAL_SCALES, type PersonalityTypeCode, type ScaleCode } from '.
 import {
   ATTENTION_CODES,
   AUDHD_SOURCE_URL,
+  formatProfilePercent,
   getLeadingCharacterTraits,
   getTriadCodesByScore,
   isFocusScale,
@@ -55,8 +56,7 @@ export function ResultReport(
       : codes,
   }))
   const detailCodes = new Set(groups.flatMap(({ codes }) => codes))
-  const percent = (value: number | null) =>
-    value === null ? t('noData') : `${new Intl.NumberFormat(locale, { maximumFractionDigits: 1 }).format(value)}%`
+  const percent = (value: number | null) => value === null ? t('noData') : formatProfilePercent(value, locale)
   const label = (row: ResultReportRow) => isFocusScale(row.code) ? sections(`scales.${row.code}.label`) : row.label
   const isRu = locale === 'ru'
 
@@ -104,7 +104,7 @@ export function ResultReport(
         <h1>{t('title')}</h1>
         {subject && <p className="report-subject">{subject}</p>}
         <p>{t('created', { date: new Intl.DateTimeFormat(locale, { dateStyle: 'long' }).format(createdAt) })}</p>
-        <p>{t('meaning')}</p>
+        <p>{sections('scoreMeaning')}</p>
         <p>{t('limits')}</p>
         <p className="report-note">{t('countsNote')}</p>
         {!input.relevantCounts && <p className="report-note">{sections('answerCountsUnavailable')}</p>}
