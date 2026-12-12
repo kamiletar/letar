@@ -39,6 +39,7 @@
 - [archetest: аудит читаемости вопросов](/apps/archetest/docs/question-review/readability-audit-2026-12-11.md) — порядок вопроса и пояснения, длина заголовков и примеры для редактуры.
 
 - [archetest: восстановление теста](/apps/archetest/docs/quiz-progress-recovery.md) — локальный черновик отдельно от очереди отправки, исходная выборка и изоляция аккаунтов.
+- [archetest: аудит интерфейса и механик](/apps/archetest/docs/ux-audit-2026-12-12.md) — гостевой путь, достоверность отображения, мобильная навигация и развитие профиля.
 
 - [Гонки взаимных post-update политик](/.claude/docs/zenstack-cross-table-post-update-write-skew.md) — общая блокировка связанных строк, прямой ORM и проверка на двух соединениях.
 - [Регрессия post-update ZenStack 3.10.3](/.claude/docs/zenstack-post-update-null-comparison-regression.md) — обход запрета смены nullable роли, сравнительное репро и пины семейства 3.9.8.
