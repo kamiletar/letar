@@ -56,6 +56,7 @@ import type {
   MaskedInputFieldProps,
   NumberFieldProps,
   NumberInputFieldProps,
+  OTPInputFieldProps,
   PasswordFieldProps,
   StringFieldProps,
   SubmitButtonProps,
@@ -188,14 +189,7 @@ export interface FormFieldComponents {
   // Специализированные
   ColorPicker: (props: ColorPickerFieldProps) => ReactElement
   PinInput: (props: PinInputFieldProps) => ReactElement
-  OTPInput: (props: {
-    name?: string
-    label?: string
-    length?: number
-    resendTimeout?: number
-    onResend?: () => void
-    autoSubmit?: boolean
-  }) => ReactElement
+  OTPInput: (props: OTPInputFieldProps) => ReactElement
   FileUpload: (props: FileUploadFieldProps) => ReactElement
   Phone: (props: { name?: string; label?: string; country?: string; showFlag?: boolean }) => ReactElement
   Address: (props: { name?: string; label?: string; provider?: string; apiKey?: string }) => ReactElement
