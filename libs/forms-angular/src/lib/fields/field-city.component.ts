@@ -9,21 +9,42 @@ import {
   Input,
   ViewChild,
 } from '@angular/core'
-import { type AddressProvider, type AddressSuggestion, createDaDataProvider } from '@letar/forms-core/address'
+import {
+  type AddressProvider,
+  type AddressSuggestion,
+  type CityEntry,
+  createDaDataProvider,
+  loadCities,
+  searchCities,
+} from '@letar/forms-core/address'
 import { createAddressSuggestions } from '../core/address-suggestions'
 import { FieldBase } from '../core/field-base'
+import { FieldComboboxComponent } from './field-combobox.component'
 
 /**
- * Инпут с автодополнением города — Angular-эквивалент `FieldCity` (`@letar/forms-vue`,
- * `field-city.ts`), та же `createAddressSuggestions` (`bounds: {from:'city', to:'settlement'}`),
- * что у `FieldAddressComponent`. Значение — голая строка (не `AddressValue`). На blur без выбора
- * подсказки сохраняет введённый текст как есть — тот же UX, что у Vue/React-версий.
+ * Выбор города из локального словаря или ввод с подсказками адресного провайдера.
  */
 @Component({
   selector: 'letar-field-city',
   standalone: true,
+  imports: [FieldComboboxComponent],
   template: `
-    @if (control(); as ctrl) {
+    @if (usesDictionary) {
+      <letar-field-combobox
+        [name]="name"
+        [label]="label"
+        [placeholder]="placeholder"
+        [loadOptions]="loadCityOptions"
+        [loadSelected]="loadSelectedCity"
+        [getLabel]="cityLabel"
+        [getValue]="cityValue"
+        [getDescription]="cityDescription"
+        [minChars]="0"
+        [debounce]="0"
+        [onCreate]="allowOther ? createCity : undefined"
+        [createLabel]="otherLabel"
+      />
+    } @else if (control(); as ctrl) {
       <div class="letar-field" [attr.data-field-name]="name">
         @if (resolvedLabel()) {
           <span class="letar-field__label">{{ resolvedLabel() }}{{ isRequired() ? ' *' : '' }}</span>
@@ -63,6 +84,8 @@ import { FieldBase } from '../core/field-base'
 })
 export class FieldCityComponent extends FieldBase implements AfterViewInit {
   @Input()
+  source?: 'dictionary' | 'provider'
+  @Input()
   provider?: AddressProvider
   @Input()
   token?: string
@@ -70,6 +93,28 @@ export class FieldCityComponent extends FieldBase implements AfterViewInit {
   minChars = 2
   @Input()
   debounceMs = 300
+  @Input()
+  limit = 20
+  @Input()
+  allowOther = true
+  @Input()
+  otherLabel = 'Добавить свой город'
+
+  protected get usesDictionary(): boolean {
+    return this.source === 'dictionary' || (this.source === undefined && !this.provider && !this.token)
+  }
+
+  protected readonly loadCityOptions = async (search: string) => searchCities(await loadCities(), search, this.limit)
+  protected readonly loadSelectedCity = async (value: string): Promise<CityEntry | null> =>
+    value ? (await loadCities()).find((city) => city.value === value) ?? { name: value, region: '', value } : null
+  protected readonly cityLabel = (city: CityEntry) => city.name
+  protected readonly cityValue = (city: CityEntry) => city.value
+  protected readonly cityDescription = (city: CityEntry) =>
+    city.region !== city.name ? city.region || undefined : undefined
+  protected readonly createCity = async (search: string) => {
+    const name = search.trim()
+    return name ? { value: name, label: name } : null
+  }
 
   @ViewChild('container')
   private readonly containerRef?: ElementRef<HTMLElement>

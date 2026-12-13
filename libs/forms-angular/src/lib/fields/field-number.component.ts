@@ -1,4 +1,4 @@
-import { Component } from '@angular/core'
+import { Component, Input } from '@angular/core'
 import { ReactiveFormsModule } from '@angular/forms'
 import { FieldBase } from '../core/field-base'
 
@@ -21,6 +21,9 @@ import { FieldBase } from '../core/field-base'
           [formControl]="ctrl"
           [placeholder]="resolvedPlaceholder() ?? ''"
           type="number"
+          [attr.min]="min"
+          [attr.max]="max"
+          [attr.step]="step"
           class="letar-field__control"
         />
         @if (hasError()) {
@@ -30,4 +33,11 @@ import { FieldBase } from '../core/field-base'
     }
   `,
 })
-export class FieldNumberComponent extends FieldBase {}
+export class FieldNumberComponent extends FieldBase {
+  @Input()
+  min?: number
+  @Input()
+  max?: number
+  @Input()
+  step?: number
+}

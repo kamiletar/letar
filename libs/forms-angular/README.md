@@ -19,7 +19,7 @@ headless-адаптер `@letar/forms-core` для Angular — третий фр
 npm i @letar/forms-core @angular/core @angular/common @angular/forms @angular/cdk @tanstack/table-core zod
 ```
 
-Требуется peer `@letar/forms-core` (>=0.28.0 <1). Для `FieldRichTextComponent` (Tiptap) дополнительно:
+Требуется peer `@letar/forms-core` (>=0.32.0 <1). Для `FieldRichTextComponent` (Tiptap) дополнительно:
 
 ```bash
 npm i @tiptap/core @tiptap/starter-kit @tiptap/extension-placeholder
@@ -54,7 +54,7 @@ npm i @tiptap/core @tiptap/starter-kit @tiptap/extension-placeholder
 | -------------------------------- | ------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `FieldStringComponent`           | `letar-field-string`            | —                                                                                                                                                                                         |
 | `FieldTextareaComponent`         | `letar-field-textarea`          | —                                                                                                                                                                                         |
-| `FieldNumberComponent`           | `letar-field-number`            | —                                                                                                                                                                                         |
+| `FieldNumberComponent`           | `letar-field-number`            | `min: number`, `max: number`, `step: number`                                                                                                                                              |
 | `FieldNumberInputComponent`      | `letar-field-number-input`      | `min`, `max`, `step`                                                                                                                                                                      |
 | `FieldCurrencyComponent`         | `letar-field-currency`          | `currency` (по умолчанию `RUB`), `min`, `max`, `step` (по умолчанию `0.01`)                                                                                                               |
 | `FieldPercentageComponent`       | `letar-field-percentage`        | `min` (0), `max` (100), `step` (1)                                                                                                                                                        |
@@ -100,7 +100,8 @@ npm i @tiptap/core @tiptap/starter-kit @tiptap/extension-placeholder
 | `FieldColorPickerComponent`      | `letar-field-color-picker`      | `swatches: string[]` (12 дефолтных)                                                                                                                                                       |
 | `FieldFileUploadComponent`       | `letar-field-file-upload`       | `accept`, `maxFiles` (1), `security: FileSecurityConfig`                                                                                                                                  |
 | `FieldAddressComponent`          | `letar-field-address`           | `provider`, `token`, `minChars` (3), `debounceMs` (300), `valueOnly`                                                                                                                      |
-| `FieldCityComponent`             | `letar-field-city`              | `provider`, `token`, `minChars` (2), `debounceMs` (300)                                                                                                                                   |
+| `FieldCityComponent`             | `letar-field-city`              | `source`, `provider`, `token`, `minChars` (2), `debounceMs` (300), `limit` (20), `allowOther` (`true`), `otherLabel`                                                                      |
+| `FieldEditIntentComponent`       | `letar-field-edit-intent`       | `displayValue`, `emptyValue`, `editLabel`, `cancelLabel`, `disabled`                                                                                                                      |
 | `FieldSignatureComponent`        | `letar-field-signature`         | `width` (400), `height` (150), `strokeColor`, `strokeWidth` (2), `backgroundColor`, `clearLabel`, `placeholder`, `allowTyped` (`true`), `exportFormat` (`png`/`svg`)                      |
 | `FieldCreditCardComponent`       | `letar-field-credit-card`       | `brands: CardBrand[]`, `showBrandIcon`, `layout` (`inline`/`stacked`), `disabled`, `readOnly`, `numberPlaceholder`, `expiryPlaceholder`, `cvcPlaceholder`                                 |
 | `FieldPasswordStrengthComponent` | `letar-field-password-strength` | `requirements: PasswordRequirement[]`, `showRequirements` (`true`), `defaultVisible` (`false`)                                                                                            |
@@ -140,6 +141,41 @@ npm i @tiptap/core @tiptap/starter-kit @tiptap/extension-placeholder
 недоступны для выбора. При смене `dependsOn` по умолчанию поле очищает значение, а при пустом
 родителе показывает подсказку и блокирует ввод. Стрелки, Home и End перемещают активную опцию,
 Enter выбирает её, Escape закрывает список и восстанавливает подпись. Попап позиционируется через CDK Overlay.
+
+### Number
+
+Укажите числовые границы и шаг через Angular-привязки, например `[min]="0" [max]="10" [step]="0.5"`.
+У `letar-field-number` они задают HTML-атрибуты. Правила валидации формы задаются в Zod.
+Внешний вид степперов зависит от браузера.
+
+### City
+
+`source="dictionary"` включает локальный справочник городов России, `source="provider"` — адресные
+подсказки или свободный ввод, если провайдер не задан. По умолчанию поле выбирает `provider` или
+`token`, если они переданы, и использует словарь в остальных случаях. Поиск по словарю показывает
+название и регион, а значение различает одноимённые города. `[limit]` ограничивает число результатов.
+Город вне списка можно добавить через действие с подписью `otherLabel`. Чтобы оставить только города
+из справочника, задайте `[allowOther]="false"`.
+
+### EditIntent
+
+Импортируйте `FieldEditIntentComponent` и добавьте его внутрь `letar-app-form`. Опишите поле
+через `editIntentValueSchema` из `@letar/forms-core/edit-intent` и передайте
+`emptyEditIntentValue()` как начальное значение для существующей записи.
+
+```html
+<letar-field-edit-intent name="apiKey" displayValue="••••1234" [emptyValue]="''">
+  <ng-template #editTemplate let-draft>
+    <input type="password" aria-label="Новый ключ" autocomplete="new-password" [formControl]="draft" />
+  </ng-template>
+</letar-field-edit-intent>
+```
+
+`#editTemplate` получает отдельный `FormControl` для нового значения. Для шаблона нужен
+`ReactiveFormsModule`. Без шаблона компонент выводит поле пароля. Маска остаётся в режиме просмотра.
+При нажатии «Заменить» форма получает `{ isEdited: true, value: emptyValue }`, а фокус переходит
+в редактор. Отмена сбрасывает черновик, возвращает фокус на кнопку и сохраняет
+`{ isEdited: false, value: null }`. На сервере обновляйте значение только при `isEdited: true`.
 
 ## Архитектурные решения
 

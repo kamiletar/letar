@@ -4,9 +4,7 @@ import { FieldBase } from '../core/field-base'
 
 /**
  * `<input type="number">` с `min`/`max`/`step` — Angular-эквивалент `FieldNumberInput`
- * (`@letar/forms-vue`). В отличие от `FieldNumberComponent` (простое число без ограничений),
- * этот компонент несёт три дополнительных `@Input()` сверх `name`/`label`/`placeholder` —
- * тот же паттерн, что у `FieldNativeSelectComponent`.
+ * (`@letar/forms-vue`). Привязки `[min]` и `[max]` также подключают валидаторы Angular.
  */
 @Component({
   selector: 'letar-field-number-input',
