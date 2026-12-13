@@ -61,3 +61,6 @@
 [submodule "apps/domain-auction"]
 	path = apps/domain-auction
 	url = git@github.com:kamiletar/letar-private-domain-auction.git
+[submodule "apps/blog"]
+	path = apps/blog
+	url = git@github.com:kamiletar/letar-private-blog.git
