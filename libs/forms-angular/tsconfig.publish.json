@@ -1,6 +1,9 @@
 {
   "compilerOptions": {
-    "emitDeclarationOnly": true,
+    "declaration": true,
+    "rootDir": "src",
+    "outDir": "out-tsc/npm",
+    "sourceMap": true,
     "importHelpers": true,
     "isolatedModules": true,
     "lib": [
@@ -25,8 +28,14 @@
     "experimentalDecorators": true,
     "useDefineForClassFields": true
   },
+  "angularCompilerOptions": {
+    "compilationMode": "partial",
+    "strictTemplates": true
+  },
   "exclude": [
     "dist",
+    "out-tsc",
+    "src/lib/testing",
     "**/*.spec.ts",
     "**/*.spec.tsx",
     "**/*.test.ts",

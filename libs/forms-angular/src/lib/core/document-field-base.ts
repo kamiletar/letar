@@ -194,7 +194,7 @@ export const DOCUMENT_FIELD_TEMPLATE = `
         #inputEl
         [id]="name"
         [placeholder]="resolvedPlaceholder() ?? ''"
-        [attr.maxlength]="maxLength ?? null"
+        [attr.maxlength]="maxLength"
         type="text"
         class="letar-field__control"
         (input)="onManualInput($event)"

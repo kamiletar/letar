@@ -1,31 +1,21 @@
 # @letar/forms-angular
 
-> ⚠️ Proof-of-concept: API может меняться между beta-версиями.
+Предварительная версия. API может меняться между выпусками.
 
-В исходный набор входило 61 поле. Поддержку отдельных возможностей см. в [матрице Combobox](../forms/docs/fields.md#combobox-parity). Начинался как разведочный
-headless-адаптер `@letar/forms-core` для Angular — третий фреймворк-пруф после React
-(`@letar/forms-react`/`forms-shadcn`) и Vue (`@letar/forms-vue`/`forms-vue-shadcn`). Пруф
-подтверждён: framework-free ядро (`@letar/forms-core/schema`, Zod-мета-движок `.meta({ ui: {...} })`)
-читается в Angular без единой правки в самом ядре, а валидация подключается через нативные
-примитивы `@angular/forms` (Reactive Forms), не через имитацию `@tanstack/angular-form`.
+Адаптер связывает Zod-схемы и метаданные полей `@letar/forms-core` с Angular Reactive Forms.
+Пакет предоставляет готовые компоненты полей. Возможности выпадающих списков описаны в [матрице Combobox](https://github.com/kamiletar/letar/blob/main/libs/forms/docs/fields.md#combobox-parity).
 
 ## Установка
 
-Пакет пока не опубликован в npm, в монорепо подключается через `workspace:*` (см. `.claude/rules/libs.md`).
-
-Остальные зависимости ставятся как обычно:
+В существующем проекте Angular 22 установите предварительный выпуск адаптера и его зависимости:
 
 ```bash
-npm i @letar/forms-core @angular/core @angular/common @angular/forms @angular/cdk @tanstack/table-core zod
+npm i @letar/forms-angular@next @letar/forms-core@next @angular/cdk@^22 @tanstack/table-core@^9.1.2 zod@^4 @tiptap/core@^3 @tiptap/starter-kit@^3 @tiptap/extension-placeholder@^3
 ```
 
-Требуется peer `@letar/forms-core` (>=0.32.0 <1). Для `FieldRichTextComponent` (Tiptap) дополнительно:
+Версии `@angular/core`, `@angular/common`, `@angular/forms` и `@angular/cdk` должны быть совместимы между собой. Tiptap устанавливается как peer-зависимость и загружается при использовании `FieldRichTextComponent`.
 
-```bash
-npm i @tiptap/core @tiptap/starter-kit @tiptap/extension-placeholder
-```
-
-Все 61 поле закрыты десятью этапами (Stage A–J):
+В адаптер входят следующие поля:
 
 - **Базовые поля** (зеркало Vue-порта): String, Textarea, Number, Password, Checkbox, Switch,
   RadioGroup, NativeSelect, Date, YesNo.

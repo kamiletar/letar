@@ -2,10 +2,10 @@ import { defineConfig } from 'tsup'
 
 export default defineConfig({
   entry: {
-    index: 'src/index.ts',
+    index: 'out-tsc/npm/index.js',
   },
   format: ['esm'],
-  dts: true,
+  dts: { entry: { index: 'out-tsc/npm/index.d.ts' } },
   tsconfig: 'tsconfig.publish.json',
   splitting: true,
   treeshake: true,
@@ -15,4 +15,8 @@ export default defineConfig({
   external: [/^@letar\//],
   target: 'es2022',
   sourcemap: true,
+  esbuildOptions(options) {
+    // Angular linker определяет partial-декларации по именам в исходном коде.
+    options.charset = 'utf8'
+  },
 })

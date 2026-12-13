@@ -40,7 +40,7 @@
   },
   "publishConfig": {
     "access": "public",
-    "tag": "beta"
+    "tag": "next"
   },
   "peerDependencies": {
     "@angular/cdk": "^22.0.0",
@@ -53,22 +53,5 @@
     "@tiptap/starter-kit": ">=3.0.0",
     "zod": "^4.0.0",
     "@letar/forms-core": ">=0.32.0 <1"
-  },
-  "peerDependenciesMeta": {
-    "@angular/cdk": {
-      "optional": true
-    },
-    "@tanstack/table-core": {
-      "optional": true
-    },
-    "@tiptap/core": {
-      "optional": true
-    },
-    "@tiptap/extension-placeholder": {
-      "optional": true
-    },
-    "@tiptap/starter-kit": {
-      "optional": true
-    }
   }
 }

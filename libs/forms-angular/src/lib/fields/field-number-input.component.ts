@@ -19,8 +19,8 @@ import { FieldBase } from '../core/field-base'
           [formControl]="ctrl"
           [placeholder]="resolvedPlaceholder() ?? ''"
           type="number"
-          [min]="min"
-          [max]="max"
+          [min]="min ?? null"
+          [max]="max ?? null"
           [step]="step"
           class="letar-field__control"
         />
