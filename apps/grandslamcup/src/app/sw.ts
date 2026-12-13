@@ -19,8 +19,15 @@ const serwist = new Serwist({
   clientsClaim: true,
   navigationPreload: true,
   runtimeCaching: [
+    // Проверка сессии и возврат из Ключницы должны обращаться к серверу.
+    {
+      matcher: ({ sameOrigin, url }) =>
+        sameOrigin
+        && (url.pathname.startsWith('/api/auth/') || url.pathname.startsWith('/sign-in')),
+      handler: new NetworkOnly(),
+    },
     // Личные стихи поэта не кэшируем в воркере: офлайн-копию ведёт сама страница /reader
-    // (localStorage), а кэш воркера пережил бы выход из аккаунта. Правило — первым в списке.
+    // (localStorage), а кэш воркера пережил бы выход из аккаунта. Правило идёт до общего кэша.
     { matcher: ({ url }) => url.pathname.startsWith('/api/poet/'), handler: new NetworkOnly() },
     ...defaultCache,
   ],

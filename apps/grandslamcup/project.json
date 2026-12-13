@@ -9,6 +9,7 @@
     "@letar/ui",
     "@letar/analytics",
     "@letar/auth",
+    "@letar/email-auth",
     "@letar/hooks",
     "@letar/consent",
     "@letar/glitchtip"

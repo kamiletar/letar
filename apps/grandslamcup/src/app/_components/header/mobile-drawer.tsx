@@ -4,8 +4,7 @@
  * Мобильная навигация — Drawer с nav items и user section.
  */
 
-import { logoutAction } from '@/app/_actions/auth.actions'
-import { signInWithLetarAuth } from '@/lib/auth-client'
+import { signInWithLetarAuth, signOutThroughLetarAuth } from '@/lib/auth-client'
 import { Box, CloseButton, Drawer, Flex, Image, Portal, Text, VStack } from '@chakra-ui/react'
 import { MobileAuthSection, Pressable } from '@letar/ui'
 import Link from 'next/link'
@@ -95,7 +94,7 @@ export function MobileDrawer({ navItems, cityPrefix, user, showAdmin, isCoach, i
                             signInWithLetarAuth()
                             store.setOpen(false)
                           }}
-                          onSignOut={logoutAction}
+                          onSignOut={signOutThroughLetarAuth}
                           onClose={() => store.setOpen(false)}
                           profileHref="/profile"
                           extraItems={[
