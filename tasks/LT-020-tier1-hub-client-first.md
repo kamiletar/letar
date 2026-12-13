@@ -1,17 +1,16 @@
 ---
 id: LT-020
 title: Первый переход коммерческого приложения на Tier 1 (`hub-client`)
-status: blocked
+status: idea
 size: L
 area: auth
 priority: 3
-blocked_by:
-  - "kami: запрос на переход"
+blocked_by: []
 owner: ""
 stage: ""
 source: PLAN.md §0, Этап 8
 created: 2026-10-12
-updated: 2026-10-12
+updated: 2026-12-13
 ---
 
 ## Что и зачем

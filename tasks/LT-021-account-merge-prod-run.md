@@ -1,17 +1,16 @@
 ---
 id: LT-021
 title: Прод-запуск скрипта слияния дублей аккаунтов
-status: blocked
+status: idea
 size: M
 area: auth
 priority: 3
-blocked_by:
-  - "kami: первый реальный случай дублей"
+blocked_by: []
 owner: ""
 stage: ""
 source: PLAN.md §0, Этап 8.5
 created: 2026-10-12
-updated: 2026-10-12
+updated: 2026-12-13
 ---
 
 ## Что и зачем
