@@ -33,7 +33,6 @@
     "@angular/core": "^22.1.2",
     "@angular/forms": "^22.1.2",
     "@angular/platform-browser": "^22.1.2",
-    "@angular/platform-browser-dynamic": "^22.1.2",
     "@tanstack/table-core": "^9.1.2",
     "@tiptap/core": "3.35.2",
     "@tiptap/extension-placeholder": "^3.31.0",
