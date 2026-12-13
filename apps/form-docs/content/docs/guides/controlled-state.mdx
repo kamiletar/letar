@@ -53,11 +53,17 @@ function ProductEditor() {
 
 ## useTypedFormSubscribe
 
-For typed access to specific fields:
+Render this component inside a form with a numeric `price` field.
 
 ```tsx
+import { useTypedFormSubscribe } from '@letar/forms'
+
 function PriceDisplay() {
-  const price = useTypedFormSubscribe('price')
-  return <Text>Current price: ${price}</Text>
+  const { TypedSubscribe } = useTypedFormSubscribe<{ price: number }>()
+  return (
+    <TypedSubscribe selector={(values) => values.price}>
+      {(price) => <output>{price}</output>}
+    </TypedSubscribe>
+  )
 }
 ```

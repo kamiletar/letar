@@ -2,33 +2,62 @@
 
 Переиспользуемая UI-библиотека компонентов форм на базе TanStack Form для монорепозитория Letar.
 
-[English documentation](./README.en.md)
+[English documentation](https://github.com/kamiletar/letar/blob/main/libs/forms/README.en.md)
 
 ## Quick Start
 
+В проекте React 19 с TypeScript установите зависимости.
+
+```bash
+npm install @letar/forms@3 @tanstack/react-form@1 @chakra-ui/react@3 @emotion/react zod@4 framer-motion react-icons
+```
+
+Сохраните код в `WorkshopForm.tsx` и выведите `<WorkshopForm />` на странице. В примере уже есть провайдеры Chakra и переводов. Если они подключены в корне приложения, оставьте только внутреннюю часть.
+
 ```tsx
-import { Form } from '@letar/forms'
+'use client'
+
+import { Box, ChakraProvider, defaultSystem, Heading, Stack } from '@chakra-ui/react'
+import { Form, FormI18nProvider } from '@letar/forms'
+import { useState } from 'react'
 import { z } from 'zod/v4'
 
-const Schema = z.object({
-  title: z.string().min(2).meta({ ui: { title: 'Название', placeholder: 'Введите...' } }),
-  rating: z.number().min(0).max(10).meta({ ui: { title: 'Рейтинг' } }),
+const schema = z.object({
+  name: z.string().trim().min(2, 'Введите хотя бы два символа').meta({ ui: { title: 'Имя' } }),
+  email: z.email('Проверьте адрес почты').meta({ ui: { title: 'Электронная почта' } }),
 })
 
-<Form schema={Schema} initialValue={{ title: '', rating: 5 }} onSubmit={save}>
-  <Form.Field.String name="title" />
-  <Form.Field.Number name="rating" />
-  <Form.Button.Submit>Сохранить</Form.Button.Submit>
-</Form>
+export function WorkshopForm() {
+  const [result, setResult] = useState('')
+  return (
+    <ChakraProvider value={defaultSystem}>
+      <FormI18nProvider locale="ru">
+        <Box maxW="lg" mx="auto" p="6" borderWidth="1px" rounded="2xl" bg="bg">
+          <Form
+            schema={schema}
+            initialValue={{ name: '', email: '' }}
+            onSubmit={async (value) => {
+              setResult(`${value.name}, вы в списке участников!`)
+            }}
+          >
+            <Stack gap="4">
+              <Heading size="xl">Запись на мастер-класс</Heading>
+              <Form.Field.String name="name" />
+              <Form.Field.String name="email" />
+              <Form.Button.Submit>Записаться</Form.Button.Submit>
+              <Box role="status" minH="6" color="green.fg">{result}</Box>
+            </Stack>
+          </Form>
+        </Box>
+      </FormI18nProvider>
+    </ChakraProvider>
+  )
+}
 ```
 
-**Или полная автогенерация:**
+Введите «Я» и `anna@`, нажмите «Записаться». Под обоими полями появятся ошибки. Исправьте данные на «Анна» и `anna@example.org` и повторите отправку. Под кнопкой появится «Анна, вы в списке участников!».
 
-```tsx
-<Form.FromSchema schema={Schema} initialValue={data} onSubmit={handleSubmit} submitLabel="Создать" />
-```
-
----
+`onSubmit` получает проверенные данные напрямую. Этот пример показывает подтверждение локально. Он не отправляет запросов и не сохраняет запись после перезагрузки.
 
 ## Философия: Отделение вёрстки от логики
 
@@ -282,6 +311,9 @@ import { ProductCreateFormSchema } from '@/generated/form-schemas'
 
 ### Offline Support
 
+Используйте уникальный `actionType` для каждой операции. В npm 3.1.1 изолируйте разные очереди
+по origin из-за риска потери данных. [Условия синхронизации после FM-044](./docs/offline.md#маршрутизация-очереди).
+
 ```tsx
 <Form
   initialValue={data}
@@ -440,7 +472,7 @@ applyServerErrors(form, mapped)
 ## Установка
 
 ```bash
-npm install @letar/forms @tanstack/react-form @chakra-ui/react zod framer-motion react-icons
+npm install @letar/forms@3 @tanstack/react-form@1 @chakra-ui/react@3 @emotion/react zod@4 framer-motion react-icons
 ```
 
 В монорепозитории пакет уже подключён, ставить его не нужно.

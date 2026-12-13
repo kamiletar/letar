@@ -53,11 +53,17 @@ function ProductEditor() {
 
 ## useTypedFormSubscribe
 
-Типизированный доступ к конкретным полям:
+Поместите компонент внутрь формы с числовым полем `price`.
 
 ```tsx
+import { useTypedFormSubscribe } from '@letar/forms'
+
 function PriceDisplay() {
-  const price = useTypedFormSubscribe('price')
-  return <Text>Текущая цена: {price} ₽</Text>
+  const { TypedSubscribe } = useTypedFormSubscribe<{ price: number }>()
+  return (
+    <TypedSubscribe selector={(values) => values.price}>
+      {(price) => <output>{price}</output>}
+    </TypedSubscribe>
+  )
 }
 ```

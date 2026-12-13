@@ -87,25 +87,23 @@ const Schema = z.object({
 
 ## MaskedInput
 
-**API:** `Form.Field.MaskedInput`
-
-Input with format mask for structured data. Requires `use-mask-input` peer dependency.
-
-The mask is set via the component's own `mask` prop, not through `ui` in Zod `meta()` — there is
-no `mask` key in `FieldUIMeta`.
+Masks are built in. Pass the pattern as `mask` and a readable hint as `formatDescription`. In 3.1.1 use `createForm` for typed hints, arrays of patterns and mask functions. If your version of `Form.Field.MaskedInput` already accepts `MaskedInputFieldProps`, you can use `Form` directly. [Mask guide](/en/docs/guides/masks).
 
 ```tsx
-const Schema = z.object({
-  phone: z.string().meta({
-    ui: { title: 'Phone' },
-  }),
-  creditCard: z.string().meta({
-    ui: { title: 'Card Number' },
-  }),
-})
+import { createForm } from '@letar/forms'
 
-<Form.Field.MaskedInput name="phone" mask="+1 (999) 999-9999" />
-<Form.Field.MaskedInput name="creditCard" mask="9999 9999 9999 9999" />
+const AppForm = createForm({})
+
+function PhoneField() {
+  return (
+    <AppForm.Field.MaskedInput
+      name="phone"
+      label="Phone"
+      mask="+1 (999) 999-9999"
+      formatDescription="10 digits after the country code"
+    />
+  )
+}
 ```
 
 ## RichText

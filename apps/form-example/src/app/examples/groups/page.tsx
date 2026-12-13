@@ -2,7 +2,7 @@
 
 /**
  * Вложенные объекты, динамические массивы, sortable drag&drop и вложенные массивы.
- * Статья: https://forms.letar.best/docs/guides/groups
+ * Статья: https://forms.letar.best/en/docs/guides/groups-arrays
  */
 
 import { PageH1 } from '@/components/page-h1'
@@ -129,7 +129,7 @@ export default function GroupsPage() {
             2. Sortable Array (Drag &amp; Drop)
           </Heading>
           <Text color="fg.muted" mb={4}>
-            Перетаскивайте элементы за ручку ≡ для изменения порядка.
+            Drag a row by its handle to reorder the skills.
           </Text>
 
           <Form
@@ -169,7 +169,7 @@ export default function GroupsPage() {
             3. Nested Arrays (Course → Modules → Lessons)
           </Heading>
           <Text color="fg.muted" mb={4}>
-            Два уровня вложенности: каждый модуль содержит массив уроков.
+            Each module contains its own list of lessons.
           </Text>
 
           <Form

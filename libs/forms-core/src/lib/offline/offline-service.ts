@@ -246,6 +246,16 @@ export function createSyncQueueStore(storageKey?: string): SyncQueueStore {
   const listeners = new Set<() => void>()
   const key = storageKey ?? DEFAULT_SYNC_QUEUE_STORAGE_KEY
 
+  // Запись затрагивает весь массив IndexedDB. Упорядочиваем изменения одного хранилища,
+  // но не блокируем добавление задач на время сетевого запроса.
+  let writes = Promise.resolve()
+  const mutate = <T>(operation: () => Promise<T>) => {
+    const result = writes.then(operation)
+    writes = result.then(() => undefined, () => undefined)
+    return result
+  }
+  const inFlight = new Set<string>()
+
   const notifyListeners = () => {
     listeners.forEach((listener) => listener())
   }
@@ -262,54 +272,66 @@ export function createSyncQueueStore(storageKey?: string): SyncQueueStore {
       }
     },
 
-    initialize: async () => {
-      queue = await getQueueFromStorage(key)
-      notifyListeners()
-    },
-
-    add: async (action: SyncAction) => {
-      const item = await addToQueue(action, key)
-      // Новая ссылка на массив обязательна: useSyncExternalStore сравнивает снапшоты через
-      // Object.is, а notifyListeners() лишь просит React перечитать getSnapshot() — мутация
-      // "на месте" (push) вернула бы ту же ссылку, и React решил бы, что ничего не изменилось.
-      queue = [...queue, item]
-      notifyListeners()
-      return item
-    },
-
-    remove: async (id: string) => {
-      const result = await removeFromQueue(id, key)
-      if (result) {
-        queue = queue.filter((item) => item.id !== id)
+    initialize: () =>
+      mutate(async () => {
+        queue = await getQueueFromStorage(key)
         notifyListeners()
-      }
-      return result
-    },
+      }),
 
-    processAll: async (handler: SyncActionHandler) => {
+    add: (action: SyncAction) =>
+      mutate(async () => {
+        const item = await addToQueue(action, key)
+        // Новая ссылка на массив обязательна: useSyncExternalStore сравнивает снапшоты через
+        // Object.is, а notifyListeners() лишь просит React перечитать getSnapshot() — мутация
+        // "на месте" (push) вернула бы ту же ссылку, и React решил бы, что ничего не изменилось.
+        queue = [...queue, item]
+        notifyListeners()
+        return item
+      }),
+
+    remove: (id: string) =>
+      mutate(async () => {
+        const result = await removeFromQueue(id, key)
+        if (result) {
+          queue = queue.filter((item) => item.id !== id)
+          notifyListeners()
+        }
+        return result
+      }),
+
+    processAll: async (handler: SyncActionHandler, actionType) => {
       const results: ProcessQueueResult[] = []
-
-      for (const item of queue) {
-        if (item.status === 'PENDING') {
+      const batch = queue.filter((item) =>
+        item.status === 'PENDING'
+        && (actionType === undefined || item.action.type === actionType)
+        && !inFlight.has(item.id)
+      )
+      // Резервируем всю выборку до первого await, включая случай двух одинаковых форм.
+      for (const item of batch) { inFlight.add(item.id) }
+      try {
+        for (const item of batch) {
+          if (!queue.some((q) => q.id === item.id)) { continue }
           const result = await processQueueItem(item, handler)
           results.push(result)
-
-          // Update queue after processing
-          if (result.success && result.item) {
-            await removeFromQueue(item.id, key)
-            queue = queue.filter((q) => q.id !== item.id)
-          } else if (result.item) {
-            // Update item in queue — та же причина новой ссылки, что в add()
-            const index = queue.findIndex((q) => q.id === item.id)
-            if (index !== -1) {
-              queue = [...queue.slice(0, index), result.item, ...queue.slice(index + 1)]
+          await mutate(async () => {
+            if (!queue.some((q) => q.id === item.id) || !result.item) { return }
+            const updated = result.item
+            if (result.success) {
+              await removeFromQueue(item.id, key)
+              queue = queue.filter((q) => q.id !== item.id)
+            } else {
+              const stored = await getQueueFromStorage(key)
+              if (stored.some((q) => q.id === item.id)) {
+                await saveQueueToStorage(stored.map((q) => q.id === item.id ? updated : q), key)
+              }
+              queue = queue.map((q) => q.id === item.id ? updated : q)
             }
-            await saveQueueToStorage(queue, key)
-          }
+          })
         }
+      } finally {
+        for (const item of batch) { inFlight.delete(item.id) }
+        if (results.length) { notifyListeners() }
       }
-
-      notifyListeners()
       return results
     },
   }

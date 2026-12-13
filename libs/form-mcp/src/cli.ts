@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 import { StdioServerTransport } from '@modelcontextprotocol/server/stdio'
-import { existsSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -26,11 +26,15 @@ function resolveDocsPath(): string {
 }
 
 const docsPath = resolveDocsPath()
+// В npm манифест лежит рядом с CLI, при запуске исходников — на уровень выше.
+const bundledManifest = join(__dirname, 'package.json')
+const manifest = existsSync(bundledManifest) ? bundledManifest : join(__dirname, '..', 'package.json')
+const { version } = JSON.parse(readFileSync(manifest, 'utf8')) as { version: string }
 
 const server = createFormMcpServer({
   docsPath,
   name: '@letar/form-mcp',
-  version: '1.0.0',
+  version,
 })
 
 const transport = new StdioServerTransport()

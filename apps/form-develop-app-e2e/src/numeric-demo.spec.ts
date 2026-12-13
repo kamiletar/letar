@@ -82,13 +82,8 @@ test.describe('Numeric Fields Demo', () => {
     await expect(priceRubField).toBeVisible()
     await expect(priceUsdField).toBeVisible()
 
-    // Check that values contain currency formatting (₽, $, EUR)
-    const rubValue = priceRubField
-    const usdValue = priceUsdField
-
-    // Values should contain formatted numbers or currency symbols
-    await expect(rubValue).toHaveValue()
-    await expect(usdValue).toHaveValue()
+    await expect(priceRubField).toHaveValue(/₽|RUB/)
+    await expect(priceUsdField).toHaveValue(/\$|USD/)
   })
 
   test('should format Percentage fields with % symbol', async ({ page }) => {
@@ -96,8 +91,7 @@ test.describe('Numeric Fields Demo', () => {
     await expect(discountField).toBeVisible()
 
     // Percentage fields display with % suffix
-    const discountValue = discountField
-    await expect(discountValue).toHaveValue()
+    await expect(discountField).toHaveValue(/%/)
   })
 
   test('should display different size variants', async ({ page }) => {

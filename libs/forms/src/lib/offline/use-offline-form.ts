@@ -55,6 +55,7 @@ import { useSyncQueue } from './use-sync-queue'
  */
 export function useOfflineForm<T extends object>({
   actionType,
+  autoSync = true,
   onlineSubmit,
   onSuccess,
   onQueued,
@@ -62,12 +63,16 @@ export function useOfflineForm<T extends object>({
   hasSensitiveFields = false,
 }: UseOfflineFormOptions<T>): UseOfflineFormResult<T> {
   const isOffline = useOfflineStatus()
-  const { addAction, processQueue, pendingCount, isProcessing, queueLength } = useSyncQueue()
+  const { addAction, processQueue, queue, isProcessing, queueLength } = useSyncQueue()
+  const pendingCount = queue.filter((item) => item.status === 'PENDING' && item.action.type === actionType).length
   const [lastSyncAttempt, setLastSyncAttempt] = useState<number | null>(null)
   const i18n = useFormI18n()
 
-  // Ref to prevent repeated queue processing
-  const processingRef = useRef(false)
+  // Новый inline-обработчик при рендере не должен сам запускать повторную отправку.
+  const submitRef = useRef(onlineSubmit)
+  useEffect(() => {
+    submitRef.current = onlineSubmit
+  }, [onlineSubmit])
 
   /**
    * Form submission with offline support
@@ -133,41 +138,26 @@ export function useOfflineForm<T extends object>({
     [isOffline, hasSensitiveFields, i18n, actionType, addAction, onlineSubmit, onSuccess, onQueued, onError],
   )
 
-  /**
-   * Handler for queued actions
-   * Called when connection is restored
-   */
-  const handleQueuedAction = useCallback(
-    async (action: SyncAction): Promise<{ success: boolean; error?: string }> => {
-      // Process only our action type
-      if (action.type !== actionType) {
-        return { success: true } // Skip other action types
-      }
-
-      return onlineSubmit(action.payload as T)
-    },
-    [actionType, onlineSubmit],
-  )
-
-  // Automatic sync when connection is restored
   useEffect(() => {
-    // If online and there are items in queue — try to sync
-    if (!isOffline && pendingCount > 0 && !processingRef.current) {
-      processingRef.current = true
-      setLastSyncAttempt(Date.now())
-
-      processQueue(handleQueuedAction)
+    if (autoSync && !isOffline && pendingCount > 0) {
+      // При смене типа во время запроса оставшиеся записи принадлежат прежнему обработчику.
+      const send = submitRef.current
+      const handleQueuedAction = async (action: SyncAction) => {
+        if (action.type !== actionType) {
+          return { success: false, error: 'Unexpected action type' }
+        }
+        setLastSyncAttempt(Date.now())
+        return send(action.payload as T)
+      }
+      processQueue(handleQueuedAction, actionType)
         .then((results) => {
           const failed = results.filter((r) => !r.success)
           if (failed.length > 0) {
             console.warn(`[OfflineForm] ${failed.length} actions failed to sync`)
           }
         })
-        .finally(() => {
-          processingRef.current = false
-        })
     }
-  }, [isOffline, pendingCount, processQueue, handleQueuedAction])
+  }, [autoSync, actionType, isOffline, pendingCount, processQueue])
 
   return {
     submit,

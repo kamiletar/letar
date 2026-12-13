@@ -131,6 +131,41 @@ describe('FieldPhone', () => {
       expect(input).toHaveValue('+7 (918) 556-81-72')
     })
 
+    it('сохраняет каретку рядом с правкой в середине номера', async () => {
+      const user = userEvent.setup()
+      render(
+        <Form initialValue={{ phone: '+79001234567' }} onSubmit={vi.fn()}>
+          <Form.Field.Phone name="phone" />
+        </Form>,
+        { wrapper: TestWrapper },
+      )
+
+      const input = screen.getByRole<HTMLInputElement>('textbox')
+      await user.click(input)
+      input.setSelectionRange(6, 6)
+      await user.keyboard('{Backspace}8')
+
+      expect(input).toHaveValue('+7 (980) 123-45-67')
+      expect(input.selectionStart).toBe(6)
+      expect(input.selectionEnd).toBe(6)
+    })
+
+    it('снимает trunk-префикс 8 после ввода последней цифры', async () => {
+      const user = userEvent.setup()
+      render(
+        <Form initialValue={{ phone: '' }} onSubmit={vi.fn()}>
+          <Form.Field.Phone name="phone" autoUnmask />
+        </Form>,
+        { wrapper: TestWrapper },
+      )
+
+      const input = screen.getByRole<HTMLInputElement>('textbox')
+      await user.type(input, '88125568172')
+
+      expect(input).toHaveValue('+7 (812) 556-81-72')
+      expect(input.selectionStart).toBe(input.value.length)
+    })
+
     it('наследует disabled из формы', () => {
       render(
         <Form initialValue={{ phone: '' }} onSubmit={vi.fn()} disabled>

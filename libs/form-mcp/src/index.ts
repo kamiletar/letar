@@ -5,6 +5,7 @@ import { buildDirectiveRegistry, getDirectives } from './data/directive-registry
 import { buildFieldRegistry, type FieldCategory, type FieldInfo, getFields } from './data/field-registry.js'
 import { loadDocs, type LoadedDocs } from './data/loader.js'
 import { buildPatternRegistry, getPatterns } from './data/pattern-registry.js'
+import { generateFormCode, generateFormInput } from './generate-form.js'
 
 export interface FormMcpServerOptions {
   /** Path to the docs/ directory with markdown files */
@@ -92,7 +93,7 @@ export function createFormMcpServer(options: FormMcpServerOptions): McpServer {
       fieldType: z.string().describe('Field type: String, Date, Select, etc.'),
       variant: z.string().optional().describe('Variant: basic, with-validation, in-form'),
     }),
-  }, async ({ fieldType }) => {
+  }, async ({ fieldType, variant }) => {
     const field = fieldRegistry.get(fieldType.toLowerCase())
     if (!field) {
       return {
@@ -101,7 +102,7 @@ export function createFormMcpServer(options: FormMcpServerOptions): McpServer {
       }
     }
     // Generate an example based on the field type
-    const example = generateFieldExample(field)
+    const example = generateFieldExample(field, variant)
     return { content: [{ type: 'text', text: example }] }
   })
 
@@ -152,23 +153,9 @@ export function createFormMcpServer(options: FormMcpServerOptions): McpServer {
 
   server.registerTool('generate_form', {
     description: 'Generate form code from a field specification.',
-    inputSchema: z.object({
-      fields: z
-        .array(
-          z.object({
-            name: z.string().describe('Field name'),
-            type: z.string().describe('Field type: String, Number, Date, Select, etc.'),
-            label: z.string().describe('Field label'),
-            required: z.boolean().optional().describe('Required field'),
-            validation: z.string().optional().describe('Additional Zod validation'),
-          }),
-        )
-        .describe('Array of field specifications'),
-      formName: z.string().optional().describe('Form component name'),
-      withSchema: z.boolean().optional().describe('Generate Zod schema'),
-    }),
-  }, async ({ fields, formName = 'MyForm', withSchema = true }) => {
-    const code = generateFormCode(fields, formName, withSchema)
+    inputSchema: generateFormInput,
+  }, async (input) => {
+    const code = generateFormCode(input)
     return { content: [{ type: 'text', text: code }] }
   })
 
@@ -278,7 +265,26 @@ export function createFormMcpServer(options: FormMcpServerOptions): McpServer {
 
 // ─── HELPER FUNCTIONS ────────────────────────────────────
 
-function generateFieldExample(field: FieldInfo): string {
+function generateFieldExample(field: FieldInfo, variant?: string): string {
+  if (variant === 'in-form' && field.name === 'FileUpload') {
+    return `'use client'
+
+import { Form } from '@letar/forms'
+
+type UploadValues = { files: File[] }
+
+export function UploadForm({ onSubmit }: { onSubmit: (data: UploadValues) => Promise<void> }) {
+  const initialValue: UploadValues = { files: [] }
+  return (
+    <Form initialValue={initialValue} onSubmit={onSubmit}>
+      <Form.Field.FileUpload name="files" label="Files" />
+      <Form.Button.Submit>Upload</Form.Button.Submit>
+    </Form>
+  )
+}
+`
+  }
+
   const lines = [
     `// Usage example for ${field.fullName}`,
     '',
@@ -306,94 +312,6 @@ function generateFieldExample(field: FieldInfo): string {
   }
 
   return lines.join('\n')
-}
-
-function generateFormCode(
-  fields: Array<{ name: string; type: string; label: string; required?: boolean; validation?: string }>,
-  formName: string,
-  withSchema: boolean,
-): string {
-  const lines: string[] = []
-
-  if (withSchema) {
-    lines.push(`import { z } from 'zod/v4'`)
-  }
-  lines.push(`import { useAppForm } from '@letar/forms'`)
-  lines.push('')
-
-  if (withSchema) {
-    lines.push(`const ${formName}Schema = z.object({`)
-    for (const field of fields) {
-      const zodType = mapFieldTypeToZod(field.type, field.required, field.validation)
-      lines.push(`  ${field.name}: ${zodType},`)
-    }
-    lines.push(`}).strip()`)
-    lines.push('')
-    lines.push(`type ${formName}Values = z.infer<typeof ${formName}Schema>`)
-    lines.push('')
-  }
-
-  lines.push(`export function ${formName}() {`)
-  lines.push(`  const form = useAppForm({`)
-  if (withSchema) {
-    lines.push(`    schema: ${formName}Schema,`)
-  }
-  lines.push(`    defaultValues: {`)
-  for (const field of fields) {
-    lines.push(`      ${field.name}: ${getDefaultValue(field.type)},`)
-  }
-  lines.push(`    },`)
-  lines.push(`    onSubmit: async ({ value }) => {`)
-  lines.push(`      // TODO: call Server Action`)
-  lines.push(`      console.log(value)`)
-  lines.push(`    },`)
-  lines.push(`  })`)
-  lines.push('')
-  lines.push(`  return (`)
-  lines.push(`    <Form form={form}>`)
-  for (const field of fields) {
-    const required = field.required ? ' required' : ''
-    lines.push(`      <Form.Field.${field.type} name="${field.name}" label="${field.label}"${required} />`)
-  }
-  lines.push(`      <Form.Button.Submit>Save</Form.Button.Submit>`)
-  lines.push(`    </Form>`)
-  lines.push(`  )`)
-  lines.push(`}`)
-
-  return lines.join('\n')
-}
-
-function mapFieldTypeToZod(type: string, required?: boolean, validation?: string): string {
-  const base: Record<string, string> = {
-    String: 'z.string()',
-    Textarea: 'z.string()',
-    Number: 'z.number()',
-    NumberInput: 'z.number()',
-    Date: 'z.date()',
-    Checkbox: 'z.boolean()',
-    Switch: 'z.boolean()',
-    Select: 'z.string()',
-    Combobox: 'z.string()',
-  }
-  let zodType = base[type] ?? 'z.string()'
-  if (required) {
-    zodType += `.min(1, 'Required field')`
-  }
-  if (validation) {
-    zodType += `.${validation}`
-  }
-  return zodType
-}
-
-function getDefaultValue(type: string): string {
-  const defaults: Record<string, string> = {
-    Number: '0',
-    NumberInput: '0',
-    Checkbox: 'false',
-    Switch: 'false',
-    Date: 'undefined',
-  }
-  return defaults[type] ?? `''`
 }
 
 function buildCreateFormPrompt(modelName: string, fields: string, withOffline: boolean, withI18n: boolean): string {

@@ -5,48 +5,64 @@ Declarative form components for React with **40+ field types**, powered by [TanS
 [![npm version](https://img.shields.io/npm/v/@letar/forms)](https://www.npmjs.com/package/@letar/forms)
 [![license](https://img.shields.io/npm/l/@letar/forms)](./LICENSE)
 
-[Документация на русском](./README.ru.md)
+[Документация на русском](https://github.com/kamiletar/letar/blob/main/libs/forms/README.md)
 
 Upgrading from 2.x: [docs/MIGRATION-3.md](./docs/MIGRATION-3.md) (in Russian).
 
 ## Quick Start
 
+In a React 19 project with TypeScript, install the dependencies.
+
 ```bash
-npm install @letar/forms @tanstack/react-form @chakra-ui/react zod framer-motion react-icons
+npm install @letar/forms@3 @tanstack/react-form@1 @chakra-ui/react@3 @emotion/react zod@4 framer-motion react-icons
 ```
 
+Save this as `WorkshopForm.tsx` and render `<WorkshopForm />` on your page. The example includes Chakra and translation providers. If your app already wraps the page in them, keep only the inner form.
+
 ```tsx
-import { Form } from '@letar/forms'
+'use client'
+
+import { Box, ChakraProvider, defaultSystem, Heading, Stack } from '@chakra-ui/react'
+import { Form, FormI18nProvider } from '@letar/forms'
+import { useState } from 'react'
 import { z } from 'zod/v4'
 
-const Schema = z.object({
-  title: z
-    .string()
-    .min(2)
-    .meta({ ui: { title: 'Title', placeholder: 'Enter...' } }),
-  rating: z
-    .number()
-    .min(0)
-    .max(10)
-    .meta({ ui: { title: 'Rating' } }),
+const schema = z.object({
+  name: z.string().trim().min(2, 'Enter at least two characters').meta({ ui: { title: 'Name' } }),
+  email: z.email('Check your email address').meta({ ui: { title: 'Email' } }),
 })
 
-function MyForm() {
+export function WorkshopForm() {
+  const [result, setResult] = useState('')
   return (
-    <Form schema={Schema} initialValue={{ title: '', rating: 5 }} onSubmit={save}>
-      <Form.Field.String name="title" />
-      <Form.Field.Number name="rating" />
-      <Form.Button.Submit>Save</Form.Button.Submit>
-    </Form>
+    <ChakraProvider value={defaultSystem}>
+      <FormI18nProvider locale="en">
+        <Box maxW="lg" mx="auto" p="6" borderWidth="1px" rounded="2xl" bg="bg">
+          <Form
+            schema={schema}
+            initialValue={{ name: '', email: '' }}
+            onSubmit={async (value) => {
+              setResult(`${value.name}, you are on the list!`)
+            }}
+          >
+            <Stack gap="4">
+              <Heading size="xl">Workshop registration</Heading>
+              <Form.Field.String name="name" />
+              <Form.Field.String name="email" />
+              <Form.Button.Submit>Join workshop</Form.Button.Submit>
+              <Box role="status" minH="6" color="green.fg">{result}</Box>
+            </Stack>
+          </Form>
+        </Box>
+      </FormI18nProvider>
+    </ChakraProvider>
   )
 }
 ```
 
-**Or fully auto-generated from schema:**
+Enter “A” and `anna@`, then choose “Join workshop”. Both fields show errors. Try again with “Anna” and `anna@example.org`. You should see “Anna, you are on the list!” below the button.
 
-```tsx
-<Form.FromSchema schema={Schema} initialValue={data} onSubmit={handleSubmit} submitLabel="Create" />
-```
+`onSubmit` receives the validated values directly. This demo only displays a local confirmation. It makes no requests and the entry disappears on reload.
 
 ## Philosophy: Separate Layout from Logic
 

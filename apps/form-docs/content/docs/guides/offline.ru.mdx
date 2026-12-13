@@ -18,10 +18,15 @@ import { SkinCodeFile } from '@/components/skin/skin-code-file'
 
 `@letar/forms/offline` обеспечивает поддержку офлайн-форм для Progressive Web Apps. Формы, отправленные офлайн, сохраняются в локальную очередь и синхронизируются при восстановлении соединения.
 
-## Установка
+> В npm 3.1.1 другая форма на том же origin может удалить запись без отправки.
+> До обновления изолируйте такие формы по origin. В сборке с FM-044 форма обрабатывает
+> только свой `actionType`. Задайте отдельный тип для каждой операции.
+
+## Импорты
 
 ```tsx
-import { useOfflineForm, FormOfflineIndicator, FormSyncStatus } from '@letar/forms/offline'
+import { Form } from '@letar/forms'
+import { useOfflineForm, useOfflineStatus, useSyncQueue } from '@letar/forms/offline'
 ```
 
 ## Базовое использование
@@ -33,7 +38,6 @@ import { useOfflineForm, FormOfflineIndicator, FormSyncStatus } from '@letar/for
   offline={{
     actionType: 'UPDATE_PROFILE',
     onQueued: () => toast.info('Сохранено локально — синхронизируется при подключении'),
-    onSynced: () => toast.success('Синхронизировано с сервером!'),
   }}
   onSubmit={handleSubmit}
 >
@@ -48,19 +52,18 @@ import { useOfflineForm, FormOfflineIndicator, FormSyncStatus } from '@letar/for
 ## Как это работает
 
 1. **Онлайн** — форма отправляется как обычно через `onSubmit`
-2. **Офлайн** — данные формы сохраняются в очередь IndexedDB/localStorage
-3. **Снова онлайн** — отложенные отправки воспроизводятся по порядку
-4. **Конфликты** — настраиваемая стратегия слияния
+2. **Офлайн** — очередь хранится в IndexedDB. Черновики в localStorage настраиваются отдельно.
+3. **Снова онлайн** — откройте форму с нужным типом действия. Для отправки вкладка должна оставаться открытой.
+4. **Конфликты** — приложение отвечает за разрешение конфликтов и защиту от повторной записи на сервере.
 
 ## Компоненты
 
 ### FormOfflineIndicator
 
-Отображает текущий статус подключения:
+Показывает индикатор только при отсутствии сети.
 
 ```tsx
 <Form.OfflineIndicator />
-// Показывает: 🟢 Онлайн или 🔴 Офлайн
 ```
 
 ### FormSyncStatus
@@ -69,7 +72,6 @@ import { useOfflineForm, FormOfflineIndicator, FormSyncStatus } from '@letar/for
 
 ```tsx
 <Form.SyncStatus />
-// Показывает: "3 изменения ожидают синхронизации"
 ```
 
 ## Хуки
@@ -79,10 +81,16 @@ import { useOfflineForm, FormOfflineIndicator, FormSyncStatus } from '@letar/for
 Низкоуровневый хук для кастомной офлайн-логики:
 
 ```tsx
-const { isOnline, queue, processQueue } = useOfflineForm({
+const { submit, isOffline, pendingCount } = useOfflineForm<{ title: string }>({
   actionType: 'CREATE_ORDER',
-  onQueued: (item) => console.log('В очереди:', item),
-  onSynced: (item) => console.log('Синхронизировано:', item),
+  onlineSubmit: async (value) => {
+    const response = await fetch('/api/orders', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(value),
+    })
+    return { success: response.ok }
+  },
 })
 ```
 
@@ -91,7 +99,7 @@ const { isOnline, queue, processQueue } = useOfflineForm({
 Простой статус подключения:
 
 ```tsx
-const { isOnline } = useOfflineStatus()
+const isOffline = useOfflineStatus()
 ```
 
 ### useSyncQueue
@@ -99,5 +107,5 @@ const { isOnline } = useOfflineStatus()
 Доступ и управление очередью синхронизации:
 
 ```tsx
-const { items, clear, retry } = useSyncQueue()
+const { queue, removeAction, processQueue } = useSyncQueue()
 ```

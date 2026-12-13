@@ -70,47 +70,12 @@ Render prop that re-renders whenever any form value changes:
 <Form.Subscribe>{(values) => <ResultCount filters={values} />}</Form.Subscribe>
 ```
 
-For subscribing to **specific fields** only — use `useTypedFormSubscribe`. The component re-renders only when those fields change:
+To select a single field, see [typed subscriptions](/en/docs/guides/controlled-state).
+
+## Debounced results
 
 ```tsx
-function ActiveFiltersBar() {
-  const { value } = useTypedFormSubscribe(['search', 'category', 'status'])
-
-  const count = [value.search !== '', value.category !== 'all', (value.status as string[]).length > 0].filter(
-    Boolean
-  ).length
-
-  if (count === 0) return null
-  return <Badge>Active filters: {count}</Badge>
-}
-```
-
-`ActiveFiltersBar` can live anywhere in the component tree — it reads form state through context.
-
-## Debounced Search
-
-Use `Form.Watch` to debounce a text field before triggering data fetches:
-
-```tsx
-function CatalogPage() {
-  const [debouncedSearch, setDebouncedSearch] = useState('')
-
-  return (
-    <Form schema={FilterSchema} initialValue={defaults} onSubmit={async () => {}}>
-      <Form.Field.String name="search" placeholder="Search..." />
-
-      <Form.Watch
-        field="search"
-        onChange={(value) => {
-          clearTimeout((window as any).__t)
-          ;(window as any).__t = setTimeout(() => setDebouncedSearch(String(value)), 300)
-        }}
-      />
-
-      <Form.Subscribe>{(filters) => <ProductList filters={{ ...filters, search: debouncedSearch }} />}</Form.Subscribe>
-    </Form>
-  )
-}
+<Form.Subscribe debounce={300}>{(filters) => <ProductList filters={filters} />}</Form.Subscribe>
 ```
 
 ## URL Sync: Persistent Filters
@@ -135,49 +100,22 @@ Filters should survive page reload and be shareable via link.
 > form — only inside `useEffect`.
 
 ```tsx
-import { useUrlPrefill } from '@letar/forms'
+import { Form, useFormUrlSync } from '@letar/forms'
 
 function CatalogPage() {
-  const prefilled = useUrlPrefill({
-    fields: ['search', 'category', 'minPrice', 'status'],
-    schema: FilterSchema, // validates URL values against schema
-  })
+  const fields: (keyof typeof defaults)[] = ['search', 'category', 'minPrice']
+  const { initialValue } = useFormUrlSync({ fields, defaults })
 
   return (
-    <Form schema={FilterSchema} initialValue={{ ...defaults, ...prefilled }} onSubmit={async () => {}}>
-      {/* ... */}
+    <Form schema={FilterSchema} initialValue={initialValue} onSubmit={async () => {}}>
+      <Form.UrlSync fields={fields} defaults={defaults} />
+      <Form.Field.String name="search" />
+      <Form.Field.NativeSelect name="category" options={categoryOptions} />
+      <Form.Field.Slider name="minPrice" min={0} max={100000} />
+      <Form.Subscribe debounce={300}>{(filters) => <ProductList filters={filters} />}</Form.Subscribe>
     </Form>
   )
 }
-```
-
-### Write back to URL on change
-
-```tsx
-import { useRouter } from 'next/navigation'
-
-function FilterUrlSync() {
-  const router = useRouter()
-
-  return (
-    <Form.Subscribe>
-      {(values) => {
-        useEffect(() => {
-          const params = new URLSearchParams()
-          if (values.search) params.set('search', String(values.search))
-          if (values.category !== 'all') params.set('category', String(values.category))
-          if (values.minPrice !== 0) params.set('minPrice', String(values.minPrice))
-          ;(values.status as string[]).forEach((s) => params.append('status', s))
-          router.replace(`?${params}`, { scroll: false })
-        })
-        return null
-      }}
-    </Form.Subscribe>
-  )
-}
-
-// Place inside <Form>:
-;<FilterUrlSync />
 ```
 
 ## Settings Panel with Apply / Cancel
@@ -198,14 +136,8 @@ function SettingsPanel({ settings, onSave }) {
       <Form.Field.Switch name="notifications" label="Notifications" />
       <Form.Field.Number name="itemsPerPage" label="Items per page" min={10} max={100} step={10} />
 
-      <Form.Subscribe>
-        {(_, state) => (
-          <HStack mt={4}>
-            <Form.Button.Submit isDisabled={!state.isDirty}>Apply</Form.Button.Submit>
-            <Form.Button.Reset isDisabled={!state.isDirty}>Cancel</Form.Button.Reset>
-          </HStack>
-        )}
-      </Form.Subscribe>
+      <Form.Button.Submit>Apply</Form.Button.Submit>
+      <Form.Button.Reset>Cancel</Form.Button.Reset>
     </Form>
   )
 }

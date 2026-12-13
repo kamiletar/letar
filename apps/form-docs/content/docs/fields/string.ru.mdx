@@ -87,25 +87,23 @@ const Schema = z.object({
 
 ## MaskedInput
 
-**API:** `Form.Field.MaskedInput`
-
-Поле с маской формата для структурированных данных. Требует peer-зависимость `use-mask-input`.
-
-Маска задаётся пропом `mask` самого компонента, а не через `ui` в Zod `meta()` — ключа `mask` в
-`FieldUIMeta` нет.
+Маски встроены в библиотеку. Передайте шаблон в `mask`, а текстовую подсказку в `formatDescription`. В версии 3.1.1 используйте `createForm`, чтобы TypeScript принимал подсказку, массив шаблонов и функцию выбора маски. Если в вашей версии `Form.Field.MaskedInput` уже принимает `MaskedInputFieldProps`, можно использовать `Form` напрямую. [Руководство по маскам](/ru/docs/guides/masks).
 
 ```tsx
-const Schema = z.object({
-  phone: z.string().meta({
-    ui: { title: 'Телефон' },
-  }),
-  creditCard: z.string().meta({
-    ui: { title: 'Номер карты' },
-  }),
-})
+import { createForm } from '@letar/forms'
 
-<Form.Field.MaskedInput name="phone" mask="+7 (999) 999-99-99" />
-<Form.Field.MaskedInput name="creditCard" mask="9999 9999 9999 9999" />
+const AppForm = createForm({})
+
+function PhoneField() {
+  return (
+    <AppForm.Field.MaskedInput
+      name="phone"
+      label="Телефон"
+      mask="+7 (999) 999-99-99"
+      formatDescription="10 цифр после кода страны"
+    />
+  )
+}
 ```
 
 ## RichText

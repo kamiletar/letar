@@ -6,11 +6,11 @@ description: Install @letar/forms and its peer dependencies
 ## Install
 
 ```bash
-npm install @letar/forms @tanstack/react-form @chakra-ui/react zod framer-motion react-icons
+npm install @letar/forms@3 @tanstack/react-form@1 @chakra-ui/react@3 @emotion/react zod@4 framer-motion react-icons
 # or with bun
-bun add @letar/forms @tanstack/react-form @chakra-ui/react zod framer-motion react-icons
+bun add @letar/forms@3 @tanstack/react-form@1 @chakra-ui/react@3 @emotion/react zod@4 framer-motion react-icons
 # or with pnpm
-pnpm add @letar/forms @tanstack/react-form @chakra-ui/react zod framer-motion react-icons
+pnpm add @letar/forms@3 @tanstack/react-form@1 @chakra-ui/react@3 @emotion/react zod@4 framer-motion react-icons
 ```
 
 ## Optional Dependencies
@@ -73,9 +73,13 @@ Input masks (phone, card, etc.) are built in and need no extra package.
 Ensure your app has Chakra UI's `ChakraProvider` configured:
 
 ```tsx
+'use client'
+
 import { ChakraProvider, defaultSystem } from '@chakra-ui/react'
 
-function App({ children }) {
+import type { ReactNode } from 'react'
+
+export function Providers({ children }: { children: ReactNode }) {
   return <ChakraProvider value={defaultSystem}>{children}</ChakraProvider>
 }
 ```

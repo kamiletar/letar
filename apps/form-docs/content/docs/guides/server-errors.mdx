@@ -14,7 +14,7 @@ import { applyServerErrors, mapServerErrors } from '@letar/forms'
 
 ;<Form
   schema={UserSchema}
-  onSubmit={async ({ value }) => {
+  onSubmit={async (value) => {
     try {
       await createUser(value)
     } catch (error) {

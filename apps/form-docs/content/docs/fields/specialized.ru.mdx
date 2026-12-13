@@ -151,6 +151,12 @@ const Schema = z.object({
 <Form.Field.OTPInput name="otp" />
 ```
 
+По умолчанию поле принимает цифры. Для кода вроде `A1B2` задайте в схеме длину четыре символа и включите ввод букв. В 3.1.1 для типизированного пропа `type` используйте экземпляр из `createForm({})`.
+
+```tsx
+<Form.Field.OTPInput name="otp" type="alphanumeric" length={4} />
+```
+
 ## EditIntent
 
 **API:** `Form.Field.EditIntent`

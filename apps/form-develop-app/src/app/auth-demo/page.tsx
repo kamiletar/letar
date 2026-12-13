@@ -87,7 +87,13 @@ export default function AuthDemoPage() {
               </Heading>
               <VStack gap={4} align="stretch">
                 <Form.Field.OTPInput name="otpCode" length={6} />
-                <Form.Field.OTPInput name="otpAlphanumeric" length={4} resendTimeout={30} onResend={handleResendCode} />
+                <Form.Field.OTPInput
+                  name="otpAlphanumeric"
+                  type="alphanumeric"
+                  length={4}
+                  resendTimeout={30}
+                  onResend={handleResendCode}
+                />
               </VStack>
             </Box>
 

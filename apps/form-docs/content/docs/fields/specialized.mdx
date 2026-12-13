@@ -88,6 +88,12 @@ const Schema = z.object({
 <Form.Field.OTPInput name="otp" length={6} />
 ```
 
+By default, the field accepts digits. For a four-character code such as `A1B2`, set the schema length to four and use the following field. In 3.1.1, use the instance returned by `createForm({})` for the typed `type` prop.
+
+```tsx
+<Form.Field.OTPInput name="otp" type="alphanumeric" length={4} />
+```
+
 ## ColorPicker
 
 **API:** `Form.Field.ColorPicker`

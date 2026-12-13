@@ -6,11 +6,11 @@ description: Установка @letar/forms и зависимостей
 ## Установка
 
 ```bash
-npm install @letar/forms @tanstack/react-form @chakra-ui/react zod framer-motion react-icons
+npm install @letar/forms@3 @tanstack/react-form@1 @chakra-ui/react@3 @emotion/react zod@4 framer-motion react-icons
 # или с bun
-bun add @letar/forms @tanstack/react-form @chakra-ui/react zod framer-motion react-icons
+bun add @letar/forms@3 @tanstack/react-form@1 @chakra-ui/react@3 @emotion/react zod@4 framer-motion react-icons
 # или с pnpm
-pnpm add @letar/forms @tanstack/react-form @chakra-ui/react zod framer-motion react-icons
+pnpm add @letar/forms@3 @tanstack/react-form@1 @chakra-ui/react@3 @emotion/react zod@4 framer-motion react-icons
 ```
 
 ## Опциональные зависимости
@@ -70,12 +70,16 @@ npm install idb-keyval
 
 ## Настройка
 
-Убедитесь что в приложении настроен `ChakraProvider`:
+Убедитесь, что в приложении настроен `ChakraProvider`:
 
 ```tsx
+'use client'
+
 import { ChakraProvider, defaultSystem } from '@chakra-ui/react'
 
-function App({ children }) {
+import type { ReactNode } from 'react'
+
+export function Providers({ children }: { children: ReactNode }) {
   return <ChakraProvider value={defaultSystem}>{children}</ChakraProvider>
 }
 ```

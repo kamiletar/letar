@@ -3,79 +3,58 @@ title: Быстрый старт
 description: Создайте первую форму за 5 минут
 ---
 
-import { DemoContainer } from '@/components/demo-container'
+В проекте React 19 с TypeScript установите зависимости.
 
-<DemoContainer demo="auto-fields" height={450} />
-
-## 1. Определите схему
-
-Используйте Zod для валидации и UI метаданных:
-
-```tsx
-import { z } from 'zod/v4'
-
-const ContactSchema = z.object({
-  name: z
-    .string()
-    .min(2)
-    .max(100)
-    .meta({
-      ui: { title: 'Имя', placeholder: 'Иван Иванов' },
-    }),
-  email: z
-    .string()
-    .email()
-    .meta({
-      ui: { title: 'Email', placeholder: 'ivan@example.com' },
-    }),
-  message: z
-    .string()
-    .min(10)
-    .max(1000)
-    .meta({
-      ui: { title: 'Сообщение', placeholder: 'Расскажите о вашем проекте...' },
-    }),
-})
+```bash
+npm install @letar/forms@3 @tanstack/react-form@1 @chakra-ui/react@3 @emotion/react zod@4 framer-motion react-icons
 ```
 
-## 2. Создайте форму
+Сохраните код в `WorkshopForm.tsx` и выведите `<WorkshopForm />` на странице. В примере уже есть провайдеры Chakra и переводов. Если они подключены в корне приложения, оставьте только внутреннюю часть.
 
 ```tsx
-import { Form } from '@letar/forms'
+'use client'
 
-function ContactForm() {
+import { Box, ChakraProvider, defaultSystem, Heading, Stack } from '@chakra-ui/react'
+import { Form, FormI18nProvider } from '@letar/forms'
+import { useState } from 'react'
+import { z } from 'zod/v4'
+
+const schema = z.object({
+  name: z.string().trim().min(2, 'Введите хотя бы два символа').meta({ ui: { title: 'Имя' } }),
+  email: z.email('Проверьте адрес почты').meta({ ui: { title: 'Электронная почта' } }),
+})
+
+export function WorkshopForm() {
+  const [result, setResult] = useState('')
   return (
-    <Form
-      schema={ContactSchema}
-      initialValue={{ name: '', email: '', message: '' }}
-      onSubmit={async ({ value }) => {
-        const response = await fetch('/api/contact', {
-          method: 'POST',
-          body: JSON.stringify(value),
-        })
-        if (response.ok) {
-          alert('Сообщение отправлено!')
-        }
-      }}
-    >
-      <Form.Field.String name="name" />
-      <Form.Field.String name="email" />
-      <Form.Field.Textarea name="message" />
-      <Form.Button.Submit loadingText="Отправка...">Отправить</Form.Button.Submit>
-    </Form>
+    <ChakraProvider value={defaultSystem}>
+      <FormI18nProvider locale="ru">
+        <Box maxW="lg" mx="auto" p="6" borderWidth="1px" rounded="2xl" bg="bg">
+          <Form
+            schema={schema}
+            initialValue={{ name: '', email: '' }}
+            onSubmit={async (value) => {
+              setResult(`${value.name}, вы в списке участников!`)
+            }}
+          >
+            <Stack gap="4">
+              <Heading size="xl">Запись на мастер-класс</Heading>
+              <Form.Field.String name="name" />
+              <Form.Field.String name="email" />
+              <Form.Button.Submit>Записаться</Form.Button.Submit>
+              <Box role="status" minH="6" color="green.fg">{result}</Box>
+            </Stack>
+          </Form>
+        </Box>
+      </FormI18nProvider>
+    </ChakraProvider>
   )
 }
 ```
 
-## 3. Готово!
+Введите «Я» и `anna@`, нажмите «Записаться». Под обоими полями появятся ошибки. Исправьте данные на «Анна» и `anna@example.org` и повторите отправку. Под кнопкой появится «Анна, вы в списке участников!».
 
-Форма автоматически:
-
-- Валидирует поля по Zod-схеме
-- Показывает ошибки валидации
-- Извлекает лейблы и плейсхолдеры из `.meta({ ui: ... })`
-- Применяет ограничения `maxLength`, `min`, `max` из правил Zod
-- Управляет состоянием отправки (загрузка, блокировка)
+`onSubmit` получает проверенные данные напрямую. Этот пример показывает подтверждение локально. Он не отправляет запросов и не сохраняет запись после перезагрузки.
 
 ## Что дальше?
 

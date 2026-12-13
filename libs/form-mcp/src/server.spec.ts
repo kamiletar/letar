@@ -143,6 +143,8 @@ describe('createFormMcpServer', () => {
 
       expect(result.isError).toBeFalsy()
       expect(textOf(result)).toContain('CRUD')
+      expect(textOf(result)).toContain('<Form schema={CreateSchema}')
+      expect(textOf(result)).not.toContain('useAppForm')
     })
 
     it('неизвестный паттерн — доменная ошибка isError со списком доступных', async () => {
@@ -162,7 +164,13 @@ describe('createFormMcpServer', () => {
       const result = await client.callTool({
         name: 'generate_form',
         arguments: {
-          fields: [{ name: 'email', type: 'String', label: 'Email', required: true }],
+          fields: [{
+            name: 'email',
+            type: 'String',
+            label: 'Email',
+            required: true,
+            validation: 'trim().min(2, "Too short").email()',
+          }],
           formName: 'ContactForm',
         },
       })
@@ -171,7 +179,34 @@ describe('createFormMcpServer', () => {
       const code = textOf(result)
       expect(code).toContain('ContactForm')
       expect(code).toContain('Form.Field.String')
+      expect(code).toContain('initialValue={initialValue} onSubmit={onSubmit}')
+      expect(code).toContain('schema={schema}')
+      expect(code).toContain('trim().min(2, "Too short").email()')
     })
+
+    it('withSchema: false пропускает Zod, сохраняя поля и обработчик', async () => {
+      const { client } = await connectedClient()
+      const result = await client.callTool({
+        name: 'generate_form',
+        arguments: { withSchema: false, fields: [{ name: 'note', type: 'Textarea', label: 'Текст "цитаты"' }] },
+      })
+
+      expect(result.isError).toBeFalsy()
+      expect(textOf(result)).toContain('Form.Field.Textarea')
+      expect(textOf(result)).toContain('onSubmit={onSubmit}')
+      expect(textOf(result)).not.toContain('zod/v4')
+      expect(textOf(result)).not.toContain('schema={schema}')
+    })
+
+    it.each(['min(2); console.log("side effect")', 'min(() => 2)', 'trim("лишний аргумент")', 'int()'])(
+      'отклоняет неподдерживаемую цепочку %s',
+      async (validation) => {
+        const { client } = await connectedClient()
+        await expectValidationError(client, 'generate_form', {
+          fields: [{ name: 'email', type: 'String', label: 'Email', validation }],
+        })
+      },
+    )
 
     it('ошибка валидации — отсутствует обязательное поле fields', async () => {
       const { client } = await connectedClient()

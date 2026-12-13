@@ -4,86 +4,62 @@ import { HStack, Link, Text } from '@chakra-ui/react'
 import { usePathname } from 'next/navigation'
 import { LuBookOpen } from 'react-icons/lu'
 
-/** Маппинг pathname → URL статьи */
-const ARTICLE_MAP: Record<string, { title: string; url: string }> = {
-  '/examples/basic': {
-    title: 'Статья 1 — Формы в React',
-    url: 'https://forms.letar.best/docs/guides/getting-started',
-  },
-  '/examples/all-fields': {
-    title: 'Статья 4 — 49 полей',
-    url: 'https://forms.letar.best/docs/guides/all-fields',
-  },
-  '/examples/advanced-fields': {
-    title: 'Статья 4 — 49 полей',
-    url: 'https://forms.letar.best/docs/guides/all-fields',
-  },
-  '/examples/validation': {
-    title: 'Статья 2 — Zod .meta()',
-    url: 'https://forms.letar.best/docs/guides/validation',
-  },
-  '/examples/constraints': {
-    title: 'Статья 2 — Zod .meta()',
-    url: 'https://forms.letar.best/docs/guides/validation',
-  },
-  '/examples/conditional': {
-    title: 'Статья 5 — Мультистеп и условный рендеринг',
-    url: 'https://forms.letar.best/docs/guides/multi-step',
-  },
-  '/examples/multi-step': {
-    title: 'Статья 5 — Мультистеп и условный рендеринг',
-    url: 'https://forms.letar.best/docs/guides/multi-step',
-  },
-  '/examples/groups': {
-    title: 'Статья 6 — Массивы и вложенные объекты',
-    url: 'https://forms.letar.best/docs/guides/groups',
-  },
-  '/examples/auto-fields': {
-    title: 'Статья 7 — FromSchema',
-    url: 'https://forms.letar.best/docs/guides/auto-fields',
-  },
-  '/examples/auto-fields-advanced': {
-    title: 'Статья 7 — FromSchema',
-    url: 'https://forms.letar.best/docs/guides/auto-fields',
-  },
-  '/examples/zenstack': {
-    title: 'Статья 8 — От БД до формы',
-    url: 'https://forms.letar.best/docs/guides/zenstack',
-  },
-  '/examples/recipes': {
-    title: 'Серия статей @letar/forms',
-    url: 'https://forms.letar.best/docs/guides',
-  },
-  '/examples/theming': {
-    title: 'Статья 3 — Compound Components',
-    url: 'https://forms.letar.best/docs/guides/compound-components',
-  },
-  '/examples/persistence': {
-    title: 'Статья 9 — Offline-first',
-    url: 'https://forms.letar.best/docs/guides/offline',
-  },
-  '/examples/i18n': {
-    title: 'Статья 10 — i18n',
-    url: 'https://forms.letar.best/docs/guides/i18n',
-  },
-  '/examples/offline': {
-    title: 'Статья 9 — Offline-first',
-    url: 'https://forms.letar.best/docs/guides/offline',
-  },
+const guides: Record<string, string> = {
+  '/examples/advanced-fields': 'fields/specialized',
+  '/examples/all-fields': 'fields',
+  '/examples/analytics': 'guides/analytics',
+  '/examples/async-validation': 'guides/async-validation',
+  '/examples/auto-fields': 'guides/auto-fields',
+  '/examples/auto-fields-advanced': 'guides/auto-fields',
+  '/examples/autosave': 'guides/autosave',
+  '/examples/basic': 'quick-start',
+  '/examples/calculated': 'guides/calculated-fields',
+  '/examples/captcha': 'guides/captcha',
+  '/examples/comparison': 'guides/comparison',
+  '/examples/conditional': 'guides/conditional-fields',
+  '/examples/constraints': 'guides/validation',
+  '/examples/conversational': 'guides/conversational-mode',
+  '/examples/credit-card': 'guides/credit-card',
+  '/examples/data-grid': 'guides/data-grid',
+  '/examples/debug-values': 'guides/debug-values',
+  '/examples/depends-on': 'guides/depends-on',
+  '/examples/documents': 'guides/russian-documents',
+  '/examples/groups': 'guides/groups-arrays',
+  '/examples/i18n': 'guides/i18n',
+  '/examples/matrix-choice': 'guides/matrix-choice',
+  '/examples/mcp-demo': 'guides/mcp',
+  '/examples/multi-step': 'guides/multi-step',
+  '/examples/offline': 'guides/offline',
+  '/examples/persistence': 'guides/persistence',
+  '/examples/plain-text': 'guides/plain-text',
+  '/examples/readonly': 'guides/readonly-view',
+  '/examples/recipes': 'guides/form-templates',
+  '/examples/security': 'guides/security',
+  '/examples/server-errors': 'guides/server-errors',
+  '/examples/signature': 'guides/signature',
+  '/examples/skeleton': 'guides/form-skeleton',
+  '/examples/survey-fields': 'guides/survey-fields',
+  '/examples/table-editor': 'guides/table-editor',
+  '/examples/templates': 'guides/form-templates',
+  '/examples/testing-utilities': 'guides/testing-utilities',
+  '/examples/theming': 'guides/custom-uikit',
+  '/examples/undo-redo': 'guides/undo-redo',
+  '/examples/url-prefill': 'guides/url-prefill',
+  '/examples/validation': 'guides/validation',
+  '/examples/watch': 'guides/field-watchers',
+  '/examples/zenstack': 'guides/zenstack-plugin',
 }
 
-/** Ссылка на статью, соответствующую текущей example-странице */
 export function ArticleLink() {
-  const pathname = usePathname()
-  const article = ARTICLE_MAP[pathname]
+  const guide = guides[usePathname()]
 
-  if (!article) {
+  if (!guide) {
     return null
   }
 
   return (
     <Link
-      href={article.url}
+      href={`https://forms.letar.best/en/docs/${guide}`}
       target="_blank"
       rel="noopener noreferrer"
       color="fg.muted"
@@ -92,7 +68,7 @@ export function ArticleLink() {
     >
       <HStack gap={1.5}>
         <LuBookOpen />
-        <Text>Read the article</Text>
+        <Text>Guide</Text>
       </HStack>
     </Link>
   )
