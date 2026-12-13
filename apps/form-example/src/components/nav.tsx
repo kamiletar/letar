@@ -15,7 +15,7 @@ const exampleCategories = [
     title: 'BASICS',
     items: [
       { href: '/examples/basic', label: 'Basic Form' },
-      { href: '/examples/all-fields', label: 'All Fields (39)' },
+      { href: '/examples/all-fields', label: 'All Fields' },
       { href: '/examples/advanced-fields', label: 'Advanced Fields' },
       { href: '/examples/plain-text', label: 'Plain Text Editor' },
       { href: '/examples/validation', label: 'Validation' },
@@ -108,7 +108,7 @@ function NavLink({ href, label, description }: { href: string; label: string; de
       color={isActive ? 'brand.fg' : undefined}
       _hover={{ bg: 'brand.subtle' }}
     >
-      <NextLink href={href}>
+      <NextLink href={href} aria-current={isActive ? 'page' : undefined}>
         <Text fontWeight="medium" fontSize="sm">
           {label}
         </Text>
@@ -123,66 +123,83 @@ function NavLink({ href, label, description }: { href: string; label: string; de
 }
 
 export function Nav() {
+  const pathname = usePathname()
   return (
-    <Box
-      asChild
-      w="240px"
-      minH="100vh"
-      borderRightWidth="1px"
-      p={4}
-      position="fixed"
-      top={0}
-      left={0}
-      overflowY="auto"
-    >
-      <nav>
-        <Heading size="md" mb={4}>
-          <Link asChild color="inherit" _hover={{ textDecoration: 'none' }}>
-            <NextLink href="/">@letar/forms</NextLink>
-          </Link>
-        </Heading>
-
-        <Text fontSize="xs" fontWeight="bold" color="fg.muted" mb={2} px={3}>
-          APP
-        </Text>
-        <Stack gap={1} mb={4}>
-          {appPages.map((p) => <NavLink key={p.href} {...p} />)}
-        </Stack>
-
-        <Separator mb={4} />
-
-        {exampleCategories.map((category) => (
-          <Box key={category.title} mb={4}>
-            <Text fontSize="xs" fontWeight="bold" color="fg.muted" mb={2} px={3}>
-              {category.title}
-            </Text>
-            <Stack gap={0.5}>
-              {category.items.map((ex) => <NavLink key={ex.href} {...ex} />)}
-            </Stack>
+    <>
+      <Box hideFrom="md" borderBottomWidth="1px" p={4}>
+        <details key={pathname}>
+          <summary style={{ cursor: 'pointer', fontWeight: 600 }}>@letar/forms · Browse examples</summary>
+          <Box pt={4}>
+            <NavigationLinks />
           </Box>
-        ))}
+        </details>
+      </Box>
+      <Box
+        hideBelow="md"
+        w="240px"
+        h="100dvh"
+        borderRightWidth="1px"
+        p={4}
+        position="fixed"
+        top={0}
+        left={0}
+        overflowY="auto"
+      >
+        <NavigationLinks />
+      </Box>
+    </>
+  )
+}
 
-        <Separator my={4} />
-
-        <Link
-          href="https://github.com/kamiletar/letar/tree/main/apps/form-example"
-          target="_blank"
-          rel="noopener noreferrer"
-          display="block"
-          px={3}
-          py={1.5}
-          borderRadius="md"
-          color="fg.muted"
-          _hover={{ bg: 'brand.subtle', color: 'fg' }}
-        >
-          <HStack gap={1.5}>
-            <LuGithub />
-            <Text fontWeight="medium" fontSize="sm">
-              GitHub
-            </Text>
-          </HStack>
+function NavigationLinks() {
+  return (
+    <nav>
+      <Heading size="md" mb={4}>
+        <Link asChild color="inherit" _hover={{ textDecoration: 'none' }}>
+          <NextLink href="/">@letar/forms</NextLink>
         </Link>
-      </nav>
-    </Box>
+      </Heading>
+
+      <Text fontSize="xs" fontWeight="bold" color="fg.muted" mb={2} px={3}>
+        APP
+      </Text>
+      <Stack gap={1} mb={4}>
+        {appPages.map((p) => <NavLink key={p.href} {...p} />)}
+      </Stack>
+
+      <Separator mb={4} />
+
+      {exampleCategories.map((category) => (
+        <Box key={category.title} mb={4}>
+          <Text fontSize="xs" fontWeight="bold" color="fg.muted" mb={2} px={3}>
+            {category.title}
+          </Text>
+          <Stack gap={0.5}>
+            {category.items.map((ex) => <NavLink key={ex.href} {...ex} />)}
+          </Stack>
+        </Box>
+      ))}
+
+      <Separator my={4} />
+
+      <Link
+        href="https://github.com/kamiletar/letar/tree/main/apps/form-example"
+        target="_blank"
+        rel="noopener noreferrer"
+        display="block"
+        px={3}
+        py={1.5}
+        borderRadius="md"
+        color="fg.muted"
+        _hover={{ bg: 'brand.subtle', color: 'fg' }}
+      >
+        <HStack gap={1.5}>
+          <LuGithub />
+          <Text fontWeight="medium" fontSize="sm">
+            GitHub
+          </Text>
+        </HStack>
+      </Link>
+    </nav>
   )
 }

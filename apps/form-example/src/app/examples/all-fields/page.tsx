@@ -2,15 +2,17 @@
 
 /**
  * Полный каталог всех типов полей @letar/forms.
- * Демонстрирует 40 компонентов, организованных по 8 категориям.
- * Статья: https://forms.letar.best/docs/guides/all-fields
+ * Показывает поля по категориям.
+ * Статья: https://forms.letar.best/en/docs/fields
  */
 
 import { PageH1 } from '@/components/page-h1'
 import { Heading, Separator, Stack, Text } from '@chakra-ui/react'
-import { Form } from '@letar/forms'
+import { createForm } from '@letar/forms'
 import { FieldRichText } from '@letar/forms/rich-text'
 import { z } from 'zod/v4'
+
+const Form = createForm({ extraFields: { RichText: FieldRichText } })
 
 // --- Опции для полей выбора ---
 
@@ -96,8 +98,8 @@ const Schema = z.object({
     .min(0)
     .max(100)
     .meta({ ui: { title: 'Slider (0-100)' } }),
-  price: z.number().meta({ ui: { title: 'Currency ($)' } }),
-  priceKopecks: z.number().int().meta({ ui: { title: 'Currency, minorUnitScale=100 (копейки→рубли)' } }),
+  price: z.number().meta({ ui: { title: 'Currency (RUB)' } }),
+  priceKopecks: z.number().int().meta({ ui: { title: 'Currency, minorUnitScale=100 (kopecks to rubles)' } }),
   discount: z
     .number()
     .min(0)
@@ -107,7 +109,7 @@ const Schema = z.object({
     .number()
     .int()
     .min(0)
-    .meta({ ui: { title: 'Percentage, minorUnitScale=100 (базисные пункты→%)' } }),
+    .meta({ ui: { title: 'Percentage, minorUnitScale=100 (basis points to percent)' } }),
   rating: z
     .number()
     .min(1)
@@ -189,7 +191,9 @@ export default function AllFieldsPage() {
     <Stack gap={6}>
       <div>
         <PageH1 size="lg">All Field Types</PageH1>
-        <Text color="fg.muted">Every field type available in @letar/forms — 40 components organized by category.</Text>
+        <Text color="fg.muted">
+          Explore text, number, selection and date inputs. Change a field and inspect the form values below.
+        </Text>
       </div>
 
       <Form
@@ -251,20 +255,24 @@ export default function AllFieldsPage() {
       >
         <Stack gap={4}>
           {/* === ТЕКСТОВЫЕ (8) === */}
-          <Heading size="sm">Text Fields (8)</Heading>
+          <Heading size="sm">Text Fields</Heading>
           <Form.Field.String name="name" />
           <Form.Field.Textarea name="bio" />
           <Form.Field.Password name="password" />
           <Form.Field.PasswordStrength name="securePassword" />
           <Form.Field.Editable name="nickname" />
-          <Form.Field.MaskedInput name="passport" mask="99 99 999999" />
-          <FieldRichText name="content" minHeight="120px" />
+          <Form.Field.MaskedInput
+            name="passport"
+            mask="99 99 999999"
+            formatDescription="10 digits, e.g. 12 34 567890"
+          />
+          <Form.Field.RichText name="content" minHeight="120px" />
           <Form.Field.Slug name="slug" source="name" />
 
           <Separator />
 
           {/* === ЧИСЛОВЫЕ (6) === */}
-          <Heading size="sm">Number Fields (6)</Heading>
+          <Heading size="sm">Number Fields</Heading>
           <Form.Field.Number name="quantity" />
           <Form.Field.NumberInput name="itemCount" min={0} max={999} step={1} />
           <Form.Field.Slider name="volume" />
@@ -277,7 +285,7 @@ export default function AllFieldsPage() {
           <Separator />
 
           {/* === ВЫБОР (10) === */}
-          <Heading size="sm">Selection Fields (10)</Heading>
+          <Heading size="sm">Selection Fields</Heading>
           <Form.Field.Select name="framework" options={frameworkOptions} />
           <Form.Field.NativeSelect name="status" options={nativeSelectOptions} placeholder="Choose status" />
           <Form.Field.Combobox name="search" options={searchOptions} />
@@ -296,7 +304,7 @@ export default function AllFieldsPage() {
           <Separator />
 
           {/* === БУЛЕВЫ И МУЛЬТИВЫБОР (4) === */}
-          <Heading size="sm">Boolean &amp; Multi-Select (4)</Heading>
+          <Heading size="sm">Boolean &amp; Multi-Select</Heading>
           <Form.Field.Checkbox name="agree" />
           <Form.Field.Switch name="notifications" />
           <Form.Field.CheckboxCard name="features" options={featureOptions} />
@@ -305,7 +313,7 @@ export default function AllFieldsPage() {
           <Separator />
 
           {/* === ДАТА И ВРЕМЯ (6) === */}
-          <Heading size="sm">Date &amp; Time (6)</Heading>
+          <Heading size="sm">Date &amp; Time</Heading>
           <Form.Field.Date name="birthday" />
           <Form.Field.Time name="time" />
           <Form.Field.DateRange name="period" />
@@ -316,13 +324,13 @@ export default function AllFieldsPage() {
           <Separator />
 
           {/* === АВТО (1) === */}
-          <Heading size="sm">Auto Field (1)</Heading>
+          <Heading size="sm">Auto Field</Heading>
           <Form.Field.Auto name="autoField" />
 
           <Separator />
 
           {/* === СПЕЦИАЛИЗИРОВАННЫЕ (7) === */}
-          <Heading size="sm">Specialized (7)</Heading>
+          <Heading size="sm">Specialized</Heading>
           <Form.Field.Phone name="phone" />
           <Form.Field.Address name="address" />
           <Form.Field.City name="city" />
@@ -332,7 +340,7 @@ export default function AllFieldsPage() {
           <Form.Field.FileUpload name="files" accept="image/*" maxFiles={3} variant="dropzone" />
 
           <Form.DebugValues showInProduction />
-          <Form.Button.Submit>Submit All (40 Fields)</Form.Button.Submit>
+          <Form.Button.Submit>Submit all fields</Form.Button.Submit>
         </Stack>
       </Form>
     </Stack>

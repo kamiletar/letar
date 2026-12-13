@@ -16,7 +16,7 @@ const appPages = [
 
 const examples = [
   { href: '/examples/basic', title: 'Basic Form', desc: 'String, Select, Checkbox' },
-  { href: '/examples/all-fields', title: 'All Fields', desc: '20+ field types showcase' },
+  { href: '/examples/all-fields', title: 'All Fields', desc: 'Explore input controls' },
   { href: '/examples/advanced-fields', title: 'Advanced Fields', desc: 'Rating, Tags, FileUpload' },
   { href: '/examples/validation', title: 'Validation', desc: 'Zod + Form.Errors' },
   { href: '/examples/constraints', title: 'Constraints', desc: 'Regex, cross-field' },
@@ -37,7 +37,7 @@ export default function HomePage() {
   return (
     <Box>
       <HStack justify="space-between" align="start" mb={2}>
-        <Heading size="xl">@letar/forms Example App</Heading>
+        <Heading size="xl">@letar/forms</Heading>
         <Link
           href="https://github.com/kamiletar/letar/tree/main/apps/form-example"
           target="_blank"
@@ -54,11 +54,17 @@ export default function HomePage() {
         </Link>
       </HStack>
       <Text color="fg.muted" mb={8}>
-        Full-stack application demonstrating forms with PostgreSQL, Server Actions, and TanStack Query.
+        Explore live React forms. Start with a{' '}
+        <Link asChild textDecoration="underline">
+          <NextLink href="/examples/basic">basic form</NextLink>
+        </Link>{' '}
+        or follow the{' '}
+        <Link href="https://forms.letar.best/en/docs/quick-start" textDecoration="underline">quick start</Link>{' '}
+        to build your own.
       </Text>
 
       <Heading size="md" mb={4}>
-        Full-Stack
+        Full-stack workflows
       </Heading>
       <Grid templateColumns="repeat(auto-fill, minmax(280px, 1fr))" gap={4} mb={8}>
         {appPages.map((p) => (
@@ -89,7 +95,7 @@ export default function HomePage() {
       <Separator mb={6} />
 
       <Heading size="md" mb={4}>
-        Component Examples
+        Selected examples
       </Heading>
       <Grid templateColumns="repeat(auto-fill, minmax(200px, 1fr))" gap={3}>
         {examples.map((ex) => (

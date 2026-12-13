@@ -4,12 +4,12 @@ import { HStack, Link, Text } from '@chakra-ui/react'
 import { usePathname } from 'next/navigation'
 import { LuGithub } from 'react-icons/lu'
 
-const REPO_URL = 'https://github.com/kamiletar/letar/tree/main/apps/form-example'
+const REPO_URL = 'https://github.com/kamiletar/letar/blob/main/apps/form-example'
 
 /** Ссылка на исходный код текущей страницы на GitHub */
 export function SourceLink() {
   const pathname = usePathname()
-  const githubUrl = `${REPO_URL}/blob/main/src/app${pathname}/page.tsx`
+  const githubUrl = `${REPO_URL}/src/app${pathname}/page.tsx`
 
   return (
     <Link
