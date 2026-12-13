@@ -1,7 +1,7 @@
 ---
 name: repo
-description: Используй этот скилл, когда нужен аудит или статус монорепо Letar, проверка давности обновлений и скана зависимостей, выбор задачи из корневой очереди или проверка зеркала навыков. Подходит для вопросов «не заняли ли один номер в двух ветках», «почему в фокусе закрытые задачи», «что свободно», «что ждёт меня», «с чего продолжать серию», «кто уже взял первый шаг» и «чьи правки мешают синхронизации и как давно». Для вопросов «что забыли влить», «можно ли убрать ветку» и «откуда изменения bun.lock» сверяй коммиты, подмодули и версии.
-allowed-tools: Bash(git log:*), Bash(git rev-parse:*), Bash(git status:*), Bash(git diff:*), Bash(bun scripts/tasks.mjs:*), Bash(git rev-list:*), Bash(bun scripts/check-task-collisions.mjs:*), Bash(bun scripts/check-all.mjs --only=docs-index-integrity), Bash(bun scripts/sync-agent-skills.ts --check), Bash(git merge-base:*), Bash(git merge-tree:*), Bash(git ls-tree:*), Bash(git hash-object:*), Bash(git show:*), Bash(git worktree list:*), Bash(git ls-files:*), Bash(bun scripts/check-lock-workspace-versions.mjs:*)
+description: Используй этот скилл, когда нужен аудит или статус монорепо Letar, проверка давности обновлений и скана зависимостей, выбор задачи из корневой очереди или проверка зеркала навыков. Подходит для вопросов «что расходится между ветками», «не заняли ли один номер дважды», «почему закрытая задача снова ждёт меня», «что свободно», «с чего продолжать серию», «кто уже взял первый шаг» и «чьи правки мешают синхронизации и как давно». Для вопросов «что забыли влить», «можно ли убрать ветку» и «откуда изменения bun.lock» сверяй коммиты, подмодули и версии.
+allowed-tools: Bash(git grep:*), Bash(git log:*), Bash(git rev-parse:*), Bash(git status:*), Bash(git diff:*), Bash(bun scripts/tasks.mjs:*), Bash(git rev-list:*), Bash(bun scripts/check-task-collisions.mjs:*), Bash(bun scripts/check-all.mjs --only=docs-index-integrity), Bash(bun scripts/sync-agent-skills.ts --check), Bash(git merge-base:*), Bash(git merge-tree:*), Bash(git ls-tree:*), Bash(git hash-object:*), Bash(git show:*), Bash(git worktree list:*), Bash(git ls-files:*), Bash(bun scripts/check-lock-workspace-versions.mjs:*)
 ---
 
 # Очередь Letar
@@ -18,8 +18,11 @@ allowed-tools: Bash(git log:*), Bash(git rev-parse:*), Bash(git status:*), Bash(
   [Проверку зеркала](references/mirror.md). Для отчёта закончи после сверки.
   Поручение завершить другую задачу не даёт разрешения на запись в этой.
 
-Для аудита, сверки номеров перед слиянием или проверки текущего фокуса прочитай
+Для аудита, сравнения очередей двух ревизий, сверки номеров или проверки фокуса прочитай
 [Аудит Letar](references/audit.md). Для этих запросов он заменяет общий отчёт.
+При общем вопросе «что расходится между двумя SHA» проверь и номера, и статусы.
+При передаче или повторном запросе решения сверь журнал и итог по разделу
+[Решения владельца](references/audit.md#решения-владельца).
 
 Для поиска невлитых изменений, проверки подмодулей и версий `bun.lock` прочитай
 [Сверку Git](references/git-audit.md).
@@ -78,8 +81,10 @@ allowed-tools: Bash(git log:*), Bash(git rev-parse:*), Bash(git status:*), Bash(
 - Успешная проверка lock может пропустить EXDN. Проверь манифест по записанному SHA
   в другой копии проекта либо укажи пробел в покрытии.
 
-- Одинаковый ID в ветках не доказывает, что это одна задача. При коде 2 проверки номеров
-  число расхождений неизвестно, даже если список пуст.
+- Проверка номеров пропускает изменения статусов. При коде 2 неизвестно число спорных пар.
+  После смены SHA пересчитай оба списка. Закрытие двух задач может совпасть с изменением других.
+- У LT-114 прежнее ожидание отпечатка отменено. Адрес s1 теперь чужой. Не подключайся
+  и не принимай ключ. Снятая проверка не подтверждает релиз для LT-002.
 - Запускай `check --focus` отдельно от `check --staged`. Первая команда читает рабочее дерево,
   вторая проверяет индекс. Вместе флаги дают ошибку.
 
