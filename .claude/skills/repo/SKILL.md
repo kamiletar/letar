@@ -1,7 +1,7 @@
 ---
 name: repo
-description: Используй этот скилл, когда нужен аудит или статус монорепо Letar, проверка давности обновлений и скана зависимостей, выбор задачи из корневой очереди или проверка зеркала навыков. Подходит для вопросов «не заняли ли один номер в двух ветках», «почему в фокусе закрытые задачи», «что свободно», «что ждёт меня», «с чего продолжать серию», «кто уже взял первый шаг» и «чьи правки мешают синхронизации и как давно».
-allowed-tools: Bash(git log:*), Bash(git rev-parse:*), Bash(git status:*), Bash(git diff:*), Bash(bun scripts/tasks.mjs:*), Bash(git rev-list:*), Bash(bun scripts/check-task-collisions.mjs:*), Bash(bun scripts/check-all.mjs --only=docs-index-integrity), Bash(bun scripts/sync-agent-skills.ts --check)
+description: Используй этот скилл, когда нужен аудит или статус монорепо Letar, проверка давности обновлений и скана зависимостей, выбор задачи из корневой очереди или проверка зеркала навыков. Подходит для вопросов «не заняли ли один номер в двух ветках», «почему в фокусе закрытые задачи», «что свободно», «что ждёт меня», «с чего продолжать серию», «кто уже взял первый шаг» и «чьи правки мешают синхронизации и как давно». Для вопросов «что забыли влить», «можно ли убрать ветку» и «откуда изменения bun.lock» сверяй коммиты, подмодули и версии.
+allowed-tools: Bash(git log:*), Bash(git rev-parse:*), Bash(git status:*), Bash(git diff:*), Bash(bun scripts/tasks.mjs:*), Bash(git rev-list:*), Bash(bun scripts/check-task-collisions.mjs:*), Bash(bun scripts/check-all.mjs --only=docs-index-integrity), Bash(bun scripts/sync-agent-skills.ts --check), Bash(git merge-base:*), Bash(git merge-tree:*), Bash(git ls-tree:*), Bash(git hash-object:*), Bash(git show:*), Bash(git worktree list:*), Bash(git ls-files:*), Bash(bun scripts/check-lock-workspace-versions.mjs:*)
 ---
 
 # Очередь Letar
@@ -20,6 +20,9 @@ allowed-tools: Bash(git log:*), Bash(git rev-parse:*), Bash(git status:*), Bash(
 
 Для аудита, сверки номеров перед слиянием или проверки текущего фокуса прочитай
 [Аудит Letar](references/audit.md). Для этих запросов он заменяет общий отчёт.
+
+Для поиска невлитых изменений, проверки подмодулей и версий `bun.lock` прочитай
+[Сверку Git](references/git-audit.md).
 
 ## Учёт времени
 
@@ -68,6 +71,12 @@ allowed-tools: Bash(git log:*), Bash(git rev-parse:*), Bash(git status:*), Bash(
 `bun scripts/tasks.mjs start <ID> --owner <имя>`.
 
 ## Типичные ошибки и подводные камни
+
+- Изменения коммита с другим SHA могли войти в составе серии. Сверь патчи и итоговые файлы.
+- Метка M у подмодуля может означать сдвиг HEAD, правки внутри или оба события сразу.
+  Проверь индекс родителя и внутренний status отдельно.
+- Успешная проверка lock может пропустить EXDN. Проверь манифест по записанному SHA
+  в другой копии проекта либо укажи пробел в покрытии.
 
 - Одинаковый ID в ветках не доказывает, что это одна задача. При коде 2 проверки номеров
   число расхождений неизвестно, даже если список пуст.
