@@ -126,7 +126,7 @@ const uiSchema = {
     {/* Условное отображение */}
     <Form.When field="role" is="company">
       <Form.Field.String name="companyName" />
-      <Form.Field.String name="inn" />
+      <Form.Document.INN name="inn" label="ИНН организации" />
     </Form.When>
 
     <Form.Button.Submit>Сохранить</Form.Button.Submit>

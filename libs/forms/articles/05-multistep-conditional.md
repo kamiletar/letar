@@ -49,7 +49,7 @@
 
 В примерах `Form` — инстанс `const Form = createForm({})`. Импортируйте `createForm` из `@letar/forms` и используйте этот инстанс во всех фрагментах.
 
-Фрагмент: передайте схему и начальные значения для всех показанных полей, обработчик `save` и массивы вариантов `{ value, label }` для списков. Для `medCertificate` используйте массив `File`, для `schedule` — недельное расписание с ключами `monday`–`sunday` и значениями `null` или `{ open, close }`. Цифры в масках обозначаются токеном `9`.
+Фрагмент: передайте схему и начальные значения для всех показанных полей, обработчик `save` и массивы вариантов `{ value, label }` для списков. Для `medCertificate` используйте массив `File`, для `schedule` — недельное расписание с ключами `monday`–`sunday` и значениями `null` или `{ open, close }`. Паспорт и СНИЛС хранятся строками цифр. Разделители при вводе добавляют поля Form.Document.
 
 ```tsx
 <Form schema={RegistrationSchema} initialValue={data} onSubmit={save}>
@@ -63,16 +63,8 @@
     </Form.Steps.Step>
 
     <Form.Steps.Step title="Документы" description="Паспорт и СНИЛС">
-      <Form.Field.MaskedInput
-        name="passport"
-        mask="9999 999999"
-        formatDescription="Четыре цифры серии и шесть цифр номера"
-      />
-      <Form.Field.MaskedInput
-        name="snils"
-        mask="999-999-999 99"
-        formatDescription="Девять цифр СНИЛС и две контрольные цифры"
-      />
+      <Form.Document.Passport name="passport" label="Серия и номер паспорта" />
+      <Form.Document.SNILS name="snils" label="СНИЛС" />
       <Form.Field.FileUpload name="medCertificate" accept="image/*,application/pdf" />
     </Form.Steps.Step>
 
@@ -143,7 +135,7 @@
 
 Часто поля зависят от значений других полей. Классический пример: «тип клиента» — физлицо или юрлицо.
 
-Фрагмент: `ClientSchema`, `data` и `save` берутся из приложения. Условный рендеринг не удаляет значения из состояния формы. Учитывайте тип клиента в схеме валидации.
+Фрагмент: `ClientSchema`, `data` и `save` берутся из приложения. Условный рендеринг не удаляет значения из состояния формы. Проверяйте только активную ветку схемы и передавайте на сервер только её поля. Для ИНН организации используйте `validateInn10` из `@letar/forms/validators/ru`.
 
 ```tsx
 <Form schema={ClientSchema} initialValue={data} onSubmit={save}>
@@ -157,19 +149,15 @@
 
   {/* Показывается только если clientType === 'individual' */}
   <Form.When field="clientType" is="individual">
-    <Form.Field.String name="fullName" />
-    <Form.Field.MaskedInput
-      name="passport"
-      mask="9999 999999"
-      formatDescription="Четыре цифры серии и шесть цифр номера"
-    />
+    <Form.Field.String name="fullName" label="ФИО" />
+    <Form.Document.Passport name="passport" label="Серия и номер паспорта" />
   </Form.When>
 
   {/* Показывается только если clientType === 'company' */}
   <Form.When field="clientType" is="company">
-    <Form.Field.String name="companyName" />
-    <Form.Field.MaskedInput name="inn" mask="9999999999" formatDescription="Десять цифр ИНН организации" />
-    <Form.Field.String name="contactPerson" />
+    <Form.Field.String name="companyName" label="Название компании" />
+    <Form.Document.INN name="inn" label="ИНН организации" />
+    <Form.Field.String name="contactPerson" label="Контактное лицо" />
   </Form.When>
 
   <Form.Button.Submit>Сохранить</Form.Button.Submit>
@@ -218,7 +206,7 @@
   {/* Этот шаг виден только для компаний */}
   <Form.Steps.Step title="Реквизиты" when={{ field: 'type', is: 'company' }}>
     <Form.Field.String name="companyName" />
-    <Form.Field.MaskedInput name="inn" mask="9999999999" formatDescription="Десять цифр ИНН организации" />
+    <Form.Document.INN name="inn" label="ИНН организации" />
   </Form.Steps.Step>
 
   <Form.Steps.Step title="Контакты">
@@ -241,6 +229,8 @@
 Фрагмент клиентского компонента. Импортируйте `z` из `zod/v4`. Передайте функцию `register`, которая сохраняет данные.
 
 ```tsx
+import { validateInn10 } from '@letar/forms/validators/ru'
+
 const RegistrationSchema = z.object({
   // Шаг 1: Тип аккаунта
   accountType: z.enum(['personal', 'business']).meta({
@@ -284,6 +274,9 @@ const RegistrationSchema = z.object({
     .meta({
       ui: { title: 'Тема', fieldType: 'segmentedGroup' },
     }),
+}).refine((data) => data.accountType !== 'business' || validateInn10(data.inn ?? ''), {
+  path: ['inn'],
+  message: 'Укажите корректный десятизначный ИНН организации',
 })
 
 const accountTypes = [{ value: 'personal', label: 'Личный' }, { value: 'business', label: 'Для компании' }]
@@ -318,7 +311,7 @@ function RegistrationForm({ register }: { register: (data: z.output<typeof Regis
 
         <Form.Steps.Step title="Компания" when={{ field: 'accountType', is: 'business' }}>
           <Form.Field.String name="companyName" />
-          <Form.Field.MaskedInput name="inn" mask="9999999999" formatDescription="Десять цифр ИНН организации" />
+          <Form.Document.INN name="inn" label="ИНН организации" />
         </Form.Steps.Step>
 
         <Form.Steps.Step title="Настройки">

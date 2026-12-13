@@ -58,8 +58,8 @@
   {/* Пароль + индикатор силы (weak/medium/strong) */}
   <AppForm.Field.PasswordStrength name="password" />
 
-  {/* Маскированный ввод (например, 10 цифр ИНН организации) */}
-  <AppForm.Field.MaskedInput name="inn" mask="9999999999" formatDescription="10 цифр" />
+  {/* Маскированный ввод (например, внутренний код заказа) */}
+  <AppForm.Field.MaskedInput name="orderCode" mask="999-999" formatDescription="Две группы по три цифры" />
 
   {/* Inline-редактирование (клик → поле → Enter) */}
   <AppForm.Field.Editable name="title" showControls />
@@ -405,7 +405,7 @@ import { FormReadOnlyView } from '@letar/forms'
 
 `FormReadOnlyView` рендерит данные формы в read-only режиме — без инпутов, красиво отформатировано. Та же Zod-схема, что и для формы, но вместо полей — текстовое отображение. Кейсы: квитанция после заказа, карточка клиента, подтверждение перед отправкой. Пропы: `compact` для однострочного формата, `formatters` для кастомного отображения значений, `include`/`exclude` для выбора полей.
 
-### Российские документы (9)
+### Российские документы (11)
 
 Отдельный namespace `Form.Document.*` для реквизитов и документов РФ:
 
@@ -413,19 +413,21 @@ import { FormReadOnlyView } from '@letar/forms'
 
 ```tsx
 <>
-  <Form.Document.INN name="inn" />
-  <Form.Document.KPP name="kpp" />
-  <Form.Document.OGRN name="ogrn" />
-  <Form.Document.BIK name="bik" />
-  <Form.Document.BankAccount name="account" />
-  <Form.Document.CorrAccount name="corr" />
-  <Form.Document.SNILS name="snils" />
-  <Form.Document.DepartmentCode name="departmentCode" />
-  <Form.Document.Passport name="passport" />
+  <Form.Document.INN name="inn" label="ИНН" />
+  <Form.Document.KPP name="kpp" label="КПП" />
+  <Form.Document.OGRN name="ogrn" label="ОГРН" />
+  <Form.Document.BIK name="bik" label="БИК" />
+  <Form.Document.BankAccount name="account" label="Расчётный счёт" />
+  <Form.Document.CorrAccount name="corr" label="Корреспондентский счёт" />
+  <Form.Document.SNILS name="snils" label="СНИЛС" />
+  <Form.Document.DepartmentCode name="departmentCode" label="Код подразделения" />
+  <Form.Document.Passport name="passport" label="Паспорт РФ" />
+  <Form.Document.ForeignPassport name="foreignPassport" label="Загранпаспорт" />
+  <Form.Document.BirthCertificate name="birthCertificate" label="Свидетельство о рождении" />
 </>
 ```
 
-Каждый компонент включает маску ввода, алгоритмическую валидацию контрольных сумм (где применимо) и форматированный вывод.
+Паспорт вводится в формате `12 34 567890`, в форме хранится строка из десяти цифр. Для ИНН и СНИЛС поле показывает ошибку контрольной суммы. Чтобы заблокировать отправку неверных данных, добавьте проверку в схему. Для расчётного счёта поле проверяет длину, а проверку в связке с БИК выполняйте отдельно.
 
 Маски ввода встроены в библиотеку. Для подсказок адресов подключите `AddressProvider`, который обращается к вашему серверу или сервису геокодинга.
 
