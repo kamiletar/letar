@@ -17,7 +17,7 @@ Reka UI-скин `@letar/forms-vue` — реализация `UIKit`-контр�
 npm i @letar/forms-vue @letar/forms-core vue reka-ui class-variance-authority clsx tailwind-merge lucide-vue-next @tanstack/vue-table zod
 ```
 
-Требуются peer `@letar/forms-core` (>=0.28.0 <1) и `@letar/forms-vue` (>=0.25.0 <1). Для `FieldRichText` (Tiptap) дополнительно:
+Требуются peer `@letar/forms-core` (>=0.32.0 <1) и `@letar/forms-vue` (>=0.26.0 <1). Для `FieldRichText` (Tiptap) дополнительно:
 
 ```bash
 npm i @tiptap/vue-3 @tiptap/starter-kit @tiptap/extension-placeholder
@@ -100,8 +100,8 @@ Vue-версия `createFieldPrimitives` из `@letar/forms-react` — фабр�
 | Компонент             | Пропсы                                                                                                                                                   | Значение схемы                |
 | --------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------- |
 | `FieldString`         | `name`, `label?`, `placeholder?`                                                                                                                         | `string`                      |
-| `FieldNumber`         | `name`, `label?`                                                                                                                                         | `number`                      |
-| `FieldNumberInput`    | `name`, `label?`, `min?/max?/step?`                                                                                                                      | `number`                      |
+| `FieldNumber`         | `name`, `label?`, `min?/max?/step?`, `hideControls?`                                                                                                     | `number`                      |
+| `FieldNumberInput`    | `name`, `label?`, `min?/max?/step?`, `hideControls?`                                                                                                     | `number`                      |
 | `FieldCheckbox`       | `name`, `label?`                                                                                                                                         | `boolean`                     |
 | `FieldSwitch`         | `name`, `label?`                                                                                                                                         | `boolean`                     |
 | `FieldTextarea`       | `name`, `label?`, `placeholder?`                                                                                                                         | `string`                      |
@@ -138,7 +138,27 @@ Vue-версия `createFieldPrimitives` из `@letar/forms-react` — фабр�
 | `FieldFileUpload`     | `name`, `label?`, `accept?`, `maxFiles?`, `security?`                                                                                                    | `File[]`                      |
 | `FieldSignature`      | `name`, `label?`, `width?`, `height?`, `strokeColor?`, `strokeWidth?`, `backgroundColor?`, `clearLabel?`, `placeholder?`, `allowTyped?`, `exportFormat?` | `string` (data URI)           |
 | `FieldAddress`        | `name`, `label?`, `placeholder?`, `provider?`, `token?`, `minChars?`, `debounceMs?`, `valueOnly?`                                                        | `{value,data?}` либо `string` |
-| `FieldCity`           | `name`, `label?`, `placeholder?`, `provider?`, `token?`, `minChars?`, `debounceMs?`                                                                      | `string`                      |
+| `FieldCity`           | `name`, `label?`, `placeholder?`, `source?`, `provider?`, `token?`, `minChars?`, `debounceMs?`, `limit?`, `allowOther?`, `otherLabel?`                   | `string`                      |
+| `FieldEditIntent`     | `name`, `displayValue`, `emptyValue`, `label?`, `editLabel?`, `cancelLabel?`, `disabled?` и слот ввода                                                   | `EditIntentValue<T>`          |
+
+`FieldNumber` передаёт `min`, `max` и `step` нативному числовому полю. Ограничения схемы
+задают валидацию значения в форме.
+
+У `FieldNumber` и `FieldNumberInput` можно скрыть нативные степперы с помощью `hideControls`.
+
+`FieldCity` по умолчанию использует встроенный справочник городов России. Его данные загружаются
+по требованию. Явный `source` выбирает режим. Когда `source` опущен, адресный провайдер из
+`FieldCity.provider`, `AppForm.addressProvider` или `token` имеет приоритет над словарём
+в указанном порядке. Используйте `source="provider"` без провайдера для свободного текстового
+ввода. У словаря `limit` ограничивает число результатов (по умолчанию 20), `allowOther`
+управляет возможностью ввести свой город (по умолчанию включено), а `otherLabel` задаёт подпись действия.
+
+`FieldEditIntent` показывает подготовленный сервером безопасный `displayValue`. После нажатия
+«Заменить» компонент заполняет `{ isEdited: true, value: emptyValue }` и монтирует слот с
+дочерним полем, например с `name="apiKey.value"`. «Оставить текущее» очищает введённое и записывает
+`{ isEdited: false, value: null }`. Инициализируйте поле через `emptyEditIntentValue()` и обновляйте
+старое значение на сервере только при `isEdited: true`. Тип, функции и Zod-схема доступны из
+`@letar/forms-core/edit-intent`.
 
 `FieldSignature`/`FieldAddress`/`FieldCity` переиспользуют `useSignatureField`/
 `useAddressSuggestions` из `@letar/forms-vue/core` — та же логика, что у headless-пакета, здесь

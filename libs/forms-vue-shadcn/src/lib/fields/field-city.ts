@@ -1,22 +1,32 @@
 import { type AddressProvider, createDaDataProvider } from '@letar/forms-core/address'
-import { resolveFieldMeta, useAddressSuggestions, useAppFormContext, withFieldValidation } from '@letar/forms-vue/core'
+import {
+  citySourceProps,
+  resolveFieldMeta,
+  useAddressSuggestions,
+  useAppFormContext,
+  useCityDictionary,
+  withFieldValidation,
+} from '@letar/forms-vue/core'
 import { cn, NATIVE_INPUT_CLASS } from '@letar/tailwind-utils'
 import { computed, defineComponent, h, onErrorCaptured, type PropType, ref } from 'vue'
 import { FieldWrapper } from '../uikit/primitives'
 import { rekaUIKit } from '../uikit/uikit-reka'
+import { FieldCombobox } from './field-combobox'
+
+const cityProviderProps = {
+  name: { type: String, required: true },
+  label: { type: String, default: undefined },
+  placeholder: { type: String, default: undefined },
+  provider: { type: Object as PropType<AddressProvider>, default: undefined },
+  token: { type: String, default: undefined },
+  minChars: { type: Number, default: 2 },
+  debounceMs: { type: Number, default: 300 },
+} as const
 
 /** FieldCity (Reka-скин) — та же `useAddressSuggestions`, что headless-пакет и `FieldAddress`. */
-export const FieldCity = defineComponent({
-  name: 'FieldCity',
-  props: {
-    name: { type: String, required: true },
-    label: { type: String, required: false, default: undefined },
-    placeholder: { type: String, required: false, default: undefined },
-    provider: { type: Object as PropType<AddressProvider>, required: false, default: undefined },
-    token: { type: String, required: false, default: undefined },
-    minChars: { type: Number, required: false, default: 2 },
-    debounceMs: { type: Number, required: false, default: 300 },
-  },
+const FieldCityProvider = defineComponent({
+  name: 'FieldCityProvider',
+  props: cityProviderProps,
   setup(props) {
     const { form, schema } = useAppFormContext()
     const { fieldSchema, label, placeholder, required, fullPath } = resolveFieldMeta(
@@ -26,8 +36,10 @@ export const FieldCity = defineComponent({
       props.placeholder,
     )
 
-    const tokenProvider = computed(() => (props.token ? createDaDataProvider({ token: props.token }) : null))
-    const initialDisplay = form.getFieldValue(props.name) as string | undefined
+    const tokenProvider = computed(
+      () => (!props.provider && props.token ? createDaDataProvider({ token: props.token }) : null),
+    )
+    const initialDisplay = form.getFieldValue(fullPath) as string | undefined
 
     const {
       inputValue,
@@ -50,7 +62,7 @@ export const FieldCity = defineComponent({
         const cityName = (suggestion.data?.city as string) || (suggestion.data?.settlement as string)
           || suggestion.value
         inputValue.value = cityName
-        form.setFieldValue(props.name, cityName)
+        form.setFieldValue(fullPath, cityName)
       },
     })
     if (initialDisplay) {
@@ -87,13 +99,13 @@ export const FieldCity = defineComponent({
                 const value = (e.target as HTMLInputElement).value
                 handleInput(value)
                 if (!value) {
-                  form.setFieldValue(props.name, '')
+                  form.setFieldValue(fullPath, '')
                 }
               },
               onFocus: handleFocus,
               onBlur: () => {
                 if (inputValue.value && inputValue.value !== (field.state.value as string)) {
-                  form.setFieldValue(props.name, inputValue.value)
+                  form.setFieldValue(fullPath, inputValue.value)
                 }
                 field.handleBlur()
               },
@@ -130,6 +142,44 @@ export const FieldCity = defineComponent({
               : null,
           ]),
         }))
+    }
+  },
+})
+
+export const FieldCity = defineComponent({
+  name: 'FieldCity',
+  props: { ...cityProviderProps, ...citySourceProps },
+  setup(props) {
+    const context = useAppFormContext()
+    const dictionary = useCityDictionary(props)
+    const { placeholder } = resolveFieldMeta(context.schema, props.name, props.label, props.placeholder)
+
+    return () => {
+      const { source, allowOther, otherLabel } = props
+      const provider = props.provider ?? context.addressProvider
+      const useDictionary = source === 'dictionary' || (!source && !provider && !props.token)
+      if (!useDictionary) {
+        return h(FieldCityProvider, {
+          name: props.name,
+          label: props.label,
+          placeholder: props.placeholder,
+          provider,
+          token: props.token,
+          minChars: props.minChars,
+          debounceMs: props.debounceMs,
+        })
+      }
+
+      return h(FieldCombobox, {
+        name: props.name,
+        label: props.label,
+        placeholder: props.placeholder ?? placeholder ?? 'Введите город',
+        ...dictionary,
+        minChars: 0,
+        debounce: 0,
+        onCreate: allowOther ? dictionary.onCreate : undefined,
+        createLabel: otherLabel,
+      })
     }
   },
 })

@@ -52,6 +52,7 @@ export { type DateRangePreset, type DateRangeValue, FieldDateRange } from './lib
 export { FieldDateTimePicker } from './lib/fields/field-datetime-picker'
 export { FieldDepartmentCode } from './lib/fields/field-department-code'
 export { FieldDuration } from './lib/fields/field-duration'
+export { FieldEditIntent } from './lib/fields/field-edit-intent'
 export { FieldEditable } from './lib/fields/field-editable'
 export { FieldFileUpload } from './lib/fields/field-file-upload'
 export { FieldForeignPassport } from './lib/fields/field-foreign-passport'
