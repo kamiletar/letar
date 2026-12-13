@@ -55,8 +55,8 @@
     "tailwind-merge": ">=3.0.0",
     "vue": ">=3.4.0",
     "zod": ">=4.0.0",
-    "@letar/forms-core": ">=0.28.0 <1",
-    "@letar/forms-vue": ">=0.25.0 <1"
+    "@letar/forms-core": ">=0.32.0 <1",
+    "@letar/forms-vue": ">=0.26.0 <1"
   },
   "peerDependenciesMeta": {
     "@tanstack/vue-table": {

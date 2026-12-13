@@ -57,7 +57,7 @@
     "@tiptap/vue-3": ">=3.0.0",
     "vue": "^3.4.0",
     "zod": "^4.0.0",
-    "@letar/forms-core": ">=0.28.0 <1"
+    "@letar/forms-core": ">=0.32.0 <1"
   },
   "peerDependenciesMeta": {
     "@tanstack/vue-table": {

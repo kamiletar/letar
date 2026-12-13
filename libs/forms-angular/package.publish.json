@@ -52,7 +52,7 @@
     "@tiptap/extension-placeholder": ">=3.0.0",
     "@tiptap/starter-kit": ">=3.0.0",
     "zod": "^4.0.0",
-    "@letar/forms-core": ">=0.28.0 <1"
+    "@letar/forms-core": ">=0.32.0 <1"
   },
   "peerDependenciesMeta": {
     "@angular/cdk": {
