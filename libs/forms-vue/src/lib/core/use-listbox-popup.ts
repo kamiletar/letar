@@ -34,6 +34,8 @@ export interface FloatingStyles {
   top: string
   left: string
   minWidth: string
+  maxHeight?: string
+  overflowY?: string
 }
 
 /**
@@ -83,8 +85,10 @@ export function useListboxPopup<T extends ListboxPopupOption>(options: UseListbo
         flip(),
         shift({ padding: 8 }),
         size({
-          apply({ rects, elements }) {
-            elements.floating.style.minWidth = `${rects.reference.width}px`
+          apply({ rects, availableHeight }) {
+            floatingStyles.minWidth = `${rects.reference.width}px`
+            floatingStyles.maxHeight = `${Math.max(0, availableHeight)}px`
+            floatingStyles.overflowY = 'auto'
           },
         }),
       ],
@@ -115,7 +119,9 @@ export function useListboxPopup<T extends ListboxPopupOption>(options: UseListbo
     isOpen.value = true
     const visible = options.options()
     const selected = options.selectedValue?.()
-    const selectedIndex = selected === undefined ? -1 : visible.findIndex((opt) => opt.value === selected)
+    const selectedIndex = selected === undefined
+      ? -1
+      : visible.findIndex((opt) => opt.value === selected && !opt.disabled)
     activeIndex.value = selectedIndex >= 0
       ? selectedIndex
       : moveListboxActiveIndex(visible, -1, 'first')
