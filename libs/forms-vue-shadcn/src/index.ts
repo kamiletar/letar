@@ -1,3 +1,6 @@
+import { cn as mergeClassNames } from '@letar/tailwind-utils'
+import type { ClassValue } from 'clsx'
+
 // UIKit-контракт (Reka UI + cva + tailwind-merge реализация)
 export { type RekaUIKit, rekaUIKit } from './lib/uikit/uikit-reka'
 
@@ -104,4 +107,4 @@ export { FieldTime } from './lib/fields/field-time'
 export { FieldYesNo } from './lib/fields/field-yes-no'
 
 // cn() — clsx + tailwind-merge, стандартный shadcn-хелпер
-export { cn } from '@letar/tailwind-utils'
+export const cn: (...inputs: ClassValue[]) => string = mergeClassNames

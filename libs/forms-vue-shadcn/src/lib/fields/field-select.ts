@@ -481,7 +481,10 @@ const FieldSelectBase = defineComponent({
 })
 
 /** Слоты `Form.Field.Select.EditButton` / `.CreateButton` — для своего `renderOption`/`listFooter` */
-export const FieldSelect = Object.assign(FieldSelectBase, {
+export const FieldSelect: typeof FieldSelectBase & {
+  EditButton: typeof SelectEditButton
+  CreateButton: typeof SelectCreateButton
+} = Object.assign(FieldSelectBase, {
   EditButton: SelectEditButton,
   CreateButton: SelectCreateButton,
 })

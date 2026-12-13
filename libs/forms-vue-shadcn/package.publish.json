@@ -41,7 +41,7 @@
   },
   "publishConfig": {
     "access": "public",
-    "tag": "beta"
+    "tag": "next"
   },
   "peerDependencies": {
     "@tanstack/vue-table": "^8.21.3",
@@ -50,26 +50,12 @@
     "@tiptap/vue-3": ">=3.0.0",
     "class-variance-authority": ">=0.7.0",
     "clsx": ">=2.0.0",
-    "lucide-vue-next": ">=0.400.0",
+    "lucide-vue-next": ">=0.400.0 <1",
     "reka-ui": ">=2.0.0",
     "tailwind-merge": ">=3.0.0",
     "vue": ">=3.4.0",
     "zod": ">=4.0.0",
     "@letar/forms-core": ">=0.32.0 <1",
     "@letar/forms-vue": ">=0.26.0 <1"
-  },
-  "peerDependenciesMeta": {
-    "@tanstack/vue-table": {
-      "optional": true
-    },
-    "@tiptap/extension-placeholder": {
-      "optional": true
-    },
-    "@tiptap/starter-kit": {
-      "optional": true
-    },
-    "@tiptap/vue-3": {
-      "optional": true
-    }
   }
 }

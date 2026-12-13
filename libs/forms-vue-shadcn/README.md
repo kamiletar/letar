@@ -1,36 +1,31 @@
 # @letar/forms-vue-shadcn
 
-Reka UI-скин `@letar/forms-vue` — реализация `UIKit`-контракта из `@letar/forms-core` на
-[Reka UI](https://reka-ui.com) (бывший Radix Vue) + Tailwind + cva. Vue-эквивалент
-`@letar/forms-shadcn` (React): та же архитектура (`createFieldPrimitives(uikit)`),
-тот же стек примитивов (Radix-семейство), перенесённый на Vue.
-
-В исходный набор входило 61 поле. Поддержку отдельных возможностей см. в [матрице Combobox](../forms/docs/fields.md#combobox-parity).
+Компоненты форм shadcn-vue на [Reka UI](https://reka-ui.com) и Tailwind CSS.
+Используют общий `AppForm` из `@letar/forms-vue`. См. [матрицу возможностей Combobox](https://github.com/kamiletar/letar/blob/main/libs/forms/docs/fields.md#combobox-parity).
 
 ## Установка
 
-Пакет пока не опубликован в npm, в монорепо подключается через `workspace:*` (см. `.claude/rules/libs.md`).
-
-Остальные зависимости ставятся как обычно:
+Установите предварительный выпуск из npm. Требуется `@letar/forms-core` версии 0.32.0 или выше в пределах 0.x.
 
 ```bash
-npm i @letar/forms-vue @letar/forms-core vue reka-ui class-variance-authority clsx tailwind-merge lucide-vue-next @tanstack/vue-table zod
+npm install @letar/forms-vue-shadcn@next @letar/forms-vue@next "@letar/forms-core@>=0.32.0 <1" vue @tanstack/vue-form zod reka-ui class-variance-authority clsx tailwind-merge "lucide-vue-next@>=0.400.0 <1"
 ```
 
-Требуются peer `@letar/forms-core` (>=0.32.0 <1) и `@letar/forms-vue` (>=0.26.0 <1). Для `FieldRichText` (Tiptap) дополнительно:
+npm 7 и новее автоматически устанавливает peer-зависимости, включая `@tanstack/vue-table`
+для `FieldDataGrid` и Tiptap 3 для `FieldRichText`.
 
-```bash
-npm i @tiptap/vue-3 @tiptap/starter-kit @tiptap/extension-placeholder
+Если проект использует Tailwind CSS 4, добавьте пакет в источники классов. Путь указан
+относительно файла стилей. Тема shadcn-vue задаёт используемые компонентами цветовые токены.
+
+```css
+@source "../node_modules/@letar/forms-vue-shadcn";
 ```
-
-Headless-слой `@letar/forms-vue` (`AppForm`, `useAppFormContext`) ставится отдельно — этот пакет
-несёт только скин.
 
 ## Быстрый старт
 
 ```ts
-import { AppForm } from '@letar/forms-vue'
 import { FieldCheckbox, FieldNumber, FieldSelect, FieldString } from '@letar/forms-vue-shadcn'
+import { AppForm } from '@letar/forms-vue/core'
 import { defineComponent, h } from 'vue'
 import { z } from 'zod'
 
@@ -53,6 +48,7 @@ export default defineComponent({
             h(FieldNumber, { name: 'rating' }),
             h(FieldSelect, { name: 'category', options: [{ value: 'a', label: 'A' }] }),
             h(FieldCheckbox, { name: 'agree' }),
+            h('button', { type: 'submit' }, 'Сохранить'),
           ],
         },
       )
@@ -60,9 +56,8 @@ export default defineComponent({
 })
 ```
 
-`AppForm`/`useAppFormContext` — из `@letar/forms-vue/core` (композиционный слой), не отсюда: этот пакет несёт только UIKit-скин и
-поля поверх него, не форму целиком. Импорт именно подпути `/core`, не корневого `.` —
-`forms-vue-shadcn` не должен тянуть референсные HTML-поля headless-пакета.
+`AppForm` и `useAppFormContext` доступны из композиционного слоя `@letar/forms-vue/core`.
+Поля импортируйте из `@letar/forms-vue-shadcn`.
 
 ## API
 
@@ -95,7 +90,7 @@ Vue-версия `createFieldPrimitives` из `@letar/forms-react` — фабр�
 - Нет `useResolvedFieldProps`/`useFieldState` — минимальный набор аргументов рендера
   (`FieldRenderArgs`), достаточный для 6 простых полей; не абстракция под будущий рост.
 
-### Поля (40 штук)
+### Поля
 
 | Компонент             | Пропсы                                                                                                                                                   | Значение схемы                |
 | --------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------- |
@@ -188,11 +183,6 @@ UIKit-контракта (см. выше «Поля») — тот же выбо�
 ### `cn()`
 
 `clsx` + `tailwind-merge` — стандартный shadcn-хелпер объединения классов.
-
-## Что не входит в скоуп
-
-Все 61 поле React-скина портированы . Вне скоупа этой библиотеки
-осталось только то, что не входит и в React-скин `@letar/forms-shadcn` — см. его README.
 
 ## Связанные пакеты
 
