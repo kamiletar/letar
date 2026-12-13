@@ -53,6 +53,25 @@ function taskFile(dir, relPath, meta, body = '\n## Что и зачем\n\nте�
   return abs
 }
 
+test('check сверяет только собственные номера в текущем фокусе и отличает ожидание владельца', () => {
+  project(tmp, 'letar', 'LT')
+  taskFile(tmp, 'done/2026-10/LT-001-old.md', { status: 'done' }, '\n## Итог\nГотово\n')
+  taskFile(tmp, 'LT-002-wait.md', { id: 'LT-002', status: 'blocked', blocked_by: ['kami: решение'] })
+  writeFileSync(
+    join(tmp, 'tasks', 'README.md'),
+    '## Текущий фокус\n**LT-001**, LT-002, LT-003, AB-011\n## История\nLT-004\n',
+  )
+  expect(cli(['check']).err).not.toContain('текущий фокус')
+  expect(cli(['check', '--staged', '--focus']).code).toBe(1)
+  const { code, err } = cli(['check', '--focus'])
+  expect(code).toBe(0)
+  expect(err).toContain('LT-001 закрыта')
+  expect(err).toContain('LT-002 ждёт владельца')
+  expect(err).toContain('LT-003 не найдена')
+  expect(err).not.toContain('LT-004')
+  expect(err).not.toContain('AB-011')
+})
+
 describe('чистые функции', () => {
   test('slugify: кириллица и кавычки', () => {
     expect(slugify('Пометка «без НДС» на витрине')).toBe('pometka-bez-nds-na-vitrine')

@@ -75,7 +75,7 @@
 ### Структура репо
 
 `letar` — **публичный** монорепо. Приватное подключено **git submodules**; актуальный список
-всегда `git config -f .gitmodules --get-regexp path`, не по памяти — на 2026-09-16 их 14
+всегда получай командой `git config -f .gitmodules --get-regexp path`
 (приложения и их `-e2e`, `libs/driving-school-db`, `.claude/private`). Подробнее:
 [repo-structure](/.claude/docs/repo-structure.md).
 
@@ -155,9 +155,12 @@ tsconfig приватных приложений. Раннер печатает 
 
 ### Технологический стек
 
-- **Node:** 24 | **Монорепо:** Nx 22 | **Фреймворк:** Next.js 16 | **React:** 19
-- **UI:** Chakra UI v3 | **БД:** PostgreSQL + Prisma + ZenStack | **Формы:** @letar/forms + Zod v4
-- **Тесты:** Vitest 4.0, Playwright | **Линтинг:** oxlint + ESLint | **Формат:** dprint | **PM:** Bun
+Версии и диапазоны зависимостей смотри в [package.json](/package.json) корня и манифесте
+нужного проекта. Точные версии разрешённых зависимостей записаны в [bun.lock](/bun.lock).
+
+- **Node:** 24 | **Монорепо:** Nx | **Фреймворк:** Next.js | **UI:** React и Chakra UI
+- **БД:** PostgreSQL + Prisma + ZenStack | **Формы:** @letar/forms + Zod
+- **Тесты:** Vitest, Playwright | **Линтинг:** oxlint + ESLint | **Формат:** dprint | **PM:** Bun
 
 ### Методология
 
@@ -245,7 +248,7 @@ import { getEnhancedPrisma } from '@/lib/db'
 
 ---
 
-**Обновлено:** 2026-09-16 | **Nx** 23.2 | **Next.js** 16.2 | **React** 19 | **Chakra** 3.34 | **Zod** 4.3 | **ZenStack** 3.5 | **Prisma** 7.6 | **Scope:** `@letar/*`
+**Scope:** `@letar/*`
 
 <!-- nx configuration start-->
 <!-- Leave the start & end comments to automatically receive updates. -->

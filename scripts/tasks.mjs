@@ -10,7 +10,7 @@
 //   projects | next [проект…] | list <проект> | show <ID> | new <проект> "<заголовок>"
 //   start <ID> --owner <имя> | set <ID> ключ=значение… | block <ID> "<кто: что>" | unblock <ID>
 //   note <ID> "<текст>" | done <ID> [--summary "<текст>"] [--dropped]
-//   waiting [проект] [--on <кто>] | check [--staged]
+//   waiting [проект] [--on <кто>] | check [--staged | --focus]
 // Корень монорепо: --root <dir> или TASKS_ROOT; иначе superproject текущего репозитория.
 
 import { execFileSync } from 'node:child_process'
@@ -469,7 +469,23 @@ function checkProjectsUnique(projects) {
   return errors
 }
 
-function checkWorktree(root) {
+function checkFocus(project, text, ids) {
+  const focus = sectionText(text, 'Текущий фокус')
+  const warnings = []
+  for (const id of new Set(focus.match(/\b[A-Z]{2,5}-\d{3,}\b/g))) {
+    if (!id.startsWith(project.prefix + '-')) { continue }
+    const meta = ids.get(id)?.meta
+    const label = `${project.name}: tasks/README.md — текущий фокус: ${id}`
+    if (!meta) { warnings.push(label + ' не найдена') }
+    else if (CLOSED.includes(meta.status)) { warnings.push(label + ' закрыта') }
+    else if (Array.isArray(meta.blocked_by) && meta.blocked_by.some((entry) => whoWaits(entry) === 'kami')) {
+      warnings.push(label + ' ждёт владельца')
+    }
+  }
+  return warnings
+}
+
+function checkWorktree(root, focus) {
   const errors = []
   const warnings = []
   const projects = discoverProjects(root)
@@ -482,12 +498,16 @@ function checkWorktree(root) {
       warnings.push(...res.warnings)
       const id = res.meta?.id
       if (id) {
-        if (ids.has(id)) { errors.push(`${project.name}: id ${id} повторяется (${ids.get(id)} и ${relPath})`) }
-        ids.set(id, relPath)
+        if (ids.has(id)) { errors.push(`${project.name}: id ${id} повторяется (${ids.get(id).relPath} и ${relPath})`) }
+        ids.set(id, { relPath, meta: res.meta })
       }
     }
     const readme = join(project.tasksDir, 'README.md')
-    if (existsSync(readme)) { errors.push(...checkReadmeLength(project, readFileSync(readme, 'utf8'))) }
+    if (existsSync(readme)) {
+      const text = readFileSync(readme, 'utf8')
+      errors.push(...checkReadmeLength(project, text))
+      if (focus) { warnings.push(...checkFocus(project, text, ids)) }
+    }
   }
   return { errors, warnings, count: projects.length }
 }
@@ -555,7 +575,7 @@ function checkStaged() {
 
 // ───────────────────────── CLI ─────────────────────────
 
-const BOOL_FLAGS = new Set(['staged', 'dropped'])
+const BOOL_FLAGS = new Set(['staged', 'dropped', 'focus'])
 
 export function parseArgs(argv) {
   const pos = []
@@ -615,10 +635,11 @@ function run(argv) {
     return 0
   }
   if (cmd === 'check' && flags.staged) {
+    if (flags.focus) { throw new Error('--focus проверяет рабочее дерево и несовместим с --staged') }
     return report(checkStaged())
   }
   const root = resolveRoot(flags.root)
-  if (cmd === 'check') { return report(checkWorktree(root)) }
+  if (cmd === 'check') { return report(checkWorktree(root, flags.focus)) }
   const all = loadAll(root)
 
   switch (cmd) {
