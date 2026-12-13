@@ -106,7 +106,7 @@ const COMBOBOX_PROPS: FieldPropInfo[] = [
     name: 'loadSelected',
     type: '(value: string, ctx: { signal: AbortSignal; deps: TDeps }) => Promise<TData | null>',
     description:
-      'Record of the current value for its label (edit forms). Cached by `value` — it is not reset on a parent change.',
+      'Resolve the label by ID when the selected record is missing from loadOptions. React shadcn supports both loaders since 0.44.0. In Chakra the cache key is `value`.',
   },
   {
     name: 'useQuery',
