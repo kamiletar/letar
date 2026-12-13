@@ -16,6 +16,41 @@ bun scripts/tasks.mjs next forms
 Дальше: `show FM-NNN`, `start FM-NNN --owner forms-dev`, `note`, `done --summary`. Формат и все
 команды: [tasks-per-file](/.claude/docs/tasks-per-file.md).
 
+## Передача после аудита статей
+
+Из корня Letar (`C:\web\letar`) с навыком `forms-dev` проходи только
+**FM-044 → FM-043 → FM-045 → FM-046**. Первые три независимы, порядок отражает риск.
+FM-046 требует подтверждения всех трёх исправлений на одной сборке. FM-042 уже в архиве.
+
+1. FM-044. В `libs/forms-core/src/lib/offline/offline-service.ts` проверь отбор до
+   `processQueueItem`, в `libs/forms/src/lib/offline/use-offline-form.ts` — автосинхронизацию.
+   Тесты рядом в `offline-service.spec.ts` и `use-sync-queue.spec.ts`. При обработке A
+   оставь B без изменения attempts. Проверь обычную форму без offline и отсутствие цикла.
+2. FM-043. В `libs/forms/src/lib/declarative/form-fields/specialized/field-city.tsx`
+   проверь `useCityProvider` и соседний `field-city.spec.tsx`. Без process словарь работает,
+   статическая подстановка ключа и приоритет явного провайдера сохраняются.
+3. FM-045. В `libs/form-mcp/src/index.ts` сверь `generateFormCode` с ContactForm
+   из статьи 11. В `src/server.spec.ts` того же пакета проверь реальный ответ MCP
+   с withSchema и без него, компиляцию TSX и отправку значений.
+4. FM-046. Сверь повторный прогон примеров с FM-042. Прими уже полученные доказательства
+   на той же сборке и восполни пробелы. Не изменяй авторский стиль статей.
+
+Перед каждым шагом выполни `bun scripts/tasks.mjs show <ID>`. Сверь владельца, резервы
+Agent Mail, зависимости и рабочее дерево. Свой doing продолжай, чужой пропусти даже
+при совпадении имени агента. Для свободной ready используй
+`bun scripts/tasks.mjs start <ID> --owner forms-dev` со своим именем агента.
+Начни исправление с падающего теста. Запусти `nx test <проект>` для затронутых пакетов
+(`@letar/forms-core`, `@letar/forms`, `@letar/form-mcp`). Выполни проверки по правилам ниже.
+Команды, сборку и результат запиши через `bun scripts/tasks.mjs note <ID> "<текст>"`.
+После приёмки выполни `bun scripts/tasks.mjs done <ID> --summary "<итог>"` и продолжай.
+
+При блокере запиши причину и условие возврата, оставь задачу открытой и переходи
+к следующей независимой. Закрытые пропусти. Если зависимость снята через dropped,
+перед FM-046 проверь наличие её результата. После FM-046 или при отсутствии свободных
+шагов покажи остаток и `bun scripts/tasks.mjs next forms`, затем остановись.
+FM-004 и FM-005 вне серии. FM-023 и FM-035 ждут решения владельца, FM-033 — потребителей.
+Публикация, деплой, push и изменение lock в эту серию не входят.
+
 ## Текущий фокус
 
 - **Стабильный React/Chakra выпуск:** FM-030 завершена — `forms 3.1.1` и `form-mcp 2.7.0`
