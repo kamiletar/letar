@@ -72,7 +72,11 @@ description: Используй этот скилл, когда работаеш
 стенде нет, назови только последнюю подтверждённую ревизию. Локальный HEAD может содержать
 более свежие изменения документации.
 
-Перед выкладкой передай заявку координатору по [правилам Letar](../../../.claude/rules/deploy-coordination.md).
+Перед заявкой выполни `git fetch origin main` из Letar с приватным чекаутом, затем
+`bun scripts/check-domain-auction-release.mjs <полный-SHA-EXDN>`. В старом worktree без скрипта
+передай Bun абсолютный путь к скрипту из main Letar, сохрани текущий каталог с приложением.
+При расхождении остановись до синхронизации привязки. После проверки передай заявку
+координатору по [правилам Letar](../../../.claude/rules/deploy-coordination.md).
 Из найденного чекаута открой `apps/domain-auction/.agents/skills/project-domain-auction/SKILL.md`.
 В его каталоге находятся `references/local-rehearsal.md` для локального прогона и
 `references/s2-preview.md` для приёмки, приглашений, почты и оценки.
