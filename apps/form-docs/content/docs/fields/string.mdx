@@ -87,7 +87,7 @@ const Schema = z.object({
 
 ## MaskedInput
 
-Masks are built in. Pass the pattern as `mask` and a readable hint as `formatDescription`. In 3.1.1 use `createForm` for the typed hint. [Mask guide](/en/docs/guides/masks).
+Masks are built in. Pass the pattern as `mask` and a readable hint as `formatDescription`. In 3.1.1 use `createForm` for typed hints, arrays of patterns and mask functions. If your version of `Form.Field.MaskedInput` already accepts `MaskedInputFieldProps`, you can use `Form` directly. [Mask guide](/en/docs/guides/masks).
 
 ```tsx
 import { createForm } from '@letar/forms'

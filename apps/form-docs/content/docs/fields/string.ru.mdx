@@ -87,7 +87,7 @@ const Schema = z.object({
 
 ## MaskedInput
 
-Маски встроены в библиотеку. Передайте шаблон в `mask`, а текстовую подсказку в `formatDescription`. В версии 3.1.1 для типизации подсказки используйте `createForm`. [Руководство по маскам](/ru/docs/guides/masks).
+Маски встроены в библиотеку. Передайте шаблон в `mask`, а текстовую подсказку в `formatDescription`. В версии 3.1.1 используйте `createForm`, чтобы TypeScript принимал подсказку, массив шаблонов и функцию выбора маски. Если в вашей версии `Form.Field.MaskedInput` уже принимает `MaskedInputFieldProps`, можно использовать `Form` напрямую. [Руководство по маскам](/ru/docs/guides/masks).
 
 ```tsx
 import { createForm } from '@letar/forms'
