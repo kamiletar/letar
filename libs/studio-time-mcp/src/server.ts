@@ -14,6 +14,9 @@ import { z } from 'zod'
 import { studioTimeRequest } from './client.js'
 
 const TIME_KIND = z.enum(['WORK', 'MEETING', 'TRAVEL', 'ADMIN'])
+const TASK_KEY = z.string().min(1).max(100).optional().describe(
+  'Ключ импортированной задачи этого проекта, например studio:ST-106. Видит только владелец.',
+)
 /** Значения enum `NonBillReason` в studio (schema.zmodel). */
 const NON_BILL_REASON = z.enum(['GIFT', 'REWORK', 'BARTER', 'INTERNAL'])
 
@@ -102,14 +105,23 @@ export function createStudioTimeMcpServer(): McpServer {
           'Название этапа проекта — резолвится среди открытых этапов проекта или заводится новый. '
             + 'Запись времени привяжется к нему. Закрыть этап — time_stage_close',
         ),
+      taskKey: TASK_KEY,
     }),
-  }, async ({ app, description, kind, idempotencyKey, sessionRef, stage }) => {
+  }, async ({ app, description, kind, idempotencyKey, sessionRef, stage, taskKey }) => {
     const key = idempotencyKey ?? randomUUID()
     try {
       const res = await studioTimeRequest({
         method: 'POST',
         path: '/api/mcp/time/start',
-        body: { app, description, kind, idempotencyKey: key, sessionRef: sessionRef ?? defaultSessionRef(), stage },
+        body: {
+          app,
+          description,
+          kind,
+          idempotencyKey: key,
+          sessionRef: sessionRef ?? defaultSessionRef(),
+          stage,
+          taskKey,
+        },
       })
       if (!res.ok) {
         return errorText(`❌ time_start(${app}): ${pretty(res.json)}`)
@@ -136,14 +148,23 @@ export function createStudioTimeMcpServer(): McpServer {
       idempotencyKey: z.string().optional().describe('Ключ идемпотентности — см. time_start'),
       sessionRef: z.string().optional().describe('Идентификатор сессии — см. time_start'),
       stage: z.string().optional().describe('Название этапа проекта — см. time_start'),
+      taskKey: TASK_KEY,
     }),
-  }, async ({ app, description, kind, idempotencyKey, sessionRef, stage }) => {
+  }, async ({ app, description, kind, idempotencyKey, sessionRef, stage, taskKey }) => {
     const key = idempotencyKey ?? randomUUID()
     try {
       const res = await studioTimeRequest({
         method: 'POST',
         path: '/api/mcp/time/switch',
-        body: { app, description, kind, idempotencyKey: key, sessionRef: sessionRef ?? defaultSessionRef(), stage },
+        body: {
+          app,
+          description,
+          kind,
+          idempotencyKey: key,
+          sessionRef: sessionRef ?? defaultSessionRef(),
+          stage,
+          taskKey,
+        },
       })
       if (!res.ok) {
         return errorText(`❌ time_switch(${app}): ${pretty(res.json)}`)
@@ -322,62 +343,80 @@ export function createStudioTimeMcpServer(): McpServer {
       .optional()
       .describe(`${what} — ISO-8601 (2026-09-23T21:06). Без зоны — московское время, с зоной (Z/+03:00) — как есть`)
 
-  server.registerTool('time_log', {
-    description: [
-      'Записывает время задним числом — не трогает активный таймер (например созвон/дорогу, которые не отследил в моменте таймером).',
-      'Интервал задаётся любыми двумя из трёх: startedAt, endedAt, minutes. Только minutes — [сейчас − minutes, сейчас];',
-      'только startedAt — до текущего момента. Знаешь реальное время события — передавай startedAt/endedAt,',
-      'иначе запись встанет на момент вызова и может перекрыть идущий таймер.',
-      'Конец не в будущем, длительность > 0 и не больше суток. Пересечение с другими записями не блокирует — приходит предупреждением.',
-      'По умолчанию запись биллируемая. Работа, которую не выставляют в счёт (внутренняя, подарок, переделка своей ошибки,',
-      'бартер) — billable: false; причина в nonBillReason (по умолчанию INTERNAL), только вместе с billable: false.',
-    ].join('\n'),
-    inputSchema: z.strictObject({
-      app: z.string().min(1).describe('repoSlug приложения'),
-      minutes: z
-        .number()
-        .positive()
-        .max(24 * 60)
-        .optional()
-        .describe('Сколько минут занял этот участок работы'),
-      startedAt: logMomentField('Начало'),
-      endedAt: logMomentField('Конец'),
-      description: z.string().min(1).max(2000).describe('Чем занимался — видит клиент'),
-      kind: TIME_KIND.optional().describe('Тип активности: WORK (по умолчанию) / MEETING / TRAVEL / ADMIN'),
-      idempotencyKey: z.string().optional().describe('Ключ идемпотентности — см. time_start'),
-      billable: z
-        .boolean()
-        .optional()
-        .describe('Биллируемая ли запись (по умолчанию true). false — не идёт в счёт клиенту'),
-      nonBillReason: NON_BILL_REASON.optional().describe(
-        'Причина небиллируемости: GIFT / REWORK / BARTER / INTERNAL (по умолчанию INTERNAL). Только вместе с billable: false',
-      ),
-    }).refine((input) => !(input.nonBillReason && input.billable !== false), {
-      message: 'nonBillReason допустим только вместе с billable: false',
-      path: ['nonBillReason'],
-    }),
-  }, async ({ app, minutes, startedAt, endedAt, description, kind, idempotencyKey, billable, nonBillReason }) => {
-    const key = idempotencyKey ?? randomUUID()
-    try {
-      const res = await studioTimeRequest({
-        method: 'POST',
-        path: '/api/mcp/time/log',
-        body: { app, minutes, startedAt, endedAt, description, kind, idempotencyKey: key, billable, nonBillReason },
-      })
-      if (!res.ok) {
-        return errorText(`❌ time_log(${app}): ${pretty(res.json)}`)
+  server.registerTool(
+    'time_log',
+    {
+      description: [
+        'Записывает время задним числом — не трогает активный таймер (например созвон/дорогу, которые не отследил в моменте таймером).',
+        'Интервал задаётся любыми двумя из трёх: startedAt, endedAt, minutes. Только minutes — [сейчас − minutes, сейчас];',
+        'только startedAt — до текущего момента. Знаешь реальное время события — передавай startedAt/endedAt,',
+        'иначе запись встанет на момент вызова и может перекрыть идущий таймер.',
+        'Конец не в будущем, длительность > 0 и не больше суток. Пересечение с другими записями не блокирует — приходит предупреждением.',
+        'По умолчанию запись биллируемая. Работа, которую не выставляют в счёт (внутренняя, подарок, переделка своей ошибки,',
+        'бартер) — billable: false; причина в nonBillReason (по умолчанию INTERNAL), только вместе с billable: false.',
+      ].join('\n'),
+      inputSchema: z.strictObject({
+        app: z.string().min(1).describe('repoSlug приложения'),
+        minutes: z
+          .number()
+          .positive()
+          .max(24 * 60)
+          .optional()
+          .describe('Сколько минут занял этот участок работы'),
+        startedAt: logMomentField('Начало'),
+        endedAt: logMomentField('Конец'),
+        description: z.string().min(1).max(2000).describe('Чем занимался — видит клиент'),
+        kind: TIME_KIND.optional().describe('Тип активности: WORK (по умолчанию) / MEETING / TRAVEL / ADMIN'),
+        idempotencyKey: z.string().optional().describe('Ключ идемпотентности — см. time_start'),
+        billable: z
+          .boolean()
+          .optional()
+          .describe('Биллируемая ли запись (по умолчанию true). false — не идёт в счёт клиенту'),
+        nonBillReason: NON_BILL_REASON.optional().describe(
+          'Причина небиллируемости: GIFT / REWORK / BARTER / INTERNAL (по умолчанию INTERNAL). Только вместе с billable: false',
+        ),
+        taskKey: TASK_KEY,
+      }).refine((input) => !(input.nonBillReason && input.billable !== false), {
+        message: 'nonBillReason допустим только вместе с billable: false',
+        path: ['nonBillReason'],
+      }),
+    },
+    async (
+      { app, minutes, startedAt, endedAt, description, kind, idempotencyKey, billable, nonBillReason, taskKey },
+    ) => {
+      const key = idempotencyKey ?? randomUUID()
+      try {
+        const res = await studioTimeRequest({
+          method: 'POST',
+          path: '/api/mcp/time/log',
+          body: {
+            app,
+            minutes,
+            startedAt,
+            endedAt,
+            description,
+            kind,
+            idempotencyKey: key,
+            billable,
+            nonBillReason,
+            taskKey,
+          },
+        })
+        if (!res.ok) {
+          return errorText(`❌ time_log(${app}): ${pretty(res.json)}`)
+        }
+        const warningLine = res.json.warning ? `\n⚠️ ${res.json.warning}\n` : ''
+        const billingNote = billable === false ? ` [небиллируемая: ${nonBillReason ?? 'INTERNAL'}]` : ''
+        return text(
+          `📋 Записано задним числом: **${app}**, ${
+            formatLogInterval(res.json.data)
+          } — ${description}${billingNote}${warningLine}\n${pretty(res.json.data)}`,
+        )
+      } catch (err) {
+        return errorText(`❌ time_log(${app}): ${err instanceof Error ? err.message : String(err)}`)
       }
-      const warningLine = res.json.warning ? `\n⚠️ ${res.json.warning}\n` : ''
-      const billingNote = billable === false ? ` [небиллируемая: ${nonBillReason ?? 'INTERNAL'}]` : ''
-      return text(
-        `📋 Записано задним числом: **${app}**, ${
-          formatLogInterval(res.json.data)
-        } — ${description}${billingNote}${warningLine}\n${pretty(res.json.data)}`,
-      )
-    } catch (err) {
-      return errorText(`❌ time_log(${app}): ${err instanceof Error ? err.message : String(err)}`)
-    }
-  })
+    },
+  )
 
   // ─── time_stage_close ────────────────────────────────────────────────────────
   server.registerTool('time_stage_close', {

@@ -26,6 +26,25 @@ describe('createStudioTimeMcpServer', () => {
   })
 
   describe('time_start', () => {
+    it.each(['time_start', 'time_switch', 'time_log'])(
+      '%s передаёт необязательный ключ задачи в Studio',
+      async (name) => {
+        studioTimeRequestMock.mockResolvedValue({ ok: true, status: 200, json: { data: { id: 't1' } } })
+        const taskKey = 'studio:ST-106'
+        const arguments_ = {
+          app: 'studio',
+          description: 'Проверка',
+          taskKey,
+          ...(name === 'time_log' && { minutes: 5 }),
+        }
+        const result = await client.callTool({ name, arguments: arguments_ })
+        expect(result.isError).toBeFalsy()
+        expect(studioTimeRequestMock).toHaveBeenCalledWith(expect.objectContaining({
+          body: expect.objectContaining({ taskKey }),
+        }))
+      },
+    )
+
     it('ошибка валидации — отсутствует обязательный app', async () => {
       await expectValidationError(client, 'time_start', { description: 'делаю фичу' })
       expect(studioTimeRequestMock).not.toHaveBeenCalled()
