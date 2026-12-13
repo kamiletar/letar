@@ -224,7 +224,7 @@ function ChatLayout() {
 ## Viewport Units
 
 ```tsx
-// dvh — dynamic viewport height (учитывает мобильную клавиатуру)
+// dvh — dynamic viewport height (при открытии клавиатуры высота может не измениться)
 <Box h="100dvh" />
 
 // svh — small viewport height (минимальная)
