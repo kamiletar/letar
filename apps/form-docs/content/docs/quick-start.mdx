@@ -3,79 +3,58 @@ title: Quick Start
 description: Build your first form in under 5 minutes
 ---
 
-import { DemoContainer } from '@/components/demo-container'
+In a React 19 project with TypeScript, install the dependencies.
 
-<DemoContainer demo="auto-fields" height={450} />
-
-## 1. Define Your Schema
-
-Use Zod to define validation rules and UI metadata:
-
-```tsx
-import { z } from 'zod/v4'
-
-const ContactSchema = z.object({
-  name: z
-    .string()
-    .min(2)
-    .max(100)
-    .meta({
-      ui: { title: 'Full Name', placeholder: 'John Doe' },
-    }),
-  email: z
-    .string()
-    .email()
-    .meta({
-      ui: { title: 'Email', placeholder: 'john@example.com' },
-    }),
-  message: z
-    .string()
-    .min(10)
-    .max(1000)
-    .meta({
-      ui: { title: 'Message', placeholder: 'Tell us about your project...' },
-    }),
-})
+```bash
+npm install @letar/forms@3 @tanstack/react-form@1 @chakra-ui/react@3 @emotion/react zod@4 framer-motion react-icons
 ```
 
-## 2. Create the Form
+Save this as `WorkshopForm.tsx` and render `<WorkshopForm />` on your page. The example includes Chakra and translation providers. If your app already wraps the page in them, keep only the inner form.
 
 ```tsx
-import { Form } from '@letar/forms'
+'use client'
 
-function ContactForm() {
+import { Box, ChakraProvider, defaultSystem, Heading, Stack } from '@chakra-ui/react'
+import { Form, FormI18nProvider } from '@letar/forms'
+import { useState } from 'react'
+import { z } from 'zod/v4'
+
+const schema = z.object({
+  name: z.string().trim().min(2, 'Enter at least two characters').meta({ ui: { title: 'Name' } }),
+  email: z.email('Check your email address').meta({ ui: { title: 'Email' } }),
+})
+
+export function WorkshopForm() {
+  const [result, setResult] = useState('')
   return (
-    <Form
-      schema={ContactSchema}
-      initialValue={{ name: '', email: '', message: '' }}
-      onSubmit={async ({ value }) => {
-        const response = await fetch('/api/contact', {
-          method: 'POST',
-          body: JSON.stringify(value),
-        })
-        if (response.ok) {
-          alert('Message sent!')
-        }
-      }}
-    >
-      <Form.Field.String name="name" />
-      <Form.Field.String name="email" />
-      <Form.Field.Textarea name="message" />
-      <Form.Button.Submit loadingText="Sending...">Send Message</Form.Button.Submit>
-    </Form>
+    <ChakraProvider value={defaultSystem}>
+      <FormI18nProvider locale="en">
+        <Box maxW="lg" mx="auto" p="6" borderWidth="1px" rounded="2xl" bg="bg">
+          <Form
+            schema={schema}
+            initialValue={{ name: '', email: '' }}
+            onSubmit={async (value) => {
+              setResult(`${value.name}, you are on the list!`)
+            }}
+          >
+            <Stack gap="4">
+              <Heading size="xl">Workshop registration</Heading>
+              <Form.Field.String name="name" />
+              <Form.Field.String name="email" />
+              <Form.Button.Submit>Join workshop</Form.Button.Submit>
+              <Box role="status" minH="6" color="green.fg">{result}</Box>
+            </Stack>
+          </Form>
+        </Box>
+      </FormI18nProvider>
+    </ChakraProvider>
   )
 }
 ```
 
-## 3. That's It!
+Enter “A” and `anna@`, then choose “Join workshop”. Both fields show errors. Try again with “Anna” and `anna@example.org`. You should see “Anna, you are on the list!” below the button.
 
-The form automatically:
-
-- Validates fields against the Zod schema
-- Displays validation errors
-- Extracts labels and placeholders from `.meta({ ui: ... })`
-- Applies `maxLength`, `min`, `max` constraints from Zod rules
-- Handles submit state (loading, disabled)
+`onSubmit` receives the validated values directly. This demo only displays a local confirmation. It makes no requests and the entry disappears on reload.
 
 ## What's Next?
 

@@ -37,7 +37,7 @@ function MyForm() {
     <Form
       schema={Schema}
       initialValue={{ name: '', email: '', role: 'user' }}
-      onSubmit={async ({ value }) => {
+      onSubmit={async (value) => {
         await saveUser(value)
       }}
     >

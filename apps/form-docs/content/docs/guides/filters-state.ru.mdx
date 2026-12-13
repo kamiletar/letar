@@ -70,47 +70,12 @@ Render prop, который перерендеривается при любом
 <Form.Subscribe>{(values) => <ResultCount filters={values} />}</Form.Subscribe>
 ```
 
-Для подписки только на **конкретные поля** — `useTypedFormSubscribe`. Компонент перерендерится только при изменении указанных полей:
+Для выборочной подписки см. [селектор](/ru/docs/guides/controlled-state).
+
+## Отложенное обновление списка
 
 ```tsx
-function ActiveFiltersBar() {
-  const { value } = useTypedFormSubscribe(['search', 'category', 'status'])
-
-  const count = [value.search !== '', value.category !== 'all', (value.status as string[]).length > 0].filter(
-    Boolean
-  ).length
-
-  if (count === 0) return null
-  return <Badge>Активных фильтров: {count}</Badge>
-}
-```
-
-`ActiveFiltersBar` может располагаться в любом месте дерева компонентов — он читает стейт формы через контекст.
-
-## Debounce для поиска
-
-Используй `Form.Watch` для debounce текстового поля перед запросом данных:
-
-```tsx
-function CatalogPage() {
-  const [debouncedSearch, setDebouncedSearch] = useState('')
-
-  return (
-    <Form schema={FilterSchema} initialValue={defaults} onSubmit={async () => {}}>
-      <Form.Field.String name="search" placeholder="Поиск..." />
-
-      <Form.Watch
-        field="search"
-        onChange={(value) => {
-          clearTimeout((window as any).__t)
-          ;(window as any).__t = setTimeout(() => setDebouncedSearch(String(value)), 300)
-        }}
-      />
-
-      <Form.Subscribe>{(filters) => <ProductList filters={{ ...filters, search: debouncedSearch }} />}</Form.Subscribe>
-    </Form>
-  )
-}
+<Form.Subscribe debounce={300}>{(filters) => <ProductList filters={filters} />}</Form.Subscribe>
 ```
 
 ## URL-синхронизация: персистентные фильтры
@@ -134,49 +99,22 @@ function CatalogPage() {
 > вспышка дефолта. Не читай `window.location` в рендере рядом с формой — только в `useEffect`.
 
 ```tsx
-import { useUrlPrefill } from '@letar/forms'
+import { Form, useFormUrlSync } from '@letar/forms'
 
 function CatalogPage() {
-  const prefilled = useUrlPrefill({
-    fields: ['search', 'category', 'minPrice', 'status'],
-    schema: FilterSchema, // проверяет значения из URL по схеме
-  })
+  const fields: (keyof typeof defaults)[] = ['search', 'category', 'minPrice']
+  const { initialValue } = useFormUrlSync({ fields, defaults })
 
   return (
-    <Form schema={FilterSchema} initialValue={{ ...defaults, ...prefilled }} onSubmit={async () => {}}>
-      {/* ... */}
+    <Form schema={FilterSchema} initialValue={initialValue} onSubmit={async () => {}}>
+      <Form.UrlSync fields={fields} defaults={defaults} />
+      <Form.Field.String name="search" />
+      <Form.Field.NativeSelect name="category" options={categoryOptions} />
+      <Form.Field.Slider name="minPrice" min={0} max={100000} />
+      <Form.Subscribe debounce={300}>{(filters) => <ProductList filters={filters} />}</Form.Subscribe>
     </Form>
   )
 }
-```
-
-### Запись в URL при изменении
-
-```tsx
-import { useRouter } from 'next/navigation'
-
-function FilterUrlSync() {
-  const router = useRouter()
-
-  return (
-    <Form.Subscribe>
-      {(values) => {
-        useEffect(() => {
-          const params = new URLSearchParams()
-          if (values.search) params.set('search', String(values.search))
-          if (values.category !== 'all') params.set('category', String(values.category))
-          if (values.minPrice !== 0) params.set('minPrice', String(values.minPrice))
-          ;(values.status as string[]).forEach((s) => params.append('status', s))
-          router.replace(`?${params}`, { scroll: false })
-        })
-        return null
-      }}
-    </Form.Subscribe>
-  )
-}
-
-// Разместить внутри <Form>:
-;<FilterUrlSync />
 ```
 
 ## Панель настроек с Apply / Cancel
@@ -197,14 +135,8 @@ function SettingsPanel({ settings, onSave }) {
       <Form.Field.Switch name="notifications" label="Уведомления" />
       <Form.Field.Number name="itemsPerPage" label="Элементов на странице" min={10} max={100} step={10} />
 
-      <Form.Subscribe>
-        {(_, state) => (
-          <HStack mt={4}>
-            <Form.Button.Submit isDisabled={!state.isDirty}>Применить</Form.Button.Submit>
-            <Form.Button.Reset isDisabled={!state.isDirty}>Отмена</Form.Button.Reset>
-          </HStack>
-        )}
-      </Form.Subscribe>
+      <Form.Button.Submit>Применить</Form.Button.Submit>
+      <Form.Button.Reset>Отмена</Form.Button.Reset>
     </Form>
   )
 }

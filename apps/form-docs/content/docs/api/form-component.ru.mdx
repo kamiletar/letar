@@ -11,7 +11,7 @@ description: Главный составной компонент Form и его
 <Form
   schema={Schema}
   initialValue={data}
-  onSubmit={async ({ value }) => { ... }}
+  onSubmit={async (value) => { ... }}
 >
   {/* Компоненты полей */}
 </Form>
@@ -23,7 +23,7 @@ description: Главный составной компонент Form и его
 | -------------- | ---------------------------------------- | ---------------------------------------- |
 | `schema`       | `ZodObject`                              | Zod схема валидации                      |
 | `initialValue` | `T`                                      | Начальные данные формы                   |
-| `onSubmit`     | `(props: { value: T }) => Promise<void>` | Обработчик отправки                      |
+| `onSubmit`     | `(value: T) => Promise<void>` | Обработчик отправки                      |
 | `onError`      | `(errors: FieldErrors) => void`          | Обработчик ошибок                        |
 | `offline`      | `OfflineConfig`                          | Конфигурация офлайн-режима               |
 | `persistence`  | `PersistenceConfig`                      | Автосохранение в localStorage            |
@@ -158,7 +158,7 @@ Chakra v2.40.1 сохраняет восстановленную копию до
 <Form
   schema={Schema}
   initialValue={data}
-  onSubmit={async ({ value }) => {
+  onSubmit={async (value) => {
     await new Promise((r) => setTimeout(r, 1500))
     alert(`Отправлено: ${JSON.stringify(value)}`)
   }}

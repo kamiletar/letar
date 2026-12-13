@@ -11,7 +11,7 @@ The root compound component. Provides form context and validation.
 <Form
   schema={Schema}
   initialValue={data}
-  onSubmit={async ({ value }) => { ... }}
+  onSubmit={async (value) => { ... }}
 >
   {/* Field components */}
 </Form>
@@ -23,7 +23,7 @@ The root compound component. Provides form context and validation.
 | --------------- | ---------------------------------------- | ----------------------------------- |
 | `schema`        | `ZodObject`                              | Zod validation schema               |
 | `initialValue`  | `T`                                      | Initial form data                   |
-| `onSubmit`      | `(props: { value: T }) => Promise<void>` | Submit handler                      |
+| `onSubmit`      | `(value: T) => Promise<void>` | Submit handler                      |
 | `onError`       | `(errors: FieldErrors) => void`          | Error handler                       |
 | `offline`       | `OfflineConfig`                          | Offline mode configuration          |
 | `persistence`   | `PersistenceConfig`                      | Auto-save to localStorage           |
@@ -283,7 +283,7 @@ The button automatically enters loading state when `onSubmit` is an async functi
 <Form
   schema={Schema}
   initialValue={data}
-  onSubmit={async ({ value }) => {
+  onSubmit={async (value) => {
     await new Promise((r) => setTimeout(r, 1500))
     alert(`Submitted: ${JSON.stringify(value)}`)
   }}
