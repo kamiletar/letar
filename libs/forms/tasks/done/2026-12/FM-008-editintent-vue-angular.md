@@ -1,17 +1,18 @@
 ---
 id: FM-008
 title: "EditIntent: паритет в forms-vue, forms-vue-shadcn, forms-angular"
-status: idea
+status: done
 size: M
 area: forms
 priority: 4
 blocked_by:
   - FM-004
-owner: ""
+owner: forms-dev
 stage: ""
 source: libs/forms/PLAN.md «Отложено (решение владельца 2026-09-19)»
 created: 2026-10-12
 updated: 2026-12-14
+closed: 2026-12-14
 ---
 
 ## Что и зачем
@@ -20,12 +21,15 @@ updated: 2026-12-14
 
 ## Приёмка
 
-- [ ] Поле в трёх пакетах, тесты, матрица паритета верна
+- [x] Поле в трёх пакетах, тесты, матрица паритета верна
 
 ## План
 
 ## Журнал
 
 - 2026-12-14: В трёх адаптерах нет поля EditIntent и регрессий этого поля. Убрано обобщение о полном паритете из README. Сохранить продуктовое решение до подготовки публикации адаптеров.
+- 2026-12-14: 860eaecad, d1cc5b07f, 05aaa33d8. В Chromium проверены редактирование, отмена, очистка значения и фокус. См. docs/fields.md.
 
 ## Итог
+
+EditIntent добавлен в оба Vue-адаптера и Angular.
