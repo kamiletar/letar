@@ -63,6 +63,8 @@
 
 - [React PDF в скриптах tsx](/.claude/docs/react-pdf-hyphenate-esm-only-exports-tsx-seed-crash.md) — экспорты языковых словарей и отдельный JSX-конфиг seed.
 
+- [Данные для дообучения Qwen](/.claude/docs/qwen-training-data.md) — исключить ответы Codex и Claude, проверять происхождение и права до обучения.
+
 Карта документации и найденных ловушек: [INDEX.md](/.claude/docs/INDEX.md).
 Перед работой в незнакомой области найди в ней нужный раздел. Правила, которые
 применяются к конкретным файлам, находятся в `.claude/rules/`.
