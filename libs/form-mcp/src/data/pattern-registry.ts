@@ -30,8 +30,10 @@ const PATTERNS: PatternInfo[] = [
     name: 'crud-create',
     title: 'CRUD: Create Record',
     description: 'Form for creating a new record with validation and Server Action',
-    example: `import { z } from 'zod/v4'
-import { useAppForm } from '@letar/forms'
+    example: `'use client'
+
+import { Form } from '@letar/forms'
+import { z } from 'zod/v4'
 
 const CreateSchema = z.object({
   name: z.string().min(1, 'Required field'),
@@ -41,16 +43,8 @@ const CreateSchema = z.object({
 type CreateForm = z.infer<typeof CreateSchema>
 
 export function CreateEntityForm({ onSubmit }: { onSubmit: (data: CreateForm) => Promise<void> }) {
-  const form = useAppForm({
-    schema: CreateSchema,
-    defaultValues: { name: '', email: '' },
-    onSubmit: async ({ value }) => {
-      await onSubmit(value)
-    },
-  })
-
   return (
-    <Form form={form}>
+    <Form schema={CreateSchema} initialValue={{ name: '', email: '' }} onSubmit={onSubmit}>
       <Form.Field.String name="name" label="Name" required />
       <Form.Field.String name="email" label="Email" required />
       <Form.Button.Submit>Create</Form.Button.Submit>
@@ -62,25 +56,21 @@ export function CreateEntityForm({ onSubmit }: { onSubmit: (data: CreateForm) =>
     name: 'crud-edit',
     title: 'CRUD: Edit Record',
     description: 'Edit form with initial data loading',
-    example: `import { z } from 'zod/v4'
-import { useAppForm } from '@letar/forms'
+    example: `'use client'
+
+import { Form } from '@letar/forms'
+import { z } from 'zod/v4'
 
 const UpdateSchema = z.object({
   name: z.string().min(1, 'Required field'),
   email: z.email('Invalid email'),
 }).strip()
 
-export function EditEntityForm({ entity, onSubmit }: { entity: Entity; onSubmit: (data: UpdateForm) => Promise<void> }) {
-  const form = useAppForm({
-    schema: UpdateSchema,
-    defaultValues: { name: entity.name, email: entity.email },
-    onSubmit: async ({ value }) => {
-      await onSubmit(value)
-    },
-  })
+type UpdateForm = z.infer<typeof UpdateSchema>
 
+export function EditEntityForm({ entity, onSubmit }: { entity: UpdateForm; onSubmit: (data: UpdateForm) => Promise<void> }) {
   return (
-    <Form form={form}>
+    <Form schema={UpdateSchema} initialValue={{ name: entity.name, email: entity.email }} onSubmit={onSubmit}>
       <Form.Field.String name="name" label="Name" required />
       <Form.Field.String name="email" label="Email" required />
       <Form.Button.Submit>Save</Form.Button.Submit>

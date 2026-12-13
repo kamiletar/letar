@@ -103,3 +103,14 @@ MCP (Model Context Protocol) сервер для [@letar/forms](https://www.npmj
 
 - [@letar/forms](https://www.npmjs.com/package/@letar/forms) — библиотека компонентов форм
 - [@letar/zenstack-form-plugin](https://www.npmjs.com/package/@letar/zenstack-form-plugin) — генератор форм из ZenStack схемы
+
+## Проверка сгенерированных форм
+
+Из корня монорепозитория запустите проверку с установленным Chromium Playwright. Она запрашивает код у MCP, устанавливает `@letar/forms@3.1.1` в отдельную папку, компилирует TSX с `strict: true` и проверяет отправку в браузере.
+
+```powershell
+$env:FORM_MCP_NPM_SMOKE = '1'
+nx run '@letar/form-mcp:test' --skip-nx-cache -- --run src/generate-form.npm.integration.spec.ts
+```
+
+Для проверки локальных архивов укажите абсолютные пути в `FORM_MCP_FORMS_PACKAGE`, `FORM_MCP_FORMS_CORE_PACKAGE` и `FORM_MCP_FORMS_REACT_PACKAGE`.
