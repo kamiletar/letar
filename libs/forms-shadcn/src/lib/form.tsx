@@ -58,13 +58,13 @@ export interface CreateFormOptions<TFields extends ExtraFields> {
 }
 
 export function createForm<const TFields extends ExtraFields = Record<never, never>>(
-  options?: CreateFormOptions<TFields>,
+  { extraFields = {} as TFields, addressProvider: defaultAddressProvider }: CreateFormOptions<TFields> = {},
 ) {
   function FormRoot<TData extends object>({
     initialValue,
     onSubmit,
     schema,
-    addressProvider = options?.addressProvider,
+    addressProvider = defaultAddressProvider,
     disabled,
     readOnly,
     children,
@@ -103,7 +103,7 @@ export function createForm<const TFields extends ExtraFields = Record<never, nev
   }
 
   return Object.assign(FormRoot, {
-    Field: { ...formFields, ...options?.extraFields },
+    Field: { ...formFields, ...extraFields } as Omit<typeof formFields, keyof TFields> & TFields,
     Button: { Submit: SubmitButton },
     Steps: FormSteps,
   })

@@ -1,3 +1,8 @@
+'use client'
+
+import { cn as mergeClassNames } from '@letar/tailwind-utils'
+import type { ClassValue } from 'clsx'
+
 // UIKit-контракт (Radix + cva + tailwind-merge реализация)
 export { type ShadcnUIKit, shadcnUIKit } from './lib/uikit/uikit-shadcn'
 
@@ -172,4 +177,4 @@ export type {
 export { getOptionText } from '@letar/forms-core/uikit'
 
 // cn() — clsx + tailwind-merge, стандартный shadcn-хелпер
-export { cn } from '@letar/tailwind-utils'
+export const cn: (...inputs: ClassValue[]) => string = mergeClassNames

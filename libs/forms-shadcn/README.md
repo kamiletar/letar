@@ -23,17 +23,26 @@ Tailwind 4 в приложении (сканирование контента ч
 
 ## Установка
 
-Пакет пока не опубликован в npm, в монорепо подключается через `workspace:*` (см. `.claude/rules/libs.md`).
-
-Остальные зависимости ставятся как обычно:
+В проекте React с Tailwind 4 установите пакет и совместимые версии слоёв форм из npm.
 
 ```bash
-npm i @letar/forms-core @letar/forms-react @tanstack/react-form react zod class-variance-authority clsx tailwind-merge @radix-ui/react-label
+npm install @letar/forms-shadcn@next @letar/forms-core@next @letar/forms-react@0.26.2
 ```
 
-Требуются peer `@letar/forms-core` (>=0.32.0 <1) и `@letar/forms-react` (>=0.26.0 <1). Остальные `@radix-ui/*`-примитивы (по полям),
-`lucide-react`, `@tanstack/react-table` (>=9 <10) и `@tiptap/*` (для `FieldRichText`) — peer-зависимости
-по мере использования соответствующих полей; их список — в `peerDependencies` пакета.
+Требуются `@letar/forms-core` версии не ниже 0.32.0 и `@letar/forms-react` версии не ниже 0.26.0
+в пределах ветки 0.x. npm устанавливает обязательные peer-зависимости, включая Radix,
+`lucide-react`, TanStack Table 9 и Tiptap 3. Сборщик разрешает зависимости всех экспортируемых
+полей при сборке, а `FieldDataGrid` и `FieldRichText` загружают свои реализации при рендере.
+
+Добавьте в CSS приложения путь от этого файла до установленного пакета, чтобы Tailwind
+собрал классы из его JavaScript. Пример для файла CSS в корне проекта:
+
+```css
+@import "tailwindcss";
+@source "./node_modules/@letar/forms-shadcn";
+```
+
+[Документация Letar Forms](https://forms.letar.best) · [Исходный код и примеры в репозитории](https://github.com/kamiletar/letar/tree/main/libs/forms-shadcn)
 
 ```tsx
 import {
@@ -188,9 +197,11 @@ shadcn-версии одинаково обходят свой UIKit именн�
 | `FieldINN`/`FieldKPP`/`FieldOGRN`/`FieldSNILS`/`FieldPassport`/`FieldBIK`/`FieldBankAccount`/`FieldCorrAccount` | нативный `<input>` + движок масок (`createDocumentField`) |
 | `FieldCreditCard`                                                                                               | нативные `<input>` ×3, без Radix (compound)               |
 
-`FieldCombobox` — упрощённая beta-версия: только статичные `options`, фильтрация по вхождению
-подстроки в `label`. Без `useQuery` (async-поиск) и группировки — Chakra-версия их поддерживает,
-здесь не портировано. `FieldPinInput` — без вставки кода из буфера одним действием, только
+Для `FieldCombobox` укажите статичные `options` или передайте `loadOptions` для поиска по запросу.
+Если в форме сохранён только ID и выбранного варианта нет в текущей выдаче, используйте
+`loadSelected` для загрузки подписи.
+
+`FieldPinInput` — без вставки кода из буфера одним действием, только
 посимвольный ввод с автопереходом. `FieldTags` — только Enter добавляет тег, без вставки со
 множественным разделителем. `FieldAddress` — переиспользует тот же Popover-примитив, что
 `FieldCombobox`, с async-подгрузкой из `AddressProvider` (`@letar/forms-core/address`); без
@@ -437,6 +448,6 @@ Chakra `css`-пропа для стилизации заголовков/спи�
   установлен, доведём при миграции полей, где это важнее).
 - Нет группировки опций в `Select` (`groupOptions` из `forms-core/uikit` не подключена) — не
   нужна для 2 демо-опций, подключим вместе с полем, которому это действительно требуется.
-- `FieldCombobox` — только статичные опции, без async-поиска (`useQuery`) и группировки.
+- В `FieldCombobox` нет группировки. Для асинхронного поиска используйте `loadOptions`.
 - `FieldPinInput` — без вставки кода из буфера одним действием на первую ячейку.
 - `FieldTags` — только Enter добавляет тег, без кастомного `delimiter`/`addOnPaste`.
