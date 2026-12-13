@@ -5,9 +5,9 @@ description: Используй этот скилл, когда разрабат
 
 # Стартер Letar
 
-Начни с [LT-091](/tasks/LT-091-game-library-starter.md) и текущей задачи из очереди
+Начни с [LT-091](/tasks/done/2026-12/LT-091-game-library-starter.md) и текущей задачи из очереди
 `bun scripts/tasks.mjs next letar`. Статус первого публичного выпуска сверяй по
-[LT-102](/tasks/LT-102-starter-first-release.md).
+[LT-102](/tasks/done/2026-12/LT-102-starter-first-release.md).
 
 ## Где менять
 

@@ -17,7 +17,7 @@ closed: 2026-11-25
 
 ## Что и зачем
 
-Часть [LT-091](/tasks/LT-091-game-library-starter.md), решения — [LT-092](/tasks/done/2026-11/LT-092-starter-design.md).
+Часть [LT-091](/tasks/done/2026-12/LT-091-game-library-starter.md), решения — [LT-092](/tasks/done/2026-11/LT-092-starter-design.md).
 Подготовить инструкции, с которыми новичок и его агент понимают проект и могут безопасно его развивать.
 
 ## Приёмка
@@ -94,7 +94,7 @@ closed: 2026-11-25
   файла по указанию корневого `AGENTS.md`. Общие правила и локальный маркер сверены
   с содержимым файлов.
 
-Для [LT-100](/tasks/LT-100-starter-upgrades.md) управляемый агентский файл —
+Для [LT-100](/tasks/done/2026-11/LT-100-starter-upgrades.md) управляемый агентский файл —
 `.letar/AGENTS.base.md`, стратегия `replace-if-unmodified` с исходным SHA-256.
 Пользовательские `AGENTS.md`, `AGENTS.local.md`, `README.md` и `docs/**` перечислены
 в `userFiles`. `AGENTS.local.md` игнорируется Git. Источник снимка — `libs/nx-starter/src/agents/base.md`.

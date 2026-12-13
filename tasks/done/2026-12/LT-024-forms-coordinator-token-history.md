@@ -1,17 +1,17 @@
 ---
 id: LT-024
 title: "Старый токен `forms-coordinator-dev` в истории git: переписывать или оставить"
-status: blocked
+status: done
 size: S
 area: security
 priority: 4
-blocked_by:
-  - "kami: чистить историю git или нет"
+blocked_by: []
 owner: ""
 stage: ""
 source: PLAN.md §0
 created: 2026-10-12
-updated: 2026-10-12
+updated: 2026-12-13
+closed: 2026-12-13
 ---
 
 ## Что и зачем
@@ -20,10 +20,12 @@ updated: 2026-10-12
 
 ## Приёмка
 
-- [ ] Решение владельца
+- [x] Решение владельца
 
 ## План
 
 ## Журнал
 
 ## Итог
+
+Ротация подтверждена журналом PLAN-INFRA-6 §152. По решению владельца историю оставляем без изменений.

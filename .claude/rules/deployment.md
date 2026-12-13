@@ -29,25 +29,16 @@ prisma migrate deploy  # Применение миграций на production
 ```bash
 # все production-приложения на s2 (прежний s1 выведен 2026-06-20)
 # s2.letar.best: dashboard, dashboard-agent, driving-school, auth-hub, archetest, grandslamcup, time, form-docs, form-example, aira-web, mandala, kami, pravda, umami, animatrona-landing, animatrona-tracker, kami-key-the-landing, letar-landing, dsperevod, aboi
-# s1.letar.best (с 2026-09-19; раньше — старый s3): staging-инстанс dashboard-agent
-#   (docker-compose.s1.yml, loopback 127.0.0.1:13103:3100, не публикуется в интернет) + e2e-раннер
-#   (Playwright против staging-контейнеров). Раздельный токен AGENT_TOKEN_S1, отдельный от
-#   прод-токена s2.
+# 2026-12-13: s1 выведен. Прежний адрес у третьей стороны. Не подключаться,
+# не принимать ключ и не направлять туда сборки, staging или E2E.
 # s3.letar.best (185.130.251.234): хранилище — media, IPFS, GlitchTip; dashboard-agent там нет.
 
 # ⚠️ ВАЖНО: на Windows ОБЯЗАТЕЛЬНО использовать Windows SSH, не bash ssh!
 # Причина: Git Bash SSH (/usr/bin/ssh) при каждом вызове создаёт ssh-agent.exe,
 # который никогда не завершается. 42+ зомби-агентов → "No buffer space available".
 # Хук validate-bash.js блокирует bare ssh автоматически.
-/c/Windows/System32/OpenSSH/ssh.exe -i ~/.ssh/id_rsa deploy@s1.letar.best "cd /home/deploy/letar && ./deploy-affected.sh --app <app>"
 /c/Windows/System32/OpenSSH/ssh.exe -i ~/.ssh/id_rsa deploy@s2.letar.best "cd /home/deploy/letar && ./deploy-affected.sh --app <app>"
 ```
-
-> Если git pull падает с "insufficient permission" — починить права:
->
-> ```bash
-> /c/Windows/System32/OpenSSH/ssh.exe -i ~/.ssh/id_rsa root@s1.letar.best "chown -R deploy:deploy /home/deploy/letar/.git"
-> ```
 
 ## ⛔ ЗАПРЕЩЕНО на production серверах
 

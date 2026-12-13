@@ -3,7 +3,7 @@
 Открывай этот справочник при изменении мастера VPS, при проверке архивов `@letar/nx` и
 `create-letar` или при репетиции передачи приложения. Проверенные сценарии и исходные ограничения
 зафиксированы в [LT-137](/tasks/done/2026-12/LT-137-starter-one-command-preview.md),
-[LT-102](/tasks/LT-102-starter-first-release.md) и [архитектуре стартера](/.claude/docs/starter-architecture.md).
+[LT-102](/tasks/done/2026-12/LT-102-starter-first-release.md) и [архитектуре стартера](/.claude/docs/starter-architecture.md).
 
 ## Обязательные шаги
 
