@@ -274,7 +274,7 @@ MCP — это не «фича для галочки». Это кратный п
 
 - **Документация:** [forms.letar.best](https://forms.letar.best)
 - **Примеры:** [forms-example.letar.best](https://forms-example.letar.best)
-- **GitHub:** [github.com/letar/forms](https://github.com/letar/forms)
+- **GitHub:** [github.com/kamiletar/letar/tree/main/libs/forms](https://github.com/kamiletar/letar/tree/main/libs/forms)
 - **npm MCP:** `npx @letar/form-mcp`
 
 ---

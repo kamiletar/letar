@@ -8,6 +8,8 @@
 - Каждое поле автоматически читает метаданные из Zod `.meta()`, показывает ошибки валидации и извлекает constraints из схемы
 - Создать кастомное поле — 20 строк через `useFieldContext()` и регистрацию в `createForm()`
 
+[Текстовые поля](images/04-all-fields-top.png) · [Числовые поля](images/04-all-fields-numbers.png) · [Поля выбора](images/04-all-fields-selection.png)
+
 **Кому полезно:**
 
 - Junior: познакомиться с каталогом готовых полей и понять, что не нужно писать свой DatePicker или FileUpload
@@ -238,7 +240,7 @@
 />
 ```
 
-> С 3.0.0 `DataGrid`, `TableEditor` не входит в ядро: `AppForm` — инстанс `createForm({ extraFields: { DataGrid: FieldDataGrid, TableEditor: FieldTableEditor } })`, компоненты — из `@letar/forms/data-grid`, `@letar/forms/table-editor`. Подробнее — [MIGRATION-3](../docs/MIGRATION-3.md).
+> С 3.0.0 `DataGrid`, `TableEditor` не входят в ядро: `AppForm` — инстанс `createForm({ extraFields: { DataGrid: FieldDataGrid, TableEditor: FieldTableEditor } })`, компоненты — из `@letar/forms/data-grid`, `@letar/forms/table-editor`. Подробнее — [MIGRATION-3](../docs/MIGRATION-3.md).
 
 `TableEditor` — полноценный inline-редактор таблиц с поддержкой computed-колонок, footer-агрегаций (SUM, AVG, COUNT), drag & drop сортировкой строк, и адаптивным мобильным видом (карточки вместо таблицы). Подробнее — в [статье 6: массивы и группы](06-arrays-groups.md).
 
@@ -346,7 +348,7 @@ import { FormReadOnlyView } from '@letar/forms'
 
 Каждый компонент включает маску ввода, алгоритмическую валидацию контрольных сумм (где применимо) и форматированный вывод.
 
-`Phone` использует `use-mask-input` для форматирования и автоматически определяет страну по первым цифрам. `Address` и `City` работают через подключаемый `AddressProvider` — по умолчанию DaData, но можно подключить любой сервис геокодинга.
+Маски ввода встроены в библиотеку. `Address` и `City` работают через подключаемый `AddressProvider` — по умолчанию DaData, но можно подключить любой сервис геокодинга.
 
 `FileUpload` — один из самых функциональных компонентов:
 
@@ -370,7 +372,7 @@ import { FormReadOnlyView } from '@letar/forms'
 - **Удаление** загруженных файлов по крестику
 - **Offline-поддержка** — файлы сохраняются в IndexedDB при оффлайн-отправке (подробнее — в [статье 9: offline](09-offline-first.md))
 
-Подробнее — в [документации File Upload](https://forms.letar.best/docs/guides/file-upload).
+Подробнее — в [документации File Upload](https://forms.letar.best/ru/docs/guides/file-upload).
 
 ---
 
@@ -555,7 +557,7 @@ const ContactSchema = z.object({
 | Аудит/Чтение | 2      | FormComparison, FormReadOnlyView                             |
 | Документы РФ | 9      | INN, KPP, OGRN, BIK, BankAccount, SNILS, Passport, ...       |
 
-50+ компонентов покрывают ~98% наших продакшн-сценариев. Оставшиеся 2% — кастомные поля через `createForm({ extraFields })`.
+Для нестандартных сценариев регистрируем кастомные поля через `createForm({ extraFields })`.
 
 ---
 
@@ -564,8 +566,8 @@ const ContactSchema = z.object({
 - **Все поля:** [forms-example.letar.best/examples/all-fields](https://forms-example.letar.best/examples/all-fields)
 - **Продвинутые:** [forms-example.letar.best/examples/advanced-fields](https://forms-example.letar.best/examples/advanced-fields)
 - **Рецепты:** [forms-example.letar.best/examples/recipes](https://forms-example.letar.best/examples/recipes)
-- **Исходный код:** [all-fields](https://github.com/kamiletar/letar/tree/main/apps/form-example/blob/main/src/app/examples/all-fields/page.tsx) | [advanced-fields](https://github.com/kamiletar/letar/tree/main/apps/form-example/blob/main/src/app/examples/advanced-fields/page.tsx)
-- **Клонировать:** `git clone https://github.com/kamiletar/letar/tree/main/apps/form-example && cd letar-forms-example && npm install && npm run dev`
+- **Исходный код:** [all-fields](https://github.com/kamiletar/letar/blob/main/apps/form-example/src/app/examples/all-fields/page.tsx) | [advanced-fields](https://github.com/kamiletar/letar/blob/main/apps/form-example/src/app/examples/advanced-fields/page.tsx)
+- [Установка и самостоятельный пример](00-quick-start.md)
 
 В следующей статье — мультистеп формы: `<Form.Steps>`, условный рендеринг через `<Form.When>`, валидация по шагам.
 

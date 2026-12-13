@@ -397,7 +397,7 @@ function EditProductForm({ productId }: { productId: string }) {
 
 - **Документация:** [forms.letar.best](https://forms.letar.best)
 - **Примеры:** [forms-example.letar.best](https://forms-example.letar.best)
-- **GitHub:** [github.com/letar/forms](https://github.com/letar/forms)
+- **GitHub:** [github.com/kamiletar/letar/tree/main/libs/forms](https://github.com/kamiletar/letar/tree/main/libs/forms)
 - **npm MCP:** `npx @letar/form-mcp`
 - **Offline-формы:** [forms-example.letar.best/examples/offline](https://forms-example.letar.best/examples/offline)
 - **Persistence:** [forms-example.letar.best/examples/persistence](https://forms-example.letar.best/examples/persistence)

@@ -5,8 +5,12 @@
 **TL;DR:**
 
 - `Form.Group` создаёт контекст для вложенных объектов с автоматическими путями (`customer.address.city`) на любой глубине
-- `Form.Group.List` управляет динамическими массивами (add/remove/sort) с drag & drop через один проп `sortable`
+- `Form.Group.List` управляет динамическими массивами (добавление и удаление), а `SortableGroupList` добавляет сортировку
 - `TableEditor` — готовое решение для табличных данных с inline-редактированием, computed-колонками и footer-агрегациями
+
+![Строка TypeScript перемещается с первого места на третье вместе с уровнем Senior](images/06-groups-arrays.gif)
+
+[Статичный кадр](images/06-reordered.png)
 
 **Кому полезно:**
 
@@ -142,37 +146,27 @@ interface Order {
 
 ## Drag & Drop сортировка
 
-Для переупорядочивания элементов массива подключается `@dnd-kit`:
+Для сортировки установите дополнительные зависимости.
+
+```bash
+npm install @dnd-kit/core @dnd-kit/sortable @dnd-kit/utilities
+```
+
+Внутри формы используйте отдельный компонент списка.
 
 ```tsx
-<Form.Group.List name="sections" sortable>
+import { SortableGroupList } from '@letar/forms/sortable'
+
+<SortableGroupList name="sections">
   <HStack>
-    <Form.Group.List.DragHandle /> {/* ≡ иконка для перетаскивания */}
+    <SortableGroupList.Button.DragHandle /> {/* ≡ иконка для перетаскивания */}
     <Form.Field.String name="title" />
-    <Form.Group.List.Button.Remove />
+    <SortableGroupList.Button.Remove />
   </HStack>
-</Form.Group.List>
+</SortableGroupList>
 ```
 
-`sortable` активирует drag & drop. `DragHandle` — визуальная ручка для перетаскивания. При перемещении элемента обновляются все индексы.
-
-### Вертикальный и горизонтальный drag & drop
-
-```tsx
-{
-  /* Вертикальный список (по умолчанию) */
-}
-<Form.Group.List name="steps" sortable direction="vertical">
-  ...
-</Form.Group.List>
-
-{
-  /* Горизонтальный (например, карточки) */
-}
-<Form.Group.List name="slides" sortable direction="horizontal">
-  ...
-</Form.Group.List>
-```
+В версии 3.x перетаскивание включено в `SortableGroupList`. Захватите строку за ручку и поменяйте порядок. Обычный вложенный список уроков сохраняет порядок ввода.
 
 ---
 
@@ -199,12 +193,12 @@ const CourseSchema = z.object({
 <Form schema={CourseSchema} initialValue={data} onSubmit={save}>
   <Form.Field.String name="title" />
 
-  <Form.Group.List name="modules" sortable>
+  <SortableGroupList name="modules">
     <Box p={4} borderWidth={1} borderRadius="md">
       <HStack>
-        <Form.Group.List.DragHandle />
+        <SortableGroupList.Button.DragHandle />
         <Form.Field.String name="title" />
-        <Form.Group.List.Button.Remove />
+        <SortableGroupList.Button.Remove />
       </HStack>
 
       {/* Вложенный массив уроков */}
@@ -218,8 +212,8 @@ const CourseSchema = z.object({
       </Form.Group.List>
     </Box>
 
-    <Form.Group.List.Button.Add>+ Модуль</Form.Group.List.Button.Add>
-  </Form.Group.List>
+    <SortableGroupList.Button.Add>+ Модуль</SortableGroupList.Button.Add>
+  </SortableGroupList>
 
   <Form.Button.Submit />
 </Form>
@@ -278,15 +272,15 @@ function OrderForm({ products }) {
           <Heading size="sm" mb={2}>
             Товары
           </Heading>
-          <Form.Group.List name="items" sortable min={1} max={20}>
+          <SortableGroupList name="items" min={1} max={20}>
             <HStack>
-              <Form.Group.List.DragHandle />
+              <SortableGroupList.Button.DragHandle />
               <Form.Field.Combobox name="productId" options={products} />
               <Form.Field.NumberInput name="quantity" min={1} />
-              <Form.Group.List.Button.Remove />
+              <SortableGroupList.Button.Remove />
             </HStack>
-            <Form.Group.List.Button.Add>+ Добавить товар</Form.Group.List.Button.Add>
-          </Form.Group.List>
+            <SortableGroupList.Button.Add>+ Добавить товар</SortableGroupList.Button.Add>
+          </SortableGroupList>
         </Box>
 
         <Form.Field.Textarea name="comment" />
@@ -303,26 +297,26 @@ function OrderForm({ products }) {
 
 ## Итоги
 
-| Компонент                       | Что делает                            |
-| ------------------------------- | ------------------------------------- |
-| `Form.Group`                    | Вложенный объект (префикс пути)       |
-| `Form.Group.List`               | Динамический массив (add/remove/sort) |
-| `Form.Group.List.Button.Add`    | Добавление элемента                   |
-| `Form.Group.List.Button.Remove` | Удаление элемента                     |
-| `Form.Group.List.DragHandle`    | Ручка для drag & drop                 |
+| Компонент                             | Что делает                       |
+| ------------------------------------- | -------------------------------- |
+| `Form.Group`                          | Вложенный объект (префикс пути)  |
+| `Form.Group.List`                     | Динамический массив (add/remove) |
+| `Form.Group.List.Button.Add`          | Добавление элемента              |
+| `Form.Group.List.Button.Remove`       | Удаление элемента                |
+| `SortableGroupList.Button.DragHandle` | Ручка для drag & drop            |
 
 Ключевые принципы:
 
 1. **Автоматические пути** — `customer.address.city` вычисляется из вложенности JSX
 2. **Неограниченная глубина** — массивы в объектах в массивах
-3. **Drag & drop** — одним пропом `sortable`
+3. **Drag & drop** — через `SortableGroupList`
 4. **Валидация** — и на элементах, и на длине массива
 
 ---
 
 ## Альтернатива: TableEditor для табличных данных
 
-Если массив — это таблица (товары в заказе, строки сметы), `Form.Group.List` с ручной вёрсткой избыточен. `Form.Field.TableEditor` — готовое решение:
+Если массив — это таблица (товары в заказе, строки сметы), `Form.Group.List` с ручной вёрсткой избыточен. `AppForm.Field.TableEditor` — готовое решение:
 
 ```tsx
 <AppForm.Field.TableEditor
@@ -343,26 +337,26 @@ function OrderForm({ products }) {
 
 Что даёт `TableEditor` сверх `Form.Group.List`:
 
-| Возможность           | Group.List | TableEditor               |
-| --------------------- | ---------- | ------------------------- |
-| Inline-редактирование | Вручную    | Из коробки                |
-| Computed-колонки      | Вручную    | Из коробки                |
-| Footer-агрегации      | Нет        | SUM, AVG, COUNT, MIN, MAX |
-| DnD сортировка        | `sortable` | `sortable`                |
-| Copy-paste из Excel   | Нет        | Из коробки                |
-| Мобильный вид         | Вручную    | Авто (карточки)           |
+| Возможность           | Group.List          | TableEditor               |
+| --------------------- | ------------------- | ------------------------- |
+| Inline-редактирование | Вручную             | Из коробки                |
+| Computed-колонки      | Вручную             | Из коробки                |
+| Footer-агрегации      | Нет                 | SUM, AVG, COUNT, MIN, MAX |
+| DnD сортировка        | `SortableGroupList` | `sortable`                |
+| Copy-paste из Excel   | Нет                 | Из коробки                |
+| Мобильный вид         | Вручную             | Авто (карточки)           |
 
 **Правило:** если данные — линейная таблица (строки × колонки) → `TableEditor`. Если произвольная вёрстка (карточки, аккордеоны) → `Form.Group.List`.
 
-Для продвинутых сценариев (сортировка, фильтрация, виртуализация 1000+ строк) есть `Form.Field.DataGrid` — подробнее в [статье 4: каталог полей](04-40-fields.md).
+Для продвинутых сценариев (сортировка, фильтрация, виртуализация 1000+ строк) есть `AppForm.Field.DataGrid` — подробнее в [статье 4: каталог полей](04-40-fields.md).
 
 ---
 
 ## Попробовать
 
 - **Группы и массивы:** [forms-example.letar.best/examples/groups](https://forms-example.letar.best/examples/groups)
-- **Исходный код:** [GitHub](https://github.com/kamiletar/letar/tree/main/apps/form-example/blob/main/src/app/examples/groups/page.tsx)
-- **Клонировать:** `git clone https://github.com/kamiletar/letar/tree/main/apps/form-example && cd letar-forms-example && npm install && npm run dev`
+- **Исходный код:** [GitHub](https://github.com/kamiletar/letar/blob/main/apps/form-example/src/app/examples/groups/page.tsx)
+- [Установка и самостоятельный пример](00-quick-start.md)
 
 В следующей статье — `Form.FromSchema`: как сгенерировать полную форму из одной строки кода.
 

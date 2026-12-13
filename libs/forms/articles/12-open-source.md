@@ -6,7 +6,7 @@
 
 - За 2 года от 50-строчного wrapper до 50+ field-компонентов, ZenStack плагина, MCP-сервера и offline-поддержки в 10+ продакшн-приложениях
 - Ключевое решение: Zod `.meta()` как единый источник правды — из него следуют Compound Components, FromSchema, i18n и ZenStack pipeline
-- Три npm-пакета (forms, form-mcp, zenstack-form-plugin), документация на Fumadocs и 16 интерактивных примеров
+- Шесть npm-пакетов, документация на Fumadocs и интерактивные примеры
 
 **Кому полезно:**
 
@@ -105,23 +105,6 @@ AI с контекстом о библиотеке создаёт формы в 
 
 ---
 
-## Цифры
-
-| Метрика                | Значение |
-| ---------------------- | -------- |
-| Field-компонентов      | 50+      |
-| Form-level компонентов | 12       |
-| Строк кода (src/)      | ~8 000   |
-| Тестов                 | 150+     |
-| Продакшн-приложений    | 10+      |
-| Время разработки       | 2 года   |
-| MCP-инструментов       | 6        |
-| Zod-версия             | v4       |
-| React-версия           | 19       |
-| TanStack Form          | latest   |
-
----
-
 ## Стек
 
 ```
@@ -132,9 +115,7 @@ AI с контекстом о библиотеке создаёт формы в 
 ├── React 19 (рендеринг)
 └── Опциональные:
     ├── @dnd-kit (drag & drop в массивах)
-    ├── use-mask-input (Phone, MaskedInput)
     ├── @tiptap (RichText WYSIWYG)
-    ├── next-intl (i18n)
     └── @uiw/react-json-view (DebugValues)
 ```
 
@@ -147,62 +128,28 @@ AI с контекстом о библиотеке создаёт формы в 
 | Пакет                         | npm | Описание                                             |
 | ----------------------------- | --- | ---------------------------------------------------- |
 | `@letar/forms`                | npm | Основная библиотека (50+ полей)                      |
+| `@letar/forms-core`           | npm | Ядро                                                 |
+| `@letar/forms-react`          | npm | React-адаптер                                        |
+| `@letar/forms-query`          | npm | Интеграция TanStack Query                            |
 | `@letar/form-mcp`             | npm | MCP-сервер для AI                                    |
 | `@letar/zenstack-form-plugin` | npm | ZenStack плагин (`@meta("form.*", value)` директивы) |
 
 ### Документация
 
 - **[forms.letar.best](https://forms.letar.best)** — Fumadocs-документация с полнотекстовым поиском
-- **[forms-example.letar.best](https://forms-example.letar.best)** — 16 интерактивных примеров + CRUD с БД
+- **[forms-example.letar.best](https://forms-example.letar.best)** — интерактивные примеры + CRUD с БД
 
 ### GitHub
 
-- Репозиторий: `github.com/letar/forms` (MIT)
+- Репозиторий: `github.com/kamiletar/letar/tree/main/libs/forms` (MIT)
 - Monorepo: библиотека + docs app + example app + MCP сервер
 - CI: GitHub Actions (lint + typecheck + test + build)
 
 ---
 
-## Roadmap
-
-Что мы планируем после релиза:
-
-1. **Standalone Chakra-free режим** — поддержка других UI-библиотек (Radix, shadcn)
-2. **Server Components** — рендер формы на сервере, гидратация на клиенте
-3. **Form Builder UI** — визуальный конструктор форм (drag & drop поля)
-4. **React Native** — адаптация полей для мобильных приложений
-5. **Playwright integration** — автоматическое тестирование форм
-6. **AI form generation** — создание Zod-схемы из скриншота дизайна
-
----
-
 ## Как попробовать
 
-### Установка
-
-```bash
-npm install @letar/forms
-# или
-bun add @letar/forms
-```
-
-### Quick Start
-
-```tsx
-import { Form } from '@letar/forms'
-import { z } from 'zod/v4'
-
-const Schema = z.object({
-  name: z.string().min(2).meta({ ui: { title: 'Имя' } }),
-  email: z.string().email().meta({ ui: { title: 'Email' } }),
-})
-
-<Form schema={Schema} initialValue={{ name: '', email: '' }} onSubmit={save}>
-  <Form.Field.String name="name" />
-  <Form.Field.String name="email" />
-  <Form.Button.Submit>Сохранить</Form.Button.Submit>
-</Form>
-```
+[Установка, код и ожидаемый результат на React 19](00-quick-start.md).
 
 ### Готовые рецепты
 
@@ -225,7 +172,7 @@ const Schema = z.object({
 
 ## Спасибо
 
-Спасибо всем, кто читал цикл. 12 статей, от «почему формы — боль» до open-source релиза. Надеемся, библиотека сделает ваши формы чуточку менее болезненными.
+Спасибо всем, кто читал цикл. От «почему формы — боль» до open-source релиза. Надеемся, библиотека сделает ваши формы чуточку менее болезненными.
 
 Вопросы, issues, pull requests — на GitHub. Feedback — в комментариях.
 
@@ -235,7 +182,7 @@ const Schema = z.object({
 
 - **Документация:** [forms.letar.best](https://forms.letar.best)
 - **Примеры:** [forms-example.letar.best](https://forms-example.letar.best)
-- **GitHub:** [github.com/letar/forms](https://github.com/letar/forms)
+- **GitHub:** [github.com/kamiletar/letar/tree/main/libs/forms](https://github.com/kamiletar/letar/tree/main/libs/forms)
 - **npm MCP:** `npx @letar/form-mcp`
 
 ---

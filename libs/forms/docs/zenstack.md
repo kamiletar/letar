@@ -427,7 +427,7 @@ try {
 ```tsx
 import { applyServerErrors, mapServerErrors } from '@letar/forms'
 
-<Form schema={ProductSchema} onSubmit={async ({ value }) => {
+<Form schema={ProductSchema} onSubmit={async (value) => {
   const db = getEnhancedPrisma(session?.user)
   try {
     await db.product.create({ data: value })

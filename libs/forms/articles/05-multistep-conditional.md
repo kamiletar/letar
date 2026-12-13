@@ -8,6 +8,10 @@
 - `Form.When` показывает/скрывает поля и целые шаги по условию — количество шагов динамически перестраивается
 - `Form.Watch` — renderless-компонент для побочных эффектов между полями (автозаполнение, пересчёт)
 
+![Личные данные, адрес и выбор тарифа в трёх шагах](images/05-multistep.gif)
+
+[Статичный кадр](images/05-address.png)
+
 **Кому полезно:**
 
 - Junior: научиться разбивать длинные формы на шаги без ручного state management
@@ -353,8 +357,8 @@ function RegistrationForm() {
 
 - **Мультистеп:** [forms-example.letar.best/examples/multi-step](https://forms-example.letar.best/examples/multi-step)
 - **Условный рендеринг:** [forms-example.letar.best/examples/conditional](https://forms-example.letar.best/examples/conditional)
-- **Исходный код:** [multi-step](https://github.com/kamiletar/letar/tree/main/apps/form-example/blob/main/src/app/examples/multi-step/page.tsx) | [conditional](https://github.com/kamiletar/letar/tree/main/apps/form-example/blob/main/src/app/examples/conditional/page.tsx)
-- **Клонировать:** `git clone https://github.com/kamiletar/letar/tree/main/apps/form-example && cd letar-forms-example && npm install && npm run dev`
+- **Исходный код:** [multi-step](https://github.com/kamiletar/letar/blob/main/apps/form-example/src/app/examples/multi-step/page.tsx) | [conditional](https://github.com/kamiletar/letar/blob/main/apps/form-example/src/app/examples/conditional/page.tsx)
+- [Установка и самостоятельный пример](00-quick-start.md)
 
 В следующей статье — массивы и вложенные объекты: `Form.Group`, `Form.Group.List` и drag & drop сортировка (подробнее — в [статье 6: массивы и группы](06-arrays-groups.md)).
 

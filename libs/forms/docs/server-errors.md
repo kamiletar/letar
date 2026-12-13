@@ -22,7 +22,7 @@ if (result.error === 'EMAIL_EXISTS') {
 import { mapServerErrors, applyServerErrors } from '@letar/forms'
 
 // ✅ Одна утилита для всех форматов
-<Form schema={UserSchema} onSubmit={async ({ value }) => {
+<Form schema={UserSchema} onSubmit={async (value) => {
   try {
     await createUser(value)
   } catch (error) {

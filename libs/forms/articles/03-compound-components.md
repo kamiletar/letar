@@ -146,7 +146,7 @@ Form.Field.Select
 Form.Field.Date
 Form.Field.Phone
 Form.Field.Currency
-Form.Field.RichText
+AppForm.Field.RichText // после регистрации через extraFields
 // ... ещё 42 поля
 
 Form.Group
@@ -271,14 +271,20 @@ export const Form = Object.assign(FormRoot, {
 import { useTypedFormSubscribe } from '@letar/forms'
 
 function ProductPreview() {
-  const { value } = useTypedFormSubscribe(['name', 'price', 'description'])
+  const { TypedSubscribe } = useTypedFormSubscribe<z.infer<typeof ProductSchema>>()
 
   return (
-    <Card>
-      <Heading>{value.name || 'Без названия'}</Heading>
-      <Text>{value.price ? `${value.price} ₽` : ''}</Text>
-      <Text>{value.description}</Text>
-    </Card>
+    <TypedSubscribe selector={(values) => values}>
+      {(value) => (
+        <Card.Root>
+          <Card.Body>
+            <Heading>{value.name || 'Без названия'}</Heading>
+            <Text>{value.price == null ? '' : `${value.price} ₽`}</Text>
+            <Text>{value.description}</Text>
+          </Card.Body>
+        </Card.Root>
+      )}
+    </TypedSubscribe>
   )
 } // Использование: preview обновляется при каждом изменении полей
 
@@ -295,7 +301,7 @@ function ProductPreview() {
 </Form>
 ```
 
-`useTypedFormSubscribe` принимает массив имён полей и перерисовывает компонент только при их изменении. Подробнее — в [документации Controlled State](https://forms.letar.best/docs/guides/controlled-state).
+`useTypedFormSubscribe` возвращает компонент `TypedSubscribe`. Селектор в этом примере читает все значения формы. Чтобы следить только за ценой, используйте `selector={(values) => values.price}`. Подробнее — в [документации Controlled State](https://forms.letar.best/ru/docs/guides/controlled-state).
 
 ---
 

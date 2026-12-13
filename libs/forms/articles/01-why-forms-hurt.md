@@ -20,6 +20,8 @@
 
 ---
 
+![Ошибки имени и адреса в форме из быстрого старта](images/01-validation.png)
+
 ## 2 поля, 48 строк: начнём честно
 
 Вы открываете новый проект, создаёте первый компонент — и через 15 минут уже пишете форму. Email, пароль. Два поля. Казалось бы, что может пойти не так?
@@ -455,7 +457,7 @@ const LoginSchema = z.object({
 <Form.FromSchema schema={LoginSchema} initialValue={data} onSubmit={login} submitLabel="Войти" />
 ```
 
-6 строк схемы + 5 строк JSX. Или 1 строка, если автогенерация. Готовый рецепт формы логина — на [forms-example.letar.best/examples/recipes](https://forms-example.letar.best/examples/recipes).
+Готовый рецепт формы логина — на [forms-example.letar.best/examples/recipes](https://forms-example.letar.best/examples/recipes).
 
 - `type="email"` — извлекается из `z.email()` автоматически
 - `maxLength` — из `z.max()` автоматически
@@ -494,7 +496,7 @@ const LoginSchema = z.object({
 
 Ни одного строкового пути с точками и индексами. Вложенность — через компоненты. Переименовали `address` → `location`? Одно место, одно изменение.
 
-Это `@letar/forms` — библиотека, которую мы строили два года внутри монорепозитория для 10+ продакшн-приложений. 233 файла, 29 366 строк кода, 1 077 тестов.
+Это `@letar/forms` — библиотека, которую мы строили два года внутри монорепозитория для 10+ продакшн-приложений.
 
 ---
 

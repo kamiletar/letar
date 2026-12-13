@@ -307,7 +307,7 @@ import { RelationFieldProvider, useRelationOptions } from '@letar/forms'
 
 `Combobox` автоматически получает options из провайдера. При вводе — фильтрация на клиенте. При 100+ записях — серверная фильтрация через `searchFn`.
 
-Подробнее — в [документации Relation Fields](https://forms.letar.best/docs/guides/relation-fields).
+Подробнее — в [документации Relation Fields](https://forms.letar.best/ru/docs/guides/relation-fields).
 
 ---
 
@@ -337,7 +337,7 @@ function EditProductPage({ params }: { params: { id: string } }) {
 
 TanStack Query даёт кэширование, дедупликацию запросов и автоматическую инвалидацию после мутации. В сочетании с ZenStack `getEnhancedPrisma()` — доступ к данным с учётом access policies.
 
-Подробнее — в [документации TanStack Query Integration](https://forms.letar.best/docs/guides/tanstack-query).
+Подробнее — в [документации TanStack Query Integration](https://forms.letar.best/ru/docs/guides/tanstack-query).
 
 ---
 
@@ -378,8 +378,8 @@ const formConfig = await fetch('/api/form-config/feedback').then((r) => r.json()
 
 - **ZenStack формы:** [forms-example.letar.best/examples/zenstack](https://forms-example.letar.best/examples/zenstack)
 - **CRUD Products:** [forms-example.letar.best/products](https://forms-example.letar.best/products)
-- **Исходный код:** [zenstack](https://github.com/kamiletar/letar/tree/main/apps/form-example/blob/main/src/app/examples/zenstack/page.tsx) | [products](https://github.com/kamiletar/letar/tree/main/apps/form-example/blob/main/src/app/products/page.tsx)
-- **Клонировать:** `git clone https://github.com/kamiletar/letar/tree/main/apps/form-example && cd letar-forms-example && npm install && npm run dev`
+- **Исходный код:** [zenstack](https://github.com/kamiletar/letar/blob/main/apps/form-example/src/app/examples/zenstack/page.tsx) | [products](https://github.com/kamiletar/letar/blob/main/apps/form-example/src/app/products/page.tsx)
+- [Установка и самостоятельный пример](00-quick-start.md)
 
 В следующей статье — offline-first формы: как сохранять данные локально, когда интернет пропал, и синхронизировать при восстановлении.
 

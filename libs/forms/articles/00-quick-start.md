@@ -1,128 +1,64 @@
-# @letar/forms за 5 минут
+# Первая форма на @letar/forms
 
-> **Уровень сложности:** Простой
-
-**TL;DR:** Установка → схема → 5 строк JSX → работающая форма с валидацией, accessibility и TypeScript.
-
-> Quick Start: установка, первая форма, результат. Без философии — только код.
-
----
-
-## Установка
+В проекте React 19 с TypeScript установите зависимости.
 
 ```bash
-npm install @letar/forms @chakra-ui/react zod
+npm install @letar/forms@3 @tanstack/react-form@1 @chakra-ui/react@3 @emotion/react zod@4 framer-motion react-icons
 ```
 
-`@letar/forms` работает с **React 19**, **Chakra UI v3** и **Zod v4**.
-
----
-
-## Первая форма
+Сохраните код в `WorkshopForm.tsx` и выведите `<WorkshopForm />` на странице. В примере уже есть провайдеры Chakra и переводов. Если они подключены в корне приложения, оставьте только внутреннюю часть.
 
 ```tsx
-import { Form } from '@letar/forms'
+'use client'
+
+import { Box, ChakraProvider, defaultSystem, Heading, Stack } from '@chakra-ui/react'
+import { Form, FormI18nProvider } from '@letar/forms'
+import { useState } from 'react'
 import { z } from 'zod/v4'
 
-// 1. Схема — единый источник правды для валидации и UI
-const ContactSchema = z.object({
-  name: z
-    .string()
-    .min(2)
-    .meta({
-      ui: { title: 'Имя', placeholder: 'Как вас зовут?' },
-    }),
-  email: z
-    .string()
-    .email()
-    .meta({
-      ui: { title: 'Email', placeholder: 'user@example.com' },
-    }),
-  message: z
-    .string()
-    .max(1000)
-    .meta({
-      ui: { title: 'Сообщение' },
-    }),
+const schema = z.object({
+  name: z.string().trim().min(2, 'Введите хотя бы два символа').meta({ ui: { title: 'Имя' } }),
+  email: z.email('Проверьте адрес почты').meta({ ui: { title: 'Электронная почта' } }),
 })
 
-// 2. Форма — 5 строк JSX
-function ContactForm() {
+export function WorkshopForm() {
+  const [result, setResult] = useState('')
   return (
-    <Form
-      schema={ContactSchema}
-      initialValue={{ name: '', email: '', message: '' }}
-      onSubmit={async ({ value }) => {
-        await fetch('/api/contact', {
-          method: 'POST',
-          body: JSON.stringify(value),
-        })
-      }}
-    >
-      <Form.Field.String name="name" />
-      <Form.Field.String name="email" />
-      <Form.Field.Textarea name="message" />
-      <Form.Button.Submit>Отправить</Form.Button.Submit>
-    </Form>
+    <ChakraProvider value={defaultSystem}>
+      <FormI18nProvider locale="ru">
+        <Box maxW="lg" mx="auto" p="6" borderWidth="1px" rounded="2xl" bg="bg">
+          <Form
+            schema={schema}
+            initialValue={{ name: '', email: '' }}
+            onSubmit={async (value) => {
+              setResult(`${value.name}, вы в списке участников!`)
+            }}
+          >
+            <Stack gap="4">
+              <Heading size="xl">Запись на мастер-класс</Heading>
+              <Form.Field.String name="name" />
+              <Form.Field.String name="email" />
+              <Form.Button.Submit>Записаться</Form.Button.Submit>
+              <Box role="status" minH="6" color="green.fg">{result}</Box>
+            </Stack>
+          </Form>
+        </Box>
+      </FormI18nProvider>
+    </ChakraProvider>
   )
 }
 ```
 
-Что уже работает:
+Введите «Я» и `anna@`, нажмите «Записаться». Под обоими полями появятся ошибки. Исправьте данные на «Анна» и `anna@example.org` и повторите отправку. Под кнопкой появится «Анна, вы в списке участников!».
 
-- **Валидация** — `min(2)`, `email()`, `max(1000)` из Zod
-- **Label и placeholder** — из `.meta({ ui })`, не из JSX
-- **Ошибки** — показываются автоматически под полем
-- **TypeScript** — опечатка в `name` = ошибка компиляции
-- **Accessibility** — `aria-invalid`, `aria-describedby`, уникальные `id`
-- **Submit** — кнопка сама блокируется при отправке и показывает спиннер
+`onSubmit` получает проверенные данные напрямую. Этот пример показывает подтверждение локально. Он не отправляет запросов и не сохраняет запись после перезагрузки.
 
----
-
-## Ещё короче: автогенерация
-
-```tsx
-<Form.FromSchema
-  schema={ContactSchema}
-  initialValue={{ name: '', email: '', message: '' }}
-  onSubmit={handleSubmit}
-  submitLabel="Отправить"
-/>
-```
-
-Одна строка вместо ручной вёрстки. Библиотека сама выбирает компоненты по типам Zod-схемы.
-
----
-
-## Loading state за 1 строку
-
-Пока данные для формы грузятся с сервера, обычно нужно показать скелетон. Без библиотеки это 15–20 строк ручных `<Skeleton />`. С `@letar/forms`:
-
-```tsx
-import { FormSkeleton } from '@letar/forms' // Скелетон автоматически повторяет структуру формы
-<FormSkeleton fields={ContactSchema} showSubmit />
-```
-
-`FormSkeleton` читает Zod-схему и создаёт скелетон с нужным количеством полей и кнопкой отправки. Когда данные загрузились — просто рендерите `<Form>` вместо скелетона:
-
-```tsx
-{
-  isLoading
-    ? <FormSkeleton fields={ContactSchema} showSubmit />
-    : (
-      <Form schema={ContactSchema} initialValue={data} onSubmit={save}>
-        ...
-      </Form>
-    )
-}
-```
-
----
+![После исправления полей форма подтверждает участие Анны](images/00-workshop.png)
 
 ## Что дальше
 
 - **Документация:** [forms.letar.best](https://forms.letar.best)
-- **16 интерактивных примеров:** [forms-example.letar.best](https://forms-example.letar.best)
+- **Интерактивные примеры:** [forms-example.letar.best](https://forms-example.letar.best)
 - **Исходный код примеров:** [GitHub](https://github.com/kamiletar/letar/tree/main/apps/form-example)
 - **MCP для AI:** `npx @letar/form-mcp` — AI-ассистент узнает про все 50+ полей
 
@@ -145,3 +81,5 @@ import { FormSkeleton } from '@letar/forms' // Скелетон автомати
 10. [i18n: формы на любом языке](10-i18n.md)
 11. [MCP: как AI пишет формы за тебя](11-mcp-ai.md)
 12. [Релиз: как мы опенсорсили form-библиотеку](12-open-source.md)
+13. [Аналитика полей](13-analytics.md)
+14. [Формы как состояние фильтров](14-forms-as-state.md)
