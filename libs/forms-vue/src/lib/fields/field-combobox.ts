@@ -636,7 +636,10 @@ const FieldComboboxBase = defineComponent({
 })
 
 /** Кнопки действий для пользовательской разметки опции. */
-export const FieldCombobox = Object.assign(FieldComboboxBase, {
+export const FieldCombobox: typeof FieldComboboxBase & {
+  EditButton: typeof SelectEditButton
+  CreateButton: typeof SelectCreateButton
+} = Object.assign(FieldComboboxBase, {
   EditButton: SelectEditButton,
   CreateButton: SelectCreateButton,
 })

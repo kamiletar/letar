@@ -1,31 +1,24 @@
 # @letar/forms-vue
 
-Vue-адаптер `@letar/forms` поверх `@tanstack/vue-form`. Начинался как архитектурный пруф границы
-(`forms-core` не потребовал ни одного изменения под Vue), сейчас — полный паритет с React-скином.
-
-В исходный набор входило 61 поле. Поддержку отдельных возможностей см. в [матрице Combobox](../forms/docs/fields.md#combobox-parity).
+Vue-адаптер для построения форм на `@tanstack/vue-form` с валидацией Zod, HTML-компонентами
+и композиционным API. См. [матрицу возможностей Combobox](https://github.com/kamiletar/letar/blob/main/libs/forms/docs/fields.md#combobox-parity).
 
 ## Установка
 
-Пакет пока не опубликован в npm, в монорепо подключается через `workspace:*` (см. `.claude/rules/libs.md`).
-
-Остальные зависимости ставятся как обычно:
+Установите предварительный выпуск из npm. Требуется `@letar/forms-core` версии 0.32.0 или выше в пределах 0.x.
 
 ```bash
-npm i @letar/forms-core vue @tanstack/vue-form @tanstack/vue-table zod
+npm install @letar/forms-vue@next "@letar/forms-core@>=0.32.0 <1" vue @tanstack/vue-form zod
 ```
 
-Требуется peer `@letar/forms-core` (>=0.32.0 <1). Для `FieldRichText` (Tiptap) дополнительно:
-
-```bash
-npm i @tiptap/vue-3 @tiptap/starter-kit @tiptap/extension-placeholder
-```
+npm 7 и новее автоматически устанавливает peer-зависимости, включая `@tanstack/vue-table`
+для `FieldDataGrid` и Tiptap 3 для `FieldRichText`.
 
 ## Быстрый старт
 
 ```vue
 <script setup lang="ts">
-import { AppForm, FieldCheckbox, FieldInput, FieldNumber, FieldSelect } from '@letar/forms-vue'
+import { AppForm, FieldCheckbox, FieldInput, FieldNumber } from '@letar/forms-vue'
 import { z } from 'zod'
 
 const schema = z.object({
@@ -147,7 +140,7 @@ compound-компонент с area/hue/alpha слайдерами): натив�
 `schema.shape[name]`, `@tanstack/vue-form` принимает Zod-схему напрямую (Standard Schema).
 
 Вёрстка полей — голый HTML с классами `letar-field`/`letar-field__label`/`letar-field__control`/
-`letar-field__error`, без CSS и без UIKit-абстракции (см. «Что не входит в скоуп» ниже).
+`letar-field__error`, без CSS.
 
 ### `createField(displayName, render)`
 
@@ -170,11 +163,11 @@ Composable движка масок `@letar/forms-core/mask` — Vue-аналог
 каждое нажатие клавиши. Используется `createDocumentField` и `FieldMaskedInput`; экспортируется
 через `@letar/forms-vue/core`.
 
-## Что НЕ входит в скоуп
+## Композиция формы
 
-- **Нет UIKit-абстракции** (в отличие от `forms-react`+`forms`/`forms-shadcn`) — одна референсная
-  реализация на голом HTML, без свопаемого дизайн-скина. Для headless-слоя этого достаточно.
-- **Нет `Form.Group`/`Form.Steps`/массивов** — только плоские top-level поля.
+`FormGroup` группирует поля, а `FormSteps` и его дочерние компоненты задают шаги формы.
+Референсные поля используют HTML. Для оформления на Reka UI и Tailwind доступны поля
+`@letar/forms-vue-shadcn`, которые работают с тем же `AppForm`.
 
 ## Подпуть `@letar/forms-vue/core`
 

@@ -1,6 +1,6 @@
 {
   "name": "@letar/forms-vue",
-  "description": "Headless Vue layer of @letar/forms on top of @tanstack/vue-form — full field parity with the React skin.",
+  "description": "Vue form components and composables built on TanStack Form and Zod.",
   "license": "MIT",
   "type": "module",
   "sideEffects": false,
@@ -44,7 +44,7 @@
   },
   "publishConfig": {
     "access": "public",
-    "tag": "beta"
+    "tag": "next"
   },
   "dependencies": {
     "@floating-ui/dom": "^1.8.0"
@@ -58,19 +58,5 @@
     "vue": "^3.4.0",
     "zod": "^4.0.0",
     "@letar/forms-core": ">=0.32.0 <1"
-  },
-  "peerDependenciesMeta": {
-    "@tanstack/vue-table": {
-      "optional": true
-    },
-    "@tiptap/extension-placeholder": {
-      "optional": true
-    },
-    "@tiptap/starter-kit": {
-      "optional": true
-    },
-    "@tiptap/vue-3": {
-      "optional": true
-    }
   }
 }
