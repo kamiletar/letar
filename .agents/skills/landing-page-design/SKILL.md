@@ -103,7 +103,28 @@ Pick one and say why.
 
 ## A4. Conversion rules
 
-**Match message to source.** If traffic comes from ads, mirror the ad headline in the hero and keep the same promise and visual tone.
+### Проверка обещания в Letar
+
+В ревью покажи цепочку «источник перехода → заголовок → доказательство и условия → кнопка → фактический результат».
+Для каждого разрыва приведи исходную фразу, замену и способ проверки. Если источник неизвестен, отметь это.
+Сохрани намерение посетителя. Если реклама преувеличивает, предложи поправить и её.
+
+Например, для запроса «Расчёт стоимости доставки» замени неподтверждённое «Экономим 80%» на
+«Расчёт стоимости доставки». Чтобы вернуть процент, нужны исходная цена и цена сравнения
+для сопоставимых маршрутов, грузов и тарифов, период, выборка и способ расчёта.
+Один удачный заказ можно описать как частный случай с его условиями.
+Если доказательство есть, поставь его рядом с утверждением и сохрани ограничения.
+
+На ширине 360 CSS px прочитай экран сверху вниз. Сначала заголовок, затем существенное
+условие (например, подтверждённый минимум заказа) и способ получения расчёта, затем
+«Открыть форму запроса». Одинаково яркую кнопку «О компании» сделай вторичной ссылкой.
+Уже различимую вспомогательную ссылку оставь. Сверь визуальный порядок с порядком фокуса.
+
+Ориентиры на 2026-12-13 — [NN/g о визуальной иерархии](https://www.nngroup.com/articles/visual-hierarchy-ux-definition/)
+для масштаба, контраста и группировки и [GOV.UK о кнопках](https://design-system.service.gov.uk/components/button/)
+для ясной подписи и приоритета действия. Это рекомендации по дизайну. Ширина примера
+и способ измерения ниже выбраны для Letar. По макету можно оценить иерархию,
+а работу кнопки и влияние на конверсию предстоит проверить.
 
 **Make the next step obvious.** One primary CTA. Never place competing CTAs above the fold.
 
@@ -112,9 +133,9 @@ Pick one and say why.
 **Be specific.**
 
 - ❌ "Save time and streamline"
-- ✅ "Cut your weekly reporting from 4 hours to 15 minutes"
+- ✅ "Export the weekly report as CSV" (if supported)
 
-**Reduce risk.** Pick at least one: free trial, free plan, no credit card, cancel anytime, money back guarantee.
+**Reduce risk.** Explain verified terms before commitment. Omit unconfirmed guarantees.
 
 **Treat objections as a section, not a footnote.** Move the FAQ earlier for high friction offers. Put proof directly beside the claim it supports.
 
@@ -128,7 +149,7 @@ Pick one and say why.
 
 **Subheadline.** One or two sentences. Clarify what it is and who it is for.
 
-**CTA.** Verb plus what they get. Never "Learn more" or "Submit". Use "Start free trial", "Book a demo", "Get the checklist".
+**CTA.** Name the immediate action. Use “Request a demo” for a request and “Book a demo” for an actual reservation.
 
 **Benefit bullets.** Bold benefit, then the proof or detail. Example: **Faster iteration** — generate three layout variants in one click.
 
@@ -146,6 +167,30 @@ Work section by section, in this order:
 6. Final CTA
 
 Never rebuild the whole page on each iteration. Section by section keeps control and keeps diffs reviewable.
+
+### Проверка результата в Letar
+
+1. На тестовой странице пройди с телефона от CTA до результата. При открытой клавиатуре
+   проверь доступность полей и «Отправить запрос». Воспроизведи отказ, включая HTTP 200
+   с `success:false`. Покажи причину у поля, верни к нему фокус, сохрани остальные данные.
+   Исправь ввод и повтори. Проверь одну принятую заявку на сервере и точное подтверждение
+   на экране. Если цель — скачать каталог, проверь открытие нужного файла без лишних шагов.
+2. Различай клик, попытку, приём сервером и целевой статус. При отказе исключи сообщение
+   об успехе и `trackComplete()`. По [соглашению Letar](/.claude/docs/form-analytics-goals.md)
+   вызывай его после успешной отправки с учётом согласия. [Хук](/libs/forms/src/lib/analytics/use-form-analytics.ts)
+   лишь посылает событие. Если заявку подтверждают позже, сверь статус в системе заявок.
+3. Для заявок заранее зафиксируй метрику — подтверждённые заявки без дублей за согласованное
+   окно на уникальный подходящий визит. Одинаково определяй пригодность визитов и учитывай
+   согласие в обеих частях отношения. Сравни охват согласием, каналы, устройства и периоды.
+   Покажи числители и знаменатели. Если кликов больше, а доля подтверждений меньше,
+   победы нет. Проверь отказы и потери учёта до вывода о причине.
+4. Сначала устрани ложный успех в обеих версиях. Предложи обратимую проверку одной гипотезы.
+   Например, «Открыть форму расчёта» вместо «Перейти к форме» уточнит цель и повысит долю
+   подтверждений. Оставь остальное одинаковым, случайно закрепи посетителей за A или B.
+   До старта задай объём выборки, срок и порог. Пример решения — нижняя граница 95% интервала
+   разницы B − A выше нуля, доля ошибок на попытку и доля дублей не выросли.
+   При нехватке данных оставь A, при ухудшении откати B. В ревью ограничься планом
+   без публикации и сбора данных.
 
 ## A7. SEO and AEO
 
@@ -318,9 +363,8 @@ Trigger reveals with `IntersectionObserver` or Framer Motion's `whileInView`. Ne
 Every piece of sample content should read like it came from a real product with real users.
 
 - **Write the copy.** No placeholder Latin, no "Your headline here". Draft real sentences in the product's voice.
-- **People.** Give testimonials and team members full, specific names that fit the product's audience and region. Never reuse one face for two people.
-- **Brands and logos.** Invent names that sound like they belong in the product's industry. A logistics tool's customers sound like logistics companies, not generic tech startups.
-- **Numbers.** Avoid suspiciously round figures. Pricing should look like real pricing, metrics should carry a decimal or an odd final digit, and dates across a list should vary.
+- **People, brands and logos.** Use verified, approved material. Omit unsupported testimonials and customer lists.
+- **Numbers.** Preserve source values, precision, scope and dates.
 - **Banned filler words.** Do not write "revolutionize", "supercharge", "cutting edge", "effortless", "transform your workflow", "take it to the next level", "harness the power", or "world class". Say what the product does in plain terms instead.
 - **Sentence case** for headings and buttons.
 - **System messages.** Confirmations are calm and specific ("Invoice sent to Dana"). Errors say what failed and what to do next ("Upload failed. The file is over 20 MB."). No cute interjections, no exclamation marks.
@@ -398,8 +442,8 @@ Then build section by section per A6.
 
 - [ ] One offer, one audience, one primary action
 - [ ] No competing CTAs above the fold
-- [ ] Specific numbers instead of vague verbs
-- [ ] At least one risk reversal
+- [ ] Claims supported by evidence and terms visible before commitment
+- [ ] Mobile action checked through failure, retry and confirmed outcome, or marked untested
 - [ ] Proof sits next to the claim it supports
 - [ ] Layout type chosen deliberately
 
@@ -418,7 +462,7 @@ Then build section by section per A6.
 
 **Content and ship**
 
-- [ ] Real draft copy, believable names and numbers, no banned filler words
+- [ ] Real draft copy, verified names and numbers, no banned filler words
 - [ ] Hover, active, focus, loading, empty, and error states all present
 - [ ] No dead links, current nav item indicated
 - [ ] 404, legal links, form validation, favicon, meta tags, alt text
