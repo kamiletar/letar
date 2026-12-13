@@ -131,17 +131,15 @@ test.describe('Auth Fields Demo', () => {
     await firstInput.click()
     await page.keyboard.type('1')
 
-    // Focus should move to second input
-    await page.waitForTimeout(100)
+    await expect(page.locator('[data-scope="pin-input"][data-index="1"]').first()).toBeFocused()
 
     // Type rest of the digits
     await page.keyboard.type('23456')
 
-    // All inputs should be filled
-    const otpContainer = firstInput.locator('../../..')
-    const inputs = otpContainer.locator('input:visible')
-    const values = await inputs.allInputValues()
-    expect(values.join('')).toBe('123456')
+    const inputs = page.locator('[data-scope="pin-input"][data-part="control"]').filter({ has: firstInput })
+      .locator('input[data-part="input"]')
+    await expect.poll(() => inputs.evaluateAll((items: HTMLInputElement[]) => items.map((item) => item.value).join('')))
+      .toBe('123456')
   })
 
   test('should allow alphanumeric input in alphanumeric OTP', async ({ page }) => {
@@ -150,11 +148,10 @@ test.describe('Auth Fields Demo', () => {
     await firstInput.click()
     await page.keyboard.type('A1B2')
 
-    // All inputs should be filled
-    const otpContainer = firstInput.locator('../../..')
-    const inputs = otpContainer.locator('input:visible')
-    const values = await inputs.allInputValues()
-    expect(values.join('')).toBe('A1B2')
+    const inputs = page.locator('[data-scope="pin-input"][data-part="control"]').filter({ has: firstInput })
+      .locator('input[data-part="input"]')
+    await expect.poll(() => inputs.evaluateAll((items: HTMLInputElement[]) => items.map((item) => item.value).join('')))
+      .toBe('A1B2')
   })
 
   test('should show resend button for OTP with onResend', async ({ page }) => {
