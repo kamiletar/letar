@@ -18,10 +18,15 @@ The complete sandbox example, read directly from the `form-develop-app` source a
 
 `@letar/forms/offline` provides offline-first form support for Progressive Web Apps. Forms submitted while offline are queued locally and synced when connectivity is restored.
 
-## Installation
+> In npm 3.1.1 another form on the same origin can discard a queued action without sending it.
+> Isolate forms on separate origins until you upgrade. Builds with FM-044 process only the
+> current form’s `actionType`. Assign a distinct type to each operation.
+
+## Imports
 
 ```tsx
-import { useOfflineForm, FormOfflineIndicator, FormSyncStatus } from '@letar/forms/offline'
+import { Form } from '@letar/forms'
+import { useOfflineForm, useOfflineStatus, useSyncQueue } from '@letar/forms/offline'
 ```
 
 ## Basic Usage
@@ -33,7 +38,6 @@ import { useOfflineForm, FormOfflineIndicator, FormSyncStatus } from '@letar/for
   offline={{
     actionType: 'UPDATE_PROFILE',
     onQueued: () => toast.info('Saved locally — will sync when online'),
-    onSynced: () => toast.success('Synced to server!'),
   }}
   onSubmit={handleSubmit}
 >
@@ -48,19 +52,18 @@ import { useOfflineForm, FormOfflineIndicator, FormSyncStatus } from '@letar/for
 ## How It Works
 
 1. **Online** — form submits normally via `onSubmit`
-2. **Offline** — form data is stored in an IndexedDB/localStorage queue
-3. **Back online** — queued submissions are replayed in order
-4. **Conflict resolution** — configurable merge strategy
+2. **Offline** — the queue uses IndexedDB. Configure localStorage drafts separately.
+3. **Back online** — open the form for the queued action type and keep the tab open during submission.
+4. **Conflicts** — the application handles conflicting edits and prevents duplicate writes on the server.
 
 ## Components
 
 ### FormOfflineIndicator
 
-Displays current online/offline status:
+The indicator appears only while offline.
 
 ```tsx
 <Form.OfflineIndicator />
-// Shows: 🟢 Online or 🔴 Offline
 ```
 
 ### FormSyncStatus
@@ -69,7 +72,6 @@ Shows sync queue status (pending items count):
 
 ```tsx
 <Form.SyncStatus />
-// Shows: "3 changes pending sync"
 ```
 
 ## Hooks
@@ -79,10 +81,16 @@ Shows sync queue status (pending items count):
 Low-level hook for custom offline form logic:
 
 ```tsx
-const { isOnline, queue, processQueue } = useOfflineForm({
+const { submit, isOffline, pendingCount } = useOfflineForm<{ title: string }>({
   actionType: 'CREATE_ORDER',
-  onQueued: (item) => console.log('Queued:', item),
-  onSynced: (item) => console.log('Synced:', item),
+  onlineSubmit: async (value) => {
+    const response = await fetch('/api/orders', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(value),
+    })
+    return { success: response.ok }
+  },
 })
 ```
 
@@ -91,7 +99,7 @@ const { isOnline, queue, processQueue } = useOfflineForm({
 Simple online/offline status:
 
 ```tsx
-const { isOnline } = useOfflineStatus()
+const isOffline = useOfflineStatus()
 ```
 
 ### useSyncQueue
@@ -99,5 +107,5 @@ const { isOnline } = useOfflineStatus()
 Access and manage the sync queue:
 
 ```tsx
-const { items, clear, retry } = useSyncQueue()
+const { queue, removeAction, processQueue } = useSyncQueue()
 ```
