@@ -106,11 +106,11 @@ describe('Stage E — Select/CascadingSelect/Combobox/Autocomplete/Listbox/Radio
     typeValue(input, 'диз')
     fixture.detectChanges()
 
-    const optionEl = fixture.debugElement.query(By.css('[data-field-name="team"] .letar-field__combobox-option'))
-      .nativeElement as HTMLLIElement
-    expect(optionEl.textContent).toBe('Дизайн')
+    const listbox = document.getElementById(input.getAttribute('aria-controls') ?? '')
+    const optionEl = listbox?.querySelector<HTMLLIElement>('.letar-field__combobox-option')
+    expect(optionEl?.textContent?.trim()).toBe('Дизайн')
 
-    optionEl.dispatchEvent(new Event('mousedown', { cancelable: true }))
+    optionEl?.click()
     fixture.detectChanges()
 
     const form = fixture.debugElement.query(By.css('form')).nativeElement as HTMLFormElement

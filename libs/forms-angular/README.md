@@ -2,7 +2,7 @@
 
 > ⚠️ Proof-of-concept: API может меняться между beta-версиями.
 
-✅ **Полный порт — 61/61 поле.** Начинался как разведочный
+В исходный набор входило 61 поле. Поддержку отдельных возможностей см. в [матрице Combobox](../forms/docs/fields.md#combobox-parity). Начинался как разведочный
 headless-адаптер `@letar/forms-core` для Angular — третий фреймворк-пруф после React
 (`@letar/forms-react`/`forms-shadcn`) и Vue (`@letar/forms-vue`/`forms-vue-shadcn`). Пруф
 подтверждён: framework-free ядро (`@letar/forms-core/schema`, Zod-мета-движок `.meta({ ui: {...} })`)
@@ -87,7 +87,7 @@ npm i @tiptap/core @tiptap/starter-kit @tiptap/extension-placeholder
 | `FieldScheduleComponent`         | `letar-field-schedule`          | `dayNames`, `defaultSchedule`, `days`, `showCopyToWeekdays` (`true`), `offLabel`, `copyToWeekdaysLabel`, `defaultOpenTime` (`09:00`), `defaultCloseTime` (`18:00`)                        |
 | `FieldSelectComponent`           | `letar-field-select`            | `options: FieldSelectOption[]` (`description?`), кастомный listbox (не `<select>`) — `#optionTemplate`/`#valueTemplate` (`@ContentChild`) для своего рендера, иначе `label`+`description` |
 | `FieldCascadingSelectComponent`  | `letar-field-cascading-select`  | `dependsOn`, `loadOptions`, `initialOptions`, `clearOnParentChange` (`true`), `disableWhenParentEmpty` (`true`), `placeholderWhenDisabled`                                                |
-| `FieldComboboxComponent`         | `letar-field-combobox`          | `options: FieldComboboxOption[]`, `minChars` (0)                                                                                                                                          |
+| `FieldComboboxComponent`         | `letar-field-combobox`          | `options` или `loadOptions`, `loadSelected`, `#optionTemplate`, `onCreate`, `onUpdate`, `dependsOn`                                                                                       |
 | `FieldAutocompleteComponent`     | `letar-field-autocomplete`      | `suggestions: string[]`, `minChars` (1)                                                                                                                                                   |
 | `FieldListboxComponent`          | `letar-field-listbox`           | `options: ListboxOption[]`, `selectionMode` (`single`/`multiple`)                                                                                                                         |
 | `FieldRadioCardComponent`        | `letar-field-radio-card`        | `options: RadioCardOption[]`, `orientation` (`horizontal`)                                                                                                                                |
@@ -116,6 +116,30 @@ npm i @tiptap/core @tiptap/starter-kit @tiptap/extension-placeholder
 
 Разметка у всех — голый HTML, без CSS: классы `letar-field`, `letar-field__label`,
 `letar-field__control`, `letar-field__error` (тот же принцип, что у `@letar/forms-vue`).
+
+### Combobox
+
+Передайте `options` для локального списка или `loadOptions(search, { signal, deps })` для поиска на сервере.
+Асинхронный поиск запускается в открытом списке после `minChars` (по умолчанию 1) с задержкой
+`debounce` (300 мс). Для локальных опций `minChars` по умолчанию равен 0. `loadSelected(value, context)`
+загружает подпись выбранной записи, если её нет среди результатов. Для записей произвольной структуры
+задайте `getValue`, `getLabel` и при необходимости `getGroup`, `getDescription`, `getTextValue`,
+`getDisabled`, `getEditable` и `getPending`.
+
+```html
+<letar-field-combobox name="city" dependsOn="country" [loadOptions]="findCities" [loadSelected]="getCity">
+  <ng-template #optionTemplate let-option let-state="state">
+    <strong [class.active]="state.active">{{ option.label }}</strong>
+  </ng-template>
+</letar-field-combobox>
+```
+
+`#optionTemplate` получает опцию, `state` (`selected`, `active`) и `edit` с действием изменения,
+если оно доступно. `renderValue(option)` задаёт текст выбранного значения. `onCreate` и `onUpdate`
+получают контекст с зависимостями и могут вызвать `context.optimistic(...)`. Опции с `pending: true`
+недоступны для выбора. При смене `dependsOn` по умолчанию поле очищает значение, а при пустом
+родителе показывает подсказку и блокирует ввод. Стрелки, Home и End перемещают активную опцию,
+Enter выбирает её, Escape закрывает список и восстанавливает подпись. Попап позиционируется через CDK Overlay.
 
 ## Архитектурные решения
 

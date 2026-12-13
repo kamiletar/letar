@@ -518,6 +518,8 @@ export class FieldSelectComponent extends FieldBase implements OnDestroy, OnInit
       })
     })
 
+    effect(() => this.actions?.sync())
+
     effect((onCleanup) => {
       const ctrl = this.control()
       if (!ctrl) {
