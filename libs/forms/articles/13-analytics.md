@@ -229,7 +229,7 @@ export function useRegistrationAnalytics() {
 
 ## Мультистеп-регистрация и воронка
 
-Сохраните `RegistrationSteps.tsx`. В версии 3.1.1 переходы нужно отправлять из `Form.Steps.onStepChange`. Готовый адаптер Umami версии 3.1.1 не включает номера шагов в событие. Пример отправляет их напрямую через `umami.track` и использует готовый адаптер для завершения формы.
+Сохраните `RegistrationSteps.tsx`. В примере `Form.Steps.onStepChange` передаёт номера шагов в `umami.track`, а готовый адаптер отправляет событие завершения формы.
 
 ```tsx
 'use client'
@@ -320,7 +320,7 @@ export function RegistrationSteps() {
 - **Документация:** [forms.letar.best](https://forms.letar.best)
 - **Примеры:** [forms-example.letar.best](https://forms-example.letar.best)
 - **GitHub:** [github.com/kamiletar/letar/tree/main/libs/forms](https://github.com/kamiletar/letar/tree/main/libs/forms)
-- **npm MCP:** `npx @letar/form-mcp`
+- **npm MCP:** `npx -y @letar/form-mcp@3.0.0`
 - **Analytics:** [forms-example.letar.best/examples/analytics](https://forms-example.letar.best/examples/analytics)
 
 ---

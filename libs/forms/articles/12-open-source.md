@@ -173,7 +173,7 @@ AI с контекстом о библиотеке создаёт формы в 
       "command": "npx",
       "args": [
         "-y",
-        "@letar/form-mcp"
+        "@letar/form-mcp@3.0.0"
       ]
     }
   }
@@ -195,7 +195,7 @@ AI с контекстом о библиотеке создаёт формы в 
 - **Документация:** [forms.letar.best](https://forms.letar.best)
 - **Примеры:** [forms-example.letar.best](https://forms-example.letar.best)
 - **GitHub:** [github.com/kamiletar/letar/tree/main/libs/forms](https://github.com/kamiletar/letar/tree/main/libs/forms)
-- **npm MCP:** `npx @letar/form-mcp`
+- **npm MCP:** `npx -y @letar/form-mcp@3.0.0`
 
 ---
 

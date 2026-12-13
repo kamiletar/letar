@@ -3,7 +3,7 @@
 В проекте React 19 с TypeScript установите зависимости.
 
 ```bash
-npm install @letar/forms@3 @tanstack/react-form@1 @chakra-ui/react@3 @emotion/react zod@4 framer-motion react-icons
+npm install @letar/forms@3.1.2 @tanstack/react-form@1 @chakra-ui/react@3 @emotion/react zod@4 framer-motion react-icons
 ```
 
 Сохраните код в `WorkshopForm.tsx` и выведите `<WorkshopForm />` на странице. В примере уже есть провайдеры Chakra и переводов. Если они подключены в корне приложения, оставьте только внутреннюю часть.
@@ -60,7 +60,7 @@ export function WorkshopForm() {
 - **Документация:** [forms.letar.best](https://forms.letar.best)
 - **Интерактивные примеры:** [forms-example.letar.best](https://forms-example.letar.best)
 - **Исходный код примеров:** [GitHub](https://github.com/kamiletar/letar/tree/main/apps/form-example)
-- **MCP для AI:** `npx @letar/form-mcp` — AI-ассистент узнает про все 50+ полей
+- **MCP для AI:** `npx -y @letar/form-mcp@3.0.0` — AI-ассистент узнает про все 50+ полей
 
 Хотите понять, _зачем_ это нужно и какие проблемы решает? Читайте [статью 1: Формы в React — почему всё ещё больно](01-why-forms-hurt.md).
 

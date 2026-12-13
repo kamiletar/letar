@@ -161,7 +161,7 @@ export const ProductCreateFormSchema = z.object({
 
 ## Форма за одну строку
 
-Фрагмент клиентского компонента. Передайте серверное действие `createProduct` из следующего раздела. Загрузка вариантов категорий показана ниже. Для RichText установите optional peer dependencies TipTap.
+Фрагмент клиентского компонента. Передайте серверное действие `createProduct` из следующего раздела. Загрузка вариантов категорий показана ниже. Для RichText установите зависимости Tiptap командой `npm install @tiptap/react@3 @tiptap/pm@3 @tiptap/starter-kit@3 @tiptap/extension-image@3 @tiptap/extension-link@3 @tiptap/extension-placeholder@3 @tiptap/extension-underline@3`.
 
 ```tsx
 import { ProductCreateFormSchema } from '@/generated/form-schemas'

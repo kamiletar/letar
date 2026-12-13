@@ -166,7 +166,7 @@ function FormFromSchema({ schema, initialValue, onSubmit, submitLabel, exclude }
 
 Когда нужен контроль над частью формы:
 
-Фрагмент с `Schema`, `data` и `save` приложения. Добавьте строковое поле `description` в схему и установите зависимости TipTap из списка optional peer dependencies пакета.
+Фрагмент с `Schema`, `data` и `save` приложения. Добавьте строковое поле `description` в схему и установите зависимости Tiptap командой `npm install @tiptap/react@3 @tiptap/pm@3 @tiptap/starter-kit@3 @tiptap/extension-image@3 @tiptap/extension-link@3 @tiptap/extension-placeholder@3 @tiptap/extension-underline@3`.
 
 ```tsx
 import { Box } from '@chakra-ui/react'

@@ -39,7 +39,7 @@
       "command": "npx",
       "args": [
         "-y",
-        "@letar/form-mcp"
+        "@letar/form-mcp@3.0.0"
       ]
     }
   }
@@ -107,7 +107,7 @@ AI → generate_form({ fields: [{ name: "email", type: "String", label: "Email" 
 
 ---
 
-> **Совместимость версий.** Ответ `generate_form` в `@letar/form-mcp@2.7.0` для запроса выше не компилируется с `@letar/forms@3.1.1`. В нём отсутствует импорт `Form`, а `useAppForm` не принимает параметр `schema`. Для публикации используйте проверенный вариант ниже. Он передаёт схему компоненту `Form`.
+> **Проверенные версии.** Код из ответа `generate_form` для запроса выше компилируется с `@letar/form-mcp@3.0.0` и `@letar/forms@3.1.2`. В версии MCP 2.7.0 генератор использовал другой API. Закрепите версию сервера в конфигурации редактора.
 
 ## Демо: от описания до формы
 
@@ -225,7 +225,7 @@ libs/form-mcp/
       "command": "npx",
       "args": [
         "-y",
-        "@letar/form-mcp"
+        "@letar/form-mcp@3.0.0"
       ]
     }
   }
@@ -245,7 +245,7 @@ libs/form-mcp/
       "command": "npx",
       "args": [
         "-y",
-        "@letar/form-mcp"
+        "@letar/form-mcp@3.0.0"
       ]
     }
   }
@@ -262,7 +262,7 @@ libs/form-mcp/
       "command": "npx",
       "args": [
         "-y",
-        "@letar/form-mcp"
+        "@letar/form-mcp@3.0.0"
       ]
     }
   }
@@ -293,7 +293,7 @@ MCP позволяет ассистенту сверять предложенн�
 - **Документация:** [forms.letar.best](https://forms.letar.best)
 - **Примеры:** [forms-example.letar.best](https://forms-example.letar.best)
 - **GitHub:** [github.com/kamiletar/letar/tree/main/libs/forms](https://github.com/kamiletar/letar/tree/main/libs/forms)
-- **npm MCP:** `npx @letar/form-mcp`
+- **npm MCP:** `npx -y @letar/form-mcp@3.0.0`
 
 ---
 

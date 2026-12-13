@@ -597,7 +597,7 @@ export function LoginForm({ login, automatic }: { login: Login; automatic: boole
 <summary>Установка</summary>
 
 ```bash
-npm install @letar/forms@3 @tanstack/react-form@1 @chakra-ui/react@3 @emotion/react zod@4 framer-motion react-icons
+npm install @letar/forms@3.1.2 @tanstack/react-form@1 @chakra-ui/react@3 @emotion/react zod@4 framer-motion react-icons
 ```
 
 ```tsx
