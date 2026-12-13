@@ -1,6 +1,7 @@
 'use client'
 
 import { Box, Button, Field, HStack, Input, SegmentGroup } from '@chakra-ui/react'
+import type * as React from 'react'
 import { type ReactElement, type RefObject, useCallback, useEffect, useRef, useState } from 'react'
 import { LuEraser, LuPen, LuType } from 'react-icons/lu'
 import type { FieldTooltipMeta } from '../../types'

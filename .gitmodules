@@ -61,3 +61,6 @@
 [submodule "apps/djembe"]
 	path = apps/djembe
 	url = git@github.com:kamiletar/letar-private-djembe.git
+[submodule "apps/domain-auction"]
+	path = apps/domain-auction
+	url = git@github.com:kamiletar/letar-private-domain-auction.git
