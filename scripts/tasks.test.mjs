@@ -3,7 +3,16 @@
 
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test'
 import { spawnSync } from 'node:child_process'
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -240,6 +249,93 @@ describe('check', () => {
     const r = cli(['check'])
     expect(r.code).toBe(1)
     expect(r.err).toContain('префикс LT повторяется')
+  })
+})
+
+describe('check --links', () => {
+  test('после done находит обе стороны переноса и ничего не исправляет', () => {
+    project(tmp, 'letar', 'LT')
+    const app = join(tmp, 'apps', 'demo')
+    project(app, 'demo', 'DM')
+    const readme = join(app, 'tasks', 'README.md')
+    const source = '# Demo\n[карточка](../../../tasks/LT-001-a.md#итог)\n'
+    writeFileSync(readme, source)
+    taskFile(tmp, 'LT-002-b.md', { id: 'LT-002' })
+    taskFile(
+      tmp,
+      'LT-001-a.md',
+      {},
+      [
+        '',
+        '## Что и зачем',
+        '[сосед](LT-002-b.md)',
+        '[живой](/tasks/LT-002-b.md#итог)',
+        '~~~md',
+        '[пример](missing.md)',
+        '~~~',
+        '[внешний](https://example.org)',
+        '## Итог',
+        '',
+      ].join('\n'),
+    )
+    expect(cli(['check', '--links']).code).toBe(0)
+    expect(cli(['done', 'LT-001', '--summary', 'готово']).code).toBe(0)
+    const archive = join(tmp, 'tasks', 'done')
+    const month = readdirSync(archive)[0]
+    const file = join(archive, month, 'LT-001-a.md')
+    const saved = readFileSync(file, 'utf8')
+    const line = saved.split('\n').findIndex((s) => s.startsWith('[сосед]')) + 1
+    expect(cli(['check']).code).toBe(0)
+    const r = cli(['check', '--links'])
+    expect(r.code).toBe(1)
+    expect(r.err).toContain('Ошибок: 2')
+    expect(r.err).toContain(`tasks/done/${month}/LT-001-a.md:${line} — LT-002-b.md`)
+    expect(r.err).toContain('apps/demo/tasks/README.md:2 — ../../../tasks/LT-001-a.md#итог')
+    expect(readFileSync(file, 'utf8')).toBe(saved)
+    expect(readFileSync(readme, 'utf8')).toBe(source)
+  })
+
+  test('не следует через junction даже к существующему файлу', () => {
+    project(tmp, 'letar', 'LT')
+    symlinkSync(join(tmp, 'tasks'), join(tmp, 'alias'), 'junction')
+    writeFileSync(join(tmp, 'tasks', 'README.md'), '[настройки](/alias/tasks.json)')
+    const r = cli(['check', '--links'])
+    expect(r.code).toBe(1)
+    expect(r.err).toContain('переход через символьную ссылку запрещён')
+  })
+
+  test('сохраняет номера строк после кода и проверяет каждую цель в строке', () => {
+    project(tmp, 'letar', 'LT')
+    writeFileSync(join(tmp, 'tasks', 'путь (1).md.txt'), '')
+    writeFileSync(
+      join(tmp, 'tasks', 'README.md'),
+      [
+        '```md',
+        '[пример](missing.md)',
+        '```',
+        '`[пример](missing.md)` [здесь](#итог)',
+        '[файл](путь%20(1).md.txt) [сайт](//example.org)',
+        '[нет](bad.md) [наружу](%2e%2e/%2e%2e/file) [ошибка](tasks.json/file)',
+      ].join('\r\n'),
+    )
+    const r = cli(['check', '--links'])
+    expect(r.err).toContain('Ошибок: 3')
+    expect(r.err).toContain('tasks/README.md:6 — bad.md')
+    expect(r.err).toContain('за пределами репозитория')
+    expect(r.err).toContain('путь проходит через файл')
+  })
+
+  test('отмечает пропуск подмодуля и запрещает выход за корень и проверку индекса', () => {
+    project(tmp, 'letar', 'LT')
+    writeFileSync(join(tmp, '.gitmodules'), '[submodule "demo"]\n path = apps/demo\n')
+    const readme = join(tmp, 'tasks', 'README.md')
+    writeFileSync(readme, '[чужая](/apps/demo/tasks/README.md)\n')
+    const r = cli(['check', '--links'])
+    expect(r.code).toBe(0)
+    expect(r.err).toContain('пропущен подмодуль apps/demo')
+    writeFileSync(readme, '[наружу](../../outside.md)\n')
+    expect(cli(['check', '--links']).err).toContain('за пределами репозитория')
+    expect(cli(['check', '--links', '--staged']).err).toContain('--links')
   })
 })
 

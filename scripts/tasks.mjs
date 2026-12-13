@@ -11,12 +11,12 @@
 //   export-studio <проект> — JSON для ручного импорта в Studio
 //   start <ID> --owner <имя> | set <ID> ключ=значение… | block <ID> "<кто: что>" | unblock <ID>
 //   note <ID> "<текст>" | done <ID> [--summary "<текст>"] [--dropped]
-//   waiting [проект] [--on <кто>] | check [--staged | --focus] | doctor --all [--today ГГГГ-ММ-ДД]
+//   waiting [проект] [--on <кто>] | check [--staged | --focus --links] | doctor --all [--today ГГГГ-ММ-ДД]
 // Корень монорепо: --root <dir> или TASKS_ROOT; иначе superproject текущего репозитория.
 
 import { execFileSync } from 'node:child_process'
-import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
-import { dirname, join, relative } from 'node:path'
+import { existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
+import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path'
 import { parse, stringify } from 'yaml'
 import { repoRoot } from './lib/repo-root.mjs'
 
@@ -341,7 +341,7 @@ function missingModules(root) {
   if (!existsSync(file)) { return [] }
   return [...readFileSync(file, 'utf8').matchAll(/^[ \t]*path\s*=\s*"?([^"\r\n]+)"?/gm)]
     .map((match) => match[1].trim())
-    .filter((path) => !existsSync(join(root, path, '.git')))
+    .filter((path) => linkProblem(root, relative(root, join(root, path, '.git')), []))
 }
 
 function doctor(root, { projects, byId }, today) {
@@ -533,9 +533,64 @@ function checkFocus(project, text, ids) {
   return warnings
 }
 
-function checkWorktree(root, focus) {
+/** Проверяем компоненты по очереди, чтобы не пройти через junction за пределы дерева. */
+function linkProblem(root, path, missing) {
+  if (isAbsolute(path) || path === '..' || path.startsWith('..' + sep)) { return 'за пределами репозитория' }
+  const local = path.replaceAll('\\', '/')
+  if (missing.some((dir) => local === dir || local.startsWith(dir + '/'))) { return }
+  let current = root
+  const parts = path.split(sep)
+  for (const [index, part] of parts.entries()) {
+    current = join(current, part)
+    const stat = lstatSync(current, { throwIfNoEntry: false })
+    if (!stat) { return 'путь не найден' }
+    if (stat.isSymbolicLink()) { return 'переход через символьную ссылку запрещён' }
+    if (index < parts.length - 1 && !stat.isDirectory()) { return 'путь проходит через файл' }
+  }
+}
+
+function checkLinks(root, file, text, missing, errors) {
+  const source = relative(root, file).replaceAll('\\', '/')
+  let fence
+  for (const [index, line] of text.split(/\r?\n/).entries()) {
+    if (fence) {
+      if (fence.test(line)) { fence = undefined }
+      continue
+    }
+    const marker = /^ {0,3}(`{3,}|~{3,})/.exec(line)?.[1]
+    if (marker) {
+      fence = new RegExp('^ {0,3}' + marker[0] + '{' + marker.length + ',}\\s*$')
+      continue
+    }
+    const prose = line.replace(/(`+).*?\1/g, ' ')
+    for (const match of prose.matchAll(/\[[^\]]*\]\(\s*(?:<([^>]+)>|((?:[^\s()]|\([^()]*\))+))(?:\s+"[^"]*")?\s*\)/g)) {
+      const target = match[1] ?? match[2]
+      const raw = target.split(/[?#]/, 1)[0]
+      if (!raw || /^(?:[a-z][\w+.-]*:|\/\/)/i.test(raw)) { continue }
+      const label = `${source}:${index + 1} — ${target}`
+      let path
+      try {
+        path = decodeURIComponent(raw)
+      } catch {
+        errors.push(label + ' — некорректное кодирование пути')
+        continue
+      }
+      if (/[\\:\0]/.test(path) || path.startsWith('//')) {
+        errors.push(label + ' — недопустимый путь')
+        continue
+      }
+      const dest = path.startsWith('/') ? resolve(root, path.slice(1)) : resolve(dirname(file), path)
+      const problem = linkProblem(root, relative(root, dest), missing)
+      if (problem) { errors.push(label + ' — ' + problem) }
+    }
+  }
+}
+
+function checkWorktree(root, { focus, links }) {
   const errors = []
   const warnings = []
+  const missing = links ? missingModules(root) : []
+  for (const dir of missing) { warnings.push('Неполное покрытие — пропущен подмодуль ' + dir) }
   const projects = discoverProjects(root)
   errors.push(...checkProjectsUnique(projects))
   for (const project of projects) {
@@ -551,8 +606,14 @@ function checkWorktree(root, focus) {
       }
     }
     const readme = join(project.tasksDir, 'README.md')
+    if (links) {
+      for (const { abs } of loadTasks(project)) {
+        checkLinks(root, abs, readFileSync(abs, 'utf8'), missing, errors)
+      }
+    }
     if (existsSync(readme)) {
       const text = readFileSync(readme, 'utf8')
+      if (links) { checkLinks(root, readme, text, missing, errors) }
       errors.push(...checkReadmeLength(project, text))
       if (focus) { warnings.push(...checkFocus(project, text, ids)) }
     }
@@ -623,7 +684,7 @@ function checkStaged() {
 
 // ───────────────────────── CLI ─────────────────────────
 
-const BOOL_FLAGS = new Set(['staged', 'dropped', 'focus', 'all'])
+const BOOL_FLAGS = new Set(['staged', 'dropped', 'focus', 'links', 'all'])
 
 export function parseArgs(argv) {
   const pos = []
@@ -683,11 +744,12 @@ function run(argv) {
     return 0
   }
   if (cmd === 'check' && flags.staged) {
+    if (flags.links) { throw new Error('--links проверяет рабочее дерево и несовместим с --staged') }
     if (flags.focus) { throw new Error('--focus проверяет рабочее дерево и несовместим с --staged') }
     return report(checkStaged())
   }
   const root = resolveRoot(flags.root)
-  if (cmd === 'check') { return report(checkWorktree(root, flags.focus)) }
+  if (cmd === 'check') { return report(checkWorktree(root, flags)) }
   const all = loadAll(root)
 
   switch (cmd) {
