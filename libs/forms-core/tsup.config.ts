@@ -30,7 +30,7 @@ export default defineConfig({
   clean: true,
   outDir: 'dist',
   // Внутренние @letar/* не вбандливаем: forms-core — опубликованный peer, остальное — devDependencies-только-типы
-  external: [/^@letar\//],
+  external: [/^@letar\//, 'zod', 'zod/v4', 'zod/v4/core'],
   target: 'es2022',
   sourcemap: true,
 })
