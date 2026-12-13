@@ -1,8 +1,14 @@
 'use client'
 
 import { Field, Group, Input, Text } from '@chakra-ui/react'
-import { formatPhoneNumber, PHONE_MASKS, stripPhoneNumber } from '@letar/forms-core/phone'
-import type { ChangeEvent, ReactElement } from 'react'
+import {
+  countPhoneMaskDigits,
+  formatPhoneNumber,
+  normalizePhoneDigits,
+  PHONE_MASKS,
+  stripPhoneNumber,
+} from '@letar/forms-core/phone'
+import { type ChangeEvent, type ReactElement, useLayoutEffect, useRef, useState } from 'react'
 import type { PhoneCountry, PhoneFieldProps } from '../../types'
 import { createField, FieldError, FieldLabel } from '../base'
 
@@ -23,6 +29,64 @@ const COUNTRY_FLAGS: Record<PhoneCountry, string> = {
   BY: '🇧🇾',
   KZ: '🇰🇿',
   UA: '🇺🇦',
+}
+
+interface PhoneInputProps {
+  value: string
+  mask: string
+  autoUnmask: boolean
+  placeholder: string
+  fieldName: string
+  onChange: (value: string) => void
+  onBlur: () => void
+}
+
+function PhoneInput({ value, mask, autoUnmask, placeholder, fieldName, onChange, onBlur }: PhoneInputProps) {
+  const inputRef = useRef<HTMLInputElement>(null)
+  const [caret, setCaret] = useState<{ value: string; position: number }>()
+
+  useLayoutEffect(() => {
+    const input = inputRef.current
+    if (caret && input?.value === caret.value && input.ownerDocument.activeElement === input) {
+      input.setSelectionRange(caret.position, caret.position)
+    }
+  }, [caret])
+
+  const handleChange = (event: ChangeEvent<HTMLInputElement>) => {
+    const { value: draft, selectionStart } = event.currentTarget
+    const digits = stripPhoneNumber(draft)
+    const formatted = formatPhoneNumber(digits, mask)
+    const formattedDigits = stripPhoneNumber(formatted)
+
+    if (selectionStart !== null && selectionStart < draft.length && draft !== formatted) {
+      // Привязываем позицию к цифрам. Нормализация всей строки может снять код страны
+      // и trunk-префикс, даже если перед кареткой ещё недостаточно цифр для их распознавания.
+      const nationalDigits = normalizePhoneDigits(digits, mask).length
+      const removedPrefix = digits.length - nationalDigits
+      const formattedPrefix = formattedDigits.length - Math.min(nationalDigits, countPhoneMaskDigits(mask))
+      const digitsBeforeCaret = stripPhoneNumber(draft.slice(0, selectionStart)).length
+      const digitIndex = Math.max(0, digitsBeforeCaret - removedPrefix + formattedPrefix)
+      const previousDigit = Array.from(formatted.matchAll(/\d/g))[digitIndex - 1]
+      const position = previousDigit ? previousDigit.index + 1 : digitIndex === 0 ? 0 : formatted.length
+      setCaret({ value: formatted, position })
+    }
+
+    onChange(autoUnmask ? formattedDigits : formatted)
+  }
+
+  return (
+    <Input
+      ref={inputRef}
+      value={formatPhoneNumber(stripPhoneNumber(value), mask)}
+      onChange={handleChange}
+      onBlur={onBlur}
+      placeholder={placeholder}
+      data-field-name={fieldName}
+      type="tel"
+      inputMode="tel"
+      autoComplete="tel"
+    />
+  )
 }
 
 /**
@@ -58,15 +122,7 @@ export const FieldPhone = createField<PhoneFieldProps, string>({
     const flag = COUNTRY_FLAGS[country]
     const mask = PHONE_MASKS[country]
 
-    const rawValue = (field.state.value as string) ?? ''
-    const displayValue = formatPhoneNumber(stripPhoneNumber(rawValue), mask)
     const resolvedPlaceholder = resolved.placeholder ?? mask.replace(/9/g, '_')
-
-    const handleChange = (e: ChangeEvent<HTMLInputElement>) => {
-      const digits = stripPhoneNumber(e.target.value)
-      const formatted = formatPhoneNumber(digits, mask)
-      field.handleChange(autoUnmask ? stripPhoneNumber(formatted) : formatted)
-    }
 
     return (
       <Field.Root
@@ -82,15 +138,14 @@ export const FieldPhone = createField<PhoneFieldProps, string>({
               {flag}
             </Text>
           )}
-          <Input
-            value={displayValue}
-            onChange={handleChange}
+          <PhoneInput
+            value={field.state.value ?? ''}
+            mask={mask}
+            autoUnmask={autoUnmask}
+            onChange={field.handleChange}
             onBlur={field.handleBlur}
             placeholder={resolvedPlaceholder}
-            data-field-name={fullPath}
-            type="tel"
-            inputMode="tel"
-            autoComplete="tel"
+            fieldName={fullPath}
           />
         </Group>
         <FieldError hasError={hasError} errorMessage={errorMessage} helperText={resolved.helperText} />
