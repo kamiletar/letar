@@ -33,7 +33,7 @@ updated: 2026-12-03
 ## План
 
 - [LT-114](LT-114-verify-s1-s2-release.md) — таблица маршрутов, фактический образ и healthcheck.
-- [LT-115](LT-115-verify-release-routing.md) — выбор сервера сборки по ревизии релиза.
+- [LT-115](done/2026-12/LT-115-verify-release-routing.md) — выбор сервера сборки по ревизии релиза.
 - [LT-116](LT-116-bundle-release-engine-s2.md) — автономный deploy-engine для s2.
 - [LT-117](LT-117-verify-s2-build-cleanup.md) — ретеншн и остатки сборки на s2 после LT-116.
 
