@@ -1,7 +1,7 @@
 ---
 name: chakra-theming
 description: |
-  Темизация Chakra UI v3: createSystem, токены и semantic tokens, recipes и slot recipes, dark/light mode. Загружай ДО правки theme.ts, defineRecipe/defineSlotRecipe и когда textStyle перебивает соседний fontSize, слоты slotRecipes пропали после partial-override, typecheck сыплет TS2322 на layerStyles, SSR падает на «extendWith is not a function», hydration mismatch из-за разных классов emotion.
+  Проверка контраста состояний компонентов и темизация Chakra UI v3: createSystem, токены и semantic tokens, recipes и slot recipes, dark/light mode. Загружай ДО правки theme.ts, defineRecipe/defineSlotRecipe и когда textStyle перебивает соседний fontSize, слоты slotRecipes пропали после partial-override, typecheck сыплет TS2322 на layerStyles, SSR падает на «extendWith is not a function», hydration mismatch из-за разных классов emotion.
 ---
 
 # Chakra UI Theming Skill
@@ -14,6 +14,8 @@ description: |
 - [chakra-multi-system-ssr-barrel-trap](/.claude/docs/chakra-multi-system-ssr-barrel-trap.md) — импорт из барреля с `createSystem()` в Server Component роняет SSR
 - [chakra-css-memo-prop-order-hydration](/.claude/docs/chakra-css-memo-prop-order-hydration.md) — разные классы emotion на сервере и клиенте
 - [chakra-strict-tokens-global-typegen](/.claude/docs/chakra-strict-tokens-global-typegen.md) — `strictTokens` ломает typecheck всех приложений
+
+Для проверки AA пройди [от рецепта до итоговых цветов](reference/contrast-accessibility.md#контраст-состояний). Проверь подложку и применимость критерия к каждому состоянию до изменения общего токена.
 
 ## Quick Reference
 
@@ -115,11 +117,7 @@ tag:          { closeTrigger: { _active: { transform: 'scale(0.85)' } } }
 | [animations.md](reference/animations.md)                         | Анимации и переходы                    |
 | [customization.md](reference/customization.md)                   | Conditions, CSS vars, utilities        |
 
-## Генерация типов
-
-```bash
-npx @chakra-ui/cli typegen ./src/theme/index.ts
-```
+В Letar для проверки цветов не запускай typegen. Он меняет общие типы Chakra в node_modules.
 
 ## Примеры тем в проекте Letar
 
