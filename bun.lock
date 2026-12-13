@@ -580,6 +580,13 @@
         "pg": "^8.23.1",
       },
     },
+    "apps/blog": {
+      "name": "@letar/blog",
+      "version": "0.2.0",
+      "dependencies": {
+        "@letar/env-load": "workspace:*",
+      },
+    },
     "apps/dashboard": {
       "name": "@letar/dashboard",
       "version": "1.27.7",
@@ -2985,6 +2992,8 @@
     "@letar/auth": ["@letar/auth@workspace:libs/auth"],
 
     "@letar/auth-hub-e2e": ["@letar/auth-hub-e2e@workspace:apps/auth-hub-e2e"],
+
+    "@letar/blog": ["@letar/blog@workspace:apps/blog"],
 
     "@letar/cdek": ["@letar/cdek@workspace:libs/cdek"],
 
