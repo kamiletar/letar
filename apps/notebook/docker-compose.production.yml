@@ -23,7 +23,7 @@ services:
     env_file:
       - .env.docker
     environment:
-      DATABASE_URL: postgresql://notebook:${DB_PASSWORD}@db:5432/notebook?schema=public
+      DATABASE_URL: postgresql://notebook:${DB_PASSWORD}@notebook-db:5432/notebook?schema=public
     depends_on:
       db:
         condition: service_healthy

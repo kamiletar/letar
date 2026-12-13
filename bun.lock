@@ -994,7 +994,7 @@
     },
     "apps/notebook": {
       "name": "@letar/notebook",
-      "version": "0.4.3",
+      "version": "0.4.4",
       "dependencies": {
         "@letar/auth": "workspace:*",
         "@letar/email-auth": "0.1.0",
