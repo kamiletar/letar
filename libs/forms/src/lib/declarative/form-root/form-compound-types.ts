@@ -53,6 +53,7 @@ import type {
   CityFieldProps,
   DateFieldProps,
   FormPropsWithApi,
+  MaskedInputFieldProps,
   NumberFieldProps,
   NumberInputFieldProps,
   PasswordFieldProps,
@@ -120,7 +121,7 @@ export interface FormFieldComponents {
   Editable: (props: EditableFieldProps) => ReactElement
   EditIntent: <T = unknown>(props: EditIntentFieldProps<T>) => ReactElement
   Slug: (props: SlugFieldProps) => ReactElement
-  MaskedInput: (props: { name?: string; label?: string; mask: string; placeholder?: string }) => ReactElement
+  MaskedInput: (props: MaskedInputFieldProps) => ReactElement
 
   // Numberвые поля
   Number: (props: NumberFieldProps) => ReactElement
