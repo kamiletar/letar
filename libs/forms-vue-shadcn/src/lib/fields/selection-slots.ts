@@ -1,5 +1,5 @@
 import { cn } from '@letar/tailwind-utils'
-import { Pencil } from 'lucide-vue-next'
+import { Pencil } from '@lucide/vue'
 import { defineComponent, h, type VNode } from 'vue'
 import { useSelectionActions, useSelectionOption } from './selection-context'
 

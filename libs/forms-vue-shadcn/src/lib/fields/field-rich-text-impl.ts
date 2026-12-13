@@ -36,7 +36,7 @@ export interface RichTextFieldProps {
  * FieldRichText (Reka-скин) — WYSIWYG-редактор на Tiptap, реализация (загружается лениво — см.
  * `field-rich-text.ts`). Переиспользует `useRichTextField` из `@letar/forms-vue/core` (тот же
  * Tiptap-редактор, что у headless-версии) — здесь только Tailwind-разметка и иконки
- * `lucide-vue-next` вместо текстовых глифов.
+ * `@lucide/vue` вместо текстовых глифов.
  *
  * Beta-упрощения, унаследованные от React `forms-shadcn`: без `imageUpload`/`ImagePopover`,
  * кнопка `link` — `window.prompt`.

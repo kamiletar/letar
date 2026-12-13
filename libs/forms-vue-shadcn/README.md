@@ -8,7 +8,7 @@
 Установите предварительный выпуск из npm. Требуется `@letar/forms-core` версии 0.32.0 или выше в пределах 0.x.
 
 ```bash
-npm install @letar/forms-vue-shadcn@next @letar/forms-vue@next "@letar/forms-core@>=0.32.0 <1" vue @tanstack/vue-form zod reka-ui class-variance-authority clsx tailwind-merge "lucide-vue-next@>=0.400.0 <1"
+npm install @letar/forms-vue-shadcn@next @letar/forms-vue@next "@letar/forms-core@>=0.32.0 <1" vue @tanstack/vue-form zod reka-ui class-variance-authority clsx tailwind-merge "@lucide/vue@^1.91.0"
 ```
 
 npm 7 и новее автоматически устанавливает peer-зависимости, включая `@tanstack/vue-table`
@@ -66,7 +66,7 @@ export default defineComponent({
 Реализация `UIKit`-контракта (`@letar/forms-core/uikit`) на Reka UI: `FieldRoot`/`FieldLabel`/
 `FieldError` (core) + `Input`/`Checkbox`/`Select` (core) + `NumberInput`/`Combobox`/`RadioGroup`/
 `NativeSelect`/`ErrorFallback` (extended). `Switch`/`Slider`/`Rating` в контракт
-не входят (см. таблицу полей ниже) — рисуются в обход UIKit напрямую на `reka-ui`/`lucide-vue-next`,
+не входят (см. таблицу полей ниже) — рисуются в обход UIKit напрямую на `reka-ui`/`@lucide/vue`,
 тот же принцип для всех трёх. Каждый примитив — обычная функция
 `(props) => VNode`, не Vue-компонент (см. `createFieldPrimitives` ниже — почему это осознанный
 выбор, не упрощение).

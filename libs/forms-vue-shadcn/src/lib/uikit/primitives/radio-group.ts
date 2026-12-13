@@ -1,6 +1,6 @@
 import type { UIKitRadioGroupProps } from '@letar/forms-core/uikit'
 import { cn } from '@letar/tailwind-utils'
-import { Circle } from 'lucide-vue-next'
+import { Circle } from '@lucide/vue'
 import { RadioGroupIndicator, RadioGroupItem, RadioGroupRoot } from 'reka-ui'
 import { h, type VNode } from 'vue'
 import type { UINode } from '../ui-node'

@@ -6,7 +6,7 @@ import {
   type UIKitSelectProps,
 } from '@letar/forms-core/uikit'
 import { cn } from '@letar/tailwind-utils'
-import { Check, ChevronDown, Loader2, X } from 'lucide-vue-next'
+import { Check, ChevronDown, LoaderCircle, X } from '@lucide/vue'
 import { PopoverContent, PopoverPortal, PopoverRoot, PopoverTrigger } from 'reka-ui'
 import { computed, defineComponent, h, nextTick, type PropType, ref, type VNode, watch, watchEffect } from 'vue'
 import type { UINode } from '../ui-node'
@@ -291,7 +291,7 @@ const SearchableSelectImpl = defineComponent({
                       [
                         h('span', { class: 'truncate text-left' }, valueContent ?? placeholder),
                         loading || selectedOption?.pending
-                          ? h(Loader2, { class: 'text-muted-foreground size-4 shrink-0 animate-spin' })
+                          ? h(LoaderCircle, { class: 'text-muted-foreground size-4 shrink-0 animate-spin' })
                           : null,
                         h(ChevronDown, { class: 'size-4 shrink-0 opacity-50' }),
                       ],
@@ -422,7 +422,7 @@ const SearchableSelectImpl = defineComponent({
                               [
                                 descriptionNode,
                                 opt.pending
-                                  ? h(Loader2, { class: 'text-muted-foreground size-4 shrink-0 animate-spin' })
+                                  ? h(LoaderCircle, { class: 'text-muted-foreground size-4 shrink-0 animate-spin' })
                                   : renderOptionActions?.(opt) ?? null,
                                 selected
                                   ? h(

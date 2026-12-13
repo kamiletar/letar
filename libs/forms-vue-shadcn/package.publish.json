@@ -44,13 +44,13 @@
     "tag": "next"
   },
   "peerDependencies": {
+    "@lucide/vue": "^1.91.0",
     "@tanstack/vue-table": "^8.21.3",
     "@tiptap/extension-placeholder": ">=3.0.0",
     "@tiptap/starter-kit": ">=3.0.0",
     "@tiptap/vue-3": ">=3.0.0",
     "class-variance-authority": ">=0.7.0",
     "clsx": ">=2.0.0",
-    "lucide-vue-next": ">=0.400.0 <1",
     "reka-ui": ">=2.0.0",
     "tailwind-merge": ">=3.0.0",
     "vue": ">=3.4.0",

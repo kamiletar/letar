@@ -8,7 +8,7 @@ import {
 } from '@letar/forms-core/uikit'
 import { cn } from '@letar/tailwind-utils'
 import { NATIVE_INPUT_CLASS } from '@letar/tailwind-utils'
-import { Check, Loader2 } from 'lucide-vue-next'
+import { Check, LoaderCircle } from '@lucide/vue'
 import {
   ComboboxAnchor,
   ComboboxContent,
@@ -309,7 +309,7 @@ const ComboboxImpl = defineComponent({
                                   default: () => [
                                     content,
                                     opt.pending
-                                      ? h(Loader2, {
+                                      ? h(LoaderCircle, {
                                         class: 'text-muted-foreground ml-auto size-4 shrink-0 animate-spin',
                                       })
                                       : renderOptionActions?.(opt) ?? null,

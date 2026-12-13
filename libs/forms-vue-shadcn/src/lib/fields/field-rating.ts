@@ -1,12 +1,12 @@
 import { resolveFieldMeta, useAppFormContext, withFieldValidation } from '@letar/forms-vue/core'
 import { cn } from '@letar/tailwind-utils'
-import { Star } from 'lucide-vue-next'
+import { Star } from '@lucide/vue'
 import { defineComponent, h, onErrorCaptured, ref } from 'vue'
 import type { UINode } from '../uikit/ui-node'
 import { rekaUIKit } from '../uikit/uikit-reka'
 
 /**
- * Ряд кнопок-звёзд (`lucide-vue-next` `Star`) — не входит в UIKit-контракт (нет `Rating` в
+ * Ряд кнопок-звёзд (`@lucide/vue` `Star`) — не входит в UIKit-контракт (нет `Rating` в
  * `UIKitExtendedPrimitives`), тот же принцип, что у `FieldSwitch`/`FieldSlider`.
  */
 export const FieldRating = defineComponent({

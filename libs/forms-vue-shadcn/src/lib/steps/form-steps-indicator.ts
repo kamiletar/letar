@@ -1,6 +1,6 @@
 import { useFormStepsContext } from '@letar/forms-vue/core'
 import { cn } from '@letar/tailwind-utils'
-import { Check } from 'lucide-vue-next'
+import { Check } from '@lucide/vue'
 import { defineComponent, h, type PropType, type VNode } from 'vue'
 
 /**
@@ -10,7 +10,7 @@ import { defineComponent, h, type PropType, type VNode } from 'vue'
 export const FormStepsIndicator = defineComponent({
   name: 'FormStepsIndicator',
   props: {
-    /** Кастомная иконка завершённого шага (по умолчанию — галочка `lucide-vue-next` `Check`) */
+    /** Кастомная иконка завершённого шага (по умолчанию — галочка `@lucide/vue` `Check`) */
     completedIcon: { type: [Object, String] as PropType<VNode | string>, required: false, default: undefined },
     /** Показывать описания шагов */
     showDescriptions: { type: Boolean, required: false, default: false },

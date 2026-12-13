@@ -14,12 +14,12 @@ import {
   Strikethrough,
   Underline as UnderlineIcon,
   Undo,
-} from 'lucide-vue-next'
+} from '@lucide/vue'
 import type { Component } from 'vue'
 
 const ICON_SIZE = 14
 
-/** Иконка `lucide-vue-next` на каждую кнопку тулбара — Reka-скин, в отличие от headless, тянет
+/** Иконка `@lucide/vue` на каждую кнопку тулбара — Reka-скин, в отличие от headless, тянет
  * иконку-либу (уже peer dependency пакета), логика кнопок (`RICH_TEXT_ACTIONS`) общая с headless
  * из `@letar/forms-vue/core`, здесь только визуальное представление. */
 export const RICH_TEXT_ICONS: Record<RichTextButton, Component> = {
