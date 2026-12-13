@@ -1,106 +1,75 @@
-# Caching
+# App Router — где осталось старое значение
 
-Кэширование и revalidation в Next.js 16.
+Сверено 2026-12-13 с установленным в корне Letar Next.js 16.4.6. Версия стендов 16.5.0
+в исторических проверках не определяет поведение приложения. Проверь разрешённый пакет,
+итоговый next.config с обёртками, режим сборки и настройки конкретного сегмента.
 
----
+## От записи до экрана
 
-## Изменения в Next.js 16
+1. Зафиксируй ожидаемую свежесть (сразу после своей записи или допустимо фоновое обновление).
+   Проверь результат Server Action, commit и независимое чтение первичного источника с теми же
+   правами. HTTP 200 и оптимистичный UI не доказывают запись. Сопоставляй обезличенные ID,
+   организацию, локаль, фильтры, ревизию и время. Если источник старый, разбирай запись.
+2. Сохрани Network с Preserve log. Сопоставь серверный лог чтения и версию в ответе POST
+   действия (он может уже включать RSC), отдельном запросе RSC, полученных props и итоговом DOM.
+   На F5 отдельно проверь ответ Document, серверный HTML нужного фрагмента после стриминга,
+   встроенные данные и состояние после гидратации. Скелетон не показывает версию данных.
+3. **Сервер отдаёт старое.** Был ли повторный вызов загрузчика? При старом чтении проверь
+   фильтры, реплику и upstream. При пропуске проверь ключ, срок и тег записи, пререндер
+   маршрута и кеш CDN. При свежем чтении сверь, какой результат попал в конкретное поле RSC.
+   Сравни один и тот же маршрут и пользователя после точечной инвалидации и повторного чтения.
+4. **RSC свежий или на возврате нет запроса.** Раздели эти случаи по
+   [инструкции для клиента](troubleshooting.md#caching-issues). В первом проверь, применён ли
+   ответ. Во втором версия на сервере пока неизвестна.
+5. **Медленно, но свежо.** Сопоставь время до первого байта, ожидание нужной части RSC,
+   загрузку и выполнение JS, время до обновления DOM. В [audit-perf-audit](../../audit-perf-audit/SKILL.md)
+   сравни холодные и прогретые серии на production-сборке, импорты root layout и сетевую
+   стоимость prefetch до клика и после. Меняй один фактор за раз.
 
-В Next.js 16 кэширование стало **opt-in** вместо opt-out:
+## Какой механизм действует
 
-| Версия             | По умолчанию      |
-| ------------------ | ----------------- |
-| Next.js 15 и ранее | Кэшируется        |
-| **Next.js 16**     | **Не кэшируется** |
+- [Начиная с Next 15](https://nextjs.org/docs/app/guides/upgrading/version-15) обычный
+  серверный fetch и GET Route Handler по умолчанию не получают постоянный кеш. При обычном
+  переходе сегменты страниц по умолчанию не переиспользуются как прежде. Общие layouts,
+  prefetch и переходы по истории проверяй отдельно.
+- [Без Cache Components](https://nextjs.org/docs/app/guides/caching-without-cache-components)
+  (в 16.4.6 по умолчанию) различай Data Cache отдельного fetch и Full Route Cache HTML/RSC.
+  Даже обычный fetch может выполниться при сборке статического маршрута. Динамический рендер
+  из-за cookies() сам по себе не исключает явно кешированные запросы.
+  `fetch(url, { cache: 'force-cache', next: { tags: ['catalog'] } })` связывает запись с тегом.
+  Положительный `next.revalidate` задаёт интервал обновления, без гарантии свежести первого
+  ответа по истечении интервала. Проверь также segment config и fetchCache.
+- Дедупликация одинаковых GET в дереве React и общий экземпляр React.cache для ORM
+  ограничены одним серверным рендером. Произвольные вызовы ORM автоматически не объединяются.
+- [Cache Components](https://nextjs.org/docs/app/getting-started/cache-components) в Next 16
+  включаются через `cacheComponents: true`. Разделяй статическую оболочку, кешируемые
+  фрагменты и чтение во время запроса под Suspense. Вместо segment config dynamic,
+  revalidate и fetchCache здесь используй границы кеша и cacheLife.
+  [Ключ use cache](https://nextjs.org/docs/app/api-reference/directives/use-cache)
+  учитывает сборку, функцию, сериализованные аргументы и захваченные значения.
+  Проверь доступ вне общего кеша, прочитай cookies/headers там же. Передай в функцию
+  проверенную область видимости (организация, при необходимости пользователь или права),
+  ID, локаль и фильтры, используй их и в запросе. Тег группирует записи для сброса.
+  Он не изолирует организации и не заменяет авторизацию.
 
-Теперь нужно явно указывать что кэшировать.
+## Выбор после успешной записи
 
----
-
-## Типы кэширования
-
-### 1. Request Memoization
-
-Автоматическая дедупликация одинаковых запросов в одном render pass.
-
-```typescript
-// Оба вызова выполнятся только 1 раз
-async function ProductPage({ id }) {
-  const product = await getProduct(id) // Запрос
-  return <ProductDetails product={product} />
-}
-
-async function ProductSidebar({ id }) {
-  const product = await getProduct(id) // Использует результат выше
-  return <Sidebar product={product} />
-}
-```
-
-Для Prisma/ORM используй `React.cache`:
-
-```typescript
-import { cache } from 'react'
-
-export const getProduct = cache(async (id: string) => {
-  return db.product.findUnique({ where: { id } })
-})
-```
-
-### 2. Data Cache
-
-Кэширование на уровне данных между запросами.
-
-```typescript
-// Не кэшируется (по умолчанию в Next.js 16)
-const data = await fetch(url)
-
-// Принудительное кэширование
-const data = await fetch(url, { cache: 'force-cache' })
-
-// Revalidation по времени
-const data = await fetch(url, {
-  next: { revalidate: 3600 }, // 1 час
-})
-
-// Revalidation по тегу
-const data = await fetch(url, {
-  next: { tags: ['products'] },
-})
-```
-
-### 3. Full Route Cache
-
-Кэширование HTML и RSC Payload на уровне роута.
-
-```typescript
-// Static generation (кэшируется при build)
-export const dynamic = 'force-static'
-
-// Dynamic (не кэшируется)
-export const dynamic = 'force-dynamic'
-
-// Revalidation по времени
-export const revalidate = 3600 // 1 час
-```
-
-### 4. Router Cache (Client)
-
-Кэширование на клиенте для мгновенной навигации.
-
-```typescript
-// Стандартная навигация использует Router Cache
-<Link href="/products">Каталог</Link>
-
-// Отключение prefetch
-<Link href="/products" prefetch={false}>Каталог</Link>
-
-// Инвалидация Router Cache
-import { useRouter } from 'next/navigation'
-const router = useRouter()
-router.refresh()  // Очищает кэш текущего роута
-```
-
----
+- Нужна своя новая версия сразу — в Server Action после commit вызови
+  [updateTag](https://nextjs.org/docs/app/api-reference/functions/updateTag) для тегов,
+  поставленных при чтении карточки и зависимого списка, например `item:org1:42` и
+  `items:org1`. Следующее чтение ждёт свежие данные.
+- Допустима старая версия при фоновом обновлении —
+  [revalidateTag(tag, 'max')](https://nextjs.org/docs/app/api-reference/functions/revalidateTag)
+  в Action или Route Handler. Обновление запускает следующее обращение. В обработчике
+  для немедленного истечения есть `{ expire: 0 }`. Одноаргументная форма устарела.
+- Для конкретного пути используй [revalidatePath](https://nextjs.org/docs/app/api-reference/functions/revalidatePath).
+  В Action текущая затронутая страница может обновиться в том же ответе, в Route Handler
+  путь помечается до следующего посещения. Другие страницы с теми же данными проверь отдельно.
+  В Letar пример вызова после создания записи есть в
+  `apps/animatrona-tracker/src/app/profile/api-keys/_actions/api-key.action.ts`.
+- [router.refresh()](https://nextjs.org/docs/app/api-reference/functions/use-router) запрашивает
+  RSC текущего маршрута и объединяет ответ с деревом, сохраняя незатронутое клиентское
+  состояние. Серверный кеш остаётся. Сравни полученную версию с исходной.
 
 ## 'use cache' Directive (Next.js 16)
 
@@ -149,16 +118,16 @@ export async function getProducts() {
 }
 ```
 
-Профили cacheLife:
+Стандартные профили cacheLife в 16.4.6. Проверь переопределения в конфигурации.
 
-| Профиль   | stale | revalidate | expire     |
-| --------- | ----- | ---------- | ---------- |
-| `seconds` | -     | 1s         | 60s        |
-| `minutes` | 5m    | 1m         | 1h         |
-| `hours`   | 5m    | 1h         | 1d         |
-| `days`    | 5m    | 1d         | 1w         |
-| `weeks`   | 5m    | 1w         | 1mo        |
-| `max`     | 5m    | 1mo        | indefinite |
+| Профиль   | stale | revalidate | expire |
+| --------- | ----- | ---------- | ------ |
+| `seconds` | 30s   | 1s         | 60s    |
+| `minutes` | 5m    | 1m         | 1h     |
+| `hours`   | 5m    | 1h         | 1d     |
+| `days`    | 5m    | 1d         | 1w     |
+| `weeks`   | 5m    | 1w         | 1mo    |
+| `max`     | 5m    | 1mo        | 365d   |
 
 ### cacheTag (инвалидация)
 
@@ -180,73 +149,9 @@ export async function getProduct(id: string) {
 
 ---
 
-## Revalidation
+## Без Cache Components
 
-### revalidatePath
-
-```typescript
-'use server'
-
-import { revalidatePath } from 'next/cache'
-
-export async function createProduct(data: ProductData) {
-  await db.product.create({ data })
-
-  // Инвалидировать страницу
-  revalidatePath('/products')
-
-  // Инвалидировать все роуты layout'а
-  revalidatePath('/products', 'layout')
-
-  // Инвалидировать всё
-  revalidatePath('/', 'layout')
-}
-```
-
-### revalidateTag
-
-```typescript
-'use server'
-
-import { revalidateTag } from 'next/cache'
-
-export async function updateProduct(id: string, data: ProductData) {
-  await db.product.update({ where: { id }, data })
-
-  // Инвалидировать по тегу. Next 16: второй аргумент (профиль cacheLife или { expire }) обязателен;
-  // для немедленного сброса в Server Action — updateTag(tag)
-  revalidateTag('products', 'max')
-  revalidateTag(`product-${id}`, 'max')
-}
-```
-
-### On-demand Revalidation (Route Handler)
-
-```typescript
-// app/api/revalidate/route.ts
-import { revalidatePath, revalidateTag } from 'next/cache'
-import { NextRequest, NextResponse } from 'next/server'
-
-export async function POST(request: NextRequest) {
-  const { tag, path, secret } = await request.json()
-
-  if (secret !== process.env.REVALIDATE_SECRET) {
-    return NextResponse.json({ error: 'Invalid secret' }, { status: 401 })
-  }
-
-  if (tag) {
-    revalidateTag(tag, 'max')
-  }
-
-  if (path) {
-    revalidatePath(path)
-  }
-
-  return NextResponse.json({ revalidated: true })
-}
-```
-
----
+Примеры ниже относятся к прежней модели кеширования.
 
 ## Static vs Dynamic
 
@@ -372,94 +277,6 @@ export async function GET(
     { width: 1200, height: 630 },
   )
 }
-```
-
----
-
-## Debugging
-
-### Проверка кэширования
-
-```bash
-# Dev сервер показывает статус кэша
-# [cache: HIT] — из кэша
-# [cache: MISS] — свежий запрос
-# [cache: SKIP] — кэширование отключено
-```
-
-### Отключение кэша в dev
-
-```typescript
-// next.config.js
-module.exports = {
-  experimental: {
-    staleTimes: {
-      dynamic: 0,
-      static: 0,
-    },
-  },
-}
-```
-
-### Логирование fetch
-
-```typescript
-// next.config.js
-module.exports = {
-  logging: {
-    fetches: {
-      fullUrl: true,
-    },
-  },
-}
-```
-
----
-
-## Best Practices
-
-### 1. Начинай без кэша
-
-```typescript
-// Сначала убедись что всё работает динамически
-export default async function Page() {
-  const data = await getData()
-  return <View data={data} />
-}
-
-// Потом добавляй кэширование где нужно
-export const revalidate = 60
-```
-
-### 2. Используй теги для связанных данных
-
-```typescript
-// Связанные данные — один тег
-export async function getProduct(id) {
-  'use cache'
-  cacheTag('products', `product-${id}`)
-  return db.product.findUnique({
-    where: { id },
-    include: { category: true },
-  })
-}
-
-// Инвалидация каскадом
-export async function updateCategory(id, data) {
-  await db.category.update({ where: { id }, data })
-  revalidateTag('products', 'max') // Инвалидирует все продукты
-}
-```
-
-### 3. Granular revalidation
-
-```typescript
-// ❌ Слишком широкая инвалидация
-revalidatePath('/', 'layout')
-
-// ✅ Точечная инвалидация
-revalidatePath('/products')
-revalidateTag(`product-${id}`, 'max')
 ```
 
 ---

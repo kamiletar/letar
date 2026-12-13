@@ -1,7 +1,7 @@
 ---
 name: nextjs-expert
 description: |
-  Используй этот скилл, когда меняешь App Router в Next.js 16 в Letar: страницы, layouts, Server/Client Components, Server Actions, metadata, next-intl и next.config.mjs. Используй также при диагностике TS6305 из .next/types, ошибок гидратации, сетевых запросов OIDC в сборке, сбоя пререндера /_global-error после обновления Next.js, ошибок standalone, экспериментов с route.go и Switchyard.
+  Используй этот скилл, когда меняешь App Router в Next.js 16 в Letar: страницы, layouts, Server/Client Components, Server Actions, metadata, next-intl и next.config.mjs. Используй также при устаревших данных после записи или возврата назад, диагностике TS6305 из .next/types, ошибок гидратации, сетевых запросов OIDC в сборке, сбоя пререндера /_global-error после обновления Next.js, ошибок standalone, экспериментов с route.go и Switchyard.
 ---
 
 # Next.js Expert
@@ -15,6 +15,14 @@ description: |
 - [nextjs-build-time-oidc-discovery-network-dependency](/.claude/docs/nextjs-build-time-oidc-discovery-network-dependency.md) — `nx build` бьёт в сеть на OIDC discovery
 - [nextjs-standalone-tracing](/.claude/docs/nextjs-standalone-tracing.md) — ECONNREFUSED/ERR_DLOPEN_FAILED при зелёном билде
 - [nextjs16-turbopack-default-emotion-hydration](/.claude/docs/nextjs16-turbopack-default-emotion-hydration.md) — Turbopack + Chakra `<Global>`: hydration mismatch
+
+### После сохранения или «Назад» видно старое значение
+
+По [схеме диагностики](reference/caching.md) сопоставь одну версию записи в источнике,
+ответе сервера и на экране. Старый RSC ведёт к проверке чтения, ключа и инвалидации.
+Свежие props при старом DOM ведут к проверке [восстановления состояния](reference/troubleshooting.md#caching-issues).
+При возврате сначала установи, был ли запрос. Если данные свежие, но переход долгий,
+передай замеры в [audit-perf-audit](../audit-perf-audit/SKILL.md).
 
 ### `/_global-error` падает с Chakra ContextError на Next.js 16.5.0
 

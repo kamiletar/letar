@@ -140,7 +140,7 @@ export function AlertButton() {
 
 ## Dynamic APIs
 
-### cookies()/headers() делают страницу динамической
+### cookies()/headers() без Cache Components делают страницу динамической
 
 ```typescript
 // ❌ Проблема: Страница стала динамической из-за auth
@@ -152,7 +152,7 @@ export default async function Page() {
 // ✅ Решение 1: Явно указать dynamic
 export const dynamic = 'force-dynamic'
 
-// ✅ Решение 2: Вынести auth-зависимую часть в Suspense
+// Suspense позволяет стримить ответ, но сам по себе не делает маршрут статическим
 import { auth } from '@/lib/auth'
 import { headers } from 'next/headers'
 import { Suspense } from 'react'
@@ -319,48 +319,40 @@ nx zenstack:generate app-name
 
 ## Caching Issues
 
-### Данные не обновляются
+Начни с [проверки записи и версии ответа](caching.md). Не отключай кеш глобально
+и не маскируй проблему через suppressHydrationWarning.
 
-```typescript
-// ❌ Данные закэшированы навсегда
-export default async function Page() {
-  const data = await fetch(url, { cache: 'force-cache' })
-}
+### Сервер прислал новое, экран показывает старое
 
-// ✅ Решение 1: Revalidate
-export const revalidate = 60  // Каждую минуту
+- При полной загрузке сравни HTML, props, первый клиентский рендер и значение после эффектов.
+  При мягком переходе проверь сохранённый layout, useState(initialProps), состояние формы
+  и query cache. Новый prop не переинициализирует уже смонтированный useState.
+- Повтори на том же аккаунте с изолированной копией хранилища без конкретного черновика.
+  Проследи, кто последним пишет значение из localStorage, sessionStorage, cookie или store.
+  Даже без предупреждения эффект после гидратации может заменить свежую версию.
+- Обеспечь одинаковое начальное значение на сервере и клиенте. После монтирования
+  сверяй аккаунт, организацию, объект и базовую ревизию черновика. При конфликте
+  сохрани ввод и предложи восстановление отдельно. Проверь повторное сохранение и F5.
+  [Пример Letar](/.claude/docs/ssr-hydration-persisted-state.md).
 
-// ✅ Решение 2: No cache
-const data = await fetch(url, { cache: 'no-store' })
+### На «Назад» вернулось старое
 
-// ✅ Решение 3: Инвалидация в Server Action
-'use server'
-import { revalidatePath } from 'next/cache'
+Запиши реальный цикл список → карточка → запись → Назад → Вперёд → Назад.
+На каждом шаге фиксируй URL, popstate, версию props и DOM после завершения перехода.
+В Network с Preserve log различай ранний prefetch, POST, RSC перехода и Document.
+Контрольные router.refresh() и F5 проводи отдельно. Их ответы нельзя приписать возврату.
 
-export async function updateData() {
-  await db.data.update(...)
-  revalidatePath('/page')
-}
-```
+Если запроса нет, проверь повторное использование сегмента Router Cache и состояние layout
+внутри документа. Для перехода между документами проверь pageshow.persisted (восстановление
+из bfcache). Сам по себе тип навигации back_forward не доказывает bfcache.
+При смене layout сверь порядок подписки и размонтирования обработчиков окна.
+В [случае Letar](/.claude/docs/react-ssr-scripts-and-popstate-order.md) даже capture
+не спасал обработчик, снятый маршрутизатором до вызова.
 
-### Router Cache (клиент)
-
-```typescript
-'use client'
-import { useRouter } from 'next/navigation'
-
-export function RefreshButton() {
-  const router = useRouter()
-
-  return (
-    <button onClick={() => router.refresh()}>
-      Обновить данные
-    </button>
-  )
-}
-```
-
----
+Повтори на production-сборке с тем же профилем, отдельно после прямого входа и прогрева.
+[HMR в dev](https://nextjs.org/docs/app/api-reference/functions/fetch) может повторно использовать
+даже no-store. Prefetch и пререндер в production отличаются. По одному dev-прогону нельзя
+установить источник старого значения, подтвердить исправление или оценить скорость production.
 
 ## Next.js Dev Server
 
