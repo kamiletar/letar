@@ -1,4 +1,4 @@
-# MCP: как научить AI генерировать production-ready формы
+# MCP: как дать AI контекст для работы с формами
 
 > **Уровень сложности:** Средний
 
@@ -6,17 +6,17 @@
 
 - MCP-сервер `@letar/form-mcp` даёт AI полный контекст о 50+ полях, паттернах и директивах — одна строка конфига
 - 6 инструментов: list_fields, get_field_props, get_field_example, get_form_pattern, get_directives, generate_form
-- AI с MCP создаёт формы в 5-10x быстрее: знает про Phone, City, Currency и правильный `.meta()` паттерн
+- Ассистент видит каталог полей, например Phone, Combobox и Currency, и получает примеры `.meta()`
 
 **Кому полезно:**
 
 - Junior: понять что такое MCP и как AI-ассистент может знать про вашу библиотеку
-- Middle: подключить MCP к Claude Code / Cursor и ускорить разработку форм в 5-10 раз
+- Middle: подключить MCP к Claude Code или Cursor и запрашивать шаблоны форм
 - Senior: оценить архитектуру MCP-сервера как живой документации и стратегию AI-first DX
 
 ---
 
-> Одиннадцатая статья из цикла «@letar/forms — от боли к декларативным формам». Как мы дали AI-ассистентам полный контекст о библиотеке через Model Context Protocol — и почему AI создаёт формы быстрее людей.
+> Одиннадцатая статья из цикла «@letar/forms — от боли к декларативным формам». Как мы дали AI-ассистентам полный контекст о библиотеке через Model Context Protocol — и как ассистент получает справку о полях.
 
 ---
 
@@ -24,21 +24,23 @@
 
 Вы спрашиваете Claude Code: «Создай форму для продукта с ценой, рейтингом и загрузкой фото».
 
-Без контекста AI сгенерирует форму на React Hook Form с ручными `<input>`, кастомной валидацией и 80 строками кода. Он не знает, что у вас есть `Form.Field.Currency`, `Form.Field.Rating`, `Form.Field.FileUpload` и что всё можно описать в Zod `.meta()`.
+Без контекста ассистент может выбрать другую библиотеку и вручную собрать поля и валидацию. Он не знает, что у вас есть `Form.Field.Currency`, `Form.Field.Rating`, `Form.Field.FileUpload` и что всё можно описать в Zod `.meta()`.
 
 ---
 
 ## Решение: MCP-сервер @letar/form-mcp
 
-[Model Context Protocol](https://modelcontextprotocol.io/) — стандарт Anthropic для подключения AI-ассистентов к внешним инструментам. Мы создали MCP-сервер, который даёт AI полный контекст о библиотеке:
+[Model Context Protocol](https://modelcontextprotocol.io/) — стандарт Anthropic для подключения AI-ассистентов к внешним инструментам. Мы создали MCP-сервер, который даёт ассистенту справку о полях и примеры. Для Claude Code сохраните этот JSON в проектном `.mcp.json`.
 
 ```json
-// .claude/settings.json или cursor-settings
 {
   "mcpServers": {
     "form-mcp": {
       "command": "npx",
-      "args": ["-y", "@letar/form-mcp"]
+      "args": [
+        "-y",
+        "@letar/form-mcp"
+      ]
     }
   }
 }
@@ -50,58 +52,45 @@
 
 ## 6 инструментов MCP
 
+Ниже сокращённые записи вызовов MCP и ответов сервера. Примеры ответов содержат заготовки, которые нужно адаптировать к приложению.
+
 ### 1. list_fields — каталог полей
 
 AI запрашивает список всех доступных полей, фильтруя по категории:
 
-```
+```text
 AI → list_fields({ category: "select" })
-← [Select, NativeSelect, Combobox, Autocomplete, Listbox, RadioGroup, RadioCard, SegmentedGroup, Tags, CascadingSelect, CheckboxCard]
+← Select, Combobox, RadioGroup, SegmentedGroup и другие поля категории
 ```
 
 ### 2. get_field_props — детали конкретного поля
 
-```
+```text
 AI → get_field_props({ fieldType: "Currency" })
-← {
-    description: "Денежное поле с форматированием и символом валюты",
-    props: {
-      currency: { type: "string", default: "RUB", description: "Код валюты ISO" },
-      min: { type: "number", description: "Минимальное значение" },
-      max: { type: "number", description: "Максимальное значение" },
-      locale: { type: "string", description: "Локаль форматирования" }
-    },
-    example: '<Form.Field.Currency name="price" currency="RUB" />'
-  }
+← name: Currency, fullName: Form.Field.Currency, category: number
 ```
 
 ### 3. get_field_example — готовый код
 
-```
+```text
 AI → get_field_example({ fieldType: "FileUpload", variant: "in-form" })
-← полный пример с Form, schema, и FileUpload внутри
+← фрагмент с Form.Field.FileUpload
 ```
 
 ### 4. get_form_pattern — паттерны форм
 
-```
+```text
 AI → get_form_pattern({ pattern: "crud-create" })
-← полный шаблон CRUD create формы с Server Action
+← шаблон CRUD-формы
 ```
 
 Доступные паттерны: `crud-create`, `crud-edit`, `multi-step`, `offline`, `i18n`, `from-schema`, `declarative`, `server-action`.
 
 ### 5. get_directives — `@meta("form.*", value)` директивы
 
-```
+```text
 AI → get_directives({ directive: "@form.fieldType" })
-← {
-    name: "@form.fieldType",
-    metaKey: "form.fieldType",
-    description: "Явный тип поля формы",
-    example: '@meta("form.fieldType", "richText")',
-    output: '.meta({ ui: { fieldType: "richText" } })'
-  }
+← фрагмент справки: @meta("form.fieldType", "tags")
 ```
 
 Поле `example` — единственный синтаксис директивы (`@meta`, с Фазы 4 zenstack-form-plugin
@@ -111,65 +100,76 @@ v4.0.0 legacy doc-комментарий `/// @form.*` убран из парс�
 
 ### 6. generate_form — генерация кода
 
-```
-AI → generate_form({
-  formName: "ProductForm",
-  fields: [
-    { name: "title", type: "String", label: "Название", required: true },
-    { name: "price", type: "Number", label: "Цена", validation: "min(0)" },
-    { name: "rating", type: "Number", label: "Рейтинг" }
-  ],
-  withSchema: true
-})
-← готовый код формы + Zod-схема
+```text
+AI → generate_form({ fields: [{ name: "email", type: "String", label: "Email" }] })
+← заготовка React-компонента и Zod-схемы
 ```
 
 ---
 
-## Демо: от описания до формы за 30 секунд
+> **Совместимость версий.** Ответ `generate_form` в `@letar/form-mcp@2.7.0` для запроса выше не компилируется с `@letar/forms@3.1.1`. В нём отсутствует импорт `Form`, а `useAppForm` не принимает параметр `schema`. Для публикации используйте проверенный вариант ниже. Он передаёт схему компоненту `Form`.
+
+## Демо: от описания до формы
 
 **Вы:** «Создай форму для контакта: имя, телефон, email, город с автоподсказками, сообщение до 1000 символов»
 
-**AI (с MCP):**
+После проверки и доработки получился компонент `ContactForm.tsx` для локальной проверки. Чтобы отправлять данные, подключите свой обработчик `onSubmit`.
 
 ```tsx
+'use client'
+
+import { ChakraProvider, defaultSystem, Stack } from '@chakra-ui/react'
+import { Form, FormI18nProvider } from '@letar/forms'
+import { useState } from 'react'
+import { z } from 'zod/v4'
+
 const ContactSchema = z.object({
-  name: z.string().min(2).meta({
-    ui: { title: 'Имя', placeholder: 'Как к вам обращаться' },
-  }),
-  phone: z.string().meta({
-    ui: { title: 'Телефон', fieldType: 'phone' },
-  }),
-  email: z.string().email().meta({
-    ui: { title: 'Email', placeholder: 'user@example.com' },
-  }),
-  city: z.string().meta({
-    ui: { title: 'Город', fieldType: 'city' },
-  }),
-  message: z.string().max(1000).meta({
-    ui: { title: 'Сообщение', placeholder: 'Ваш вопрос или предложение' },
+  name: z.string().min(2, 'Введите хотя бы два символа').meta({ ui: { title: 'Имя' } }),
+  phone: z.string().meta({ ui: { title: 'Телефон' } }),
+  email: z.email('Проверьте адрес электронной почты').meta({ ui: { title: 'Электронная почта' } }),
+  city: z.string().meta({ ui: { title: 'Город' } }),
+  message: z.string().min(1, 'Введите сообщение').max(1000, 'Максимум 1000 символов').meta({
+    ui: { title: 'Сообщение' },
   }),
 })
 
-<Form schema={ContactSchema} initialValue={{}} onSubmit={sendContact}>
-  <VStack gap={4}>
-    <HStack>
-      <Form.Field.String name="name" />
-      <Form.Field.Phone name="phone" />
-    </HStack>
-    <Form.Field.String name="email" />
-    <Form.Field.City name="city" />
-    <Form.Field.Textarea name="message" />
-    <Form.Button.Submit>Отправить</Form.Button.Submit>
-  </VStack>
-</Form>
+const cities = [
+  { value: 'kazan', label: 'Казань' },
+  { value: 'moscow', label: 'Москва' },
+  { value: 'spb', label: 'Санкт-Петербург' },
+]
+
+export function ContactForm() {
+  const [submitted, setSubmitted] = useState(false)
+  return (
+    <ChakraProvider value={defaultSystem}>
+      <FormI18nProvider locale="ru">
+        <Form
+          schema={ContactSchema}
+          initialValue={{ name: '', phone: '', email: '', city: '', message: '' }}
+          onSubmit={async () => setSubmitted(true)}
+        >
+          <Stack gap="4">
+            <Form.Field.String name="name" />
+            <Form.Field.Phone name="phone" />
+            <Form.Field.String name="email" />
+            <Form.Field.Combobox name="city" options={cities} />
+            <Form.Field.Textarea name="message" />
+            <Form.Button.Submit>Отправить</Form.Button.Submit>
+            <output>{submitted ? 'Форма прошла проверку' : ''}</output>
+          </Stack>
+        </Form>
+      </FormI18nProvider>
+    </ChakraProvider>
+  )
+}
 ```
 
 AI знал:
 
 - `Form.Field.Phone` — для телефона (не `<input type="tel">`)
-- `Form.Field.City` — для города с автоподсказками (не `<input>`)
-- `.max(1000)` → автоматически `Form.Field.Textarea`
+- `Form.Field.Combobox` — поиск города по локальному списку
+- `.max(1000)` ограничивает длину сообщения. `Form.Field.Textarea` задаёт многострочный ввод
 - Правильный паттерн `.meta({ ui })` для метаданных
 
 Без MCP он бы написал 50+ строк с ручными `<FormControl>`, `<FormLabel>`, `<Input>`.
@@ -180,7 +180,7 @@ AI знал:
 
 ### 1. Developer Productivity
 
-AI с MCP создаёт формы в 5-10x быстрее, чем разработчик вручную. Он знает все 50+ полей, все паттерны, все пропсы.
+Ассистент может запросить каталог полей и подобрать пример под задачу.
 
 ### 2. Onboarding
 
@@ -188,7 +188,7 @@ AI с MCP создаёт формы в 5-10x быстрее, чем разраб
 
 ### 3. Консистентность
 
-AI всегда использует правильные паттерны библиотеки. Не забудет `.strip()` в Zod, не создаст форму на React Hook Form «по привычке».
+Команда может использовать один набор примеров для ревью сгенерированных форм.
 
 ### 4. Документация как код
 
@@ -198,26 +198,17 @@ MCP-сервер — это живая документация. Обновил�
 
 ## Как это устроено
 
-```
+```text
 libs/form-mcp/
 ├── src/
-│   ├── index.ts          # MCP сервер (stdio transport)
-│   ├── tools/
-│   │   ├── list-fields.ts
-│   │   ├── get-field-props.ts
-│   │   ├── get-field-example.ts
-│   │   ├── get-form-pattern.ts
-│   │   ├── get-directives.ts
-│   │   └── generate-form.ts
-│   └── data/
-│       ├── fields.json      # Каталог полей
-│       ├── patterns.json    # Шаблоны форм
-│       └── directives.json  # @meta("form.*", value) директивы
-├── package.json           # @letar/form-mcp
+│   ├── cli.ts       # запуск MCP-сервера через stdio
+│   ├── index.ts     # регистрация инструментов, ресурсов и промптов
+│   └── data/       # загрузка документации и реестры
+├── package.json
 └── README.md
 ```
 
-Сервер — 500 строк TypeScript. Данные о полях и паттернах — JSON, сгенерированный из исходников библиотеки.
+Выше сокращённое дерево исходников. Сервер читает документацию по полям и возвращает сведения о них в ответах MCP.
 
 ---
 
@@ -225,13 +216,17 @@ libs/form-mcp/
 
 ### Claude Code
 
+Добавьте конфигурацию в `.mcp.json` в корне проекта. [Настройка MCP в Claude Code](https://code.claude.com/docs/en/mcp).
+
 ```json
-// .claude/settings.json
 {
   "mcpServers": {
     "form-mcp": {
       "command": "npx",
-      "args": ["-y", "@letar/form-mcp"]
+      "args": [
+        "-y",
+        "@letar/form-mcp"
+      ]
     }
   }
 }
@@ -239,13 +234,36 @@ libs/form-mcp/
 
 ### Cursor / VS Code
 
+Сохраните конфигурацию для своего редактора. [Настройка MCP в Cursor](https://cursor.com/docs/context/mcp), [настройка MCP в VS Code](https://code.visualstudio.com/docs/agents/reference/mcp-configuration).
+
+`.cursor/mcp.json`
+
 ```json
-// .cursor/settings.json
 {
-  "mcp": {
+  "mcpServers": {
     "form-mcp": {
       "command": "npx",
-      "args": ["-y", "@letar/form-mcp"]
+      "args": [
+        "-y",
+        "@letar/form-mcp"
+      ]
+    }
+  }
+}
+```
+
+`.vscode/mcp.json`
+
+```json
+{
+  "servers": {
+    "form-mcp": {
+      "type": "stdio",
+      "command": "npx",
+      "args": [
+        "-y",
+        "@letar/form-mcp"
+      ]
     }
   }
 }
@@ -266,7 +284,7 @@ libs/form-mcp/
 | `get_directives`    | `@meta("form.*", value)` директивы для ZenStack |
 | `generate_form`     | Генерация кода формы по описанию                |
 
-MCP — это не «фича для галочки». Это кратный прирост продуктивности: AI знает вашу библиотеку так же хорошо, как вы.
+MCP позволяет ассистенту сверять предложенный код со справкой библиотеки.
 
 ---
 

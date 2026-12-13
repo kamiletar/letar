@@ -28,6 +28,8 @@
 
 В учебниках формы плоские: `name`, `email`, `age`. В реальности данные вложенные:
 
+Объявление типа данных для примера.
+
 ```typescript
 interface Order {
   customer: {
@@ -54,6 +56,8 @@ interface Order {
 
 ## Form.Group — вложенные объекты
 
+Фрагмент: передайте `OrderSchema`, `data` и `save` из приложения. Импортируйте `Form` из `@letar/forms`.
+
 ```tsx
 <Form schema={OrderSchema} initialValue={data} onSubmit={save}>
   {/* Вложенный объект customer */}
@@ -62,14 +66,14 @@ interface Order {
     <Form.Field.Phone name="phone" /> {/* → customer.phone */}
     {/* Ещё глубже: customer.address */}
     <Form.Group name="address">
-      <Form.Field.City name="city" /> {/* → customer.address.city */}
+      <Form.Field.String name="city" label="Город" /> {/* → customer.address.city */}
       <Form.Field.String name="street" /> {/* → customer.address.street */}
       <Form.Field.String name="building" />
       {/* → customer.address.building */}
     </Form.Group>
   </Form.Group>
   <Form.Field.Textarea name="comment" /> {/* → comment (корневой уровень) */}
-  <Form.Button.Submit />
+  <Form.Button.Submit>Сохранить</Form.Button.Submit>
 </Form>
 ```
 
@@ -77,18 +81,25 @@ interface Order {
 
 ### Визуальная группировка
 
+Фрагмент внутри группы `customer`. Импортируйте `Box` и `Heading` из `@chakra-ui/react`.
+
 ```tsx
-<Form.Group name="address" card title="Адрес доставки">
-  <Form.Field.City name="city" />
-  <Form.Field.String name="street" />
-</Form.Group>
+<Box borderWidth="1px" rounded="md" p="4">
+  <Heading size="sm">Адрес доставки</Heading>
+  <Form.Group name="address">
+    <Form.Field.String name="city" label="Город" />
+    <Form.Field.String name="street" />
+  </Form.Group>
+</Box>
 ```
 
-`card` — оборачивает группу в карточку с заголовком. `title` — подпись группы. Можно комбинировать с `<Heading>`, `<Separator>` и любыми Chakra-компонентами.
+Для визуального оформления оберните группу в компоненты Chakra UI. `Form.Group` задаёт путь к вложенным данным.
 
 ---
 
 ## Form.Group.List — динамические массивы
+
+Фрагмент формы заказа. Передайте массив `products` из объектов `{ value, label }` и импортируйте `HStack` и `VStack` из `@chakra-ui/react`.
 
 ```tsx
 <Form schema={OrderSchema} initialValue={data} onSubmit={save}>
@@ -98,20 +109,27 @@ interface Order {
   </Form.Group>
 
   {/* Динамический массив items */}
-  <Form.Group.List name="items">
+  <Form.Group.List
+    name="items"
+    wrapper={({ children }) => (
+      <VStack align="stretch">
+        {children}
+        <Form.Group.List.Button.Add defaultValue={{ product: '', quantity: 1, price: 0 }}>
+          Добавить товар
+        </Form.Group.List.Button.Add>
+      </VStack>
+    )}
+  >
     {/* Каждый элемент массива */}
     <HStack>
-      <Form.Field.Combobox name="product" />
+      <Form.Field.Combobox name="product" options={products} />
       <Form.Field.Number name="quantity" />
       <Form.Field.Currency name="price" />
       <Form.Group.List.Button.Remove />
     </HStack>
-
-    {/* Кнопка добавления */}
-    <Form.Group.List.Button.Add>+ Добавить товар</Form.Group.List.Button.Add>
   </Form.Group.List>
 
-  <Form.Button.Submit />
+  <Form.Button.Submit>Сохранить</Form.Button.Submit>
 </Form>
 ```
 
@@ -119,18 +137,24 @@ interface Order {
 
 - Рендерит children для **каждого** элемента массива
 - Автоматически управляет индексами (`items[0].product`, `items[1].product`)
-- `Button.Add` — добавляет пустой элемент из `defaultValue` Zod-схемы
+- `Button.Add` — добавляет значение, переданное через свойство `defaultValue` кнопки
 - `Button.Remove` — удаляет текущий элемент
 
 ### Кастомизация шаблона элемента
 
+Фрагмент внутри `Form`. Схема поля `phones` содержит массив объектов `{ number, type }` с `.min(1).max(5)`, а начальное значение содержит хотя бы один элемент. Подготовьте `phoneTypes` из объектов `{ value, title }` и импортируйте `HStack` и `VStack`.
+
 ```tsx
 <Form.Group.List
   name="phones"
-  min={1} // Минимум 1 элемент
-  max={5} // Максимум 5
-  addLabel="Добавить телефон" // Текст кнопки
-  defaultItem={{ number: '', type: 'mobile' }} // Шаблон нового элемента
+  wrapper={({ children }) => (
+    <VStack align="stretch">
+      {children}
+      <Form.Group.List.Button.Add defaultValue={{ number: '', type: 'mobile' }}>
+        Добавить телефон
+      </Form.Group.List.Button.Add>
+    </VStack>
+  )}
 >
   <HStack>
     <Form.Field.Phone name="number" />
@@ -140,7 +164,7 @@ interface Order {
 </Form.Group.List>
 ```
 
-`min` и `max` — ограничения количества. `Button.Add` скрывается при достижении `max`, `Button.Remove` скрывается при достижении `min`.
+Список читает ограничения количества из Zod-схемы массива. При достижении максимума добавление блокируется, при достижении минимума блокируется удаление.
 
 ---
 
@@ -154,10 +178,17 @@ npm install @dnd-kit/core @dnd-kit/sortable @dnd-kit/utilities
 
 Внутри формы используйте отдельный компонент списка.
 
+Фрагмент внутри формы с массивом `sections` из объектов `{ title }`. Импортируйте `Form`, `HStack` и `VStack`.
+
 ```tsx
 import { SortableGroupList } from '@letar/forms/sortable'
 
-<SortableGroupList name="sections">
+<SortableGroupList name="sections" wrapper={({ children }) => (
+    <VStack align="stretch">
+      {children}
+      <SortableGroupList.Button.Add defaultValue={{ title: '' }}>Добавить раздел</SortableGroupList.Button.Add>
+    </VStack>
+  )}>
   <HStack>
     <SortableGroupList.Button.DragHandle /> {/* ≡ иконка для перетаскивания */}
     <Form.Field.String name="title" />
@@ -174,6 +205,8 @@ import { SortableGroupList } from '@letar/forms/sortable'
 
 Массив внутри массива — вполне реальный кейс (форма расписания, конструктор курса):
 
+Фрагмент: импортируйте `z`, `Form`, `SortableGroupList`, `Box`, `HStack` и `VStack`. Для пустой формы передайте `data = { title: '', modules: [] }` и свой обработчик `save`.
+
 ```tsx
 const CourseSchema = z.object({
   title: z.string().meta({ ui: { title: 'Название курса' } }),
@@ -184,39 +217,60 @@ const CourseSchema = z.object({
         z.object({
           title: z.string().meta({ ui: { title: 'Урок' } }),
           duration: z.number().meta({ ui: { title: 'Длительность (мин)', fieldType: 'duration' } }),
-        })
+        }),
       ),
-    })
+    }),
   ),
 })
 
-<Form schema={CourseSchema} initialValue={data} onSubmit={save}>
-  <Form.Field.String name="title" />
+function CourseForm() {
+  return (
+    <Form schema={CourseSchema} initialValue={data} onSubmit={save}>
+      <Form.Field.String name="title" />
 
-  <SortableGroupList name="modules">
-    <Box p={4} borderWidth={1} borderRadius="md">
-      <HStack>
-        <SortableGroupList.Button.DragHandle />
-        <Form.Field.String name="title" />
-        <SortableGroupList.Button.Remove />
-      </HStack>
+      <SortableGroupList
+        name="modules"
+        wrapper={({ children }) => (
+          <VStack align="stretch">
+            {children}
+            <SortableGroupList.Button.Add defaultValue={{ title: '', lessons: [] }}>
+              Добавить модуль
+            </SortableGroupList.Button.Add>
+          </VStack>
+        )}
+      >
+        <Box p={4} borderWidth={1} borderRadius="md">
+          <HStack>
+            <SortableGroupList.Button.DragHandle />
+            <Form.Field.String name="title" />
+            <SortableGroupList.Button.Remove />
+          </HStack>
 
-      {/* Вложенный массив уроков */}
-      <Form.Group.List name="lessons">
-        <HStack>
-          <Form.Field.String name="title" />
-          <Form.Field.Duration name="duration" />
-          <Form.Group.List.Button.Remove />
-        </HStack>
-        <Form.Group.List.Button.Add>+ Урок</Form.Group.List.Button.Add>
-      </Form.Group.List>
-    </Box>
+          {/* Вложенный массив уроков */}
+          <Form.Group.List
+            name="lessons"
+            wrapper={({ children }) => (
+              <VStack align="stretch">
+                {children}
+                <Form.Group.List.Button.Add defaultValue={{ title: '', duration: 0 }}>
+                  Добавить урок
+                </Form.Group.List.Button.Add>
+              </VStack>
+            )}
+          >
+            <HStack>
+              <Form.Field.String name="title" />
+              <Form.Field.Duration name="duration" />
+              <Form.Group.List.Button.Remove />
+            </HStack>
+          </Form.Group.List>
+        </Box>
+      </SortableGroupList>
 
-    <SortableGroupList.Button.Add>+ Модуль</SortableGroupList.Button.Add>
-  </SortableGroupList>
-
-  <Form.Button.Submit />
-</Form>
+      <Form.Button.Submit>Сохранить</Form.Button.Submit>
+    </Form>
+  )
+}
 ```
 
 Пути генерируются автоматически: `modules[0].lessons[2].title`. Валидация, ошибки, значения — всё работает на любой глубине.
@@ -224,6 +278,8 @@ const CourseSchema = z.object({
 ---
 
 ## Валидация массивов в Zod
+
+Фрагмент схемы. Импортируйте `z` из `zod/v4`.
 
 ```typescript
 const OrderSchema = z.object({
@@ -243,18 +299,21 @@ const OrderSchema = z.object({
 Ошибки показываются:
 
 - На уровне элемента: «Выберите товар» — у конкретного поля
-- На уровне массива: «Добавьте хотя бы один товар» — над списком
+- На уровне массива: «Добавьте хотя бы один товар» — на уровне пути массива, например в сводке `Form.Errors`
 
 ---
 
 ## Пример из продакшена: форма заказа
 
+Фрагмент интеграции. Схема `CheckoutSchema` и начальное состояние `emptyOrder` должны содержать поля групп `customer` и `delivery`, массив `items` формата `{ productId: string; quantity: number }[]` и строку `comment`. Импортируйте `Form`, `SortableGroupList` и компоненты Chakra UI. Подключите обработчик `submitOrder`.
+
 ```tsx
-function OrderForm({ products }) {
+function OrderForm({ products }: { products: { value: string; label: string }[] }) {
   return (
-    <Form schema={OrderSchema} initialValue={emptyOrder} onSubmit={submitOrder}>
+    <Form schema={CheckoutSchema} initialValue={emptyOrder} onSubmit={submitOrder}>
       <VStack gap={6}>
-        <Form.Group name="customer" card title="Покупатель">
+        <Heading size="sm">Покупатель</Heading>
+        <Form.Group name="customer">
           <HStack>
             <Form.Field.String name="name" />
             <Form.Field.Phone name="phone" />
@@ -262,9 +321,10 @@ function OrderForm({ products }) {
           <Form.Field.String name="email" />
         </Form.Group>
 
-        <Form.Group name="delivery" card title="Доставка">
-          <Form.Field.City name="city" />
-          <Form.Field.Address name="address" />
+        <Heading size="sm">Доставка</Heading>
+        <Form.Group name="delivery">
+          <Form.Field.String name="city" label="Город" />
+          <Form.Field.String name="address" label="Адрес" />
           <Form.Field.Date name="preferredDate" />
         </Form.Group>
 
@@ -272,20 +332,31 @@ function OrderForm({ products }) {
           <Heading size="sm" mb={2}>
             Товары
           </Heading>
-          <SortableGroupList name="items" min={1} max={20}>
+          <SortableGroupList
+            name="items"
+            minItems={1}
+            maxItems={20}
+            wrapper={({ children }) => (
+              <VStack align="stretch">
+                {children}
+                <SortableGroupList.Button.Add defaultValue={{ productId: '', quantity: 1 }}>
+                  Добавить товар
+                </SortableGroupList.Button.Add>
+              </VStack>
+            )}
+          >
             <HStack>
               <SortableGroupList.Button.DragHandle />
               <Form.Field.Combobox name="productId" options={products} />
               <Form.Field.NumberInput name="quantity" min={1} />
               <SortableGroupList.Button.Remove />
             </HStack>
-            <SortableGroupList.Button.Add>+ Добавить товар</SortableGroupList.Button.Add>
           </SortableGroupList>
         </Box>
 
         <Form.Field.Textarea name="comment" />
 
-        <Form.Errors title="Исправьте ошибки:" />
+        <Form.Errors />
         <Form.Button.Submit>Оформить заказ</Form.Button.Submit>
       </VStack>
     </Form>
@@ -318,19 +389,34 @@ function OrderForm({ products }) {
 
 Если массив — это таблица (товары в заказе, строки сметы), `Form.Group.List` с ручной вёрсткой избыточен. `AppForm.Field.TableEditor` — готовое решение:
 
+Фрагмент: поместите поле в `AppForm` со схемой массива строк `{ product: string; qty: number; price: number }[]`.
+
 ```tsx
-<AppForm.Field.TableEditor
-  name="items"
-  columns={[
-    { name: 'product', width: '40%' },
-    { name: 'qty', width: '15%', align: 'right' },
-    { name: 'price', width: '15%', align: 'right' },
-    { name: 'total', computed: (row) => row.qty * row.price, label: 'Итого' },
-  ]}
-  addLabel="Добавить товар"
-  sortable
-  footer={[{ column: 'total', aggregate: 'sum', label: 'Итого:' }]}
-/>
+import { createForm } from '@letar/forms'
+import { FieldTableEditor } from '@letar/forms/table-editor'
+
+const AppForm = createForm({ extraFields: { TableEditor: FieldTableEditor } })
+
+function OrderLines() {
+  return (
+    <AppForm.Field.TableEditor
+      name="items"
+      columns={[
+        { name: 'product', width: '40%' },
+        { name: 'qty', width: '15%', align: 'right' },
+        { name: 'price', width: '15%', align: 'right' },
+        {
+          name: 'total',
+          computed: (row) => typeof row.qty === 'number' && typeof row.price === 'number' ? row.qty * row.price : 0,
+          label: 'Итого',
+        },
+      ]}
+      addLabel="Добавить товар"
+      sortable
+      footer={[{ column: 'total', aggregate: 'sum', label: 'Итого:' }]}
+    />
+  )
+}
 ```
 
 > С 3.0.0 `TableEditor` не входит в ядро: `AppForm` — инстанс `createForm({ extraFields: { TableEditor: FieldTableEditor } })`, компоненты — из `@letar/forms/table-editor`. Подробнее — [MIGRATION-3](../docs/MIGRATION-3.md).

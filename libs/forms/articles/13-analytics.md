@@ -4,8 +4,8 @@
 
 **TL;DR:**
 
-- Один хук `useFormAnalytics` включает field-level трекинг: focus, blur, ошибки, corrections, abandon и completion rate
-- 5 готовых адаптеров (Umami, Яндекс Метрика, GA4, PostHog, кастомный) — получатель данных зависит от выбранного адаптера
+- `useFormAnalytics` слушает фокус, потерю фокуса и уход со страницы. Приложение отмечает ошибку и успешное завершение явно
+- Четыре готовых адаптера (Umami, Яндекс Метрика, GA4, PostHog) и возможность написать свой — получатель данных зависит от выбранного адаптера
 - Dev-only `AnalyticsPanel` показывает live-метрики прямо в углу экрана во время разработки
 
 **Кому полезно:**
@@ -24,28 +24,55 @@
 
 Сравните число начатых и завершённых форм за один период. Затем посмотрите, на каком поле чаще всего заканчивается ввод и какие ошибки возникают перед уходом. Последнее активное поле даёт гипотезу, которую стоит проверить с пользователями.
 
-## Решение: один проп — и ты видишь всё
+## Аналитика регистрации
+
+Сохраните пример в `RegistrationForm.tsx` и выведите `<RegistrationForm showPanel />` для локальной проверки. Хук слушает события на всём документе, поэтому пример рассчитан на страницу с одной активной формой. Если подключите сохранение, вызывайте `trackComplete()` после успешного ответа.
 
 ```tsx
-import { AnalyticsPanel, useFormAnalytics } from '@letar/forms'
+'use client'
 
-function RegistrationForm() {
-  const analytics = useFormAnalytics({
-    formId: 'registration',
-    adapters: [createUmamiAdapter()],
-  })
+import { ChakraProvider, defaultSystem, Stack } from '@chakra-ui/react'
+import { Form, FormI18nProvider } from '@letar/forms'
+import { AnalyticsPanel, createUmamiAdapter, useFormAnalytics } from '@letar/forms/analytics'
+import { useState } from 'react'
+import { z } from 'zod/v4'
+
+const schema = z.object({
+  name: z.string().min(2, 'Введите хотя бы два символа'),
+  email: z.email('Проверьте адрес электронной почты'),
+  password: z.string().min(8, 'Введите хотя бы восемь символов'),
+  phone: z.string().min(1, 'Введите телефон'),
+})
+const adapters = [createUmamiAdapter()]
+
+export function RegistrationForm({ showPanel = false }: { showPanel?: boolean }) {
+  const [submitted, setSubmitted] = useState(false)
+  const analytics = useFormAnalytics({ enabled: !submitted, formId: 'registration', adapters })
 
   return (
-    <Form schema={RegistrationSchema} onSubmit={save}>
-      <Form.Field.String name="name" />
-      <Form.Field.String name="email" />
-      <Form.Field.Password name="password" />
-      <Form.Field.Phone name="phone" />
-      <Form.Button.Submit>Зарегистрироваться</Form.Button.Submit>
-
-      {/* Dev-only панель с live-метриками */}
-      {process.env.NODE_ENV === 'development' && <AnalyticsPanel analytics={analytics} position="bottom-right" />}
-    </Form>
+    <ChakraProvider value={defaultSystem}>
+      <FormI18nProvider locale="ru">
+        <Form
+          schema={schema}
+          initialValue={{ name: '', email: '', password: '', phone: '' }}
+          onSubmit={async () => {
+            analytics.trackComplete()
+            setSubmitted(true)
+          }}
+          readOnly={submitted}
+        >
+          <Stack gap="4">
+            <Form.Field.String name="name" label="Имя" />
+            <Form.Field.String name="email" label="Email" />
+            <Form.Field.Password name="password" label="Пароль" />
+            <Form.Field.Phone name="phone" label="Телефон" />
+            <Form.Button.Submit disabled={submitted}>Зарегистрироваться</Form.Button.Submit>
+            <output>{submitted ? 'Форма прошла проверку' : ''}</output>
+          </Stack>
+        </Form>
+        {showPanel && <AnalyticsPanel analytics={analytics} position="bottom-right" />}
+      </FormI18nProvider>
+    </ChakraProvider>
   )
 }
 ```
@@ -65,16 +92,24 @@ function RegistrationForm() {
 
 ---
 
+Хук слушает `focusin` и `focusout` на элементах с атрибутом `name`. `trackError(field, error)` вызывается вашим кодом. Передавайте в аналитику стабильный код ошибки без введённого значения. Автоматический `form_abandon` срабатывает на `beforeunload`. Его счётчики приблизительны и основаны на полях, которые получили фокус.
+
 ## Адаптеры: куда отправлять данные
+
+Каждый пример ниже — альтернативная реализация хука. Вызовите её внутри компонента. Подключите клиентский скрипт выбранной системы, чтобы события доходили до получателя.
 
 ### Umami (наш стек)
 
 ```tsx
-import { createUmamiAdapter } from '@letar/forms/analytics'
+'use client'
 
-const analytics = useFormAnalytics({
-  adapters: [createUmamiAdapter()],
-})
+import { createUmamiAdapter, useFormAnalytics } from '@letar/forms/analytics'
+
+const adapters = [createUmamiAdapter()]
+
+export function useRegistrationAnalytics() {
+  return useFormAnalytics({ formId: 'registration', adapters })
+}
 ```
 
 Umami — open-source аналитика. Данные формы отправляются как custom events через `umami.track()`.
@@ -82,12 +117,15 @@ Umami — open-source аналитика. Данные формы отправл
 ### Яндекс Метрика
 
 ```tsx
-import { createYandexMetrikaAdapter } from '@letar/forms/analytics'
+'use client'
 
-// Передаём ID счётчика
-const analytics = useFormAnalytics({
-  adapters: [createYandexMetrikaAdapter(12345678)],
-})
+import { createYandexMetrikaAdapter, useFormAnalytics } from '@letar/forms/analytics'
+
+const adapters = [createYandexMetrikaAdapter(12345678)]
+
+export function useRegistrationAnalytics() {
+  return useFormAnalytics({ formId: 'registration', adapters })
+}
 ```
 
 Отправляет goals: `form_{formId}_field_focus`, `form_{formId}_abandon`, `form_{formId}_complete`. С параметрами визитов (lastField, filledFields, totalTimeMs).
@@ -95,11 +133,15 @@ const analytics = useFormAnalytics({
 ### Google Analytics 4
 
 ```tsx
-import { createGtagAdapter } from '@letar/forms/analytics'
+'use client'
 
-const analytics = useFormAnalytics({
-  adapters: [createGtagAdapter()],
-})
+import { createGtagAdapter, useFormAnalytics } from '@letar/forms/analytics'
+
+const adapters = [createGtagAdapter()]
+
+export function useRegistrationAnalytics() {
+  return useFormAnalytics({ formId: 'registration', adapters })
+}
 ```
 
 Отправляет events: `form_field_interaction`, `form_field_error`, `form_abandon`, `form_complete`.
@@ -107,22 +149,33 @@ const analytics = useFormAnalytics({
 ### PostHog
 
 ```tsx
-import { createPostHogAdapter } from '@letar/forms/analytics'
+'use client'
 
-const analytics = useFormAnalytics({
-  adapters: [createPostHogAdapter()],
-})
+import { createPostHogAdapter, useFormAnalytics } from '@letar/forms/analytics'
+
+const adapters = [createPostHogAdapter()]
+
+export function useRegistrationAnalytics() {
+  return useFormAnalytics({ formId: 'registration', adapters })
+}
 ```
 
 Отправляет через `posthog.capture()` с полными свойствами.
 
 ### Кастомный адаптер
 
+Пример для браузера. Добавьте адаптер в `adapters` и реализуйте серверный маршрут `/api/form-analytics`.
+
 ```tsx
-const myAdapter: AnalyticsAdapter = {
+import type { AnalyticsAdapter } from '@letar/forms/analytics'
+
+export const myAdapter: AnalyticsAdapter = {
   name: 'my-backend',
   track(event, formId) {
-    navigator.sendBeacon('/api/form-analytics', JSON.stringify({ event, formId }))
+    const payload = event.type === 'form_complete'
+      ? { ...event, fieldTimes: Object.fromEntries(event.fieldTimes) }
+      : event
+    navigator.sendBeacon('/api/form-analytics', JSON.stringify({ event: payload, formId }))
   },
 }
 ```
@@ -133,61 +186,119 @@ const myAdapter: AnalyticsAdapter = {
 
 Плавающая панель в углу экрана с live-метриками:
 
-- **Completion** — процент заполнения
+- **Completion** — доля отслеживаемых полей с потерей фокуса
 - **Errors** — общее количество ошибок
 - **Time** — время с начала заполнения
 - **Top fields** — 5 полей с наибольшим временем
 
 ```tsx
-<AnalyticsPanel analytics={analytics} position="bottom-right" />
+import { AnalyticsPanel, useFormAnalytics } from '@letar/forms/analytics'
+
+export function PanelExample() {
+  const analytics = useFormAnalytics()
+  return <AnalyticsPanel analytics={analytics} position="bottom-right" />
+}
 ```
 
 ---
 
 ## API
 
-```typescript
-const analytics = useFormAnalytics({
-  enabled: true,                    // Включить/выключить
-  formId: 'registration',          // Идентификатор формы
-  adapters: [...],                 // Массив адаптеров
-  trackCorrections: true,          // Считать возвраты к полю
-  onFieldFocus: (field, ts) => {}, // Callback на focus
-  onFieldBlur: (field, ts, ms) => {}, // Callback на blur
-  onFieldError: (field, error) => {},  // Callback на ошибку
-  onAbandon: (last, filled, total) => {}, // Callback при уходе
-  onComplete: (totalMs, fieldTimes) => {}, // Callback при submit
-})
+В результате хука доступны `fieldAnalytics`, `completionRate`, `lastFocusedField`, `totalTimeMs`, `totalErrors` и методы `trackError()`, `trackAbandon()`, `trackComplete()`, `reset()`. Ниже конфигурация с колбэками.
 
-// Возвращает:
-analytics.fieldAnalytics    // Map<string, FieldAnalytics>
-analytics.completionRate    // 0-100
-analytics.lastFocusedField  // string | null
-analytics.totalTimeMs       // number
-analytics.totalErrors       // number
-analytics.trackAbandon()    // Принудительно отправить abandon
-analytics.trackComplete()   // Принудительно отправить complete
-analytics.reset()           // Сбросить аналитику
+```tsx
+'use client'
+
+import { useFormAnalytics } from '@letar/forms/analytics'
+
+export function useRegistrationAnalytics() {
+  return useFormAnalytics({
+    enabled: true,
+    formId: 'registration',
+    trackCorrections: true,
+    onFieldFocus: (field, timestamp) => console.debug(field, timestamp),
+    onFieldBlur: (field, timestamp, durationMs) => console.debug(field, timestamp, durationMs),
+    onFieldError: (field, error) => console.debug(field, error),
+    onAbandon: (lastField, filled, total) => console.debug(lastField, filled, total),
+    onComplete: (totalMs, fieldTimes) => console.debug(totalMs, fieldTimes),
+  })
+}
 ```
 
 ---
 
-## Пример: мультистеп регистрация + воронка
+## Мультистеп-регистрация и воронка
+
+Сохраните `RegistrationSteps.tsx`. В версии 3.1.1 переходы нужно отправлять из `Form.Steps.onStepChange`. Готовый адаптер Umami версии 3.1.1 не включает номера шагов в событие. Пример отправляет их напрямую через `umami.track` и использует готовый адаптер для завершения формы.
 
 ```tsx
-const analytics = useFormAnalytics({
-  formId: 'multi-step-registration',
-  adapters: [createUmamiAdapter(), createYandexMetrikaAdapter(12345)],
-  onStepChange: (from, to) => {
-    console.log(`Step ${from + 1} → ${to + 1}`)
-  },
-  onAbandon: (lastField, filled, total) => {
-    console.log(`Abandoned at "${lastField}" (${filled}/${total} fields)`)
-  },
+'use client'
+
+import { ChakraProvider, defaultSystem } from '@chakra-ui/react'
+import { Form, FormI18nProvider } from '@letar/forms'
+import { createUmamiAdapter, useFormAnalytics } from '@letar/forms/analytics'
+import { useRef, useState } from 'react'
+import { z } from 'zod/v4'
+
+const schema = z.object({
+  name: z.string().min(2, 'Введите хотя бы два символа'),
+  email: z.email('Проверьте адрес электронной почты'),
 })
+const adapter = createUmamiAdapter()
+const adapters = [adapter]
+const formId = 'multi-step-registration'
+
+function trackStep(from: number, to: number) {
+  const { umami } = globalThis as {
+    umami?: { track: (event: string, data: Record<string, string | number>) => void }
+  }
+  umami?.track('form_step_change', { formId, from: from + 1, to: to + 1 })
+}
+
+export function RegistrationSteps() {
+  const previousStep = useRef(0)
+  const [submitted, setSubmitted] = useState(false)
+  const analytics = useFormAnalytics({ enabled: !submitted, formId, adapters })
+
+  return (
+    <ChakraProvider value={defaultSystem}>
+      <FormI18nProvider locale="ru">
+        <Form
+          schema={schema}
+          initialValue={{ name: '', email: '' }}
+          onSubmit={async () => {
+            analytics.trackComplete()
+            setSubmitted(true)
+          }}
+        >
+          {submitted ? <output>Форма прошла проверку</output> : (
+            <Form.Steps
+              validateOnNext
+              onStepChange={(to) => {
+                const from = previousStep.current
+                previousStep.current = to
+                if (from !== to) {
+                  trackStep(from, to)
+                }
+              }}
+            >
+              <Form.Steps.Step title="Имя">
+                <Form.Field.String name="name" label="Имя" />
+              </Form.Steps.Step>
+              <Form.Steps.Step title="Контакты">
+                <Form.Field.String name="email" label="Email" />
+              </Form.Steps.Step>
+              <Form.Steps.Navigation prevLabel="Назад" nextLabel="Далее" submitLabel="Отправить" />
+            </Form.Steps>
+          )}
+        </Form>
+      </FormI18nProvider>
+    </ChakraProvider>
+  )
+}
 ```
 
-Результат в Umami/Метрике: воронка Step 1 (100%) → Step 2 (72%) → Step 3 (58%) → Submit (45%).
+Для отчёта в Umami используйте `form_step_change` и `form_form_complete`. Посчитайте долю пользователей, перешедших на следующий шаг, и долю завершивших форму.
 
 ---
 

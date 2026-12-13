@@ -1,12 +1,14 @@
 # 50+ готовых полей для React-форм: от String до CreditCard
 
+> Примеры независимы. Для Chakra UI подключите провайдер из [быстрого старта](00-quick-start.md). В Next.js компоненты с хуками поместите в клиентский модуль.
+
 > **Уровень сложности:** Простой
 
 **TL;DR:**
 
-- Библиотека содержит 50+ готовых field-компонентов по категориям: текстовые, числовые, дата/время, выбор, специальные, опросные, табличные, платёжные и документы РФ
-- Каждое поле автоматически читает метаданные из Zod `.meta()`, показывает ошибки валидации и извлекает constraints из схемы
-- Создать кастомное поле — 20 строк через `useFieldContext()` и регистрацию в `createForm()`
+- Библиотека содержит готовые field-компоненты по категориям: текстовые, числовые, дата/время, выбор, специальные, опросные, табличные, платёжные и документы РФ
+- Встроенные поля могут читать метаданные из Zod `.meta()`, показывать ошибки валидации и извлекать ограничения из схемы
+- Кастомное поле можно подключить через `useFieldActions()` и регистрацию в `createForm()`
 
 [Текстовые поля](images/04-all-fields-top.png) · [Числовые поля](images/04-all-fields-numbers.png) · [Поля выбора](images/04-all-fields-selection.png)
 
@@ -26,7 +28,7 @@
 
 Когда мы начинали, думали: «хватит 10 — текст, число, чекбокс, селект, дата». Потом пришла задача на форму товара — понадобился `Currency`. Потом PWA для автошколы — нужен `Schedule` для расписания занятий. Потом e-commerce — `Rating`, `ColorPicker`, `FileUpload`. Потом платёжные формы — `CreditCard`, опросники — `MatrixChoice`, `Likert`.
 
-За два года продакшн-использования в 10+ приложениях набралось 50+ компонентов. И каждый из них:
+За два года продакшн-использования в 10+ приложениях набралось 50+ компонентов. И большинство из них:
 
 - Читает метаданные из Zod `.meta()`
 - Автоматически показывает ошибки валидации
@@ -40,27 +42,31 @@
 
 ### Текстовые поля (7)
 
+> Фрагмент. Нужны импорты и данные из контекста примера.
+
 ```tsx
-// Обычный текст
-<Form.Field.String name="title" />
+<>
+  {/* Обычный текст */}
+  <AppForm.Field.String name="title" />
 
-// Многострочный текст (autoResize из Zod max > 200)
-<Form.Field.Textarea name="description" rows={4} />
+  {/* Многострочный текст */}
+  <AppForm.Field.Textarea name="description" rows={4} />
 
-// Пароль с кнопкой показать/скрыть
-<Form.Field.Password name="password" />
+  {/* Пароль с кнопкой показать/скрыть */}
+  <AppForm.Field.Password name="password" />
 
-// Пароль + индикатор силы (weak/medium/strong)
-<Form.Field.PasswordStrength name="password" />
+  {/* Пароль + индикатор силы (weak/medium/strong) */}
+  <AppForm.Field.PasswordStrength name="password" />
 
-// Маскированный ввод (ИНН, СНИЛС, серия паспорта)
-<Form.Field.MaskedInput name="inn" mask="____ ______ __" />
+  {/* Маскированный ввод (например, 10 цифр ИНН организации) */}
+  <AppForm.Field.MaskedInput name="inn" mask="9999999999" formatDescription="10 цифр" />
 
-// Inline-редактирование (клик → поле → Enter)
-<Form.Field.Editable name="title" showControls />
+  {/* Inline-редактирование (клик → поле → Enter) */}
+  <AppForm.Field.Editable name="title" showControls />
 
-// WYSIWYG редактор на Tiptap
-<AppForm.Field.RichText name="content" />
+  {/* WYSIWYG редактор на Tiptap */}
+  <AppForm.Field.RichText name="content" />
+</>
 ```
 
 > С 3.0.0 `RichText` не входит в ядро: `AppForm` — инстанс `createForm({ extraFields: { RichText: FieldRichText } })`, компоненты — из `@letar/forms/rich-text`. Подробнее — [MIGRATION-3](../docs/MIGRATION-3.md).
@@ -69,175 +75,224 @@
 
 ### Числовые поля (6)
 
+> Фрагмент. Нужны импорты и данные из контекста примера.
+
 ```tsx
-// Простое числовое (нативный input type="number")
-<Form.Field.Number name="age" />
+<>
+  {/* Простое числовое (нативный input type="number") */}
+  <Form.Field.Number name="age" />
 
-// Со стрелками вверх/вниз (Chakra NumberInput)
-<Form.Field.NumberInput name="quantity" step={1} />
+  {/* Со стрелками вверх/вниз (Chakra NumberInput) */}
+  <Form.Field.NumberInput name="quantity" step={1} />
 
-// Ползунок
-<Form.Field.Slider name="rating" min={0} max={10} step={0.5} />
+  {/* Ползунок */}
+  <Form.Field.Slider name="rating" min={0} max={10} step={0.5} />
 
-// Звёзды (1-5, кликабельные)
-<Form.Field.Rating name="score" max={5} />
+  {/* Звёзды (1-5, кликабельные) */}
+  <Form.Field.Rating name="score" count={5} allowHalf />
 
-// Денежное поле (разделители тысяч, символ валюты)
-<Form.Field.Currency name="price" currency="RUB" />
+  {/* Денежное поле (разделители тысяч, символ валюты) */}
+  <Form.Field.Currency name="price" currency="RUB" />
 
-// Процентное поле (0-100, суффикс %)
-<Form.Field.Percentage name="discount" />
+  {/* Процентное поле (0-100, суффикс %) */}
+  <Form.Field.Percentage name="discount" />
+</>
 ```
 
-`Currency` — не просто `<input type="number">`. Он форматирует «1234567» как «1 234 567 ₽» при потере фокуса и парсит обратно в число при редактировании. `Rating` рендерит кликабельные звёзды с половинками, поддерживает readonly-режим.
+`Currency` — не просто `<input type="number">`. Он форматирует «1234567» как «1 234 567 ₽» при потере фокуса и парсит обратно в число при редактировании. `Rating` рисует кликабельные звёзды. Половинки включает проп `allowHalf`.
 
 ### Дата и время (6)
 
+> Фрагмент. Нужны импорты и данные из контекста примера.
+
 ```tsx
-// Дата (календарь-попап)
-<Form.Field.Date name="birthday" />
+<>
+  {/* Дата (календарь-попап) */}
+  <Form.Field.Date name="birthday" />
 
-// Диапазон дат (два календаря)
-<Form.Field.DateRange name="period" />
+  {/* Диапазон дат (два календаря) */}
+  <Form.Field.DateRange name="period" />
 
-// Дата + время
-<Form.Field.DateTimePicker name="eventStart" />
+  {/* Дата + время */}
+  <Form.Field.DateTimePicker name="eventStart" />
 
-// Только время (часы:минуты)
-<Form.Field.Time name="startTime" />
+  {/* Только время (часы:минуты) */}
+  <Form.Field.Time name="startTime" />
 
-// Длительность (часы + минуты, как таймер)
-<Form.Field.Duration name="lessonLength" />
+  {/* Длительность (часы + минуты, как таймер) */}
+  <Form.Field.Duration name="lessonLength" />
 
-// Недельное расписание (7 дней × таймслоты)
-<Form.Field.Schedule name="workingHours" />
+  {/* Недельное расписание (7 дней × таймслоты) */}
+  <Form.Field.Schedule name="workingHours" />
+</>
 ```
 
-`Schedule` — наша гордость. Визуальная сетка 7 дней недели, где можно задать рабочие часы для каждого дня. Используется в driving-school для расписания инструкторов.
+`Schedule` — наша гордость. Редактор расписания на семь дней, где можно задать рабочие часы для каждого дня. Используется в driving-school для расписания инструкторов.
 
 ### Булевы поля (3)
 
+> Фрагмент. Нужны импорты и данные из контекста примера.
+
 ```tsx
-// Чекбокс
-<Form.Field.Checkbox name="agree" label="Согласен с условиями" />
+<>
+  {/* Чекбокс */}
+  <Form.Field.Checkbox name="agree" label="Согласен с условиями" />
 
-// Переключатель (toggle)
-<Form.Field.Switch name="isActive" label="Активен" />
+  {/* Переключатель (toggle) */}
+  <Form.Field.Switch name="isActive" label="Активен" />
 
-// Checkbox-карточки (multi-select карточками)
-<Form.Field.CheckboxCard name="features" options={featureOptions} />
+  {/* Checkbox-карточки (multi-select карточками) */}
+  <Form.Field.CheckboxCard name="features" options={featureOptions} />
+</>
 ```
 
 ### Поля выбора (10)
 
+> Фрагмент. Нужны импорты и данные из контекста примера.
+
 ```tsx
-// Стилизованный select (Chakra)
-<Form.Field.Select name="category" options={categoryOptions} />
+<>
+  {/* Стилизованный select (Chakra) */}
+  <Form.Field.Select name="category" options={categoryOptions} />
 
-// Нативный select (быстрее на мобилках)
-<Form.Field.NativeSelect name="country" options={countryOptions} />
+  {/* Нативный select (быстрее на мобилках) */}
+  <Form.Field.NativeSelect name="country" options={countryOptions} />
 
-// Каскадный select (страна → город → район)
-<Form.Field.CascadingSelect name="region" levels={regionLevels} />
+  {/* Каскадный select (страна → город → район) */}
+  <Form.Field.CascadingSelect name="region" dependsOn="country" loadOptions={loadRegions} />
 
-// Searchable select (ввод + фильтрация + группы)
-<Form.Field.Combobox name="city" options={cityOptions} />
+  {/* Searchable select (ввод + фильтрация + группы) */}
+  <Form.Field.Combobox name="city" options={cityOptions} />
 
-// Автокомплит (подсказки при вводе)
-<Form.Field.Autocomplete name="tag" suggestions={tagSuggestions} />
+  {/* Автокомплит (подсказки при вводе) */}
+  <Form.Field.Autocomplete name="tag" suggestions={tagSuggestions} />
 
-// Listbox (single или multi select с клавиатурной навигацией)
-<Form.Field.Listbox name="roles" options={roleOptions} multiple />
+  {/* Listbox (single или multi select с клавиатурной навигацией) */}
+  <Form.Field.Listbox name="roles" options={roleOptions} selectionMode="multiple" />
 
-// Radio-группа (кнопки в ряд)
-<Form.Field.RadioGroup name="size" options={sizeOptions} />
+  {/* Radio-группа (кнопки в ряд) */}
+  <Form.Field.RadioGroup name="size" options={sizeOptions} />
 
-// Radio-карточки (большие кликабельные карточки)
-<Form.Field.RadioCard name="plan" options={planOptions} />
+  {/* Radio-карточки (большие кликабельные карточки) */}
+  <Form.Field.RadioCard name="plan" options={planOptions} />
 
-// Segmented control (как табы, но для выбора)
-<Form.Field.SegmentedGroup name="billing" options={billingOptions} />
+  {/* Segmented control (как табы, но для выбора) */}
+  <Form.Field.SegmentedGroup name="billing" options={billingOptions} />
 
-// Теги (ввод + Enter = тег, крестик = удаление)
-<Form.Field.Tags name="skills" />
+  {/* Теги (ввод + Enter = тег, крестик = удаление) */}
+  <Form.Field.Tags name="skills" />
+</>
 ```
 
-`Combobox` — один из самых сложных компонентов. Поддерживает группы опций, асинхронную загрузку, кастомный рендер элементов, клавиатурную навигацию, и автоматический fallback на `NativeSelect` если опций меньше 5.
+`Combobox` — один из самых сложных компонентов. Поддерживает группы опций, асинхронную загрузку, кастомный рендер элементов, клавиатурную навигацию, .
 
 `RadioCard` — отличный UX для выбора тарифа или плана. Каждая опция — карточка с иконкой, заголовком и описанием.
 
 ### Специальные поля (7)
 
+Пример использует локальный провайдер с двумя подсказками. Передавайте явный `provider` для `City` в браузерной сборке @letar/forms 3.1.1, где глобальный `process` отсутствует. Для настоящего поиска замените список вызовом вашего сервера.
+
 ```tsx
-// Телефон с маской и флагом страны
-<Form.Field.Phone name="phone" />
+import { createForm } from '@letar/forms'
 
-// Адрес с автоподсказками (DaData)
-<Form.Field.Address name="address" />
+const demoProvider = {
+  async getSuggestions(query: string) {
+    return ['Москва', 'Москва, Тверская улица']
+      .filter((value) => value.toLowerCase().includes(query.toLowerCase()))
+      .map((value) => ({ label: value, value }))
+  },
+}
 
-// Город с поиском (DaData)
-<Form.Field.City name="city" />
+const AppForm = createForm({ addressProvider: demoProvider })
 
-// PIN-код (4-6 отдельных цифр)
-<Form.Field.PinInput name="code" length={6} />
+export function Example() {
+  return (
+    <AppForm
+      initialValue={{ phone: '', address: '', city: '', code: '', otp: '', brandColor: '', avatar: [] }}
+      onSubmit={() => console.info('Проверка пройдена')}
+    >
+      {/* Телефон с маской и флагом страны */}
+      <AppForm.Field.Phone name="phone" />
 
-// OTP-код (одноразовый, с таймером)
-<Form.Field.OTPInput name="otp" length={4} />
+      {/* Адрес с автоподсказками */}
+      <AppForm.Field.Address name="address" valueOnly />
 
-// Выбор цвета (палитра + hex input)
-<Form.Field.ColorPicker name="brandColor" />
+      {/* Город с поиском */}
+      <AppForm.Field.City name="city" source="provider" />
 
-// Загрузка файлов (drag & drop + preview)
-<Form.Field.FileUpload name="avatar" accept="image/*" maxSize={5_000_000} />
+      {/* PIN-код (4-6 отдельных цифр) */}
+      <AppForm.Field.PinInput name="code" count={6} />
+
+      {/* OTP-код (одноразовый, с таймером) */}
+      <AppForm.Field.OTPInput name="otp" length={4} />
+
+      {/* Выбор цвета (палитра + hex input) */}
+      <AppForm.Field.ColorPicker name="brandColor" />
+
+      {/* Выбор файлов через drag & drop */}
+      <AppForm.Field.FileUpload name="avatar" accept="image/*" variant="dropzone" maxFileSize={5_000_000} />
+    </AppForm>
+  )
+}
 ```
 
 ### Опросные поля (4)
 
+> Фрагмент. Нужны импорты и данные из контекста примера.
+
 ```tsx
-// Матричный выбор (вопросы × варианты ответов)
-<Form.Field.MatrixChoice
-  name="satisfaction"
-  questions={['Качество', 'Цена', 'Сервис']}
-  answers={['Плохо', 'Средне', 'Хорошо', 'Отлично']}
-/>
+<>
+  {/* Матричный выбор (вопросы × варианты ответов) */}
+  <Form.Field.MatrixChoice
+    name="satisfaction"
+    rows={[{ value: 'quality', label: 'Качество' }, { value: 'price', label: 'Цена' }]}
+    columns={[{ value: 'bad', label: 'Плохо' }, { value: 'good', label: 'Хорошо' }]}
+  />
 
-// Выбор по картинкам (сетка с изображениями)
-<Form.Field.ImageChoice name="style" options={styleOptions} columns={3} />
+  {/* Выбор по картинкам (сетка с изображениями) */}
+  <Form.Field.ImageChoice name="style" options={styleOptions} columns={3} />
 
-// Шкала Лайкерта (5-7 баллов)
-<Form.Field.Likert name="agreement" scale={5} labels={['Не согласен', 'Согласен']} />
+  {/* Шкала Лайкерта (5-7 баллов) */}
+  <Form.Field.Likert
+    name="agreement"
+    anchors={['Не согласен', 'Скорее не согласен', 'Нейтрально', 'Скорее согласен', 'Согласен']}
+  />
 
-// Да/Нет (кнопки, палец вверх/вниз или эмодзи)
-<Form.Field.YesNo name="recommend" variant="thumbs" />
+  {/* Да/Нет (кнопки, палец вверх/вниз или эмодзи) */}
+  <Form.Field.YesNo name="recommend" variant="thumbs" />
+</>
 ```
 
 `MatrixChoice` — незаменим для опросов удовлетворённости. Рендерит таблицу с вопросами по строкам и вариантами ответов по столбцам. Поддерживает клавиатурную навигацию (стрелки, Enter/Space).
 
 ### Табличные поля (2)
 
-```tsx
-// Редактируемая таблица (inline-редактирование, DnD сортировка)
-<AppForm.Field.TableEditor
-  name="items"
-  columns={[
-    { name: 'product', width: '40%' },
-    { name: 'qty', width: '15%', align: 'right' },
-    { name: 'price', width: '15%', align: 'right' },
-    { name: 'total', computed: (row) => row.qty * row.price, label: 'Итого' },
-  ]}
-  addLabel="Добавить товар"
-  footer={[{ column: 'total', aggregate: 'sum', label: 'Итого:' }]}
-/>
+> Фрагмент. Нужны импорты и данные из контекста примера.
 
-// Продвинутая таблица данных (сортировка, фильтрация, виртуализация)
-<AppForm.Field.DataGrid
-  name="products"
-  columns={productColumns}
-  enableSorting
-  enableFiltering
-  enableColumnResizing
-  virtualizeRows
-/>
+```tsx
+<>
+  {/* Редактируемая таблица (inline-редактирование, DnD сортировка) */}
+  <AppForm.Field.TableEditor
+    name="items"
+    columns={[
+      { name: 'product', width: '40%' },
+      { name: 'qty', width: '15%', align: 'right' },
+      { name: 'price', width: '15%', align: 'right' },
+      { name: 'total', computed: (row) => Number(row.qty) * Number(row.price), label: 'Итого' },
+    ]}
+    sortable
+    addLabel="Добавить товар"
+    footer={[{ column: 'total', aggregate: 'sum', label: 'Итого:' }]}
+  />
+
+  {/* Продвинутая таблица данных (сортировка, фильтрация, виртуализация) */}
+  <AppForm.Field.DataGrid
+    name="products"
+    columns={[{ name: 'title', label: 'Название', filter: 'text' }]}
+    columnResizing
+    virtualized
+  />
+</>
 ```
 
 > С 3.0.0 `DataGrid`, `TableEditor` не входят в ядро: `AppForm` — инстанс `createForm({ extraFields: { DataGrid: FieldDataGrid, TableEditor: FieldTableEditor } })`, компоненты — из `@letar/forms/data-grid`, `@letar/forms/table-editor`. Подробнее — [MIGRATION-3](../docs/MIGRATION-3.md).
@@ -247,6 +302,8 @@
 `DataGrid` — построен на TanStack Table v8. Поддерживает виртуализацию для 1000+ строк, ресайз колонок, diff-подсветку изменённых ячеек.
 
 ### Платёжные поля (1)
+
+> Фрагмент. Нужны импорты и данные из контекста примера.
 
 ```tsx
 // Кредитная карта (номер + срок + CVC)
@@ -264,42 +321,60 @@
 
 ### Защитные поля (3)
 
+Фрагмент клиентской формы Turnstile. Передайте публичный ключ сайта и обработчик `save`. Приложение должно проверять токен на сервере перед обработкой отправки.
+
 ```tsx
-// 1. Honeypot — невидимая ловушка для ботов
-<HoneypotField />
+import { CAPTCHA_TOKEN_FIELD, Form } from '@letar/forms'
+import { z } from 'zod/v4'
 
-// 2. Rate Limiting — троттлинг повторных сабмитов
-const { isBlocked, remaining, secondsLeft } = useRateLimit({
-  maxSubmits: 3,
-  windowMs: 60_000,
-})
+const schema = z.object({ email: z.email(), [CAPTCHA_TOKEN_FIELD]: z.string().min(1) })
 
-// 3. CAPTCHA (Cloudflare Turnstile / Google reCAPTCHA / hCaptcha)
-<Form.Captcha />
+function ContactForm({ siteKey, save }: {
+  siteKey: string
+  save: (value: z.output<typeof schema>) => Promise<void>
+}) {
+  return (
+    <Form
+      schema={schema}
+      initialValue={{ email: '', [CAPTCHA_TOKEN_FIELD]: '' }}
+      onSubmit={save}
+      honeypot
+      rateLimit={{ maxSubmits: 3, windowMs: 60_000 }}
+    >
+      <Form.Field.String name="email" />
+      <Form.Captcha provider="turnstile" siteKey={siteKey} />
+      <Form.Button.Submit>Отправить</Form.Button.Submit>
+    </Form>
+  )
+}
 ```
 
 Три уровня защиты, от пассивного к активному:
 
-- **`HoneypotField`** — рендерит скрытое поле, которое пользователь не видит, а бот заполняет. `useHoneypotCheck()` возвращает `isBot()` для блокировки сабмита. Ноль friction для пользователя.
-- **`useRateLimit`** — клиентский троттлинг: не больше N сабмитов за период. Возвращает `isBlocked`, `remaining`, `secondsLeft` для отображения таймера. Состояние хранится в sessionStorage.
+- **`honeypot`** включает скрытое поле. Форма блокирует отправку, если оно заполнено.
+- **`rateLimit`** ограничивает число попыток отправки в браузере. Счётчик хранится в `sessionStorage`.
 - **`Captcha`** — провайдер-абстракция для CAPTCHA. Lazy-загрузка скрипта, серверная верификация через `verifyCaptcha()`. Подключается через `createForm({ captcha: { provider: 'turnstile', siteKey: '...' } })`.
 
 ### Утилитарные поля (3)
 
+> Фрагмент. Нужны импорты и данные из контекста примера.
+
 ```tsx
-// Скрытое поле (не рендерится в DOM, только состояние)
-<Form.Field.Hidden name="utm_source" value="landing" />
+<>
+  {/* Скрытое поле (не рендерится в DOM, только состояние) */}
+  <Form.Field.Hidden name="utm_source" value="landing" />
 
-// Вычисляемое поле (read-only, авто-пересчёт)
-<Form.Field.Calculated
-  name="total"
-  compute={(v) => v.price * v.qty}
-  format={(v) => `${v.toLocaleString()} ₽`}
-  deps={['price', 'qty']}
-/>
+  {/* Вычисляемое поле (read-only, авто-пересчёт) */}
+  <Form.Field.Calculated
+    name="total"
+    compute={(v) => Number(v.price) * Number(v.qty)}
+    format={(v) => `${Number(v).toLocaleString()} ₽`}
+    deps={['price', 'qty']}
+  />
 
-// Автоматический выбор компонента по Zod-схеме
-<Form.Field.Auto name="anyField" />
+  {/* Автоматический выбор компонента по Zod-схеме */}
+  <Form.Field.Auto name="anyField" />
+</>
 ```
 
 `Calculated` — автоматически обновляется при изменении зависимых полей. Отображает отформатированное значение, но хранит числовое. `Hidden` — для UTM-меток, referral-кодов, и прочих скрытых данных.
@@ -334,42 +409,50 @@ import { FormReadOnlyView } from '@letar/forms'
 
 Отдельный namespace `Form.Document.*` для реквизитов и документов РФ:
 
+> Фрагмент. Нужны импорты и данные из контекста примера.
+
 ```tsx
-<Form.Document.INN name="inn" />         // ИНН (10/12 цифр, контрольная сумма)
-<Form.Document.KPP name="kpp" />         // КПП (9 цифр)
-<Form.Document.OGRN name="ogrn" />       // ОГРН (13 цифр, контрольная сумма)
-<Form.Document.OGRNIP name="ogrnip" />   // ОГРНИП (15 цифр)
-<Form.Document.BIK name="bik" />         // БИК (9 цифр)
-<Form.Document.BankAccount name="account" />    // Расчётный счёт (20 цифр)
-<Form.Document.CorrAccount name="corr" />       // Корр. счёт (20 цифр)
-<Form.Document.SNILS name="snils" />     // СНИЛС (11 цифр, маска ___-___-___ __)
-<Form.Document.Passport name="passport" /> // Паспорт (серия + номер)
+<>
+  <Form.Document.INN name="inn" />
+  <Form.Document.KPP name="kpp" />
+  <Form.Document.OGRN name="ogrn" />
+  <Form.Document.BIK name="bik" />
+  <Form.Document.BankAccount name="account" />
+  <Form.Document.CorrAccount name="corr" />
+  <Form.Document.SNILS name="snils" />
+  <Form.Document.DepartmentCode name="departmentCode" />
+  <Form.Document.Passport name="passport" />
+</>
 ```
 
 Каждый компонент включает маску ввода, алгоритмическую валидацию контрольных сумм (где применимо) и форматированный вывод.
 
-Маски ввода встроены в библиотеку. `Address` и `City` работают через подключаемый `AddressProvider` — по умолчанию DaData, но можно подключить любой сервис геокодинга.
+Маски ввода встроены в библиотеку. Для подсказок адресов подключите `AddressProvider`, который обращается к вашему серверу или сервису геокодинга.
 
 `FileUpload` — один из самых функциональных компонентов:
 
+> Фрагмент. Нужны импорты и данные из контекста примера.
+
 ```tsx
-// Одиночный файл с превью
-<Form.Field.FileUpload name="avatar" accept="image/*" maxSize={5_000_000} />
+<>
+  {/* Одиночное изображение */}
+  <Form.Field.FileUpload name="avatar" accept="image/*" maxFileSize={5_000_000} />
 
-// Множественная загрузка
-<Form.Field.FileUpload name="photos" accept="image/*" multiple maxFiles={10} />
+  {/* Множественная загрузка */}
+  <Form.Field.FileUpload name="photos" accept="image/*" maxFiles={10} />
 
-// Документы (без превью)
-<Form.Field.FileUpload name="contract" accept=".pdf,.docx" maxSize={10_000_000} />
+  {/* Один документ */}
+  <Form.Field.FileUpload name="contract" accept=".pdf,.docx" maxFileSize={10_000_000} />
+</>
 ```
 
 Возможности:
 
 - **Drag & drop** зона с анимацией при перетаскивании
 - **Preview** для изображений (thumbnail до загрузки)
-- **Прогресс** загрузки для каждого файла
-- **Валидация** через Zod: `accept` фильтрует типы, `maxSize` ограничивает размер
-- **Удаление** загруженных файлов по крестику
+- **Ограничения** по числу файлов и размеру
+- Фильтры выбора файлов действуют на клиенте. Значение поля имеет тип File[].
+- Удаление выбранного файла из списка
 - **Offline-поддержка** — файлы сохраняются в IndexedDB при оффлайн-отправке (подробнее — в [статье 9: offline](09-offline-first.md))
 
 Подробнее — в [документации File Upload](https://forms.letar.best/ru/docs/guides/file-upload).
@@ -378,45 +461,54 @@ import { FormReadOnlyView } from '@letar/forms'
 
 ## Как создать кастомное поле
 
-Все 50+ полей построены на одном паттерне. Создать своё — 20 строк:
+Палитра получает полный путь поля через FormField, а читает и записывает значение через useFieldActions().
 
 ```tsx
-import { useFieldContext } from '@letar/forms'
+import { Button, HStack } from '@chakra-ui/react'
+import { FormField, useFieldActions } from '@letar/forms'
 
-function FieldColorPalette({ colors = ['#ff0000', '#00ff00', '#0000ff'] }) {
-  const { value, handleChange, meta } = useFieldContext<string>()
+function Palette({ name, colors }: { name: string; colors: string[] }) {
+  const field = useFieldActions<string>(name)
 
   return (
     <HStack gap={2}>
       {colors.map((color) => (
-        <Box
+        <Button
           key={color}
-          w={8}
-          h={8}
+          type="button"
           bg={color}
-          borderRadius="full"
-          cursor="pointer"
-          border={value === color ? '3px solid black' : '1px solid gray'}
-          onClick={() => handleChange(color)}
+          aria-label={color}
+          aria-pressed={field.value === color}
+          onClick={() => field.onChange(color)}
         />
       ))}
     </HStack>
   )
 }
+
+function FieldColorPalette({ name, colors }: { name: string; colors: string[] }) {
+  return (
+    <FormField name={name}>
+      {({ name: fieldName }) => <Palette name={fieldName} colors={colors} />}
+    </FormField>
+  )
+}
 ```
 
-`useFieldContext()` даёт:
+`useFieldActions()` даёт:
 
 - `value` — текущее значение поля
-- `handleChange(newValue)` — обновить значение
-- `handleBlur()` — тригер blur-валидации
-- `meta` — UI-метаданные из Zod `.meta()`
+- `onChange(newValue)` — обновить значение
+- `validate()` — запустить проверку
 - `errors` — ошибки валидации
-- `fieldApi` — полный TanStack Form field API
 
 Зарегистрируйте через `createForm`:
 
-```typescript
+Добавьте регистрацию в тот же модуль, где объявлен `FieldColorPalette`.
+
+```tsx
+import { createForm } from '@letar/forms'
+
 const AppForm = createForm({
   extraFields: {
     ColorPalette: FieldColorPalette,
@@ -424,7 +516,13 @@ const AppForm = createForm({
 })
 
 // Использование
-<AppForm.Field.ColorPalette name="themeColor" colors={brandColors} />
+export function Example() {
+  return (
+    <AppForm initialValue={{ themeColor: '#ae2929' }} onSubmit={() => console.info('Проверка пройдена')}>
+      <AppForm.Field.ColorPalette name="themeColor" colors={['#ae2929', '#1d648b']} />
+    </AppForm>
+  )
+}
 ```
 
 ---
@@ -433,7 +531,9 @@ const AppForm = createForm({
 
 Когда вы используете `Form.FromSchema` или `Form.AutoFields`, библиотека сама решает, какой компонент рендерить:
 
-```typescript
+> Схема выбора компонентов. Подключаемые поля требуют регистрации.
+
+```text
 // Внутренний маппинг Zod type → компонент
 z.string()                    → FieldString
 z.string().email()            → FieldString (type="email")
@@ -441,7 +541,7 @@ z.string().max(500)           → FieldTextarea (порог: 200)
 z.number()                    → FieldNumber
 z.boolean()                   → FieldCheckbox
 z.date()                      → FieldDate
-z.enum(['a', 'b', 'c'])      → FieldNativeSelect
+z.enum(['a', 'b', 'c'])        → FieldNativeSelect
 z.array(z.string())           → FieldTags
 
 // Переопределение через meta
@@ -461,6 +561,8 @@ z.string().meta({ ui: { fieldType: 'richText' } })  → FieldRichText
 ## Примеры из продакшена
 
 ### E-commerce: карточка товара
+
+> Фрагмент схемы. Импортируйте `z` из `zod/v4`.
 
 ```tsx
 const ProductSchema = z.object({
@@ -494,31 +596,45 @@ const ProductSchema = z.object({
     .min(0)
     .max(5)
     .meta({
-      ui: { title: 'Рейтинг', fieldType: 'rating' },
+      ui: { title: 'Рейтинг', fieldType: 'rating', fieldProps: { count: 5 } },
     }),
   color: z.string().meta({
     ui: { title: 'Цвет', fieldType: 'colorPicker' },
   }),
-  images: z.array(z.string()).meta({
-    ui: { title: 'Фотографии', fieldType: 'fileUpload', fieldProps: { accept: 'image/*', multiple: true } },
+  images: z.array(z.file()).meta({
+    ui: { title: 'Фотографии', fieldType: 'fileUpload', fieldProps: { accept: 'image/*', maxFiles: 10 } },
   }),
 })
 ```
 
 ### Автошкола: расписание инструктора
 
+> Фрагмент схемы. Импортируйте `z` из `zod/v4`.
+
 ```tsx
+const timeSlot = z.object({ open: z.string(), close: z.string() }).nullable()
+
 const InstructorSchema = z.object({
   name: z.string().meta({ ui: { title: 'ФИО инструктора' } }),
   phone: z.string().meta({ ui: { title: 'Телефон', fieldType: 'phone' } }),
   car: z.string().meta({ ui: { title: 'Автомобиль' } }),
-  schedule: z.any().meta({
+  schedule: z.object({
+    monday: timeSlot,
+    tuesday: timeSlot,
+    wednesday: timeSlot,
+    thursday: timeSlot,
+    friday: timeSlot,
+    saturday: timeSlot,
+    sunday: timeSlot,
+  }).meta({
     ui: { title: 'Расписание занятий', fieldType: 'schedule' },
   }),
 })
 ```
 
 ### Контактная форма с адресом
+
+> Фрагмент схемы. Импортируйте `z` из `zod/v4` и возьмите `demoProvider` из примера «Специальные поля».
 
 ```tsx
 const ContactSchema = z.object({
@@ -528,8 +644,12 @@ const ContactSchema = z.object({
     .string()
     .email()
     .meta({ ui: { title: 'Email' } }),
-  city: z.string().meta({ ui: { title: 'Город', fieldType: 'city' } }),
-  address: z.string().meta({ ui: { title: 'Адрес', fieldType: 'address' } }),
+  city: z.string().meta({
+    ui: { title: 'Город', fieldType: 'city', fieldProps: { provider: demoProvider, source: 'provider' } },
+  }),
+  address: z.string().meta({
+    ui: { title: 'Адрес', fieldType: 'address', fieldProps: { provider: demoProvider, valueOnly: true } },
+  }),
   message: z
     .string()
     .max(1000)
@@ -541,21 +661,21 @@ const ContactSchema = z.object({
 
 ## Итоги
 
-| Категория    | Кол-во | Примеры                                                      |
-| ------------ | ------ | ------------------------------------------------------------ |
-| Текстовые    | 7      | String, Textarea, Password, RichText, Editable, MaskedInput  |
-| Числовые     | 6      | Number, Slider, Rating, Currency, Percentage, NumberInput    |
-| Дата/время   | 6      | Date, DateRange, DateTimePicker, Time, Duration, Schedule    |
-| Выбор        | 10     | Select, Combobox, RadioGroup, RadioCard, Tags, Listbox, ...  |
-| Специальные  | 7      | Phone, Address, City, FileUpload, PinInput, ColorPicker, OTP |
-| Булевы       | 3      | Checkbox, Switch, CheckboxCard                               |
-| Опросные     | 4      | MatrixChoice, ImageChoice, Likert, YesNo                     |
-| Табличные    | 2      | TableEditor, DataGrid                                        |
-| Платёжные    | 1      | CreditCard                                                   |
-| Защитные     | 3      | Honeypot, RateLimit, Captcha                                 |
-| Утилитарные  | 3      | Hidden, Calculated, Auto                                     |
-| Аудит/Чтение | 2      | FormComparison, FormReadOnlyView                             |
-| Документы РФ | 9      | INN, KPP, OGRN, BIK, BankAccount, SNILS, Passport, ...       |
+| Категория                      | Примеры                                                                         |
+| ------------------------------ | ------------------------------------------------------------------------------- |
+| Текст                          | `String`, `Textarea`, `Password`, `RichText`, `MaskedInput`                     |
+| Числа                          | `Number`, `Slider`, `Rating`, `Currency`, `Percentage`                          |
+| Дата и время                   | `Date`, `DateRange`, `DateTimePicker`, `Duration`, `Schedule`                   |
+| Выбор                          | `Select`, `Combobox`, `RadioGroup`, `RadioCard`, `Tags`, `Listbox`              |
+| Ввод данных                    | `Phone`, `Address`, `City`, `FileUpload`, `PinInput`, `ColorPicker`, `OTPInput` |
+| Флаги и группы                 | `Checkbox`, `Switch`, `CheckboxCard`                                            |
+| Опросы                         | `MatrixChoice`, `ImageChoice`, `Likert`, `YesNo`                                |
+| Таблицы                        | `TableEditor`, `DataGrid`                                                       |
+| Платёжные реквизиты            | `CreditCard`                                                                    |
+| Защита отправки                | `honeypot`, `rateLimit`, `Form.Captcha`                                         |
+| Скрытые и вычисляемые значения | `Hidden`, `Calculated`                                                          |
+| Просмотр данных                | `FormComparison`, `FormReadOnlyView`                                            |
+| Документы РФ                   | `INN`, `KPP`, `OGRN`, `BIK`, `BankAccount`, `SNILS`, `Passport`                 |
 
 Для нестандартных сценариев регистрируем кастомные поля через `createForm({ extraFields })`.
 

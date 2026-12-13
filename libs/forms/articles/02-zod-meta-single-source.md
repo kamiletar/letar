@@ -1,12 +1,14 @@
 # Zod .meta() — одна схема для валидации, UI и доступности
 
+> Примеры независимы. Для Chakra UI подключите провайдер из [быстрого старта](00-quick-start.md). В Next.js компоненты с хуками поместите в клиентский модуль.
+
 > **Уровень сложности:** Средний
 
 **TL;DR:**
 
 - В классическом подходе одно поле формы описано в 2-3 местах: Zod-схема, JSX-пропсы, HTML-атрибуты. Рассинхронизация — вопрос времени.
 - Zod v4 `.meta()` позволяет хранить label, placeholder и helperText прямо в схеме валидации.
-- Результат: 80 строк JSX → 8. Одна схема = единственный источник правды.
+- Схема задаёт правила проверки и общие UI-метаданные. JSX определяет раскладку и выбор явно указанных компонентов.
 
 **Кому полезно:**
 
@@ -41,22 +43,31 @@
 В [прошлой статье](01-why-forms-hurt.md) мы показали классическую боль React-форм. Давайте присмотримся к одному конкретному полю — email:
 
 ```tsx
+import { Field, Input } from '@chakra-ui/react'
+import { z } from 'zod/v4'
+const error: string | undefined = 'Проверьте адрес'
 // 1. Zod-схема (валидация)
 const schema = z.object({
   email: z.string().email('Некорректный email').max(255),
 })
 
 // 2. JSX (UI-метаданные)
-<FormControl>
-  <FormLabel>Email</FormLabel>
-  <Input
-    placeholder="user@example.com"
-    type="email"
-    maxLength={255}
-  />
-  <FormHelperText>Используется для входа</FormHelperText>
-  <FormErrorMessage>{error}</FormErrorMessage>
-</FormControl>
+export function Example() {
+  return (
+    <>
+      <Field.Root invalid={Boolean(error)}>
+        <Field.Label>Email</Field.Label>
+        <Input
+          placeholder="user@example.com"
+          type="email"
+          maxLength={255}
+        />
+        <Field.HelperText>Используется для входа</Field.HelperText>
+        <Field.ErrorText>{error}</Field.ErrorText>
+      </Field.Root>
+    </>
+  )
+}
 ```
 
 Видите проблему? Одно поле — и уже два файла знают про него разное:
@@ -128,6 +139,8 @@ const UserSchema = z.object({
 
 А JSX остаётся чистым:
 
+> Фрагмент. Нужны импорты и данные из контекста примера.
+
 ```tsx
 <Form schema={UserSchema} initialValue={data} onSubmit={save}>
   <Form.Field.String name="email" />
@@ -151,7 +164,9 @@ const UserSchema = z.object({
 2. Находит поле по пути (`email`)
 3. Извлекает `.meta()` через внутренний API Zod
 
-```typescript
+> Псевдокод для пояснения принципа. В библиотеке обработка схемы подробнее.
+
+```text
 // Упрощённая версия нашего schema-meta.ts
 function getFieldMeta(schema, path) {
   // Навигация по вложенным путям: "user.address.city"
@@ -179,7 +194,7 @@ function getFieldMeta(schema, path) {
 
 Ключевой момент — **unwrapping**. В Zod v4 одно поле может быть обёрнуто в несколько слоёв:
 
-```
+```ts
 z.string().email().optional().default('').pipe(z.string().trim())
 ```
 
@@ -189,7 +204,9 @@ z.string().email().optional().default('').pipe(z.string().trim())
 
 Помимо `.meta()`, мы извлекаем ограничения из самой Zod-схемы:
 
-```typescript
+> Псевдокод для пояснения принципа. В библиотеке обработка схемы подробнее.
+
+```text
 function extractConstraints(schema) {
   const checks = schema._zod?.def?.checks ?? []
   const constraints = {}
@@ -243,6 +260,8 @@ z.number().min(0).max(10)
 Иногда нужно переопределить то, что в схеме. Приоритет всегда в пользу явного пропса:
 
 ```tsx
+import { Form } from '@letar/forms'
+import { z } from 'zod/v4'
 const Schema = z.object({
   title: z.string().meta({
     ui: { title: 'Название', placeholder: 'Введите...' },
@@ -250,12 +269,17 @@ const Schema = z.object({
 })
 
 // Используем метаданные из схемы
-<Form.Field.String name="title" />
-// → label="Название", placeholder="Введите..."
+export function Example({ custom }: { custom: boolean }) {
+  return (
+    <Form schema={Schema} initialValue={{ title: '' }} onSubmit={() => console.info('Проверка пройдена')}>
+      {!custom && <Form.Field.String name="title" />}
+      {/* label="Название", placeholder="Введите..." */}
 
-// Переопределяем
-<Form.Field.String name="title" label="Заголовок статьи" placeholder="О чём пишем?" />
-// → label="Заголовок статьи", placeholder="О чём пишем?"
+      {/* Переопределяем */}
+      {custom && <Form.Field.String name="title" label="Заголовок статьи" placeholder="О чём пишем?" />}
+    </Form>
+  )
+}
 ```
 
 Это важно для кейсов, когда одна схема используется в разных контекстах (создание vs редактирование).
@@ -307,7 +331,7 @@ const ProductSchema = z.object({
 
 ### Автоматический HTML autocomplete
 
-Есть ещё один тип метаданных, который большинство библиотек игнорирует — атрибут `autocomplete`. Мобильные браузеры и менеджеры паролей используют его для автозаполнения: имя, email, телефон, адрес, данные карты. По стандарту WCAG 1.3.5, `autocomplete` обязателен для accessibility.
+Есть ещё один тип метаданных, который большинство библиотек игнорирует — атрибут `autocomplete`. Мобильные браузеры и менеджеры паролей используют его для автозаполнения: имя, email, телефон, адрес, данные карты. Для полей персональных данных корректный `autocomplete` помогает определить назначение ввода по WCAG 1.3.5.
 
 `@letar/forms` проставляет его **автоматически** — по имени поля:
 
@@ -341,6 +365,8 @@ z.string().meta({ autocomplete: 'shipping street-address' })
 Метаданные работают на любой глубине вложенности:
 
 ```tsx
+import { Form } from '@letar/forms'
+import { z } from 'zod/v4'
 const OrderSchema = z.object({
   customer: z.object({
     name: z.string().meta({ ui: { title: 'Имя клиента' } }),
@@ -353,25 +379,47 @@ const OrderSchema = z.object({
     z.object({
       product: z.string().meta({ ui: { title: 'Товар' } }),
       quantity: z.number().min(1).meta({ ui: { title: 'Кол-во' } }),
-    })
+    }),
   ),
 })
 
+const data = { customer: { name: 'Иван', phone: '+79991234567' }, items: [{ product: 'Книга', quantity: 1 }] }
+
+async function save(value: z.input<typeof OrderSchema>) {
+  console.info('Проверка пройдена')
+}
+
 // JSX: чистая вёрстка
-<Form schema={OrderSchema} initialValue={data} onSubmit={save}>
-  <Form.Group name="customer">
-    <Form.Field.String name="name" />
-    <Form.Field.Phone name="phone" />
-  </Form.Group>
+export function Example() {
+  return (
+    <>
+      <Form schema={OrderSchema} initialValue={data} onSubmit={save}>
+        <Form.Group name="customer">
+          <Form.Field.String name="name" />
+          <Form.Field.Phone name="phone" />
+        </Form.Group>
 
-  <Form.Group.List name="items">
-    <Form.Field.String name="product" />
-    <Form.Field.Number name="quantity" />
-    <Form.Group.List.Button.Add>+ Добавить товар</Form.Group.List.Button.Add>
-  </Form.Group.List>
+        <Form.Group.List
+          name="items"
+          wrapper={({ children }) => (
+            <>
+              {children}
+              <Form.Group.List.Button.Add defaultValue={{ product: '', quantity: 1 }}>
+                Добавить товар
+              </Form.Group.List.Button.Add>
+            </>
+          )}
+        >
+          <Form.Field.String name="product" />
+          <Form.Field.Number name="quantity" />
+          <Form.Group.List.Button.Remove>Удалить товар</Form.Group.List.Button.Remove>
+        </Form.Group.List>
 
-  <Form.Button.Submit />
-</Form>
+        <Form.Button.Submit>Сохранить</Form.Button.Submit>
+      </Form>
+    </>
+  )
+}
 ```
 
 `getFieldMeta(schema, 'customer.phone')` — библиотека автоматически навигирует сквозь вложенные объекты и массивы.
@@ -380,9 +428,15 @@ const OrderSchema = z.object({
 
 ## Сравнение: до и после
 
+В первом примере используются `react-hook-form` и `@hookform/resolvers` для подключения Zod.
+
 ### До (React Hook Form + Zod + Chakra UI)
 
 ```tsx
+import { Button, Field, Input, Textarea } from '@chakra-ui/react'
+import { zodResolver } from '@hookform/resolvers/zod'
+import { useForm } from 'react-hook-form'
+import { z } from 'zod/v4'
 // schema.ts
 const schema = z.object({
   name: z.string().min(2).max(100),
@@ -392,51 +446,59 @@ const schema = z.object({
   bio: z.string().max(500).optional(),
 })
 
-// form.tsx — 80+ строк
-<form onSubmit={handleSubmit(onSubmit)}>
-  <FormControl isInvalid={!!errors.name}>
-    <FormLabel>Имя</FormLabel>
-    <Input placeholder="Иван Иванов" maxLength={100} {...register('name')} />
-    <FormErrorMessage>{errors.name?.message}</FormErrorMessage>
-  </FormControl>
+// form.tsx
+export function ProfileForm() {
+  const { handleSubmit, register, formState: { errors } } = useForm<z.input<typeof schema>>({
+    resolver: zodResolver(schema),
+  })
+  const onSubmit = () => console.info('Проверка пройдена')
+  return (
+    <form onSubmit={handleSubmit(onSubmit)}>
+      <Field.Root invalid={!!errors.name}>
+        <Field.Label>Имя</Field.Label>
+        <Input placeholder="Иван Иванов" maxLength={100} {...register('name')} />
+        <Field.ErrorText>{errors.name?.message}</Field.ErrorText>
+      </Field.Root>
 
-  <FormControl isInvalid={!!errors.email}>
-    <FormLabel>Email</FormLabel>
-    <Input placeholder="user@example.com" type="email" {...register('email')} />
-    <FormErrorMessage>{errors.email?.message}</FormErrorMessage>
-  </FormControl>
+      <Field.Root invalid={!!errors.email}>
+        <Field.Label>Email</Field.Label>
+        <Input placeholder="user@example.com" type="email" {...register('email')} />
+        <Field.ErrorText>{errors.email?.message}</Field.ErrorText>
+      </Field.Root>
 
-  <FormControl isInvalid={!!errors.phone}>
-    <FormLabel>Телефон</FormLabel>
-    <Input placeholder="+7 (999) 123-45-67" type="tel" {...register('phone')} />
-    <FormHelperText>Формат: +7XXXXXXXXXX</FormHelperText>
-    <FormErrorMessage>{errors.phone?.message}</FormErrorMessage>
-  </FormControl>
+      <Field.Root invalid={!!errors.phone}>
+        <Field.Label>Телефон</Field.Label>
+        <Input placeholder="+7 (999) 123-45-67" type="tel" {...register('phone')} />
+        <Field.HelperText>Формат: +7XXXXXXXXXX</Field.HelperText>
+        <Field.ErrorText>{errors.phone?.message}</Field.ErrorText>
+      </Field.Root>
 
-  <FormControl isInvalid={!!errors.age}>
-    <FormLabel>Возраст</FormLabel>
-    <NumberInput min={18} max={150}>
-      <NumberInputField {...register('age', { valueAsNumber: true })} />
-    </NumberInput>
-    <FormErrorMessage>{errors.age?.message}</FormErrorMessage>
-  </FormControl>
+      <Field.Root invalid={!!errors.age}>
+        <Field.Label>Возраст</Field.Label>
+        <Input type="number" min={18} max={150} {...register('age', { valueAsNumber: true })} />
+        <Field.ErrorText>{errors.age?.message}</Field.ErrorText>
+      </Field.Root>
 
-  <FormControl isInvalid={!!errors.bio}>
-    <FormLabel>О себе</FormLabel>
-    <Textarea placeholder="Расскажите о себе..." maxLength={500} {...register('bio')} />
-    <FormHelperText>До 500 символов</FormHelperText>
-    <FormErrorMessage>{errors.bio?.message}</FormErrorMessage>
-  </FormControl>
+      <Field.Root invalid={!!errors.bio}>
+        <Field.Label>О себе</Field.Label>
+        <Textarea placeholder="Расскажите о себе..." maxLength={500} {...register('bio')} />
+        <Field.HelperText>До 500 символов</Field.HelperText>
+        <Field.ErrorText>{errors.bio?.message}</Field.ErrorText>
+      </Field.Root>
 
-  <Button type="submit">Сохранить</Button>
-</form>
+      <Button type="submit">Сохранить</Button>
+    </form>
+  )
+}
 ```
 
-~50 строк JSX, дублирование label/placeholder/maxLength/type.
+В JSX рядом с привязкой поля задаются подпись, подсказка и ограничения ввода.
 
 ### После (@letar/forms)
 
 ```tsx
+import { Form } from '@letar/forms'
+import { z } from 'zod/v4'
 const ProfileSchema = z.object({
   name: z.string().min(2).max(100).meta({
     ui: { title: 'Имя', placeholder: 'Иван Иванов' },
@@ -455,19 +517,31 @@ const ProfileSchema = z.object({
   }),
 })
 
-<Form schema={ProfileSchema} initialValue={data} onSubmit={save}>
-  <Form.Field.String name="name" />
-  <Form.Field.String name="email" />
-  <Form.Field.Phone name="phone" />
-  <Form.Field.Number name="age" />
-  <Form.Field.Textarea name="bio" />
-  <Form.Button.Submit>Сохранить</Form.Button.Submit>
-</Form>
+const data = { name: '', email: '', phone: '', age: 18 }
+
+async function save(value: z.input<typeof ProfileSchema>) {
+  console.info('Проверка пройдена')
+}
+
+export function Example() {
+  return (
+    <Form schema={ProfileSchema} initialValue={data} onSubmit={save}>
+      <Form.Field.String name="name" />
+      <Form.Field.String name="email" />
+      <Form.Field.Phone name="phone" />
+      <Form.Field.Number name="age" />
+      <Form.Field.Textarea name="bio" />
+      <Form.Button.Submit>Сохранить</Form.Button.Submit>
+    </Form>
+  )
+}
 ```
 
-8 строк JSX. Ноль дублирования. `maxLength`, `type`, `min/max` — из Zod автоматически.
+Поля читают доступные ограничения ввода из Zod и используют общие метаданные.
 
 Или совсем коротко:
+
+> Фрагмент. Нужны импорты и данные из контекста примера.
 
 ```tsx
 <Form.FromSchema schema={ProfileSchema} initialValue={data} onSubmit={save} />
@@ -498,10 +572,11 @@ const ProfileSchema = z.object({
 <summary>Установка</summary>
 
 ```bash
-bun add @letar/forms
+npm install @letar/forms@3 @tanstack/react-form@1 @chakra-ui/react@3 @emotion/react zod@4 framer-motion react-icons
 ```
 
 ```tsx
+import { Form } from '@letar/forms'
 import { z } from 'zod/v4'
 
 const Schema = z.object({
@@ -509,11 +584,19 @@ const Schema = z.object({
   name: z.string().min(2).meta({ ui: { title: 'Имя' } }),
 })
 
-<Form schema={Schema} initialValue={{ email: '', name: '' }} onSubmit={save}>
-  <Form.Field.String name="email" />
-  <Form.Field.String name="name" />
-  <Form.Button.Submit>Сохранить</Form.Button.Submit>
-</Form>
+async function save(value: z.input<typeof Schema>) {
+  console.info('Проверка пройдена')
+}
+
+export function Example() {
+  return (
+    <Form schema={Schema} initialValue={{ email: '', name: '' }} onSubmit={save}>
+      <Form.Field.String name="email" />
+      <Form.Field.String name="name" />
+      <Form.Button.Submit>Сохранить</Form.Button.Submit>
+    </Form>
+  )
+}
 ```
 
 </details>

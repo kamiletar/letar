@@ -1,10 +1,12 @@
 # От первой формы до архитектуры: Compound Components, Context и createForm()
 
+> Примеры независимы. Для Chakra UI подключите провайдер из [быстрого старта](00-quick-start.md). В Next.js компоненты с хуками поместите в клиентский модуль.
+
 > **Уровень сложности:** Средний
 
 **TL;DR:**
 
-- Compound Components (`<Form.Field.String>`) дают полный контроль над вёрсткой при типобезопасности на уровне TypeScript.
+- Compound Components (`<Form.Field.String>`) дают полный контроль над вёрсткой и типизированные пропсы компонентов.
 - JSON-конфиги (react-jsonschema-form) компактнее, но кастомизация — боль.
 - `createForm()` позволяет расширить библиотеку app-specific полями через lazy-loading.
 - 4 уровня контроля: FromSchema → AutoFields → Form.Field.\* → useAppForm.
@@ -13,7 +15,7 @@
 
 - Junior: поймёте разницу между JSON-конфигом и Compound Components
 - Middle: увидите, как устроены Context API и namespace-паттерн через Object.assign
-- Senior: оцените архитектуру createForm() с lazy-loading и tree-shaking
+- Senior: оцените архитектуру createForm() с ленивой загрузкой
 
 <details>
 <summary>Что такое Compound Components (если не знакомы)</summary>
@@ -36,7 +38,9 @@
 
 ### Путь 1: JSON-конфиг (react-jsonschema-form)
 
-```tsx
+> Псевдокод для пояснения принципа.
+
+```text
 const schema = {
   type: 'object',
   properties: {
@@ -64,13 +68,15 @@ const uiSchema = {
 
 ### Путь 2: Compound Components (@letar/forms)
 
+> Фрагмент. Нужны импорты и данные из контекста примера.
+
 ```tsx
 <Form schema={Schema} initialValue={data} onSubmit={save}>
   <HStack>
     <Form.Field.String name="name" />
     <Form.Field.String name="email" />
   </HStack>
-  <Form.Field.RadioGroup name="role" />
+  <Form.Field.RadioGroup name="role" options={[{ value: 'member', label: 'Участник' }]} />
   <Form.Button.Submit>Сохранить</Form.Button.Submit>
 </Form>
 ```
@@ -78,7 +84,7 @@ const uiSchema = {
 **Плюсы:**
 
 - Полный контроль над вёрсткой — это обычный JSX
-- TypeScript автокомплит на всём: `name`, пропсы компонента, тип значения
+- TypeScript подсказывает компоненты и их пропсы. Встроенный `Form.Field.String` принимает `name` как строку.
 - Один импорт — `Form` содержит все вложенные компоненты
 - Кастомизация — стандартными React-средствами (пропсы, обёртки, children)
 
@@ -93,6 +99,8 @@ const uiSchema = {
 ### 1. Вёрстка — это JSX
 
 Форма — это не только набор полей. Это layout:
+
+> Фрагмент. Нужны импорты и данные из контекста примера.
 
 ```tsx
 <Form schema={Schema} initialValue={data} onSubmit={save}>
@@ -110,6 +118,11 @@ const uiSchema = {
     <Separator />
     <Heading size="sm">Дополнительно</Heading>
 
+    <Form.Field.RadioGroup
+      name="role"
+      options={[{ value: 'person', label: 'Частное лицо' }, { value: 'company', label: 'Компания' }]}
+    />
+
     {/* Условное отображение */}
     <Form.When field="role" is="company">
       <Form.Field.String name="companyName" />
@@ -126,13 +139,28 @@ const uiSchema = {
 ### 2. TypeScript из коробки
 
 ```tsx
-<Form schema={Schema} initialValue={data} onSubmit={save}>
-  <Form.Field.String name="titel" />
-  // ^^^^^ // TS Error: Type '"titel"' is not assignable to type '"title" | "email" | ...'
-</Form>
+import { Form } from '@letar/forms'
+import { z } from 'zod/v4'
+const Schema = z.object({ title: z.string() })
+const data = Schema.parse({ title: '' })
+async function save(value: z.input<typeof Schema>) {
+  console.info('Проверка пройдена')
+}
+type Values = z.input<typeof Schema>
+
+// TypeScript проверяет имя поля в этой константе.
+const titleField = 'title' satisfies keyof Values
+
+export function Example() {
+  return (
+    <Form schema={Schema} initialValue={data} onSubmit={save}>
+      <Form.Field.String name={titleField} />
+    </Form>
+  )
+}
 ```
 
-Опечатка в имени поля — ошибка компиляции. Не рантайм, не тест — редактор подчеркнёт красным. С JSON-конфигом вы бы узнали об этом только при рендере.
+В этой записи опечатка в константе titleField вызовет ошибку TypeScript. Проверку выполняет satisfies keyof Values.
 
 ### 3. Один импорт
 
@@ -146,8 +174,7 @@ Form.Field.Select
 Form.Field.Date
 Form.Field.Phone
 Form.Field.Currency
-AppForm.Field.RichText // после регистрации через extraFields
-// ... ещё 42 поля
+// Остальные встроенные поля доступны в том же пространстве имён.
 
 Form.Group
 Form.Group.List
@@ -175,7 +202,9 @@ Form.Button.Reset
 
 ### Object.assign — ключ к вложенным компонентам
 
-```typescript
+> Псевдокод для пояснения принципа.
+
+```text
 // Упрощённая версия
 import { FieldNumber } from './fields/field-number'
 import { FieldString } from './fields/field-string'
@@ -246,7 +275,9 @@ export const Form = Object.assign(FormRoot, {
 
 Когда вы пишете `<Form.Field.String name="email" />`, компонент String не получает форму через пропсы. Он берёт её из контекста:
 
-```
+> Схема.
+
+```text
 <Form>                    ← FormContext.Provider (schema, form instance)
   <Form.Group name="user">  ← GroupContext.Provider (prefix: "user")
     <Form.Field.String name="email" />  ← читает FormContext + GroupContext
@@ -297,7 +328,7 @@ function ProductPreview() {
     </VStack>
     <ProductPreview /> {/* Живой превью справа */}
   </HStack>
-  <Form.Button.Submit />
+  <Form.Button.Submit>Сохранить</Form.Button.Submit>
 </Form>
 ```
 
@@ -309,9 +340,11 @@ function ProductPreview() {
 
 Базовый `Form` покрывает 50+ полей. Но что, если вашему приложению нужны кастомные?
 
+> Фрагмент. Нужны импорты и данные из контекста примера.
+
 ```typescript
-import { createDaDataProvider, createForm } from '@letar/forms'
-import { BrandCombobox } from './selects/BrandCombobox'
+import { createForm } from '@letar/forms'
+import { MyDataTableField } from './fields/MyDataTableField'
 import { CategorySelect } from './selects/CategorySelect'
 
 export const AppForm = createForm({
@@ -329,9 +362,6 @@ export const AppForm = createForm({
   lazyComboboxes: {
     Brand: () => import('./selects/BrandCombobox').then((m) => m.BrandCombobox),
   },
-
-  // Провайдер адресов по умолчанию
-  addressProvider: createDaDataProvider({ token: process.env.DADATA_TOKEN }),
 })
 ```
 
@@ -343,17 +373,18 @@ import { AppForm } from '@/lib/form'
   <AppForm.Field.String name="title" />
   <AppForm.Select.Category name="categoryId" /> {/* Кастомный */}
   <AppForm.Combobox.Brand name="brandId" /> {/* Lazy-loaded */}
-  <AppForm.Field.Address name="address" /> {/* DaData из коробки */}
   <AppForm.Field.DataTable name="items" /> {/* Кастомное поле */}
-  <AppForm.Button.Submit />
+  <AppForm.Button.Submit>Сохранить</AppForm.Button.Submit>
 </AppForm>
 ```
 
-`createForm` — это `Object.assign` на стероидах: мержит ваши компоненты с базовыми, оборачивает lazy-loaded в `React.lazy()` + `Suspense`, и подставляет addressProvider по умолчанию.
+`createForm` — это `Object.assign` на стероидах: мержит ваши компоненты с базовыми, оборачивает lazy-loaded в `React.lazy()` + `Suspense`.
 
 ### Lazy-loading в деталях
 
-```typescript
+> Псевдокод для пояснения принципа.
+
+```text
 function createLazyComponents(lazyMap) {
   const result = {}
   for (const [name, loader] of Object.entries(lazyMap)) {
@@ -375,6 +406,8 @@ Combobox с 10 000 городов не грузится, пока не ренд�
 
 Если схемы форм хранятся в БД (form builder, no-code платформы) — JSON-конфиг удобнее. Для этого у нас есть `Form.FromSchema`:
 
+> Фрагмент. Нужны импорты и данные из контекста примера.
+
 ```tsx
 // Генерация из Zod-схемы (по сути, из конфига)
 <Form.FromSchema schema={dynamicSchema} initialValue={data} onSubmit={save} exclude={['id', 'createdAt']} />
@@ -388,7 +421,9 @@ Combobox с 10 000 городов не грузится, пока не ренд�
 
 ### Наш подход: оба варианта
 
-```
+> Схема.
+
+```text
 Уровень 1: FromSchema      — одна строка, автогенерация
 Уровень 2: AutoFields      — автогенерация + кастомные обёртки
 Уровень 3: Form.Field.*    — полный контроль (Compound Components)
@@ -404,21 +439,21 @@ import { FormSkeleton } from '@letar/forms' // Пока данные грузя�
 <FormSkeleton fields={OrderSchema} showSubmit />
 ```
 
-Без schema-driven архитектуры это 15–20 строк ручных `<Skeleton />` компонентов, которые нужно поддерживать синхронно с формой.
+Если собирать каркас вручную, при добавлении поля нужно отдельно обновлять и разметку загрузки.
 
 ---
 
 ## Сравнение подходов
 
-| Критерий          | JSON-конфиг (RJSF)          | Compound Components (@letar/forms)      |
-| ----------------- | --------------------------- | --------------------------------------- |
-| Кастомная вёрстка | Сложно (templates)          | Нативный JSX                            |
-| TypeScript        | Слабый                      | Полный (автокомплит, проверка имён)     |
-| IDE support       | Минимальный                 | Полный (Go to Definition, autocomplete) |
-| Сериализация      | Из коробки                  | Через FromSchema                        |
-| Кривая обучения   | Средняя (DSL)               | Низкая (это просто React)               |
-| Расширяемость     | Виджеты по строковым ключам | createForm() + React компоненты         |
-| Tree-shaking      | Сложно                      | Object.assign + lazy()                  |
+| Критерий          | JSON-конфиг (RJSF)           | Compound Components (@letar/forms)                 |
+| ----------------- | ---------------------------- | -------------------------------------------------- |
+| Кастомная вёрстка | Сложно (templates)           | Нативный JSX                                       |
+| TypeScript        | Слабый                       | Автодополнение API и проверка пропсов              |
+| IDE support       | Минимальный                  | Полный (Go to Definition, autocomplete)            |
+| Сериализация      | Из коробки                   | Через FromSchema                                   |
+| Кривая обучения   | Средняя (DSL)                | Низкая (это просто React)                          |
+| Расширяемость     | Виджеты по строковым ключам  | createForm() + React компоненты                    |
+| Загрузка          | Определяется JSON-рендерером | Пользовательские компоненты можно загрузить лениво |
 
 ---
 
@@ -427,7 +462,7 @@ import { FormSkeleton } from '@letar/forms' // Пока данные грузя�
 Compound Components — это не «модный паттерн ради паттерна». Это осознанный выбор:
 
 1. **JSX для вёрстки, Zod для логики** — каждый инструмент для своей задачи
-2. **TypeScript первый** — ошибки в именах полей ловятся компилятором
+2. **TypeScript первый** — имена полей можно проверить через `keyof` схемы
 3. **Один импорт** — `Form` содержит всё, discoverable через точку
 4. **Расширяемость** — `createForm()` для app-specific полей с lazy-loading
 5. **Спектр контроля** — от `FromSchema` (ноль JSX) до `useAppForm` (полный контроль)
@@ -440,7 +475,7 @@ Compound Components — это не «модный паттерн ради па�
 <summary>Установка</summary>
 
 ```bash
-bun add @letar/forms
+npm install @letar/forms@3 @tanstack/react-form@1 @chakra-ui/react@3 @emotion/react zod@4 framer-motion react-icons
 ```
 
 ```tsx
@@ -452,11 +487,19 @@ const Schema = z.object({
   email: z.email().meta({ ui: { title: 'Email' } }),
 })
 
-<Form schema={Schema} initialValue={{ name: '', email: '' }} onSubmit={save}>
-  <Form.Field.String name="name" />
-  <Form.Field.String name="email" />
-  <Form.Button.Submit>Сохранить</Form.Button.Submit>
-</Form>
+async function save(value: z.input<typeof Schema>) {
+  console.info('Проверка пройдена')
+}
+
+export function Example() {
+  return (
+    <Form schema={Schema} initialValue={{ name: '', email: '' }} onSubmit={save}>
+      <Form.Field.String name="name" />
+      <Form.Field.String name="email" />
+      <Form.Button.Submit>Сохранить</Form.Button.Submit>
+    </Form>
+  )
+}
 ```
 
 </details>

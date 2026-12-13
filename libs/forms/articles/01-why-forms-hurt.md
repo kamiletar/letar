@@ -1,40 +1,47 @@
-# Формы в React: 2 поля = 48 строк. Почему в 2026 это всё ещё боль?
+# Формы в React: сколько кода нужно для двух полей?
+
+> Примеры независимы. Для Chakra UI подключите провайдер из [быстрого старта](00-quick-start.md). В Next.js компоненты с хуками поместите в клиентский модуль.
 
 > **Уровень сложности:** Простой
 
 **TL;DR:**
 
-- Логин-форма на vanilla React — 48 строк. На @letar/forms — 8. Функциональность одинаковая.
-- 9 повторяющихся проблем с формами не решает ни одна из 5 популярных библиотек полностью.
+- В форме входа на React мы вручную управляем состоянием, валидацией и отправкой. В примере с @letar/forms часть этой работы выполняет библиотека.
+- Сравним пять библиотек по девяти типовым задачам.
 - Декларативный подход (схема = источник правды) устраняет большинство из них.
 
 **Кому полезно:**
 
 - Junior: поймёте, почему ваши формы разрастаются и как этого избежать
-- Middle: сравните подходы 5 библиотек и увидите, что у каждой есть слабое место
+- Middle: сравните подходы популярных библиотек к валидации и вёрстке
 - Senior: оцените архитектуру Compound Components + Zod .meta() как альтернативу JSON-конфигам
 
 ---
 
-> Первая статья из цикла «@letar/forms — от боли к декларативным формам». 13 статей о том, как мы построили form-библиотеку на 50+ компонентов, отделили вёрстку от логики и пришли к open-source.
+> Первая статья из цикла «@letar/forms — от боли к декларативным формам». В цикле рассказываем, как мы построили form-библиотеку на 50+ компонентов, отделили вёрстку от логики и пришли к open-source.
 
 ---
 
 ![Ошибки имени и адреса в форме из быстрого старта](images/01-validation.png)
 
-## 2 поля, 48 строк: начнём честно
+## Форма входа на React
 
 Вы открываете новый проект, создаёте первый компонент — и через 15 минут уже пишете форму. Email, пароль. Два поля. Казалось бы, что может пойти не так?
 
 ```tsx
-function LoginForm() {
+import { type FormEvent, useState } from 'react'
+
+type LoginValues = { email: string; password: string }
+type LoginErrors = Partial<Record<keyof LoginValues | 'form', string>>
+
+function LoginForm({ login }: { login: (values: LoginValues) => Promise<void> }) {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
-  const [errors, setErrors] = useState({})
+  const [errors, setErrors] = useState<LoginErrors>({})
   const [isSubmitting, setIsSubmitting] = useState(false)
 
   const validate = () => {
-    const newErrors = {}
+    const newErrors: LoginErrors = {}
     if (!email) { newErrors.email = 'Обязательное поле' }
     else if (!/\S+@\S+/.test(email)) { newErrors.email = 'Некорректный email' }
     if (!password) { newErrors.password = 'Обязательное поле' }
@@ -42,25 +49,26 @@ function LoginForm() {
     return newErrors
   }
 
-  const handleSubmit = async (e) => {
+  const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault()
     const validationErrors = validate()
     if (Object.keys(validationErrors).length > 0) {
       setErrors(validationErrors)
       return
     }
+    setErrors({})
     setIsSubmitting(true)
     try {
-      await api.login({ email, password })
+      await login({ email, password })
     } catch (err) {
-      setErrors({ form: err.message })
+      setErrors({ form: err instanceof Error ? err.message : 'Не удалось войти' })
     } finally {
       setIsSubmitting(false)
     }
   }
 
   return (
-    <form onSubmit={handleSubmit}>
+    <form noValidate onSubmit={handleSubmit}>
       <div>
         <label htmlFor="email">Email</label>
         <input id="email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} />
@@ -80,7 +88,7 @@ function LoginForm() {
 }
 ```
 
-48 строк на два поля. И это без:
+В этом примере остаются за рамками:
 
 - Валидации на blur
 - Показа/скрытия пароля
@@ -89,13 +97,13 @@ function LoginForm() {
 - Сброса формы после отправки
 - Обработки серверных ошибок на конкретных полях
 
-Добавьте всё это — и вы легко перешагнёте за 100 строк. На **два поля**.
+Каждый из этих сценариев добавит собственную обвязку.
 
 А теперь представьте форму из 20 полей. С условным отображением. С массивами. С мультистепом. С оффлайн-режимом. Каждый, кто работал с формами в продакшене, знает это чувство: «Ну не может же быть, что в 2026 году нет нормального решения».
 
 ---
 
-## Ландшафт: 5 библиотек, 5 компромиссов
+## Подходы к React-формам
 
 React не даёт форм как first-class примитив. Это создало экосистему библиотек, каждая из которых решает проблему по-своему:
 
@@ -106,14 +114,27 @@ React не даёт форм как first-class примитив. Это соз�
 Подход: uncontrolled-компоненты, минимальные ре-рендеры, `register` + `ref`.
 
 ```tsx
-const { register, handleSubmit, formState: { errors } } = useForm()
+import { useForm } from 'react-hook-form'
+export function EmailForm() {
+  const save = () => console.info('Проверка пройдена')
+  const { register, handleSubmit, formState: { errors } } = useForm<{ email: string }>()
 
-<input {...register('email', { required: true, pattern: /\S+@\S+/ })} />
-{errors.email && <span>Некорректный email</span>}
+  return (
+    <form noValidate onSubmit={handleSubmit(save)}>
+      <input
+        type="email"
+        aria-label="Email"
+        {...register('email', { required: true, pattern: /\S+@\S+/ })}
+      />
+      {errors.email && <span>Введите корректный email</span>}
+      <button type="submit">Сохранить</button>
+    </form>
+  )
+}
 ```
 
 **Плюсы:** Производительность, огромное сообщество, Zod-интеграция через resolver.
-**Минусы:** Типобезопасность — номинальная. `register('emial')` (опечатка) — рантайм-ошибка, не компиляторная. API строковых имён полей — наследие эпохи до TypeScript-first.
+**Особенность:** при явном типе данных формы `register()` проверяет путь поля. Сложные вложенные пути по-прежнему приходится указывать в JSX.
 
 ### Formik — уходящая эпоха
 
@@ -121,11 +142,14 @@ const { register, handleSubmit, formState: { errors } } = useForm()
 
 Подход: controlled-компоненты, `<Field>` + `<ErrorMessage>`, Yup-валидация.
 
+> Фрагмент. Нужны импорты и данные из контекста примера.
+
 ```tsx
 <Formik initialValues={{ email: '' }} validationSchema={yupSchema} onSubmit={save}>
-  <Form>
-    <Field name="email" type="email" />
+  <Form noValidate>
+    <Field name="email" type="email" aria-label="Email" />
     <ErrorMessage name="email" />
+    <button type="submit">Сохранить</button>
   </Form>
 </Formik>
 ```
@@ -140,20 +164,25 @@ const { register, handleSubmit, formState: { errors } } = useForm()
 Подход: TypeScript-first, фреймворк-агностик, полная типобезопасность путей полей.
 
 ```tsx
-const form = useForm({
-  defaultValues: { email: '' },
-  onSubmit: async ({ value }) => { /* ... */ },
-})
+import { useForm } from '@tanstack/react-form'
+export function EmailField() {
+  const form = useForm({
+    defaultValues: { email: '' },
+    onSubmit: async ({ value }) => {/* ... */},
+  })
 
-<form.Field
-  name="email"
-  children={(field) => (
-    <input
-      value={field.state.value}
-      onChange={(e) => field.handleChange(e.target.value)}
+  return (
+    <form.Field
+      name="email"
+      children={(field) => (
+        <input
+          value={field.state.value}
+          onChange={(e) => field.handleChange(e.target.value)}
+        />
+      )}
     />
-  )}
-/>
+  )
+}
 ```
 
 **Плюсы:** `DeepKeys<FormValues>` — опечатка в имени поля = ошибка компиляции. Работает с React, Vue, Solid, Angular.
@@ -202,31 +231,36 @@ const form = useForm({
 
 Вот типичный код с React Hook Form + Zod:
 
+> Для проверки по схеме установите `react-hook-form` и `@hookform/resolvers`.
+
 ```tsx
-// schema.ts — источник правды для валидации
+import { Field, Input } from '@chakra-ui/react'
+import { zodResolver } from '@hookform/resolvers/zod'
+import { Controller, useForm } from 'react-hook-form'
+import { z } from 'zod/v4'
+// schema.ts
 const schema = z.object({
-  email: z.string().email('Некорректный email'),
-  name: z.string().min(2, 'Минимум 2 символа').max(100),
+  email: z.email('Некорректный email').max(100),
 })
 
-// form.tsx — но label, placeholder, helperText живут тут
-<Controller
-  name="email"
-  control={control}
-  render={({ field, fieldState }) => (
-    <FormControl isInvalid={!!fieldState.error}>
-      <FormLabel>Email</FormLabel>           {/* ← дублирование */}
-      <Input
-        placeholder="user@example.com"       {/* ← дублирование */}
-        type="email"                         {/* ← знаем из z.email(), но пишем вручную */}
-        maxLength={100}                      {/* ← знаем из z.max(100), но пишем вручную */}
-        {...field}
-      />
-      <FormHelperText>Используется для входа</FormHelperText>  {/* ← дублирование */}
-      <FormErrorMessage>{fieldState.error?.message}</FormErrorMessage>
-    </FormControl>
-  )}
-/>
+// form.tsx
+export function ControlledEmail() {
+  const { control } = useForm<z.input<typeof schema>>({ resolver: zodResolver(schema) })
+  return (
+    <Controller
+      name="email"
+      control={control}
+      render={({ field, fieldState }) => (
+        <Field.Root invalid={Boolean(fieldState.error)}>
+          <Field.Label>Email</Field.Label>
+          <Input placeholder="user@example.com" type="email" maxLength={100} {...field} />
+          <Field.HelperText>Используется для входа</Field.HelperText>
+          <Field.ErrorText>{fieldState.error?.message}</Field.ErrorText>
+        </Field.Root>
+      )}
+    />
+  )
+}
 ```
 
 Три источника правды:
@@ -247,11 +281,11 @@ const schema = z.object({
 - Helper text
 - Wrapper для стилей
 
-Для формы из 15 полей это 150-200 строк только на обвязку. Бизнес-логики — 0.
+Для каждого поля повторяются подпись, подсказка и блок ошибки.
 
 ### 3. Ре-рендеры
 
-Controlled-компоненты (Formik, ванильный React) перерисовывают всю форму при каждом нажатии клавиши. На форме с 15-20 полями это заметный лаг. Uncontrolled (RHF) решают проблему, но ценой менее предсказуемого поведения.
+Если хранить все значения в одном компоненте, каждое изменение вызывает его повторный рендер. Стоимость зависит от дерева компонентов и подписок. Её можно проверить в React Profiler.
 
 ### 4. Типобезопасность
 
@@ -268,29 +302,36 @@ TanStack Form решает это через `DeepKeys<T>`, но требует 
 В реальном приложении данные вложенные. Заказ с клиентом, адресом и массивом товаров:
 
 ```tsx
-// React Hook Form: всё на строках
-const { register, control } = useForm<Order>()
+import { useFieldArray, useForm } from 'react-hook-form'
+type Order = {
+  customer: { address: { city: string; street: string } }
+  items: { product: string; quantity: number; variants: { size: string; color: string; price: number }[] }[]
+}
+export function OrderFields() {
+  // Путь проверяется по типу Order.
+  const { register, control } = useForm<Order>()
 
-// Три уровня вложенности — ручной путь
-<input {...register('customer.address.city')} />
-<input {...register('customer.address.street')} />
-
-// Массив — ещё веселее
-const { fields } = useFieldArray({ control, name: 'items' })
-
-{fields.map((item, index) => (
-  <div key={item.id}>
-    <input {...register(`items.${index}.product`)} />
-    <input {...register(`items.${index}.quantity`)} />
-    {/* А если у товара есть вложенные варианты? */}
-    <input {...register(`items.${index}.variants.${variantIdx}.size`)} />
-    <input {...register(`items.${index}.variants.${variantIdx}.color`)} />
-    <input {...register(`items.${index}.variants.${variantIdx}.price`)} />
-  </div>
-))}
+  const { fields } = useFieldArray({ control, name: 'items' })
+  return (
+    <>
+      <input {...register('customer.address.city')} />
+      <input {...register('customer.address.street')} />
+      {fields.map((item, index) => (
+        <div key={item.id}>
+          <input {...register(`items.${index}.product`)} />
+          <input {...register(`items.${index}.quantity`, { valueAsNumber: true })} />
+          {/* Первый вариант товара. Для динамического списка нужен свой useFieldArray. */}
+          <input {...register(`items.${index}.variants.0.size`)} />
+          <input {...register(`items.${index}.variants.0.color`)} />
+          <input {...register(`items.${index}.variants.0.price`, { valueAsNumber: true })} />
+        </div>
+      ))}
+    </>
+  )
+}
 ```
 
-`items.${index}.variants.${variantIdx}.price` — это не код, это заклинание. Одна опечатка в любом сегменте — и поле молча перестаёт работать. TypeScript не спасёт: `register()` принимает `string`, а не типизированный путь. Переименовали `variants` в `options` на бэкенде? Удачи с глобальным поиском по шаблонным строкам.
+Вложенный путь можно проверить типами React Hook Form. При добавлении уровня вложенности меняется каждый путь, который его использует.
 
 А теперь представьте, что таких путей в форме 30. Каждый — конкатенация из 3-5 сегментов с индексами. Добро пожаловать в отладку.
 
@@ -298,34 +339,31 @@ const { fields } = useFieldArray({ control, name: 'items' })
 
 Каждое поле формы — это не просто `<input>`. Это обвязка: label сверху, инпут посередине, ошибка снизу, подсказка, иконка, звёздочка обязательности. И эта обвязка должна быть одинаковой для _всех_ полей в приложении.
 
+> Фрагмент Chakra UI 3 и React Hook Form. Контекст формы опущен.
+
 ```tsx
-// Пишете это для КАЖДОГО поля. Каждого.
-<FormControl isInvalid={!!errors.email} isRequired>
-  <FormLabel htmlFor="email">Email</FormLabel>
-  <InputGroup>
-    <InputLeftElement>
-      <EmailIcon />
-    </InputLeftElement>
-    <Input id="email" {...register('email')} placeholder="user@example.com" />
+<Field.Root invalid={Boolean(errors.email)} required>
+  <Field.Label>Email</Field.Label>
+  <InputGroup startElement={<EmailIcon aria-hidden />}>
+    <Input type="email" {...register('email')} placeholder="user@example.com" />
   </InputGroup>
   {errors.email
-    ? <FormErrorMessage>{errors.email.message}</FormErrorMessage>
-    : <FormHelperText>Используется для входа</FormHelperText>}
-</FormControl>
-
-// Теперь повторите для password, name, phone, address...
-// 15 полей × 12-15 строк обвязки = 200 строк CSS-шаблона
+    ? <Field.ErrorText>{errors.email.message}</Field.ErrorText>
+    : <Field.HelperText>Используется для входа</Field.HelperText>}
+</Field.Root>
 ```
 
 Обычно это решают extract-ом в свой `<FormField>` компонент. Но тогда вы _сами_ становитесь автором form-библиотеки — с пропсами, edge-кейсами, и обязанностью поддерживать всё это. Любой новый дизайн-элемент (иконка слева? бейдж «new»? tooltip на label?) — это правка общего компонента, которая может сломать 50 форм.
 
-Генри Форд говорил: «Клиент может получить автомобиль любого цвета — при условии, что этот цвет будет чёрным». В формах работает тот же принцип: настоящая консистентность появляется только тогда, когда обвязка _не копируется_ руками, а зашита в компоненты. Все 40 полей в `@letar/forms` рендерят label, ошибку, подсказку и aria-атрибуты через единый внутренний layout на Chakra UI. Вы не _выбираете_ как обернуть поле — вы получаете одинаковый, протестированный результат. Любой цвет, если это чёрный.
+Встроенные поля @letar/forms используют общую обвязку Chakra UI для подписи, подсказки и сообщения об ошибке.
 
 ### 8. Состояние отправки — isSubmitting, disabled, loading
 
 Кнопка «Отправить» — проще простого? На самом деле — целый стейт-машина:
 
-```tsx
+> Псевдокод обработки ответа API. Формат серверных ошибок зависит от приложения.
+
+```text
 const [isSubmitting, setIsSubmitting] = useState(false)
 const [submitError, setSubmitError] = useState<string | null>(null)
 const [isSuccess, setIsSuccess] = useState(false)
@@ -379,6 +417,8 @@ const handleSubmit = async (data: FormValues) => {
 ### 9. Accessibility — то, что все «сделают потом»
 
 Формы — самый интерактивный элемент интерфейса, и именно на них accessibility ломается чаще всего. Вот что нужно сделать _правильно_ для каждого поля:
+
+> Фрагмент. Нужны импорты и данные из контекста примера.
 
 ```tsx
 // Одно поле «по стандарту» — сколько деталей вы бы забыли?
@@ -437,24 +477,38 @@ const handleSubmit = async (data: FormValues) => {
 Вот как выглядит та же форма логина:
 
 ```tsx
+import { Form } from '@letar/forms'
+import { z } from 'zod/v4'
 const LoginSchema = z.object({
   email: z.string().email().meta({
     ui: { title: 'Email', placeholder: 'user@example.com' },
   }),
   password: z.string().min(8).meta({
-    ui: { title: 'Пароль' },
+    ui: { title: 'Пароль', fieldType: 'password' },
   }),
 })
 
-// Вариант 1: ручная вёрстка (полный контроль)
-<Form schema={LoginSchema} initialValue={{ email: '', password: '' }} onSubmit={login}>
-  <Form.Field.String name="email" />
-  <Form.Field.Password name="password" />
-  <Form.Button.Submit>Войти</Form.Button.Submit>
-</Form>
+type Login = (values: z.input<typeof LoginSchema>) => Promise<void>
 
-// Вариант 2: автогенерация (одна строка)
-<Form.FromSchema schema={LoginSchema} initialValue={data} onSubmit={login} submitLabel="Войти" />
+export function LoginForm({ login, automatic }: { login: Login; automatic: boolean }) {
+  if (automatic) {
+    return (
+      <Form.FromSchema
+        schema={LoginSchema}
+        initialValue={{ email: '', password: '' }}
+        onSubmit={login}
+        submitLabel="Войти"
+      />
+    )
+  }
+  return (
+    <Form schema={LoginSchema} initialValue={{ email: '', password: '' }} onSubmit={login}>
+      <Form.Field.String name="email" />
+      <Form.Field.Password name="password" />
+      <Form.Button.Submit>Войти</Form.Button.Submit>
+    </Form>
+  )
+}
 ```
 
 Готовый рецепт формы логина — на [forms-example.letar.best/examples/recipes](https://forms-example.letar.best/examples/recipes).
@@ -471,6 +525,8 @@ const LoginSchema = z.object({
 - **Защита от ботов** — три уровня из коробки: невидимый `HoneypotField` (ловушка для ботов), `useRateLimit` (троттлинг повторных сабмитов), `Form.Captcha` (Turnstile/reCAPTCHA) — без внешних зависимостей
 
 А вот форма заказа с вложенностью — сравните с кодом из проблемы #6:
+
+> Фрагмент. Нужны импорты и данные из контекста примера.
 
 ```tsx
 <Form schema={OrderSchema} initialValue={data} onSubmit={save}>
@@ -504,7 +560,7 @@ const LoginSchema = z.object({
 
 Когда мы переписали 10 приложений с Conform на TanStack Form, решающими стали три вещи:
 
-1. **`DeepKeys<T>`** — TanStack Form единственный даёт ошибку компиляции при опечатке в имени поля. React Hook Form использует `Path<T>`, но в сложных вложенных типах он ломается.
+1. **`DeepKeys<T>`** — TanStack Form проверяет вложенные пути в типизированной форме. React Hook Form проверяет их через `Path<T>`.
 
 2. **Фреймворк-агностичное ядро** — TanStack Form не зависит от React internals. Это значит, что наш compound-component API (`Form.Field.*`) живёт _над_ TanStack Form, а не хачит его. Обновление TanStack не ломает наш код.
 
@@ -525,15 +581,13 @@ const LoginSchema = z.object({
 5. **Мультистеп формы и условный рендеринг** — Steps, When, валидация по шагам
 6. **Массивы и вложенные объекты** — FormGroup, drag & drop
 7. **FromSchema: генерируем форму из одной строки** — автогенерация из Zod
-8. **От БД до формы за 5 минут** — ZenStack → Zod → React pipeline
+8. **От БД до формы** — ZenStack → Zod → React pipeline
 9. **Offline-first формы** — IndexedDB, очередь синхронизации, PWA
 10. **i18n: формы на любом языке** — мультиязычность и перевод ошибок
-11. **MCP: как AI пишет формы за тебя** — AI-интерфейс к библиотеке
+11. **MCP: как дать AI контекст для работы с формами** — AI-интерфейс к библиотеке
 12. **Релиз: как мы опенсорсили form-библиотеку** — GitHub, npm, уроки
 
 Каждая статья самодостаточна, с живыми примерами на [forms-example.letar.best](https://forms-example.letar.best).
-
----
 
 ---
 
@@ -543,22 +597,29 @@ const LoginSchema = z.object({
 <summary>Установка</summary>
 
 ```bash
-bun add @letar/forms
+npm install @letar/forms@3 @tanstack/react-form@1 @chakra-ui/react@3 @emotion/react zod@4 framer-motion react-icons
 ```
 
 ```tsx
 import { Form } from '@letar/forms'
+import { z } from 'zod/v4'
 
 const LoginSchema = z.object({
   email: z.email(),
   password: z.string().min(8),
 })
 
-<Form schema={LoginSchema} initialValue={{ email: '', password: '' }} onSubmit={login}>
-  <Form.Field.String name="email" />
-  <Form.Field.Password name="password" />
-  <Form.Button.Submit>Войти</Form.Button.Submit>
-</Form>
+type Login = (values: z.input<typeof LoginSchema>) => Promise<void>
+
+export function LoginForm({ login }: { login: Login }) {
+  return (
+    <Form schema={LoginSchema} initialValue={{ email: '', password: '' }} onSubmit={login}>
+      <Form.Field.String name="email" />
+      <Form.Field.Password name="password" />
+      <Form.Button.Submit>Войти</Form.Button.Submit>
+    </Form>
+  )
+}
 ```
 
 </details>

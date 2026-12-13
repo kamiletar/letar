@@ -68,7 +68,7 @@ export function WorkshopForm() {
 
 ## Все статьи цикла
 
-0. ~~@letar/forms за 5 минут~~ _(вы здесь)_
+0. Первая форма на @letar/forms _(вы здесь)_
 1. [Формы в React — почему всё ещё больно](01-why-forms-hurt.md)
 2. [Zod `.meta()` — одна схема для валидации и UI](02-zod-meta-single-source.md)
 3. [Compound Components vs конфиг-объекты](03-compound-components.md)
@@ -76,10 +76,10 @@ export function WorkshopForm() {
 5. [Мультистеп формы и условный рендеринг](05-multistep-conditional.md)
 6. [Массивы и вложенные объекты](06-arrays-groups.md)
 7. [FromSchema: генерируем форму из одной строки](07-from-schema.md)
-8. [От БД до формы за 5 минут](08-zenstack-pipeline.md)
+8. [От БД до формы](08-zenstack-pipeline.md)
 9. [Offline-first формы](09-offline-first.md)
 10. [i18n: формы на любом языке](10-i18n.md)
-11. [MCP: как AI пишет формы за тебя](11-mcp-ai.md)
+11. [MCP: как дать AI контекст для работы с формами](11-mcp-ai.md)
 12. [Релиз: как мы опенсорсили form-библиотеку](12-open-source.md)
 13. [Аналитика полей](13-analytics.md)
 14. [Формы как состояние фильтров](14-forms-as-state.md)

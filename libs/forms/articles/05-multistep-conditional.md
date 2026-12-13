@@ -5,7 +5,7 @@
 **TL;DR:**
 
 - `Form.Steps` разбивает длинную форму на шаги с анимацией, прогрессом и валидацией каждого шага отдельно
-- `Form.When` показывает/скрывает поля и целые шаги по условию — количество шагов динамически перестраивается
+- `Form.When` показывает поля по условию. Свойство `when` на `Form.Steps.Step` управляет видимостью и количеством шагов
 - `Form.Watch` — renderless-компонент для побочных эффектов между полями (автозаполнение, пересчёт)
 
 ![Личные данные, адрес и выбор тарифа в трёх шагах](images/05-multistep.gif)
@@ -16,7 +16,7 @@
 
 - Junior: научиться разбивать длинные формы на шаги без ручного state management
 - Middle: освоить динамические мультистепы с условным рендерингом и валидацией по шагам
-- Senior: оценить декларативный подход When + Steps для сложных форм с зависимостями между полями
+- Senior: оценить декларативный условные поля и шаги для сложных форм с зависимостями между полями
 
 ---
 
@@ -45,7 +45,11 @@
 
 ---
 
-## Form.Steps — мультистеп за 5 минут
+## Form.Steps — мультистеп
+
+В примерах `Form` — инстанс `const Form = createForm({})`. Импортируйте `createForm` из `@letar/forms` и используйте этот инстанс во всех фрагментах.
+
+Фрагмент: передайте схему и начальные значения для всех показанных полей, обработчик `save` и массивы вариантов `{ value, label }` для списков. Для `medCertificate` используйте массив `File`, для `schedule` — недельное расписание с ключами `monday`–`sunday` и значениями `null` или `{ open, close }`. Цифры в масках обозначаются токеном `9`.
 
 ```tsx
 <Form schema={RegistrationSchema} initialValue={data} onSubmit={save}>
@@ -59,15 +63,23 @@
     </Form.Steps.Step>
 
     <Form.Steps.Step title="Документы" description="Паспорт и СНИЛС">
-      <Form.Field.MaskedInput name="passport" mask="____ ______" />
-      <Form.Field.MaskedInput name="snils" mask="___-___-___ __" />
-      <Form.Field.FileUpload name="medCertificate" accept="image/*,.pdf" />
+      <Form.Field.MaskedInput
+        name="passport"
+        mask="9999 999999"
+        formatDescription="Четыре цифры серии и шесть цифр номера"
+      />
+      <Form.Field.MaskedInput
+        name="snils"
+        mask="999-999-999 99"
+        formatDescription="Девять цифр СНИЛС и две контрольные цифры"
+      />
+      <Form.Field.FileUpload name="medCertificate" accept="image/*,application/pdf" />
     </Form.Steps.Step>
 
     <Form.Steps.Step title="Обучение" description="Категория и инструктор">
-      <Form.Field.RadioCard name="category" />
-      <Form.Field.SegmentedGroup name="transmission" />
-      <Form.Field.Select name="instructor" />
+      <Form.Field.RadioCard name="category" options={categories} />
+      <Form.Field.SegmentedGroup name="transmission" options={transmissions} />
+      <Form.Field.Select name="instructor" options={instructors} />
     </Form.Steps.Step>
 
     <Form.Steps.Step title="Расписание" description="Удобное время">
@@ -75,11 +87,11 @@
     </Form.Steps.Step>
 
     <Form.Steps.Step title="Оплата" description="Тариф и способ">
-      <Form.Field.RadioCard name="plan" />
-      <Form.Field.RadioGroup name="paymentMethod" />
+      <Form.Field.RadioCard name="plan" options={plans} />
+      <Form.Field.RadioGroup name="paymentMethod" options={paymentMethods} />
     </Form.Steps.Step>
 
-    <Form.Steps.Navigation />
+    <Form.Steps.Navigation prevLabel="Назад" nextLabel="Далее" submitLabel="Отправить" />
   </Form.Steps>
 </Form>
 ```
@@ -105,17 +117,22 @@
 
 ### Кастомная навигация
 
+Фрагмент внутри `Form` с полями `name` и `email` в схеме.
+
 ```tsx
 <Form.Steps animated>
-  <Form.Steps.Step title="Шаг 1">...</Form.Steps.Step>
-  <Form.Steps.Step title="Шаг 2">...</Form.Steps.Step>
+  <Form.Steps.Step title="Шаг 1">
+    <Form.Field.String name="name" />
+  </Form.Steps.Step>
+  <Form.Steps.Step title="Шаг 2">
+    <Form.Field.String name="email" />
+  </Form.Steps.Step>
 
   {/* Вместо стандартной навигации */}
   <Form.Steps.Navigation
     prevLabel="← Назад"
     nextLabel="Далее →"
     submitLabel="Отправить заявку"
-    showStepCount // "Шаг 2 из 5"
   />
 </Form.Steps>
 ```
@@ -125,6 +142,8 @@
 ## Form.When — условный рендеринг
 
 Часто поля зависят от значений других полей. Классический пример: «тип клиента» — физлицо или юрлицо.
+
+Фрагмент: `ClientSchema`, `data` и `save` берутся из приложения. Условный рендеринг не удаляет значения из состояния формы. Учитывайте тип клиента в схеме валидации.
 
 ```tsx
 <Form schema={ClientSchema} initialValue={data} onSubmit={save}>
@@ -139,53 +158,55 @@
   {/* Показывается только если clientType === 'individual' */}
   <Form.When field="clientType" is="individual">
     <Form.Field.String name="fullName" />
-    <Form.Field.MaskedInput name="passport" mask="____ ______" />
+    <Form.Field.MaskedInput
+      name="passport"
+      mask="9999 999999"
+      formatDescription="Четыре цифры серии и шесть цифр номера"
+    />
   </Form.When>
 
   {/* Показывается только если clientType === 'company' */}
   <Form.When field="clientType" is="company">
     <Form.Field.String name="companyName" />
-    <Form.Field.MaskedInput name="inn" mask="__________" />
+    <Form.Field.MaskedInput name="inn" mask="9999999999" formatDescription="Десять цифр ИНН организации" />
     <Form.Field.String name="contactPerson" />
   </Form.When>
 
-  <Form.Button.Submit />
+  <Form.Button.Submit>Сохранить</Form.Button.Submit>
 </Form>
 ```
 
 ### Продвинутые условия
 
+Фрагмент для вставки внутрь `Form`. Добавьте в схему поля, которые используются в условиях и отображаются в примере.
+
 ```tsx
-{
-  /* Значение не равно */
-}
-<Form.When field="role" isNot="guest">
-  <Form.Field.String name="email" />
-</Form.When>
+<>
+  {/* Значение не равно */}
+  <Form.When field="role" isNot="guest">
+    <Form.Field.String name="email" />
+  </Form.When>
 
-{
-  /* Значение из списка */
-}
-<Form.When field="country" isOneOf={['RU', 'BY', 'KZ']}>
-  <Form.Field.Phone name="phone" />
-</Form.When>
+  {/* Значение из списка */}
+  <Form.When field="country" in={['RU', 'BY', 'KZ']}>
+    <Form.Field.Phone name="phone" />
+  </Form.When>
 
-{
-  /* Кастомное условие */
-}
-<Form.When field="age" condition={(age) => age >= 18}>
-  <Form.Field.Checkbox name="drivingLicense" />
-</Form.When>
+  {/* Кастомное условие */}
+  <Form.When field="age" condition={(age) => typeof age === 'number' && age >= 18}>
+    <Form.Field.Checkbox name="drivingLicense" />
+  </Form.When>
 
-{
-  /* Булево поле */
-}
-<Form.When field="hasDiscount" is={true}>
-  <Form.Field.Percentage name="discountPercent" />
-</Form.When>
+  {/* Булево поле */}
+  <Form.When field="hasDiscount" is={true}>
+    <Form.Field.Percentage name="discountPercent" />
+  </Form.When>
+</>
 ```
 
-### When + Steps = динамические мультистепы
+### Условные шаги в Form.Steps
+
+Фрагмент внутри `Form`. Передайте варианты `typeOptions` со значениями для физлица и компании, у компании значение `company`. Поставьте условие непосредственно на шаг, чтобы он учитывался в навигации.
 
 ```tsx
 <Form.Steps animated validateOnNext>
@@ -195,19 +216,17 @@
   </Form.Steps.Step>
 
   {/* Этот шаг виден только для компаний */}
-  <Form.When field="type" is="company">
-    <Form.Steps.Step title="Реквизиты">
-      <Form.Field.String name="companyName" />
-      <Form.Field.MaskedInput name="inn" mask="__________" />
-    </Form.Steps.Step>
-  </Form.When>
+  <Form.Steps.Step title="Реквизиты" when={{ field: 'type', is: 'company' }}>
+    <Form.Field.String name="companyName" />
+    <Form.Field.MaskedInput name="inn" mask="9999999999" formatDescription="Десять цифр ИНН организации" />
+  </Form.Steps.Step>
 
   <Form.Steps.Step title="Контакты">
     <Form.Field.Phone name="phone" />
     <Form.Field.String name="email" />
   </Form.Steps.Step>
 
-  <Form.Steps.Navigation />
+  <Form.Steps.Navigation prevLabel="Назад" nextLabel="Далее" submitLabel="Отправить" />
 </Form.Steps>
 ```
 
@@ -218,6 +237,8 @@
 ## Реальный пример: форма регистрации
 
 Собираем всё вместе — мультистеп + условия + валидация:
+
+Фрагмент клиентского компонента. Импортируйте `z` из `zod/v4`. Передайте функцию `register`, которая сохраняет данные.
 
 ```tsx
 const RegistrationSchema = z.object({
@@ -265,12 +286,28 @@ const RegistrationSchema = z.object({
     }),
 })
 
-function RegistrationForm() {
+const accountTypes = [{ value: 'personal', label: 'Личный' }, { value: 'business', label: 'Для компании' }]
+const themes = [{ value: 'light', label: 'Светлая' }, { value: 'dark', label: 'Тёмная' }, {
+  value: 'auto',
+  label: 'Как в системе',
+}]
+const defaults: z.output<typeof RegistrationSchema> = {
+  accountType: 'personal',
+  name: '',
+  email: '',
+  password: '',
+  companyName: '',
+  inn: '',
+  newsletter: true,
+  theme: 'auto',
+}
+
+function RegistrationForm({ register }: { register: (data: z.output<typeof RegistrationSchema>) => Promise<void> }) {
   return (
     <Form schema={RegistrationSchema} initialValue={defaults} onSubmit={register}>
       <Form.Steps animated validateOnNext>
         <Form.Steps.Step title="Тип аккаунта">
-          <Form.Field.RadioCard name="accountType" />
+          <Form.Field.RadioCard name="accountType" options={accountTypes} />
         </Form.Steps.Step>
 
         <Form.Steps.Step title="Данные">
@@ -279,19 +316,17 @@ function RegistrationForm() {
           <Form.Field.PasswordStrength name="password" />
         </Form.Steps.Step>
 
-        <Form.When field="accountType" is="business">
-          <Form.Steps.Step title="Компания">
-            <Form.Field.String name="companyName" />
-            <Form.Field.MaskedInput name="inn" mask="__________" />
-          </Form.Steps.Step>
-        </Form.When>
+        <Form.Steps.Step title="Компания" when={{ field: 'accountType', is: 'business' }}>
+          <Form.Field.String name="companyName" />
+          <Form.Field.MaskedInput name="inn" mask="9999999999" formatDescription="Десять цифр ИНН организации" />
+        </Form.Steps.Step>
 
         <Form.Steps.Step title="Настройки">
           <Form.Field.Switch name="newsletter" />
-          <Form.Field.SegmentedGroup name="theme" />
+          <Form.Field.SegmentedGroup name="theme" options={themes} />
         </Form.Steps.Step>
 
-        <Form.Steps.Navigation submitLabel="Создать аккаунт" />
+        <Form.Steps.Navigation prevLabel="Назад" nextLabel="Далее" submitLabel="Создать аккаунт" />
       </Form.Steps>
     </Form>
   )
@@ -314,13 +349,15 @@ function RegistrationForm() {
 
 `Form.Watch` — renderless-компонент для отслеживания изменений полей и автоматических побочных эффектов:
 
+Фрагмент: схема приложения содержит `title`, `slug` и `description`. Функция `transliterate` принимает строку и возвращает slug.
+
 ```tsx
 <Form schema={Schema} initialValue={data} onSubmit={save}>
   {/* Автогенерация slug при изменении title */}
   <Form.Watch
     field="title"
     onChange={(value, { setFieldValue }) => {
-      setFieldValue('slug', transliterate(String(value)))
+      if (typeof value === 'string') { setFieldValue('slug', transliterate(value)) }
     }}
   />
 
@@ -332,7 +369,7 @@ function RegistrationForm() {
     <Form.Steps.Step title="Детали">
       <Form.Field.Textarea name="description" />
     </Form.Steps.Step>
-    <Form.Steps.Navigation />
+    <Form.Steps.Navigation prevLabel="Назад" nextLabel="Далее" submitLabel="Отправить" />
   </Form.Steps>
 </Form>
 ```
@@ -346,7 +383,7 @@ function RegistrationForm() {
 Ключевые принципы:
 
 1. Валидация **по шагам** — пользователь не видит ошибок будущих полей
-2. When + Steps = **динамические шаги** — количество шагов зависит от ответов
+2. `Form.Steps.Step when` добавляет **условные шаги** — количество шагов зависит от ответов
 3. Watch = **побочные эффекты** между полями и шагами
 4. Данные **не теряются** при навигации назад
 5. Всё — **декларативно** в JSX, без императивного стейт-менеджмента

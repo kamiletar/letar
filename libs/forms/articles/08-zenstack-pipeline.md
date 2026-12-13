@@ -1,11 +1,11 @@
-# От БД до UI за 5 минут: ZenStack -> Zod -> React-форма
+# От БД до UI: ZenStack -> Zod -> React-форма
 
 > **Уровень сложности:** Сложный
 
 **TL;DR:**
 
 - `@meta("form.*", value)` field-атрибуты в `schema.zmodel` позволяют описать UI-метаданные прямо в модели БД — одно изменение обновляет всё
-- Pipeline: schema.zmodel -> `zenstack:generate` -> Zod-схемы с `.meta()` -> `Form.FromSchema` — полный CRUD за 10 минут
+- Pipeline: schema.zmodel -> `zenstack:generate` -> Zod-схемы с `.meta()` -> `Form.FromSchema` — формы создания и редактирования
 - Relation Fields автоматически превращаются в Combobox с загрузкой опций из БД через `RelationFieldProvider`
 
 **Кому полезно:**
@@ -16,7 +16,7 @@
 
 ---
 
-> Восьмая статья из цикла «@letar/forms — от боли к декларативным формам». Полный pipeline: описываете модель в `schema.zmodel` -> добавляете `@meta("form.*", value)` директивы -> получаете готовую CRUD-форму с валидацией.
+> Восьмая статья из цикла «@letar/forms — от боли к декларативным формам». Полный pipeline: описываете модель в `schema.zmodel` -> добавляете `@meta("form.*", value)` директивы -> получаете форму создания и редактирования с валидацией.
 
 ---
 
@@ -38,7 +38,24 @@ ZenStack уже генерирует Zod-схемы из моделей БД. М
 с Фазы 3 (v3.0.0) это основной синтаксис метаданных формы, он ставится прямо на поле, без
 doc-комментария:
 
+Сохраните пример в `schema.zmodel`. Для проверки использованы `@zenstackhq/cli`, `@zenstackhq/sdk`, `@zenstackhq/language` и `@zenstackhq/zod` версии 3.9.8, `@letar/zenstack-form-plugin@4.4.5` и Zod 4. В существующей схеме используйте свой datasource.
+
 ```zmodel
+datasource db {
+  provider = 'postgresql'
+}
+
+plugin formSchema {
+  provider = '@letar/zenstack-form-plugin'
+  output = './src/generated/form-schemas'
+}
+
+model Category {
+  id       String    @id @default(cuid())
+  name     String
+  products Product[]
+}
+
 model Product {
   id          String   @id @default(cuid())
   createdAt   DateTime @default(now())
@@ -54,8 +71,10 @@ model Product {
     @meta("form.props.currency", "RUB") @meta("form.props.min", 0)
 
   category    Category @relation(fields: [categoryId], references: [id])
-    @meta("form.title", "Категория")
+
   categoryId  String
+    @meta("form.title", "Категория") @meta("form.fieldType", "combobox")
+    @meta("form.relation.model", "Category") @meta("form.relation.labelField", "name")
 
   inStock     Boolean  @default(true) @meta("form.title", "В наличии")
 
@@ -72,68 +91,67 @@ model Product {
 > upstream-генератора самого ZenStack, не плагина). Поэтому `form.props`/`form.relation` задаются
 > плоским dot-path: по одному `@meta` на ключ, как в примере выше.
 
-Запускаем генерацию:
+Запустите локально установленный CLI из каталога со схемой. В проектах Letar с настроенной целью Nx можно использовать `nx zenstack:generate my-app` с именем своего проекта.
 
 ```bash
-nx zenstack:generate my-app
+npx zenstack generate
 ```
 
 Получаем:
 
-```
+Дерево с относящимися к примеру файлами.
+
+```text
 src/generated/form-schemas/
-├── Product.form.ts        # Zod-схема с UI-метаданными
-├── ProductCreate.form.ts  # Схема для создания
-├── ProductUpdate.form.ts  # Схема для обновления
-└── index.ts               # Реэкспорт
+├── Product.form.ts  # ProductCreateFormSchema и ProductUpdateFormSchema
+└── index.ts         # Реэкспорт
 ```
 
 ---
 
 ## Сгенерированная схема
 
+Выдержка из сгенерированного файла для показанной модели.
+
 ```typescript
-// src/generated/form-schemas/ProductCreate.form.ts (автогенерация)
 import { z } from 'zod/v4'
 
+/**
+ * Create schema for Product with UI metadata.
+ */
 export const ProductCreateFormSchema = z.object({
-  title: z
-    .string()
-    .min(1)
-    .meta({ ui: { title: 'Название продукта', placeholder: 'Введите название' } }),
-
-  description: z
-    .string()
-    .optional()
-    .meta({ ui: { title: 'Описание', fieldType: 'richText' } }),
-
-  price: z
-    .number()
-    .int()
-    .meta({ ui: { title: 'Цена', fieldType: 'currency', fieldProps: { currency: 'RUB', min: 0 } } }),
-
-  categoryId: z.string().meta({
-    ui: {
-      title: 'Категория',
-      fieldType: 'combobox',
-      fieldProps: { relation: { model: 'Category', labelField: 'name' } },
-    },
-  }),
-
-  inStock: z
-    .boolean()
-    .default(true)
-    .meta({ ui: { title: 'В наличии' } }),
-
-  rating: z
-    .number()
-    .optional()
-    .meta({ ui: { title: 'Рейтинг', fieldType: 'rating', fieldProps: { max: 5 } } }),
-
-  sku: z
-    .string()
-    .min(1)
-    .meta({ ui: { title: 'SKU', placeholder: 'ART-001' } }),
+  title: z.string()
+    .meta({
+      ui: { title: 'Название продукта', placeholder: 'Введите название' },
+    }),
+  description: z.string().nullable().optional()
+    .meta({
+      ui: { title: 'Описание', fieldType: 'richText' },
+    }),
+  price: z.number().int().min(0)
+    .meta({
+      ui: { title: 'Цена', fieldType: 'currency', fieldProps: { currency: 'RUB' } },
+    }),
+  categoryId: z.string()
+    .meta({
+      ui: {
+        title: 'Категория',
+        fieldType: 'combobox',
+        fieldProps: { relation: { model: 'Category', labelField: 'name' } },
+      },
+    }),
+  inStock: z.boolean().default(true)
+    .meta({
+      ui: { title: 'В наличии' },
+    }),
+  rating: z.number().max(5).nullable().optional()
+    .meta({
+      ui: { title: 'Рейтинг', fieldType: 'rating' },
+    }),
+  sku: z.string()
+    .meta({
+      ui: { title: 'SKU', placeholder: 'ART-001' },
+    }),
 })
 ```
 
@@ -143,21 +161,35 @@ export const ProductCreateFormSchema = z.object({
 
 ## Форма за одну строку
 
+Фрагмент клиентского компонента. Передайте серверное действие `createProduct` из следующего раздела. Загрузка вариантов категорий показана ниже. Для RichText установите optional peer dependencies TipTap.
+
 ```tsx
-import { ProductCreateFormSchema } from '@/generated/form-schemas' // Автогенерация
-<Form.FromSchema
-  schema={ProductCreateFormSchema}
-  initialValue={{}}
-  onSubmit={createProduct}
-  submitLabel="Создать продукт"
-  exclude={['id', 'createdAt']}
-/>
+import { ProductCreateFormSchema } from '@/generated/form-schemas'
+import { createForm } from '@letar/forms'
+import { FieldRichText } from '@letar/forms/rich-text'
+
+const AppForm = createForm({ extraFields: { RichText: FieldRichText } })
+
+const emptyProduct = { title: '', description: '', price: 0, categoryId: '', inStock: true, rating: 0, sku: '' }
+
+function CreateProductForm() {
+  return (
+    <AppForm.FromSchema
+      schema={ProductCreateFormSchema}
+      initialValue={emptyProduct}
+      onSubmit={createProduct}
+      submitLabel="Создать продукт"
+    />
+  )
+}
 ```
 
 Или с ручной вёрсткой:
 
+Фрагмент того же клиентского компонента с ручной раскладкой. Используйте `AppForm`, схему и начальные значения из предыдущего блока. Импортируйте `HStack` и `VStack` из Chakra UI и передайте массив `categories` в формате `{ value, label }`.
+
 ```tsx
-<AppForm schema={ProductCreateFormSchema} initialValue={{}} onSubmit={createProduct}>
+<AppForm schema={ProductCreateFormSchema} initialValue={emptyProduct} onSubmit={createProduct}>
   <VStack gap={4}>
     <HStack>
       <AppForm.Field.String name="title" />
@@ -168,7 +200,7 @@ import { ProductCreateFormSchema } from '@/generated/form-schemas' // Автог
       <AppForm.Field.Currency name="price" />
       <AppForm.Field.Rating name="rating" />
     </HStack>
-    <AppForm.Field.Combobox name="categoryId" />
+    <AppForm.Field.Combobox name="categoryId" options={categories} />
     <AppForm.Field.Switch name="inStock" />
     <AppForm.Button.Submit>Создать</AppForm.Button.Submit>
   </VStack>
@@ -181,70 +213,73 @@ import { ProductCreateFormSchema } from '@/generated/form-schemas' // Автог
 
 ---
 
-## Полный CRUD за 10 минут
+## Создание и редактирование в Next.js
 
 ### 1. Модель в schema.zmodel (уже есть выше)
 
 ### 2. Server Actions
 
+Фрагмент Next.js. `getDb` — серверный клиент приложения с проверкой прав текущего пользователя.
+
 ```typescript
 // app/products/_actions.ts
 'use server'
+
+import { ProductCreateFormSchema, ProductUpdateFormSchema } from '@/generated/form-schemas'
 import { getDb } from '@/lib/db'
 
-export async function createProduct(data) {
+export async function createProduct(input: unknown): Promise<void> {
+  const data = ProductCreateFormSchema.parse(input)
   const db = await getDb()
-  return db.product.create({ data })
+  await db.product.create({ data })
 }
 
-export async function updateProduct(id, data) {
+export async function updateProduct(id: string, input: unknown): Promise<void> {
+  const data = ProductUpdateFormSchema.parse(input)
   const db = await getDb()
-  return db.product.update({ where: { id }, data })
+  await db.product.update({ where: { id }, data })
 }
 ```
 
 ### 3. Страница создания
 
+Фрагмент серверной страницы. Клиентский компонент `ProductForm` показан в разделе про связи.
+
 ```tsx
 // app/products/new/page.tsx
-import { ProductCreateFormSchema } from '@/generated/form-schemas'
 import { createProduct } from '../_actions'
+import { ProductForm } from '../product-form'
 
 export default function NewProductPage() {
-  return (
-    <Form.FromSchema
-      schema={ProductCreateFormSchema}
-      initialValue={{}}
-      onSubmit={createProduct}
-      submitLabel="Создать продукт"
-    />
-  )
+  return <ProductForm onSubmit={createProduct} />
 }
 ```
 
 ### 4. Страница редактирования
 
+Фрагмент серверной страницы с асинхронными `params` Next.js. Использует тот же клиентский компонент.
+
 ```tsx
 // app/products/[id]/edit/page.tsx
-import { ProductUpdateFormSchema } from '@/generated/form-schemas'
+import { getDb } from '@/lib/db'
+import { notFound } from 'next/navigation'
 import { updateProduct } from '../../_actions'
+import { ProductForm } from '../../product-form'
 
-export default async function EditProductPage({ params }) {
+export default async function EditProductPage({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params
   const db = await getDb()
-  const product = await db.product.findUnique({ where: { id: params.id } })
+  const product = await db.product.findUnique({
+    where: { id },
+    select: { title: true, description: true, price: true, categoryId: true, inStock: true, rating: true, sku: true },
+  })
+  if (!product) { notFound() }
 
-  return (
-    <Form.FromSchema
-      schema={ProductUpdateFormSchema}
-      initialValue={product}
-      onSubmit={(data) => updateProduct(params.id, data)}
-      submitLabel="Сохранить"
-    />
-  )
+  return <ProductForm product={product} onSubmit={updateProduct.bind(null, id)} />
 }
 ```
 
-**Итого:** Модель + 2 action + 2 страницы. Полный CRUD с валидацией, типобезопасностью и UI-метаданными.
+**Итого:** Модель + 2 action + 2 страницы. Формы создания и редактирования с валидацией и UI-метаданными. Удаление в этот пример не входит.
 
 ---
 
@@ -264,7 +299,9 @@ export default async function EditProductPage({ params }) {
 
 ## Pipeline: одно изменение → всё обновляется
 
-```
+Схема потока генерации.
+
+```text
 schema.zmodel  →  zenstack:generate  →  Zod-схемы  →  Form.FromSchema
     ↑                                      ↑              ↑
  Добавили поле              Автоматически   Автоматически
@@ -282,30 +319,63 @@ schema.zmodel  →  zenstack:generate  →  Zod-схемы  →  Form.FromSchema
 
 Сгенерированная схема содержит подсказку в `fieldProps.relation`:
 
+Фрагмент объекта, который передаётся в `z.object`.
+
 ```typescript
-categoryId: z.string().meta({
-  ui: {
-    title: 'Категория',
-    fieldType: 'combobox',
-    fieldProps: { relation: { model: 'Category', labelField: 'name' } },
-  },
+const categorySchema = z.object({
+  categoryId: z.string().meta({
+    ui: {
+      title: 'Категория',
+      fieldType: 'combobox',
+      fieldProps: { relation: { model: 'Category', labelField: 'name' } },
+    },
+  }),
 })
 ```
 
 Для автоматической загрузки опций используется `RelationFieldProvider`:
 
+Фрагмент клиентского компонента для обеих страниц. Хук `useCategories` реализуется в приложении и должен возвращать `{ data, isLoading, error }`, где `data` содержит категории `{ id, name }`. Запрашивайте категории через клиентский API приложения.
+
 ```tsx
-import { RelationFieldProvider, useRelationOptions } from '@letar/forms'
-<RelationFieldProvider
-  model="Category"
-  labelField="name"
-  queryFn={() => db.category.findMany({ select: { id: true, name: true } })}
->
-  <Form.FromSchema schema={ProductCreateFormSchema} initialValue={{}} onSubmit={save} />
-</RelationFieldProvider>
+// app/products/product-form.tsx
+'use client'
+
+import { ProductCreateFormSchema, ProductUpdateFormSchema } from '@/generated/form-schemas'
+import type { ProductCreateForm } from '@/generated/form-schemas'
+import { createForm, RelationFieldProvider } from '@letar/forms'
+import { FieldRichText } from '@letar/forms/rich-text'
+import { useCategories } from './use-categories'
+
+const AppForm = createForm({ extraFields: { RichText: FieldRichText } })
+const emptyProduct: ProductCreateForm = {
+  title: '',
+  description: '',
+  price: 0,
+  categoryId: '',
+  inStock: true,
+  rating: 0,
+  sku: '',
+}
+
+export function ProductForm({ product, onSubmit }: {
+  product?: ProductCreateForm
+  onSubmit: (data: ProductCreateForm) => Promise<void>
+}) {
+  return (
+    <RelationFieldProvider relations={[{ model: 'Category', labelField: 'name', useQuery: useCategories }]}>
+      <AppForm.FromSchema
+        schema={product ? ProductUpdateFormSchema : ProductCreateFormSchema}
+        initialValue={product ?? emptyProduct}
+        onSubmit={onSubmit}
+        submitLabel={product ? 'Сохранить' : 'Создать продукт'}
+      />
+    </RelationFieldProvider>
+  )
+}
 ```
 
-`Combobox` автоматически получает options из провайдера. При вводе — фильтрация на клиенте. При 100+ записях — серверная фильтрация через `searchFn`.
+`Combobox` автоматически получает options из провайдера. При вводе — фильтрация на клиенте. При 100+ записях — серверная фильтрация через собственный источник опций.
 
 Подробнее — в [документации Relation Fields](https://forms.letar.best/ru/docs/guides/relation-fields).
 
@@ -315,27 +385,31 @@ import { RelationFieldProvider, useRelationOptions } from '@letar/forms'
 
 Для edit-форм нужно загрузить текущие данные. Рекомендуемый паттерн — TanStack Query:
 
-```tsx
-import { useSuspenseQuery } from '@tanstack/react-query'
+Фрагмент клиентской загрузки для варианта с TanStack Query. Нужны `QueryClientProvider`, граница Suspense и серверный маршрут `/api/products/:id`, возвращающий данные продукта.
 
-function EditProductPage({ params }: { params: { id: string } }) {
+```tsx
+'use client'
+
+import { ProductCreateFormSchema } from '@/generated/form-schemas'
+import { useSuspenseQuery } from '@tanstack/react-query'
+import { updateProduct } from './_actions'
+import { ProductForm } from './product-form'
+
+export function EditProductClient({ id }: { id: string }) {
   const { data: product } = useSuspenseQuery({
-    queryKey: ['product', params.id],
-    queryFn: () => db.product.findUnique({ where: { id: params.id } }),
+    queryKey: ['product', id],
+    queryFn: async () => {
+      const response = await fetch('/api/products/' + encodeURIComponent(id))
+      if (!response.ok) { throw new Error('Не удалось загрузить продукт') }
+      return ProductCreateFormSchema.parse(await response.json())
+    },
   })
 
-  return (
-    <Form.FromSchema
-      schema={ProductUpdateFormSchema}
-      initialValue={product}
-      onSubmit={(data) => updateProduct(params.id, data)}
-      submitLabel="Сохранить"
-    />
-  )
+  return <ProductForm product={product} onSubmit={updateProduct.bind(null, id)} />
 }
 ```
 
-TanStack Query даёт кэширование, дедупликацию запросов и автоматическую инвалидацию после мутации. В сочетании с ZenStack `getEnhancedPrisma()` — доступ к данным с учётом access policies.
+TanStack Query кэширует и дедуплицирует запросы. Для обновления кэша после сохранения настройте инвалидацию. Серверный маршрут применяет политики доступа приложения.
 
 Подробнее — в [документации TanStack Query Integration](https://forms.letar.best/ru/docs/guides/tanstack-query).
 
@@ -355,22 +429,34 @@ TanStack Query даёт кэширование, дедупликацию зап�
 
 ### No-code: менеджер строит формы
 
-ZenStack генерирует Zod-схему из модели БД. А `FormBuilder` генерирует форму из JSON-конфига. Вместе — от модели данных до UI без единой строчки JSX:
+ZenStack генерирует Zod-схему из модели БД. А `Form.Builder` генерирует форму из JSON-конфига. Вместе — от модели данных до UI без единой строчки JSX:
+
+Фрагмент клиентского компонента. Вызовите `loadFeedbackConfig` в клиентском загрузчике и передайте результат в `FeedbackForm`. Серверный маршрут конфигурации и функция отправки принадлежат приложению.
 
 ```tsx
-import { FormBuilder } from '@letar/forms'
+import { Form } from '@letar/forms'
+import { z } from 'zod/v4'
 
-// JSON-конфиг можно хранить в БД и подгружать через API
-const formConfig = await fetch('/api/form-config/feedback').then((r) => r.json())
+const feedbackConfigSchema = z.object({
+  fields: z.array(z.object({ name: z.literal('message'), type: z.literal('textarea'), label: z.string() })).length(1),
+})
 
-<FormBuilder
-  config={formConfig}
-  initialValue={{}}
-  onSubmit={submitFeedback}
-/>
+async function loadFeedbackConfig() {
+  const response = await fetch('/api/form-config/feedback')
+  if (!response.ok) { throw new Error('Не удалось загрузить конфигурацию') }
+  return feedbackConfigSchema.parse(await response.json())
+}
+
+function FeedbackForm({ config, submitFeedback }: {
+  config: z.output<typeof feedbackConfigSchema>
+  submitFeedback: (data: { message: string }) => Promise<void>
+}) {
+  const builderProps = { config, initialValue: { message: '' }, onSubmit: submitFeedback }
+  return <Form.Builder {...builderProps} />
+}
 ```
 
-Менеджер описывает поля в админке, конфиг сохраняется в БД, `FormBuilder` рендерит форму. Разработчик не трогает код при добавлении нового поля — достаточно обновить JSON. Подробнее о `FormBuilder` — в [статье 7](07-from-schema.md).
+Менеджер описывает поля в админке, конфиг сохраняется в БД, `Form.Builder` рендерит форму. Разработчик не трогает код при добавлении нового поля — достаточно обновить JSON. Подробнее о `Form.Builder` — в [статье 7](07-from-schema.md).
 
 ---
 

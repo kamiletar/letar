@@ -24,6 +24,8 @@
 
 В предыдущих статьях мы показали, как Compound Components (`<Form.Field.String>`) делают JSX чистым. Но что если и этот JSX убрать?
 
+Фрагмент клиентского компонента: импортируйте `Form` из `@letar/forms`. Схема `UserSchema` приведена ниже. Передайте значения `data` по схеме и свой обработчик `save`.
+
 ```tsx
 // Вся форма — одна строка
 <Form.FromSchema schema={UserSchema} initialValue={data} onSubmit={save} />
@@ -43,7 +45,9 @@
 
 ### Шаг 1: обход схемы
 
-```typescript
+Псевдокод обхода схемы, показанный для объяснения внутреннего алгоритма.
+
+```text
 // Упрощённая версия schema-traversal.ts
 function enumerateFields(schema) {
   const shape = unwrapToBaseSchema(schema)._zod?.def?.shape
@@ -60,6 +64,8 @@ function enumerateFields(schema) {
 ```
 
 Для схемы:
+
+Фрагмент схемы. Импортируйте `z` из `zod/v4`.
 
 ```typescript
 const UserSchema = z.object({
@@ -86,19 +92,23 @@ const UserSchema = z.object({
 
 Получаем:
 
-```
+Условное представление результатов обхода.
+
+```text
 [
-  { name: 'name',  zodType: 'string',  required: true,  meta: { title: 'Имя' } }
-  { name: 'email', zodType: 'string',  required: true,  meta: { title: 'Email' }, constraints: { inputType: 'email' } }
-  { name: 'role',  zodType: 'enum',    required: true,  meta: { title: 'Роль' }, enumValues: ['admin', 'user'] }
-  { name: 'age',   zodType: 'number',  required: true,  meta: { title: 'Возраст' } }
-  { name: 'bio',   zodType: 'string',  required: false, meta: { title: 'О себе' }, constraints: { maxLength: 500 } }
+   { name: 'name',  zodType: 'string',  required: true,  meta: { title: 'Имя' } },
+   { name: 'email', zodType: 'string',  required: true,  meta: { title: 'Email' }, constraints: { inputType: 'email' } },
+   { name: 'role',  zodType: 'enum',    required: true,  meta: { title: 'Роль' }, enumValues: ['admin', 'user'] },
+   { name: 'age',   zodType: 'number',  required: true,  meta: { title: 'Возраст' } },
+   { name: 'bio',   zodType: 'string',  required: false, meta: { title: 'О себе' }, constraints: { maxLength: 500 } },
 ]
 ```
 
 ### Шаг 2: маппинг типов на компоненты
 
-```
+Схема соответствия типов полей и компонентов.
+
+```text
 string               → FieldString
 string + email()     → FieldString (type="email")
 string + max > 200   → FieldTextarea
@@ -116,7 +126,9 @@ fieldType: 'phone'       → FieldPhone
 
 ### Шаг 3: рендер
 
-```tsx
+Псевдокод внутреннего рендера. В приложении используйте публичные `Form.FromSchema` и `Form.AutoFields`.
+
+```text
 function FormFromSchema({ schema, initialValue, onSubmit, submitLabel, exclude }) {
   return (
     <Form schema={schema} initialValue={initialValue} onSubmit={onSubmit}>
@@ -139,6 +151,8 @@ function FormFromSchema({ schema, initialValue, onSubmit, submitLabel, exclude }
 
 ### Исключение полей
 
+Фрагмент со схемой `ProductSchema`, значениями `data` и обработчиком `save` из приложения. Передайте корректные начальные значения для обязательных скрытых полей: `exclude` управляет рендером, а схема продолжает их валидировать.
+
 ```tsx
 <Form.FromSchema
   schema={ProductSchema}
@@ -152,18 +166,30 @@ function FormFromSchema({ schema, initialValue, onSubmit, submitLabel, exclude }
 
 Когда нужен контроль над частью формы:
 
+Фрагмент с `Schema`, `data` и `save` приложения. Добавьте строковое поле `description` в схему и установите зависимости TipTap из списка optional peer dependencies пакета.
+
 ```tsx
-<AppForm schema={Schema} initialValue={data} onSubmit={save}>
-  {/* Автоматически все поля, кроме description */}
-  <AppForm.AutoFields exclude={['description']} />
+import { Box } from '@chakra-ui/react'
+import { createForm } from '@letar/forms'
+import { FieldRichText } from '@letar/forms/rich-text'
 
-  {/* description — вручную, с кастомной обёрткой */}
-  <Box p={4} bg="gray.50" borderRadius="md">
-    <AppForm.Field.RichText name="description" />
-  </Box>
+const AppForm = createForm({ extraFields: { RichText: FieldRichText } })
 
-  <AppForm.Button.Submit />
-</AppForm>
+function ArticleForm() {
+  return (
+    <AppForm schema={Schema} initialValue={data} onSubmit={save}>
+      {/* Автоматически все поля, кроме description */}
+      <AppForm.AutoFields exclude={['description']} />
+
+      {/* description — вручную, с кастомной обёрткой */}
+      <Box p={4} bg="gray.50" borderRadius="md">
+        <AppForm.Field.RichText name="description" />
+      </Box>
+
+      <AppForm.Button.Submit>Сохранить</AppForm.Button.Submit>
+    </AppForm>
+  )
+}
 ```
 
 > С 3.0.0 `RichText` не входит в ядро: `AppForm` — инстанс `createForm({ extraFields: { RichText: FieldRichText } })`, компоненты — из `@letar/forms/rich-text`. Подробнее — [MIGRATION-3](../docs/MIGRATION-3.md).
@@ -172,11 +198,13 @@ function FormFromSchema({ schema, initialValue, onSubmit, submitLabel, exclude }
 
 ### include: только нужные поля
 
+Фрагмент: передайте значения всех обязательных полей схемы `UserSchema`, включая те, которые скрывает `include`.
+
 ```tsx
 <Form schema={UserSchema} initialValue={data} onSubmit={save}>
   {/* Только name и email */}
   <Form.AutoFields include={['name', 'email']} />
-  <Form.Button.Submit />
+  <Form.Button.Submit>Сохранить</Form.Button.Submit>
 </Form>
 ```
 
@@ -184,7 +212,9 @@ function FormFromSchema({ schema, initialValue, onSubmit, submitLabel, exclude }
 
 ## Четыре уровня контроля
 
-```
+Схема уровней настройки формы.
+
+```text
 Уровень 1: FromSchema      — ноль JSX, всё автоматически
            ↓ нужна кастомная вёрстка?
 Уровень 2: AutoFields      — автогенерация + ручные поля
@@ -204,23 +234,27 @@ function FormFromSchema({ schema, initialValue, onSubmit, submitLabel, exclude }
 
 Модель Product с 10 полями. Нужна форма создания и редактирования:
 
-```tsx
-// Создание
-<Form.FromSchema
-  schema={ProductCreateSchema}
-  initialValue={emptyProduct}
-  onSubmit={createProduct}
-  submitLabel="Создать"
-/>
+Фрагмент двух экранов. Передайте схемы, начальные значения и обработчики приложения. Если `id` входит в схему редактирования, укажите его в `product`.
 
-// Редактирование
-<Form.FromSchema
-  schema={ProductUpdateSchema}
-  initialValue={product}
-  onSubmit={updateProduct}
-  submitLabel="Сохранить"
-  exclude={['id']}
-/>
+```tsx
+<>
+  {/* Создание */}
+  <Form.FromSchema
+    schema={ProductCreateSchema}
+    initialValue={emptyProduct}
+    onSubmit={createProduct}
+    submitLabel="Создать"
+  />
+
+  {/* Редактирование */}
+  <Form.FromSchema
+    schema={ProductUpdateSchema}
+    initialValue={product}
+    onSubmit={updateProduct}
+    submitLabel="Сохранить"
+    exclude={['id']}
+  />
+</>
 ```
 
 Две формы — две строки.
@@ -228,6 +262,8 @@ function FormFromSchema({ schema, initialValue, onSubmit, submitLabel, exclude }
 ### Прототипирование
 
 Быстро набросать форму, пока дизайн не готов:
+
+Фрагмент: импортируйте `z` и `Form`, затем поместите JSX в клиентский компонент.
 
 ```tsx
 const schema = z.object({
@@ -237,12 +273,17 @@ const schema = z.object({
 })
 
 // Форма готова к тестированию
-<Form.FromSchema schema={schema} initialValue={{}} onSubmit={console.log} />
+
+function GeneratedForm() {
+  return (
+    <Form.FromSchema schema={schema} initialValue={{ title: '', price: 0, category: 'A' }} onSubmit={console.log} />
+  )
+}
 ```
 
 ### Админ-панели
 
-50 моделей × 2 формы (create + edit) = 100 форм. С FromSchema — 100 строк вместо 5000+.
+Для 50 моделей с созданием и редактированием понадобится 100 форм. Общий шаблон позволяет использовать одну схему для обоих экранов, если набор полей совпадает.
 
 ---
 
@@ -250,34 +291,41 @@ const schema = z.object({
 
 ### Form.FromTemplate — готовые шаблоны
 
-10 шаблонов для типичных форм. Ноль конфигурации:
+Готовые шаблоны для типовых форм. Передайте объект шаблона и обработчик отправки.
+
+Фрагмент: вставьте JSX в клиентский компонент и передайте обработчики отправки для каждого шаблона.
 
 ```tsx
-// Контактная форма
-<Form.FromTemplate template="contact" onSubmit={handleContact} />
+import { FormFromTemplate, templates } from '@letar/forms'
 
-// Логин
-<Form.FromTemplate template="login" onSubmit={handleLogin} />
-
-// Регистрация
-<Form.FromTemplate template="register" onSubmit={handleRegister} />
+<>
+  <FormFromTemplate template={templates.contactForm} onSubmit={handleContact} />
+  <FormFromTemplate template={templates.loginForm} onSubmit={handleLogin} />
+  <FormFromTemplate template={templates.registerForm} onSubmit={handleRegister} />
+</>
 ```
 
-Доступные шаблоны: `contact`, `login`, `register`, `feedback`, `survey`, `address`, `payment`, `profile`, `newsletter`, `support`.
+Доступные шаблоны: `contactForm`, `loginForm`, `registerForm`, `forgotPasswordForm`, `feedbackForm`, `npsForm`, `companyRegistration`, `orderForm`, `profileForm`, `addressForm`.
 
-Каждый шаблон — готовая Zod-схема + подобранные компоненты + валидация. Можно кастомизировать через `overrides`:
+Каждый шаблон — готовая Zod-схема + подобранные компоненты + валидация. Через `override.exclude` можно скрыть необязательное поле.
+
+Фрагмент: используйте импорты из предыдущего примера и обработчик `handleSubmit` приложения.
 
 ```tsx
-<Form.FromTemplate template="contact" overrides={{ fields: { phone: { required: true } } }} onSubmit={handleSubmit} />
+<FormFromTemplate
+  template={templates.contactForm}
+  override={{ exclude: ['phone'] }}
+  onSubmit={handleSubmit}
+/>
 ```
 
 ### Form.Builder — JSON-конфигурация
 
 Для динамических форм (CMS, конструкторы, no-code) — JSON-driven подход. Менеджер или продакт описывает форму в JSON, разработчик не трогает JSX:
 
-```tsx
-import { FormBuilder } from '@letar/forms'
+Фрагмент: подготовьте `categories` из объектов `{ value, label }` и обработчик `save`. В версии 3.1.1 передайте настройки `Form.Builder` через объект, поскольку декларация компонента описывает только часть его параметров.
 
+```tsx
 const config = {
   sections: [
     {
@@ -299,11 +347,15 @@ const config = {
   ],
 }
 
-<FormBuilder
-  config={config}
-  initialValue={{ name: '', email: '', phone: '' }}
-  onSubmit={save}
-/>
+const builderProps = {
+  config,
+  initialValue: { name: '', email: '', phone: '', price: 0, category: '', quantity: 1 },
+  onSubmit: save,
+}
+
+function OrderBuilder() {
+  return <Form.Builder {...builderProps} />
+}
 ```
 
 Поддерживаемые типы полей: `string`, `textarea`, `number`, `currency`, `percentage`, `slider`, `rating`, `checkbox`, `switch`, `select`, `date`, `password`, `phone`, `auto`. Тип `auto` определяет компонент из Zod-схемы автоматически. JSON-конфиг можно хранить в БД и подгружать через API — форма строится без единой строчки JSX.
@@ -311,6 +363,8 @@ const config = {
 ### ConversationalMode — Typeform-style
 
 Одно поле за раз. Идеально для опросов, NPS и анкет:
+
+Фрагмент: импортируйте `Form` из `@letar/forms` и `Text` из Chakra UI, а `ConversationalMode` — как в примере. Передайте схему `SurveySchema` с полями `name`, `satisfaction`, `feedback` и обработчик `submitSurvey`.
 
 ```tsx
 import { ConversationalMode } from '@letar/forms'
@@ -327,7 +381,9 @@ import { ConversationalMode } from '@letar/forms'
 
 ### Иерархия уровней контроля
 
-```
+Схема вариантов построения формы.
+
+```text
 Макс. автоматизация → Макс. контроль
 
 FromTemplate → FromSchema → AutoFields → Builder → ConversationalMode → Field.*
@@ -363,17 +419,17 @@ FromTemplate → FromSchema → AutoFields → Builder → ConversationalMode �
 
 ## Итоги
 
-| Что                     | Как                                      |
-| ----------------------- | ---------------------------------------- |
-| Полная автогенерация    | `<Form.FromSchema schema={S} ... />`     |
-| Частичная автогенерация | `<Form.AutoFields exclude={[...]} />`    |
-| Готовые шаблоны         | `<Form.FromTemplate template="contact">` |
-| JSON-конфигурация       | `<Form.Builder config={...} />`          |
-| Typeform-style          | `<ConversationalMode>` внутри `<Form>`   |
-| Исключение полей        | `exclude={['id', 'createdAt']}`          |
-| Включение полей         | `include={['name', 'email']}`            |
-| Маппинг типов           | Автоматический (Zod type → компонент)    |
-| Переопределение         | `fieldType` в `.meta({ ui })`            |
+| Что                     | Как                                                   |
+| ----------------------- | ----------------------------------------------------- |
+| Полная автогенерация    | `<Form.FromSchema schema={S} ... />`                  |
+| Частичная автогенерация | `<Form.AutoFields exclude={[...]} />`                 |
+| Готовые шаблоны         | `<FormFromTemplate template={templates.contactForm}>` |
+| JSON-конфигурация       | `<Form.Builder config={...} />`                       |
+| Typeform-style          | `<ConversationalMode>` внутри `<Form>`                |
+| Исключение полей        | `exclude={['id', 'createdAt']}`                       |
+| Включение полей         | `include={['name', 'email']}`                         |
+| Маппинг типов           | Автоматический (Zod type → компонент)                 |
+| Переопределение         | `fieldType` в `.meta({ ui })`                         |
 
 ---
 
@@ -384,7 +440,7 @@ FromTemplate → FromSchema → AutoFields → Builder → ConversationalMode �
 - **Исходный код:** [auto-fields](https://github.com/kamiletar/letar/blob/main/apps/form-example/src/app/examples/auto-fields/page.tsx) | [auto-fields-advanced](https://github.com/kamiletar/letar/blob/main/apps/form-example/src/app/examples/auto-fields-advanced/page.tsx)
 - [Установка и самостоятельный пример](00-quick-start.md)
 
-В следующей статье — full-stack pipeline: от `schema.zmodel` (база данных) через ZenStack до готовой формы за 5 минут (подробнее — в [статье 8: ZenStack pipeline](08-zenstack-pipeline.md)).
+В следующей статье — full-stack pipeline: от `schema.zmodel` (база данных) через ZenStack до готовой формы (подробнее — в [статье 8: ZenStack pipeline](08-zenstack-pipeline.md)).
 
 ---
 
