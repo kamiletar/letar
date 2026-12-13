@@ -15,7 +15,7 @@ Vue-адаптер `@letar/forms` поверх `@tanstack/vue-form`. Начин�
 npm i @letar/forms-core vue @tanstack/vue-form @tanstack/vue-table zod
 ```
 
-Требуется peer `@letar/forms-core` (>=0.28.0 <1). Для `FieldRichText` (Tiptap) дополнительно:
+Требуется peer `@letar/forms-core` (>=0.32.0 <1). Для `FieldRichText` (Tiptap) дополнительно:
 
 ```bash
 npm i @tiptap/vue-3 @tiptap/starter-kit @tiptap/extension-placeholder
@@ -67,7 +67,7 @@ function handleSubmit(value: Record<string, unknown>) {
 | --------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------- |
 | `FieldInput`          | `name`, `label?`, `placeholder?`                                                                                                                         | `string`                      |
 | `FieldTextarea`       | `name`, `label?`, `placeholder?`                                                                                                                         | `string`                      |
-| `FieldNumber`         | `name`, `label?`, `placeholder?`                                                                                                                         | `number`                      |
+| `FieldNumber`         | `name`, `label?`, `placeholder?`, `min?/max?/step?`                                                                                                      | `number`                      |
 | `FieldNumberInput`    | `name`, `label?`, `placeholder?`, `min?/max?/step?`                                                                                                      | `number`                      |
 | `FieldCheckbox`       | `name`, `label?`                                                                                                                                         | `boolean`                     |
 | `FieldSwitch`         | `name`, `label?`                                                                                                                                         | `boolean`                     |
@@ -103,7 +103,25 @@ function handleSubmit(value: Record<string, unknown>) {
 | `FieldFileUpload`     | `name`, `label?`, `accept?`, `maxFiles?`, `security?`                                                                                                    | `File[]`                      |
 | `FieldSignature`      | `name`, `label?`, `width?`, `height?`, `strokeColor?`, `strokeWidth?`, `backgroundColor?`, `clearLabel?`, `placeholder?`, `allowTyped?`, `exportFormat?` | `string` (data URI)           |
 | `FieldAddress`        | `name`, `label?`, `placeholder?`, `provider?`, `token?`, `minChars?`, `debounceMs?`, `valueOnly?`                                                        | `{value,data?}` либо `string` |
-| `FieldCity`           | `name`, `label?`, `placeholder?`, `provider?`, `token?`, `minChars?`, `debounceMs?`                                                                      | `string`                      |
+| `FieldCity`           | `name`, `label?`, `placeholder?`, `source?`, `provider?`, `token?`, `minChars?`, `debounceMs?`, `limit?`, `allowOther?`, `otherLabel?`                   | `string`                      |
+| `FieldEditIntent`     | `name`, `displayValue`, `emptyValue`, `label?`, `editLabel?`, `cancelLabel?`, `disabled?` и слот ввода                                                   | `EditIntentValue<T>`          |
+
+`FieldNumber` передаёт `min`, `max` и `step` нативному числовому полю. Ограничения схемы
+задают валидацию значения в форме.
+
+`FieldCity` по умолчанию использует встроенный справочник городов России. Его данные загружаются
+по требованию. Явный `source` выбирает режим. Когда `source` опущен, адресный провайдер из
+`FieldCity.provider`, `AppForm.addressProvider` или `token` имеет приоритет над словарём
+в указанном порядке. Используйте `source="provider"` без провайдера для свободного текстового
+ввода. У словаря `limit` ограничивает число результатов (по умолчанию 20), `allowOther`
+управляет возможностью ввести свой город (по умолчанию включено), а `otherLabel` задаёт подпись действия.
+
+`FieldEditIntent` показывает подготовленный сервером безопасный `displayValue`. После нажатия
+«Заменить» компонент заполняет `{ isEdited: true, value: emptyValue }` и монтирует слот с
+дочерним полем, например с `name="apiKey.value"`. «Оставить текущее» очищает введённое и записывает
+`{ isEdited: false, value: null }`. Инициализируйте поле через `emptyEditIntentValue()` и обновляйте
+старое значение на сервере только при `isEdited: true`. Тип, функции и Zod-схема доступны из
+`@letar/forms-core/edit-intent`.
 
 `FieldColorPicker` — Vue-идиоматичное упрощение относительно Chakra `ColorPicker.Root` (Ark UI
 compound-компонент с area/hue/alpha слайдерами): нативный `<input type="color">` (браузерный

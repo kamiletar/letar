@@ -1,3 +1,4 @@
+import type { AddressProvider } from '@letar/forms-core/address'
 import { createDependentsRegistry } from '@letar/forms-core/uikit'
 import { useForm } from '@tanstack/vue-form'
 import { defineComponent, h, type PropType, reactive } from 'vue'
@@ -17,6 +18,7 @@ export const AppForm = defineComponent({
   props: {
     schema: { type: Object as PropType<ZodType>, required: true },
     initialValue: { type: Object as PropType<Record<string, unknown>>, required: true },
+    addressProvider: { type: Object as PropType<AddressProvider>, default: undefined },
     onSubmit: {
       type: Function as PropType<(value: Record<string, unknown>) => void | Promise<void>>,
       required: true,
@@ -41,7 +43,15 @@ export const AppForm = defineComponent({
 
     // Реактивная карта видимых подписей полей — тоже на форму целиком: нужна любому
     // потомку-`Select`/`Combobox` с `dependsOn` для подсказки «Сначала выберите «Страна»»
-    provideAppForm({ form, schema: props.schema, dependents, labels: reactive(new Map()) })
+    provideAppForm({
+      form,
+      schema: props.schema,
+      get addressProvider() {
+        return props.addressProvider
+      },
+      dependents,
+      labels: reactive(new Map()),
+    })
 
     return () =>
       h(
