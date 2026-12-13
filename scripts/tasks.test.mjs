@@ -290,3 +290,28 @@ describe('check --staged', () => {
     expect(r.err).toContain('status «wat»')
   })
 })
+
+test('doctor --all обходит только открытые зависимости и не пишет в очередь', () => {
+  project(tmp, 'letar', 'LT')
+  writeFileSync(join(tmp, '.gitmodules'), '[submodule "missing"]\n path = apps/missing\n')
+  const file = taskFile(tmp, 'LT-001-a.md', { status: 'doing', owner: 'test', blocked_by: ['LT-002', 'LT-003'] })
+  taskFile(tmp, 'LT-002-b.md', { id: 'LT-002', blocked_by: ['LT-001', 'XX-404', 'owner: ждём'] })
+  taskFile(tmp, 'done/2026-10/LT-003-old.md', {
+    id: 'LT-003',
+    status: 'done',
+    closed: '2026-10-02',
+    blocked_by: ['YY-404'],
+  })
+  const before = readFileSync(file, 'utf8')
+  const result = cli(['doctor', '--all', '--today', '2026-10-05'])
+  expect(result.code).toBe(0)
+  expect(result.out.match(/цикл/g)).toHaveLength(1)
+  expect(result.out).toContain('LT-001 → LT-002 → LT-001')
+  expect(result.out).toContain('XX-404')
+  expect(result.out).not.toContain('YY-404')
+  expect(result.out).toContain('owner: ждём')
+  expect(result.out).toContain('apps/missing')
+  expect(result.out).toContain('4 дн.')
+  expect(cli(['doctor', '--all', '--today', '2026-10-04']).out).not.toContain('3 дн.')
+  expect(readFileSync(file, 'utf8')).toBe(before)
+})

@@ -11,7 +11,7 @@
 //   export-studio <проект> — JSON для ручного импорта в Studio
 //   start <ID> --owner <имя> | set <ID> ключ=значение… | block <ID> "<кто: что>" | unblock <ID>
 //   note <ID> "<текст>" | done <ID> [--summary "<текст>"] [--dropped]
-//   waiting [проект] [--on <кто>] | check [--staged | --focus]
+//   waiting [проект] [--on <кто>] | check [--staged | --focus] | doctor --all [--today ГГГГ-ММ-ДД]
 // Корень монорепо: --root <dir> или TASKS_ROOT; иначе superproject текущего репозитория.
 
 import { execFileSync } from 'node:child_process'
@@ -249,11 +249,11 @@ export function validateTask({ relPath, text, project }) {
   return { errors, warnings, meta }
 }
 
-export function daysSince(dateStr) {
+export function daysSince(dateStr, now = Date.now()) {
   if (!dateStr) { return 0 }
   const t = Date.parse(`${dateStr}T00:00:00`)
   if (Number.isNaN(t)) { return 0 }
-  return Math.max(0, Math.floor((Date.now() - t) / 86400000))
+  return Math.max(0, Math.floor((now - t) / 86400000))
 }
 
 // ───────────────────────── работа с диском ─────────────────────────
@@ -334,6 +334,53 @@ export function nextNumber(project) {
     if (m && m[1] === project.prefix) { max = Math.max(max, Number(m[2])) }
   }
   return max + 1
+}
+
+function missingModules(root) {
+  const file = join(root, '.gitmodules')
+  if (!existsSync(file)) { return [] }
+  return [...readFileSync(file, 'utf8').matchAll(/^[ \t]*path\s*=\s*"?([^"\r\n]+)"?/gm)]
+    .map((match) => match[1].trim())
+    .filter((path) => !existsSync(join(root, path, '.git')))
+}
+
+function doctor(root, { projects, byId }, today) {
+  const now = today === undefined ? Date.now() : Date.parse(today + 'T12:00:00')
+  if (!Number.isFinite(now)) { throw new Error('Ожидается --today ГГГГ-ММ-ДД') }
+  const seen = new Set()
+  const stack = []
+  const messages = new Map(projects.map((p) => [p, []]))
+  function visit(task) {
+    const { meta, project } = task
+    if (CLOSED.includes(meta.status) || seen.has(meta.id)) { return }
+    seen.add(meta.id)
+    stack.push(meta.id)
+    const add = (message) => messages.get(project).push(meta.id + ' — ' + message)
+    const age = daysSince(meta.updated, now)
+    if (meta.status === 'doing' && age > STALE_DAYS) { add('без правок ' + age + ' дн.') }
+    for (const id of Array.isArray(meta.blocked_by) ? meta.blocked_by : []) {
+      if (!ID_RE.test(id)) {
+        add('ожидание ' + id)
+        continue
+      }
+      const dep = byId.get(id)
+      if (!dep) {
+        add('неизвестная зависимость ' + id)
+        continue
+      }
+      const start = stack.indexOf(id)
+      if (start >= 0) { add('цикл ' + [...stack.slice(start), id].join(' → ')) }
+      else { visit(dep) }
+    }
+    stack.pop()
+  }
+  for (const task of byId.values()) { visit(task) }
+  for (const [project, lines] of messages) {
+    console.log('[' + project.name + ']')
+    for (const line of lines) { console.log('  ' + line) }
+  }
+  for (const path of missingModules(root)) { console.log('Неполное покрытие — не подтверждён подмодуль ' + path) }
+  return 0
 }
 
 function loadAll(root) {
@@ -576,7 +623,7 @@ function checkStaged() {
 
 // ───────────────────────── CLI ─────────────────────────
 
-const BOOL_FLAGS = new Set(['staged', 'dropped', 'focus'])
+const BOOL_FLAGS = new Set(['staged', 'dropped', 'focus', 'all'])
 
 export function parseArgs(argv) {
   const pos = []
@@ -644,6 +691,9 @@ function run(argv) {
   const all = loadAll(root)
 
   switch (cmd) {
+    case 'doctor':
+      if (!flags.all) { throw new Error('Укажите doctor --all') }
+      return doctor(root, all, flags.today)
     case 'projects': {
       for (const p of all.projects) {
         const counts = {}
