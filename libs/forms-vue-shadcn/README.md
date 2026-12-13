@@ -11,6 +11,22 @@
 npm install @letar/forms-vue-shadcn@next @letar/forms-vue@next "@letar/forms-core@>=0.32.0 <1" vue @tanstack/vue-form zod reka-ui class-variance-authority clsx tailwind-merge "@lucide/vue@^1.91.0"
 ```
 
+Если npm выводит `npm warn install-scripts` для `vue-demi`, это скрипт выбора версии Vue
+в зависимости `@tanstack/vue-store`. В проектах **только на Vue 3** для `vue-demi@0.14.10`
+подходит поставляемая по умолчанию реализация. Чтобы пропустить этот скрипт, перед установкой
+добавьте правило в корневой `package.json` приложения, сохранив остальные правила.
+
+```json
+{
+  "allowScripts": {
+    "vue-demi": false
+  }
+}
+```
+
+Проверено с npm 11.19.1. Правило действует на все версии `vue-demi` в проекте.
+При обновлении зависимости пересмотрите его. [Политика скриптов npm](https://docs.npmjs.com/cli/v11/using-npm/config/#strict-allow-scripts).
+
 npm 7 и новее автоматически устанавливает peer-зависимости, включая `@tanstack/vue-table`
 для `FieldDataGrid` и Tiptap 3 для `FieldRichText`.
 
