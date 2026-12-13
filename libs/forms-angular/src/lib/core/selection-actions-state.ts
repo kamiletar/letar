@@ -85,11 +85,9 @@ export interface SelectionActionsState {
   readonly pending: Signal<boolean>
   /** Ручка выпадашки — компонент поля заполняет её через `setControl(...)` */
   setControl: (control: UIKitSelectControl | null) => void
-  /**
-   * Опции, созданные через `onCreate`; `pending` — ждут сервера. Не `Signal<T>` — вызов делает больше,
-   * чем читает (прюнинг наложения, сброс на смену `depsKey`), см. примечание у `syncBeforeRead` в теле
-   * фабрики; для шаблона поля разницы нет, вызывается тем же синтаксисом `state.createdOptions()`
-   */
+  /** Синхронизация со значением, списком приложения и родителями вне рендера */
+  sync: () => void
+  /** Опции, созданные через `onCreate`; `pending` — ждут сервера */
   readonly createdOptions: () => readonly SelectionCreatedOption[]
   addCreatedOption: (option: CreatedOption) => void
   /**
@@ -164,28 +162,29 @@ export function createSelectionActionsState(
   let alive = true
   const sessions = new Set<OptimisticSession>()
   let tempCounter = 0
-  let seenDepsKey = depsKey()
+  const seenDepsKey = signal(depsKey())
 
   const currentValue = (): string => {
     const raw = value()
     return raw === undefined || raw === null ? '' : String(raw)
   }
 
-  // Сигналы Angular не имеют декларативного `computed()`, вычисляющего побочные эффекты (сброс/снятие
-  // held) — только чистые проекции. Прюнинг и очистка на смену `depsKey` идут поэлементно, до чтения:
-  // `syncBeforeRead()` вызывается в начале `run()` и `openPopup`-подобных точек входа компонентов поля.
-  function syncBeforeRead(): void {
+  function sync(): void {
     const cv = currentValue()
     const held = heldSignal()
     if (held && held.from !== cv) {
       heldSignal.set(null)
     }
     const nextDepsKey = depsKey()
-    if (nextDepsKey !== seenDepsKey) {
-      seenDepsKey = nextDepsKey
+    if (nextDepsKey !== seenDepsKey()) {
+      seenDepsKey.set(nextDepsKey)
       createdOptionsSignal.set([])
       overlaySignal.set([])
       heldSignal.set(null)
+      settleFailureSignal.set(null)
+      for (const session of Array.from(sessions)) {
+        session.cancel()
+      }
     }
     const pruned = pruneOptionOverlay(appOptions(), overlaySignal())
     if (pruned !== overlaySignal()) {
@@ -193,23 +192,16 @@ export function createSelectionActionsState(
     }
   }
 
-  // ⚠️ Не `computed()`: Angular запрещает запись в сигналы внутри `computed` (NG0600), а `syncBeforeRead`
-  // именно пишет (прюнинг наложения, сброс на смену `depsKey`, снятие `held`) — тот же манёвр, что делает
-  // React через `setState` в теле рендера и Vue через `watch`/`watchEffect`, но Angular не даёт спрятать
-  // побочный эффект внутри «чистого» примитива. Поэтому здесь обычные функции, вызываемые как сигналы
-  // (`state.overlay()`), но не являющиеся `Signal<T>` официально: снаружи framework этого не видно.
+  // Геттеры читаются шаблонами и поэтому остаются чистыми даже при смене зависимостей.
   const pendingSelection = (): string | null => {
-    syncBeforeRead()
     const held = heldSignal()
-    return held && held.from === currentValue() ? held.temp : null
+    return held && depsKey() === seenDepsKey() && held.from === currentValue() ? held.temp : null
   }
   const overlay = (): readonly OptionOverlayEntry[] => {
-    syncBeforeRead()
-    return overlaySignal()
+    return depsKey() === seenDepsKey() ? pruneOptionOverlay(appOptions(), overlaySignal()) : []
   }
   const createdOptions = (): readonly SelectionCreatedOption[] => {
-    syncBeforeRead()
-    return createdOptionsSignal()
+    return depsKey() === seenDepsKey() ? createdOptionsSignal() : []
   }
   const hasOwnCreatePending = (): boolean => createdOptions().some((opt) => opt.pending)
 
@@ -246,7 +238,7 @@ export function createSelectionActionsState(
   }
 
   const run = <TResult extends OptimisticResult>(runOptions: RunSelectionActionOptions<TResult>): void => {
-    syncBeforeRead()
+    sync()
     if (pendingSignal() || !alive) {
       return
     }
@@ -428,7 +420,7 @@ export function createSelectionActionsState(
     const ctx: SelectionActionContext = {
       deps: startDeps,
       optimistic: (preview) => {
-        if (callDone || !alive || session?.finished) {
+        if (callDone || !alive || session?.finished || depsKey() !== startDepsKey) {
           return
         }
         if (!session) {
@@ -473,6 +465,7 @@ export function createSelectionActionsState(
   return {
     pending: pendingSignal.asReadonly(),
     setControl,
+    sync,
     createdOptions,
     addCreatedOption,
     pendingSelection,

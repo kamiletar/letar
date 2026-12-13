@@ -18,6 +18,15 @@
       ]
     },
     { "dir": "libs/forms-query", "tag": "forms-query", "name": "@letar/forms-query" },
+    { "dir": "libs/forms-vue", "tag": "forms-vue", "name": "@letar/forms-vue" },
+    { "dir": "libs/forms-vue-shadcn", "tag": "forms-vue-shadcn", "name": "@letar/forms-vue-shadcn" },
+    { "dir": "libs/forms-angular", "tag": "forms-angular", "name": "@letar/forms-angular" },
+    {
+      "dir": "libs/forms-shadcn",
+      "tag": "forms-shadcn",
+      "name": "@letar/forms-shadcn",
+      "useClient": { "neutral": [] }
+    },
     { "dir": "libs/zenstack-form-plugin", "tag": "zenstack-form-plugin", "name": "@letar/zenstack-form-plugin" },
     {
       "dir": "libs/email-auth",

@@ -1,6 +1,6 @@
 import type { UIKitCheckboxProps } from '@letar/forms-core/uikit'
 import { cn } from '@letar/tailwind-utils'
-import { Check } from 'lucide-vue-next'
+import { Check } from '@lucide/vue'
 import { CheckboxIndicator, CheckboxRoot } from 'reka-ui'
 import { h, type VNode } from 'vue'
 import type { UINode } from '../ui-node'

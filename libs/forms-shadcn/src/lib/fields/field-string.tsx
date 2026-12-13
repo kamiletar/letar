@@ -1,8 +1,9 @@
 'use client'
 
-import type { ReactElement } from 'react'
+import { type ReactElement, useId } from 'react'
+import { LabeledFieldWrapper } from '../uikit/labeled-field-wrapper'
 import { createField } from '../uikit/primitives'
-import { shadcnUIKit } from '../uikit/uikit-shadcn'
+import { Input } from '../uikit/primitives/input'
 import type { StringFieldProps } from './types'
 
 /** Автоматический inputMode по типу поля (для мобильных клавиатур). */
@@ -26,16 +27,28 @@ function getInputModeFromType(type: string): StringFieldProps['inputMode'] {
  * поле собрано на `UIKit`-контракте из `forms-core` через `createFieldPrimitives`
  * (`@letar/forms-react`), без единой строчки, специфичной для сборки формы.
  */
-export const FieldString = createField<StringFieldProps, string>({
+export const FieldString = createField<StringFieldProps, string, { controlId: string }>({
   displayName: 'FieldString',
-  render: ({ field, fullPath, resolved, hasError, errorMessage, isValidating, componentProps }): ReactElement => {
+  useFieldState: () => ({ controlId: useId() }),
+  render: (
+    { field, fullPath, resolved, hasError, errorMessage, isValidating, componentProps, fieldState },
+  ): ReactElement => {
     const type = componentProps.type ?? 'text'
     const inputMode = componentProps.inputMode ?? getInputModeFromType(type)
 
     return (
-      <shadcnUIKit.FieldRoot invalid={hasError} required={resolved.required} disabled={resolved.disabled}>
-        <shadcnUIKit.FieldLabel label={resolved.label} required={resolved.required} tooltip={resolved.tooltip} />
-        <shadcnUIKit.Input
+      <LabeledFieldWrapper
+        controlId={fieldState.controlId}
+        resolved={resolved}
+        hasError={hasError}
+        errorMessage={errorMessage}
+        fullPath={fullPath}
+        isValidating={isValidating}
+      >
+        <Input
+          id={fieldState.controlId}
+          aria-invalid={hasError || undefined}
+          aria-required={resolved.required || undefined}
           type={type}
           inputMode={inputMode}
           value={(field.state.value as string) ?? ''}
@@ -50,13 +63,7 @@ export const FieldString = createField<StringFieldProps, string>({
           readOnly={resolved.readOnly}
           data-field-name={fullPath}
         />
-        <shadcnUIKit.FieldError
-          hasError={hasError}
-          errorMessage={errorMessage}
-          helperText={resolved.helperText}
-          isValidating={isValidating}
-        />
-      </shadcnUIKit.FieldRoot>
+      </LabeledFieldWrapper>
     )
   },
 })

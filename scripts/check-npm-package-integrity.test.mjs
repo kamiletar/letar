@@ -11,10 +11,37 @@ import {
   checkOptionalPeers,
   checkWorkflowSync,
   extractExternalImports,
+  loadRegistry,
   privateNamesFromGitmodules,
 } from './check-npm-package-integrity.mjs'
 
+import { parseReleaseTag } from './npm-release-preflight.mjs'
+
 const tempDirs = []
+
+test('адаптеры проходят по своему тегу, после внутренних зависимостей и с отдельным smoke', () => {
+  const { packages } = loadRegistry()
+  const tags = packages.map((pkg) => pkg.tag)
+  const workflow = readFileSync(join(import.meta.dir, '../.github/workflows/publish-npm.yml'), 'utf8')
+  const ci = readFileSync(join(import.meta.dir, '../.github/workflows/npm-packages.yml'), 'utf8')
+  expect(checkWorkflowSync(workflow, tags)).toEqual([])
+  for (const tag of ['forms-vue', 'forms-vue-shadcn', 'forms-angular', 'forms-shadcn']) {
+    const index = tags.indexOf(tag)
+    expect(index).toBeGreaterThan(-1)
+    const pkg = packages[index]
+    const manifest = JSON.parse(readFileSync(join(import.meta.dir, '..', pkg.dir, 'package.publish.json'), 'utf8'))
+    expect(manifest.name).toBe(pkg.name)
+    expect(manifest.publishConfig).toMatchObject({ access: 'public', tag: 'next' })
+    for (const dep of Object.keys({ ...manifest.dependencies, ...manifest.peerDependencies })) {
+      if (dep.startsWith('@letar/')) {
+        expect(packages.slice(0, index).some((entry) => entry.name === dep)).toBe(true)
+      }
+    }
+    expect(parseReleaseTag(tag + '-v1.2.3')).toEqual({ tag, version: '1.2.3' })
+    expect(ci.split("'" + pkg.dir + "/**'")).toHaveLength(3)
+    expect(readFileSync(join(import.meta.dir, 'npm-smoke/adapters', tag + '.ts'), 'utf8')).toContain(pkg.name)
+  }
+})
 
 afterEach(() => {
   for (const dir of tempDirs.splice(0)) { rmSync(dir, { recursive: true, force: true }) }

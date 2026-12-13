@@ -1,31 +1,21 @@
 # @letar/forms-angular
 
-> ⚠️ Proof-of-concept: API может меняться между beta-версиями.
+Предварительная версия. API может меняться между выпусками.
 
-✅ **Полный порт — 61/61 поле.** Начинался как разведочный
-headless-адаптер `@letar/forms-core` для Angular — третий фреймворк-пруф после React
-(`@letar/forms-react`/`forms-shadcn`) и Vue (`@letar/forms-vue`/`forms-vue-shadcn`). Пруф
-подтверждён: framework-free ядро (`@letar/forms-core/schema`, Zod-мета-движок `.meta({ ui: {...} })`)
-читается в Angular без единой правки в самом ядре, а валидация подключается через нативные
-примитивы `@angular/forms` (Reactive Forms), не через имитацию `@tanstack/angular-form`.
+Адаптер связывает Zod-схемы и метаданные полей `@letar/forms-core` с Angular Reactive Forms.
+Пакет предоставляет готовые компоненты полей. Возможности выпадающих списков описаны в [матрице Combobox](https://github.com/kamiletar/letar/blob/main/libs/forms/docs/fields.md#combobox-parity).
 
 ## Установка
 
-Пакет пока не опубликован в npm, в монорепо подключается через `workspace:*` (см. `.claude/rules/libs.md`).
-
-Остальные зависимости ставятся как обычно:
+В существующем проекте Angular 22 установите предварительный выпуск адаптера и его зависимости:
 
 ```bash
-npm i @letar/forms-core @angular/core @angular/common @angular/forms @angular/cdk @tanstack/table-core zod
+npm i @letar/forms-angular@next @letar/forms-core@next @angular/cdk@^22 @tanstack/table-core@^9.1.2 zod@^4 @tiptap/core@^3 @tiptap/starter-kit@^3 @tiptap/extension-placeholder@^3
 ```
 
-Требуется peer `@letar/forms-core` (>=0.28.0 <1). Для `FieldRichTextComponent` (Tiptap) дополнительно:
+Версии `@angular/core`, `@angular/common`, `@angular/forms` и `@angular/cdk` должны быть совместимы между собой. Tiptap устанавливается как peer-зависимость и загружается при использовании `FieldRichTextComponent`.
 
-```bash
-npm i @tiptap/core @tiptap/starter-kit @tiptap/extension-placeholder
-```
-
-Все 61 поле закрыты десятью этапами (Stage A–J):
+В адаптер входят следующие поля:
 
 - **Базовые поля** (зеркало Vue-порта): String, Textarea, Number, Password, Checkbox, Switch,
   RadioGroup, NativeSelect, Date, YesNo.
@@ -54,7 +44,7 @@ npm i @tiptap/core @tiptap/starter-kit @tiptap/extension-placeholder
 | -------------------------------- | ------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `FieldStringComponent`           | `letar-field-string`            | —                                                                                                                                                                                         |
 | `FieldTextareaComponent`         | `letar-field-textarea`          | —                                                                                                                                                                                         |
-| `FieldNumberComponent`           | `letar-field-number`            | —                                                                                                                                                                                         |
+| `FieldNumberComponent`           | `letar-field-number`            | `min: number`, `max: number`, `step: number`                                                                                                                                              |
 | `FieldNumberInputComponent`      | `letar-field-number-input`      | `min`, `max`, `step`                                                                                                                                                                      |
 | `FieldCurrencyComponent`         | `letar-field-currency`          | `currency` (по умолчанию `RUB`), `min`, `max`, `step` (по умолчанию `0.01`)                                                                                                               |
 | `FieldPercentageComponent`       | `letar-field-percentage`        | `min` (0), `max` (100), `step` (1)                                                                                                                                                        |
@@ -87,7 +77,7 @@ npm i @tiptap/core @tiptap/starter-kit @tiptap/extension-placeholder
 | `FieldScheduleComponent`         | `letar-field-schedule`          | `dayNames`, `defaultSchedule`, `days`, `showCopyToWeekdays` (`true`), `offLabel`, `copyToWeekdaysLabel`, `defaultOpenTime` (`09:00`), `defaultCloseTime` (`18:00`)                        |
 | `FieldSelectComponent`           | `letar-field-select`            | `options: FieldSelectOption[]` (`description?`), кастомный listbox (не `<select>`) — `#optionTemplate`/`#valueTemplate` (`@ContentChild`) для своего рендера, иначе `label`+`description` |
 | `FieldCascadingSelectComponent`  | `letar-field-cascading-select`  | `dependsOn`, `loadOptions`, `initialOptions`, `clearOnParentChange` (`true`), `disableWhenParentEmpty` (`true`), `placeholderWhenDisabled`                                                |
-| `FieldComboboxComponent`         | `letar-field-combobox`          | `options: FieldComboboxOption[]`, `minChars` (0)                                                                                                                                          |
+| `FieldComboboxComponent`         | `letar-field-combobox`          | `options` или `loadOptions`, `loadSelected`, `#optionTemplate`, `onCreate`, `onUpdate`, `dependsOn`                                                                                       |
 | `FieldAutocompleteComponent`     | `letar-field-autocomplete`      | `suggestions: string[]`, `minChars` (1)                                                                                                                                                   |
 | `FieldListboxComponent`          | `letar-field-listbox`           | `options: ListboxOption[]`, `selectionMode` (`single`/`multiple`)                                                                                                                         |
 | `FieldRadioCardComponent`        | `letar-field-radio-card`        | `options: RadioCardOption[]`, `orientation` (`horizontal`)                                                                                                                                |
@@ -100,7 +90,8 @@ npm i @tiptap/core @tiptap/starter-kit @tiptap/extension-placeholder
 | `FieldColorPickerComponent`      | `letar-field-color-picker`      | `swatches: string[]` (12 дефолтных)                                                                                                                                                       |
 | `FieldFileUploadComponent`       | `letar-field-file-upload`       | `accept`, `maxFiles` (1), `security: FileSecurityConfig`                                                                                                                                  |
 | `FieldAddressComponent`          | `letar-field-address`           | `provider`, `token`, `minChars` (3), `debounceMs` (300), `valueOnly`                                                                                                                      |
-| `FieldCityComponent`             | `letar-field-city`              | `provider`, `token`, `minChars` (2), `debounceMs` (300)                                                                                                                                   |
+| `FieldCityComponent`             | `letar-field-city`              | `source`, `provider`, `token`, `minChars` (2), `debounceMs` (300), `limit` (20), `allowOther` (`true`), `otherLabel`                                                                      |
+| `FieldEditIntentComponent`       | `letar-field-edit-intent`       | `displayValue`, `emptyValue`, `editLabel`, `cancelLabel`, `disabled`                                                                                                                      |
 | `FieldSignatureComponent`        | `letar-field-signature`         | `width` (400), `height` (150), `strokeColor`, `strokeWidth` (2), `backgroundColor`, `clearLabel`, `placeholder`, `allowTyped` (`true`), `exportFormat` (`png`/`svg`)                      |
 | `FieldCreditCardComponent`       | `letar-field-credit-card`       | `brands: CardBrand[]`, `showBrandIcon`, `layout` (`inline`/`stacked`), `disabled`, `readOnly`, `numberPlaceholder`, `expiryPlaceholder`, `cvcPlaceholder`                                 |
 | `FieldPasswordStrengthComponent` | `letar-field-password-strength` | `requirements: PasswordRequirement[]`, `showRequirements` (`true`), `defaultVisible` (`false`)                                                                                            |
@@ -116,6 +107,65 @@ npm i @tiptap/core @tiptap/starter-kit @tiptap/extension-placeholder
 
 Разметка у всех — голый HTML, без CSS: классы `letar-field`, `letar-field__label`,
 `letar-field__control`, `letar-field__error` (тот же принцип, что у `@letar/forms-vue`).
+
+### Combobox
+
+Передайте `options` для локального списка или `loadOptions(search, { signal, deps })` для поиска на сервере.
+Асинхронный поиск запускается в открытом списке после `minChars` (по умолчанию 1) с задержкой
+`debounce` (300 мс). Для локальных опций `minChars` по умолчанию равен 0. `loadSelected(value, context)`
+загружает подпись выбранной записи, если её нет среди результатов. Для записей произвольной структуры
+задайте `getValue`, `getLabel` и при необходимости `getGroup`, `getDescription`, `getTextValue`,
+`getDisabled`, `getEditable` и `getPending`.
+
+```html
+<letar-field-combobox name="city" dependsOn="country" [loadOptions]="findCities" [loadSelected]="getCity">
+  <ng-template #optionTemplate let-option let-state="state">
+    <strong [class.active]="state.active">{{ option.label }}</strong>
+  </ng-template>
+</letar-field-combobox>
+```
+
+`#optionTemplate` получает опцию, `state` (`selected`, `active`) и `edit` с действием изменения,
+если оно доступно. `renderValue(option)` задаёт текст выбранного значения. `onCreate` и `onUpdate`
+получают контекст с зависимостями и могут вызвать `context.optimistic(...)`. Опции с `pending: true`
+недоступны для выбора. При смене `dependsOn` по умолчанию поле очищает значение, а при пустом
+родителе показывает подсказку и блокирует ввод. Стрелки, Home и End перемещают активную опцию,
+Enter выбирает её, Escape закрывает список и восстанавливает подпись. Попап позиционируется через CDK Overlay.
+
+### Number
+
+Укажите числовые границы и шаг через Angular-привязки, например `[min]="0" [max]="10" [step]="0.5"`.
+У `letar-field-number` они задают HTML-атрибуты. Правила валидации формы задаются в Zod.
+Внешний вид степперов зависит от браузера.
+
+### City
+
+`source="dictionary"` включает локальный справочник городов России, `source="provider"` — адресные
+подсказки или свободный ввод, если провайдер не задан. По умолчанию поле выбирает `provider` или
+`token`, если они переданы, и использует словарь в остальных случаях. Поиск по словарю показывает
+название и регион, а значение различает одноимённые города. `[limit]` ограничивает число результатов.
+Город вне списка можно добавить через действие с подписью `otherLabel`. Чтобы оставить только города
+из справочника, задайте `[allowOther]="false"`.
+
+### EditIntent
+
+Импортируйте `FieldEditIntentComponent` и добавьте его внутрь `letar-app-form`. Опишите поле
+через `editIntentValueSchema` из `@letar/forms-core/edit-intent` и передайте
+`emptyEditIntentValue()` как начальное значение для существующей записи.
+
+```html
+<letar-field-edit-intent name="apiKey" displayValue="••••1234" [emptyValue]="''">
+  <ng-template #editTemplate let-draft>
+    <input type="password" aria-label="Новый ключ" autocomplete="new-password" [formControl]="draft" />
+  </ng-template>
+</letar-field-edit-intent>
+```
+
+`#editTemplate` получает отдельный `FormControl` для нового значения. Для шаблона нужен
+`ReactiveFormsModule`. Без шаблона компонент выводит поле пароля. Маска остаётся в режиме просмотра.
+При нажатии «Заменить» форма получает `{ isEdited: true, value: emptyValue }`, а фокус переходит
+в редактор. Отмена сбрасывает черновик, возвращает фокус на кнопку и сохраняет
+`{ isEdited: false, value: null }`. На сервере обновляйте значение только при `isEdited: true`.
 
 ## Архитектурные решения
 

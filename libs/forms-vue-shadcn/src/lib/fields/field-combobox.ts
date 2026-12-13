@@ -586,6 +586,7 @@ const FieldComboboxBase = defineComponent({
               default: () => [
                 Combobox({
                   value,
+                  ignoreFilter: true,
                   inputValue: inputValue.value,
                   onInputChange: (next) => {
                     if (blocked) {
@@ -676,7 +677,10 @@ const FieldComboboxBase = defineComponent({
 })
 
 /** Слоты `Form.Field.Combobox.EditButton` / `.CreateButton` — для своего `renderOption` */
-export const FieldCombobox = Object.assign(FieldComboboxBase, {
+export const FieldCombobox: typeof FieldComboboxBase & {
+  EditButton: typeof SelectEditButton
+  CreateButton: typeof SelectCreateButton
+} = Object.assign(FieldComboboxBase, {
   EditButton: SelectEditButton,
   CreateButton: SelectCreateButton,
 })

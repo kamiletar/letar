@@ -2,6 +2,7 @@ import { provideZonelessChangeDetection } from '@angular/core'
 import { TestBed } from '@angular/core/testing'
 import { By } from '@angular/platform-browser'
 import { beforeEach, describe, expect, it } from 'vitest'
+import { FieldNumberComponent } from './fields/field-number.component'
 import { StageAHostComponent } from './testing/stage-a-host.component'
 
 describe('Stage A — 7 полей (Angular): NumberInput/Currency/Percentage/Slider/Rating/Hidden/Time', () => {
@@ -17,7 +18,7 @@ describe('Stage A — 7 полей (Angular): NumberInput/Currency/Percentage/Sl
     const root = fixture.debugElement
 
     const numberInputs = root.queryAll(By.css('input[type="number"]'))
-    expect(numberInputs).toHaveLength(3) // amount + price(currency) + discount(percentage)
+    expect(numberInputs).toHaveLength(4)
     expect(root.query(By.css('input[type="range"]')).nativeElement).toBeTruthy() // slider
     expect(root.queryAll(By.css('[role="radio"]'))).toHaveLength(5) // rating (count=5)
     expect(root.query(By.css('input[type="time"]')).nativeElement).toBeTruthy()
@@ -37,6 +38,28 @@ describe('Stage A — 7 полей (Angular): NumberInput/Currency/Percentage/Sl
 
     const errors = fixture.debugElement.queryAll(By.css('.letar-field__error'))
     expect(errors.some((e) => e.nativeElement.textContent.includes('Минимум 1'))).toBe(true)
+  })
+
+  it('Number передаёт min/max/step как HTML-атрибуты, а контрол валидирует по Zod', () => {
+    const fixture = TestBed.createComponent(StageAHostComponent)
+    fixture.detectChanges()
+    const field = fixture.debugElement.query(By.directive(FieldNumberComponent))
+      .componentInstance as FieldNumberComponent
+    const input = fixture.debugElement.query(By.css('#width')).nativeElement as HTMLInputElement
+    expect([input.min, input.max, input.step]).toEqual(['2', '10', '0.5'])
+
+    input.value = '1.5'
+    input.dispatchEvent(new Event('input'))
+    expect(field.control()?.value).toBe(1.5)
+    expect(field.control()?.valid).toBe(true)
+
+    input.value = '0.5'
+    input.dispatchEvent(new Event('input'))
+    expect(field.control()?.errors?.['zod']).toEqual({ message: 'Минимальная ширина 1' })
+
+    fixture.componentInstance.widthMin = undefined
+    fixture.detectChanges()
+    expect(input.hasAttribute('min')).toBe(false)
   })
 
   it('Currency прокидывает currency атрибутом data-currency', () => {

@@ -4,6 +4,7 @@ import { AppFormComponent } from '../core/app-form.component'
 import { FieldCurrencyComponent } from '../fields/field-currency.component'
 import { FieldHiddenComponent } from '../fields/field-hidden.component'
 import { FieldNumberInputComponent } from '../fields/field-number-input.component'
+import { FieldNumberComponent } from '../fields/field-number.component'
 import { FieldPercentageComponent } from '../fields/field-percentage.component'
 import { FieldRatingComponent } from '../fields/field-rating.component'
 import { FieldSliderComponent } from '../fields/field-slider.component'
@@ -16,6 +17,7 @@ import { FieldTimeComponent } from '../fields/field-time.component'
  */
 export const stageASchema = z.object({
   amount: z.number().min(1, 'Минимум 1').meta({ ui: { title: 'Количество' } }),
+  width: z.number().min(1, 'Минимальная ширина 1'),
   price: z.number().meta({ ui: { title: 'Цена' } }),
   discount: z.number().meta({ ui: { title: 'Скидка' } }),
   volume: z.number().meta({ ui: { title: 'Громкость' } }),
@@ -29,6 +31,7 @@ export const stageASchema = z.object({
   imports: [
     AppFormComponent,
     FieldNumberInputComponent,
+    FieldNumberComponent,
     FieldCurrencyComponent,
     FieldPercentageComponent,
     FieldSliderComponent,
@@ -39,6 +42,7 @@ export const stageASchema = z.object({
   template: `
     <letar-app-form [schema]="schema" [initialValue]="initialValue" (formSubmit)="lastSubmit = $event">
       <letar-field-number-input name="amount" [min]="1" [max]="10" />
+      <letar-field-number name="width" [min]="widthMin" [max]="10" [step]="0.5" />
       <letar-field-currency name="price" currency="USD" />
       <letar-field-percentage name="discount" />
       <letar-field-slider name="volume" [showValue]="true" />
@@ -52,6 +56,7 @@ export class StageAHostComponent {
   schema = stageASchema
   initialValue = {
     amount: 1,
+    width: 3,
     price: 0,
     discount: 0,
     volume: 50,
@@ -60,4 +65,5 @@ export class StageAHostComponent {
     startTime: '',
   }
   lastSubmit: Record<string, unknown> | undefined
+  widthMin: number | undefined = 2
 }

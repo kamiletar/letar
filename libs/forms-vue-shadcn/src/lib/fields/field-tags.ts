@@ -1,6 +1,6 @@
 import { resolveFieldMeta, useAppFormContext, withFieldValidation } from '@letar/forms-vue/core'
 import { cn } from '@letar/tailwind-utils'
-import { X } from 'lucide-vue-next'
+import { X } from '@lucide/vue'
 import { defineComponent, h, onErrorCaptured, ref } from 'vue'
 import { FieldWrapper } from '../uikit/primitives'
 import { rekaUIKit } from '../uikit/uikit-reka'

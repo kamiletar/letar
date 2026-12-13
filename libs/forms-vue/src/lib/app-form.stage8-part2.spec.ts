@@ -218,8 +218,9 @@ describe('Этап 8 (часть 2) — select-семейство и специ�
 
     const options = wrapper.findAll('.letar-field__combobox-option')
     expect(options.length).toBe(1)
-    await options[0].trigger('mousedown')
+    await options[0].trigger('click')
     await nextTick()
+    expect(input.attributes('aria-expanded')).toBe('false')
 
     expect((wrapper.find('[data-field-name="combobox"]').find('input').element as HTMLInputElement).value).toBe('A')
     wrapper.unmount()

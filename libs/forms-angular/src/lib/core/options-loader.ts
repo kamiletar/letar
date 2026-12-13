@@ -1,4 +1,4 @@
-import { DestroyRef, effect, inject, type Signal, signal } from '@angular/core'
+import { DestroyRef, effect, inject, type Signal, signal, untracked } from '@angular/core'
 import type { FieldDeps, LoadContext } from '@letar/forms-core/uikit'
 
 /** Отказ из-за отмены запроса (`AbortController`) — не ошибка загрузки. Копия React `abort-utils.ts` —
@@ -77,8 +77,9 @@ export function createOptionsLoader<TOption>(
     const token = {}
     activeToken = token
     loadingSignal.set(true)
-    const depsSnapshot = fieldDeps()
-    void callLoader(() => load({ signal: localController.signal, deps: depsSnapshot })).then(
+    errorSignal.set(null)
+    const depsSnapshot = untracked(fieldDeps)
+    void callLoader(() => untracked(() => load({ signal: localController.signal, deps: depsSnapshot }))).then(
       (result) => {
         if (!alive || activeToken !== token) {
           return
@@ -89,7 +90,11 @@ export function createOptionsLoader<TOption>(
         settledDepsSignature = depsSignature
       },
       (err: unknown) => {
-        if (!alive || activeToken !== token || localController.signal.aborted || isAbortError(err)) {
+        if (!alive || activeToken !== token || localController.signal.aborted) {
+          return
+        }
+        if (isAbortError(err)) {
+          loadingSignal.set(false)
           return
         }
         if (!keepPrevious) {
@@ -113,6 +118,7 @@ export function createOptionsLoader<TOption>(
     activeToken = null
     if (!isEnabled) {
       loadingSignal.set(false)
+      errorSignal.set(null)
       return
     }
     if (!keepPrevious && settledDepsSignature !== depsSignature) {

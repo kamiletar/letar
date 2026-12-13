@@ -1,6 +1,6 @@
 {
   "name": "@letar/forms-shadcn",
-  "description": "shadcn/ui skin for @letar/forms — 47 declarative form field components on Radix primitives + cva/tailwind-merge, powered by TanStack Form and Zod v4",
+  "description": "shadcn/ui skin for @letar/forms — declarative form fields on Radix primitives, powered by TanStack Form and Zod v4",
   "license": "MIT",
   "type": "module",
   "sideEffects": false,
@@ -57,7 +57,7 @@
     "@radix-ui/react-switch": ">=1.0.0",
     "@radix-ui/react-toggle-group": ">=1.0.0",
     "@tanstack/react-form": ">=1.0.0",
-    "@tanstack/react-table": ">=8.0.0",
+    "@tanstack/react-table": ">=9.0.0 <10.0.0",
     "@tiptap/extension-link": ">=3.0.0",
     "@tiptap/extension-placeholder": ">=3.0.0",
     "@tiptap/extension-underline": ">=3.0.0",
@@ -69,52 +69,11 @@
     "react": ">=18.0.0",
     "tailwind-merge": ">=3.0.0",
     "zod": ">=4.0.0",
-    "@letar/forms-core": ">=0.28.0 <1",
+    "@letar/forms-core": ">=0.32.0 <1",
     "@letar/forms-react": ">=0.26.0 <1"
-  },
-  "peerDependenciesMeta": {
-    "@radix-ui/react-checkbox": {
-      "optional": true
-    },
-    "@radix-ui/react-popover": {
-      "optional": true
-    },
-    "@radix-ui/react-radio-group": {
-      "optional": true
-    },
-    "@radix-ui/react-select": {
-      "optional": true
-    },
-    "@radix-ui/react-slider": {
-      "optional": true
-    },
-    "@radix-ui/react-switch": {
-      "optional": true
-    },
-    "@radix-ui/react-toggle-group": {
-      "optional": true
-    },
-    "@tanstack/react-table": {
-      "optional": true
-    },
-    "@tiptap/extension-link": {
-      "optional": true
-    },
-    "@tiptap/extension-placeholder": {
-      "optional": true
-    },
-    "@tiptap/extension-underline": {
-      "optional": true
-    },
-    "@tiptap/react": {
-      "optional": true
-    },
-    "@tiptap/starter-kit": {
-      "optional": true
-    }
   },
   "publishConfig": {
     "access": "public",
-    "tag": "beta"
+    "tag": "next"
   }
 }

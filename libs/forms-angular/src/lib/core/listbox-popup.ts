@@ -25,9 +25,11 @@ export interface CreateListboxPopupOptions<T extends ListboxPopupOption> {
    * фильтруют список. По умолчанию `true` (нативное поведение `<select>`), подходит для `Field.Select`.
    */
   typeAhead?: boolean
+  /** Сбрасывает состояние редактирования при закрытии текстового Combobox */
+  onClose?: () => void
 }
 
-export interface ListboxPopup<T extends ListboxPopupOption> {
+export interface ListboxPopup<_T extends ListboxPopupOption> {
   readonly isOpen: Signal<boolean>
   readonly activeIndex: Signal<number>
   readonly activeDescendantId: Signal<string | undefined>
@@ -38,6 +40,7 @@ export interface ListboxPopup<T extends ListboxPopupOption> {
   onKeydown(event: KeyboardEvent): void
   selectIndex(index: number): void
   selectActive(): void
+  resetActive(): void
   /** Регистрирует триггер (origin для CDK Overlay) — вызвать из шаблона (`#trigger`, `AfterViewInit`) */
   attachTrigger(element: HTMLElement | null): void
   /**
@@ -104,17 +107,27 @@ export function createListboxPopup<T extends ListboxPopupOption>(
       return
     }
     isOpenSignal.set(true)
+    resetActive()
+  }
+
+  function resetActive(): void {
     const visible = options.options()
     const selected = options.selectedValue?.()
-    const selectedIndex = selected === undefined ? -1 : visible.findIndex((opt) => opt.value === selected)
+    const selectedIndex = selected === undefined
+      ? -1
+      : visible.findIndex((opt) => opt.value === selected && !opt.disabled)
     activeIndexSignal.set(selectedIndex >= 0 ? selectedIndex : moveListboxActiveIndex(visible, -1, 'first'))
   }
 
   function closePopup(): void {
+    const wasOpen = isOpenSignal()
     isOpenSignal.set(false)
     activeIndexSignal.set(-1)
     typeAhead.reset()
     disposeOverlay()
+    if (wasOpen) {
+      options.onClose?.()
+    }
   }
 
   function togglePopup(): void {
@@ -250,6 +263,7 @@ export function createListboxPopup<T extends ListboxPopupOption>(
     onKeydown,
     selectIndex,
     selectActive,
+    resetActive,
     attachTrigger,
     attachFloating,
     destroy,

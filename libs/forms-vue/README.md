@@ -1,31 +1,24 @@
 # @letar/forms-vue
 
-Vue-адаптер `@letar/forms` поверх `@tanstack/vue-form`. Начинался как архитектурный пруф границы
-(`forms-core` не потребовал ни одного изменения под Vue), сейчас — полный паритет с React-скином.
-
-✅ **Полный порт — 61/61 поле React-скина.**
+Vue-адаптер для построения форм на `@tanstack/vue-form` с валидацией Zod, HTML-компонентами
+и композиционным API. См. [матрицу возможностей Combobox](https://github.com/kamiletar/letar/blob/main/libs/forms/docs/fields.md#combobox-parity).
 
 ## Установка
 
-Пакет пока не опубликован в npm, в монорепо подключается через `workspace:*` (см. `.claude/rules/libs.md`).
-
-Остальные зависимости ставятся как обычно:
+Установите предварительный выпуск из npm. Требуется `@letar/forms-core` версии 0.32.0 или выше в пределах 0.x.
 
 ```bash
-npm i @letar/forms-core vue @tanstack/vue-form @tanstack/vue-table zod
+npm install @letar/forms-vue@next "@letar/forms-core@>=0.32.0 <1" vue @tanstack/vue-form zod
 ```
 
-Требуется peer `@letar/forms-core` (>=0.28.0 <1). Для `FieldRichText` (Tiptap) дополнительно:
-
-```bash
-npm i @tiptap/vue-3 @tiptap/starter-kit @tiptap/extension-placeholder
-```
+npm 7 и новее автоматически устанавливает peer-зависимости, включая `@tanstack/vue-table`
+для `FieldDataGrid` и Tiptap 3 для `FieldRichText`.
 
 ## Быстрый старт
 
 ```vue
 <script setup lang="ts">
-import { AppForm, FieldCheckbox, FieldInput, FieldNumber, FieldSelect } from '@letar/forms-vue'
+import { AppForm, FieldCheckbox, FieldInput, FieldNumber } from '@letar/forms-vue'
 import { z } from 'zod'
 
 const schema = z.object({
@@ -67,7 +60,7 @@ function handleSubmit(value: Record<string, unknown>) {
 | --------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------- |
 | `FieldInput`          | `name`, `label?`, `placeholder?`                                                                                                                         | `string`                      |
 | `FieldTextarea`       | `name`, `label?`, `placeholder?`                                                                                                                         | `string`                      |
-| `FieldNumber`         | `name`, `label?`, `placeholder?`                                                                                                                         | `number`                      |
+| `FieldNumber`         | `name`, `label?`, `placeholder?`, `min?/max?/step?`                                                                                                      | `number`                      |
 | `FieldNumberInput`    | `name`, `label?`, `placeholder?`, `min?/max?/step?`                                                                                                      | `number`                      |
 | `FieldCheckbox`       | `name`, `label?`                                                                                                                                         | `boolean`                     |
 | `FieldSwitch`         | `name`, `label?`                                                                                                                                         | `boolean`                     |
@@ -103,7 +96,25 @@ function handleSubmit(value: Record<string, unknown>) {
 | `FieldFileUpload`     | `name`, `label?`, `accept?`, `maxFiles?`, `security?`                                                                                                    | `File[]`                      |
 | `FieldSignature`      | `name`, `label?`, `width?`, `height?`, `strokeColor?`, `strokeWidth?`, `backgroundColor?`, `clearLabel?`, `placeholder?`, `allowTyped?`, `exportFormat?` | `string` (data URI)           |
 | `FieldAddress`        | `name`, `label?`, `placeholder?`, `provider?`, `token?`, `minChars?`, `debounceMs?`, `valueOnly?`                                                        | `{value,data?}` либо `string` |
-| `FieldCity`           | `name`, `label?`, `placeholder?`, `provider?`, `token?`, `minChars?`, `debounceMs?`                                                                      | `string`                      |
+| `FieldCity`           | `name`, `label?`, `placeholder?`, `source?`, `provider?`, `token?`, `minChars?`, `debounceMs?`, `limit?`, `allowOther?`, `otherLabel?`                   | `string`                      |
+| `FieldEditIntent`     | `name`, `displayValue`, `emptyValue`, `label?`, `editLabel?`, `cancelLabel?`, `disabled?` и слот ввода                                                   | `EditIntentValue<T>`          |
+
+`FieldNumber` передаёт `min`, `max` и `step` нативному числовому полю. Ограничения схемы
+задают валидацию значения в форме.
+
+`FieldCity` по умолчанию использует встроенный справочник городов России. Его данные загружаются
+по требованию. Явный `source` выбирает режим. Когда `source` опущен, адресный провайдер из
+`FieldCity.provider`, `AppForm.addressProvider` или `token` имеет приоритет над словарём
+в указанном порядке. Используйте `source="provider"` без провайдера для свободного текстового
+ввода. У словаря `limit` ограничивает число результатов (по умолчанию 20), `allowOther`
+управляет возможностью ввести свой город (по умолчанию включено), а `otherLabel` задаёт подпись действия.
+
+`FieldEditIntent` показывает подготовленный сервером безопасный `displayValue`. После нажатия
+«Заменить» компонент заполняет `{ isEdited: true, value: emptyValue }` и монтирует слот с
+дочерним полем, например с `name="apiKey.value"`. «Оставить текущее» очищает введённое и записывает
+`{ isEdited: false, value: null }`. Инициализируйте поле через `emptyEditIntentValue()` и обновляйте
+старое значение на сервере только при `isEdited: true`. Тип, функции и Zod-схема доступны из
+`@letar/forms-core/edit-intent`.
 
 `FieldColorPicker` — Vue-идиоматичное упрощение относительно Chakra `ColorPicker.Root` (Ark UI
 compound-компонент с area/hue/alpha слайдерами): нативный `<input type="color">` (браузерный
@@ -129,7 +140,7 @@ compound-компонент с area/hue/alpha слайдерами): натив�
 `schema.shape[name]`, `@tanstack/vue-form` принимает Zod-схему напрямую (Standard Schema).
 
 Вёрстка полей — голый HTML с классами `letar-field`/`letar-field__label`/`letar-field__control`/
-`letar-field__error`, без CSS и без UIKit-абстракции (см. «Что не входит в скоуп» ниже).
+`letar-field__error`, без CSS.
 
 ### `createField(displayName, render)`
 
@@ -152,11 +163,11 @@ Composable движка масок `@letar/forms-core/mask` — Vue-аналог
 каждое нажатие клавиши. Используется `createDocumentField` и `FieldMaskedInput`; экспортируется
 через `@letar/forms-vue/core`.
 
-## Что НЕ входит в скоуп
+## Композиция формы
 
-- **Нет UIKit-абстракции** (в отличие от `forms-react`+`forms`/`forms-shadcn`) — одна референсная
-  реализация на голом HTML, без свопаемого дизайн-скина. Для headless-слоя этого достаточно.
-- **Нет `Form.Group`/`Form.Steps`/массивов** — только плоские top-level поля.
+`FormGroup` группирует поля, а `FormSteps` и его дочерние компоненты задают шаги формы.
+Референсные поля используют HTML. Для оформления на Reka UI и Tailwind доступны поля
+`@letar/forms-vue-shadcn`, которые работают с тем же `AppForm`.
 
 ## Подпуть `@letar/forms-vue/core`
 

@@ -25,12 +25,26 @@ grep -l '"build:npm"' libs/*/project.json apps/*/project.json
 | `forms-react`          | `forms-core`                 | Next, Vite                                           |
 | `forms`                | `forms-core`, `forms-react`  | Next, Vite                                           |
 | `forms-query`          | `forms-core`                 | Vite                                                 |
+| `forms-vue`            | `forms-core`                 | Типы и серверный рендер Vue                          |
+| `forms-vue-shadcn`     | `forms-core`, `forms-vue`    | Типы и серверный рендер Reka                         |
+| `forms-angular`        | `forms-core`                 | Компиляция строгого шаблона через ngc                |
+| `forms-shadcn`         | `forms-core`, `forms-react`  | Типы и серверный рендер React                        |
 | `zenstack-form-plugin` | —                            | ZenStack-генерация                                   |
 | `form-mcp`             | —                            | MCP по stdio                                         |
 | `nx-starter`           | —                            | `@letar/nx`, нейтральное приложение и игровой пример |
 | `create-letar`         | `@letar/nx` той же версии    | CLI `create-letar`, установка обоих профилей         |
 
-Остальные библиотеки с `build:npm` (скины shadcn/Vue/Angular, `number-words` и др.) в волну не входят:
+Для четырёх адаптеров нужен `forms-core` от 0.32.0. Сначала проверьте наличие функций
+`loadCities` и `searchCities` в JavaScript и типах подпути `address` **в самом архиве**.
+Для первого выпуска каждого нового имени владелец сверяет SHA-256 проверенного архива,
+входит через `npm login` и публикует этот архив с явными `--access public --tag next --ignore-scripts`.
+После появления пакета настройте Trusted Publisher для `kamiletar/letar` и `publish-npm.yml`.
+Не выпускайте уже загруженную версию повторно по тегу. Для последующих версий workflow
+проверяет через `LETAR_ADAPTER_ARCHIVE` тот же файл, который передаёт в job с OIDC.
+Локальный прогон одного адаптера вместе с его зависимостями — например
+`node scripts/npm-smoke.mjs --build --only=forms-vue-shadcn`.
+
+Остальные библиотеки с `build:npm` (`number-words` и др.) в волну не входят:
 тегов у них нет, публиковать их пока нельзя. Список тегов в [publish-npm.yml](/.github/workflows/publish-npm.yml)
 обязан совпадать с реестром — это проверяет gate `npm-package-integrity` (`bun scripts/check-all.mjs --only=npm-package-integrity`).
 

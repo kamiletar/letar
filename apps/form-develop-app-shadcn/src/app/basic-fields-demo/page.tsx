@@ -1,9 +1,9 @@
 'use client'
 
-import { FieldCheckbox, FieldNumber, FieldPassword, FieldString, FieldSwitch, FieldTextarea } from '@letar/forms-shadcn'
 import { useState } from 'react'
 
-import { DemoForm, DemoPageLayout, SubmittedDataPreview } from '../_components'
+import { DemoPageLayout, SubmittedDataPreview } from '../_components'
+import { DemoAppForm } from '../_components/demo-form'
 
 interface BasicFieldsValues {
   name: string
@@ -31,21 +31,15 @@ export default function BasicFieldsDemoPage() {
       title="Базовые поля"
       description="String, Textarea, Number, Password, Checkbox, Switch"
     >
-      <DemoForm<BasicFieldsValues> defaultValues={defaultValues} onSubmit={setSubmitted}>
-        <FieldString name="name" label="Имя" placeholder="Введите имя" required />
-        <FieldTextarea name="bio" label="О себе" rows={3} />
-        <FieldNumber name="portions" label="Порции" min={1} max={10} step={1} />
-        <FieldPassword name="password" label="Пароль" />
-        <FieldCheckbox name="agree" label="Согласен с условиями" />
-        <FieldSwitch name="notifications" label="Уведомления" />
-
-        <button
-          type="submit"
-          className="bg-primary text-primary-foreground rounded-md px-4 py-2 text-sm font-medium"
-        >
-          Отправить
-        </button>
-      </DemoForm>
+      <DemoAppForm initialValue={defaultValues} onSubmit={setSubmitted} className="space-y-6">
+        <DemoAppForm.Field.String name="name" label="Имя" placeholder="Введите имя" required />
+        <DemoAppForm.Field.Textarea name="bio" label="О себе" rows={3} />
+        <DemoAppForm.Field.Number name="portions" label="Порции" min={1} max={10} step={1} />
+        <DemoAppForm.Field.Password name="password" label="Пароль" />
+        <DemoAppForm.Field.Checkbox name="agree" label="Согласен с условиями" />
+        <DemoAppForm.Field.Switch name="notifications" label="Уведомления" />
+        <DemoAppForm.Button.Submit>Отправить</DemoAppForm.Button.Submit>
+      </DemoAppForm>
 
       <SubmittedDataPreview data={submitted} />
     </DemoPageLayout>

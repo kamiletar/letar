@@ -7,6 +7,7 @@
  */
 export { AppForm } from './lib/core/app-form'
 export { cardBrandIcon } from './lib/core/card-brand-icon'
+export { createEditIntentField } from './lib/core/create-edit-intent-field'
 export { createField, type FieldRenderArgs, type FieldRenderFn } from './lib/core/create-field'
 export { createLazyField } from './lib/core/create-lazy-field'
 export type { DataGridColumnDef, DataGridFieldProps } from './lib/core/data-grid-types'
@@ -47,6 +48,7 @@ export {
   type UseAddressSuggestionsOptions,
   type UseAddressSuggestionsResult,
 } from './lib/core/use-address-suggestions'
+export { citySourceProps, useCityDictionary } from './lib/core/use-city-dictionary'
 export {
   type CreditCardFieldStatus,
   useCreditCardField,

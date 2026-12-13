@@ -1,3 +1,4 @@
+import type { AddressProvider } from '@letar/forms-core/address'
 import type { DependentsRegistry } from '@letar/forms-core/uikit'
 import { inject, type InjectionKey, onBeforeUnmount, provide, watch } from 'vue'
 import type { ZodType } from 'zod'
@@ -18,6 +19,7 @@ export interface AppFormContext {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   form: any
   schema: ZodType
+  addressProvider?: AddressProvider
   dependents: DependentsRegistry
   labels: Map<string, string>
 }

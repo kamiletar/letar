@@ -1,3 +1,6 @@
+import { cn as mergeClassNames } from '@letar/tailwind-utils'
+import type { ClassValue } from 'clsx'
+
 // UIKit-контракт (Reka UI + cva + tailwind-merge реализация)
 export { type RekaUIKit, rekaUIKit } from './lib/uikit/uikit-reka'
 
@@ -52,6 +55,7 @@ export { type DateRangePreset, type DateRangeValue, FieldDateRange } from './lib
 export { FieldDateTimePicker } from './lib/fields/field-datetime-picker'
 export { FieldDepartmentCode } from './lib/fields/field-department-code'
 export { FieldDuration } from './lib/fields/field-duration'
+export { FieldEditIntent } from './lib/fields/field-edit-intent'
 export { FieldEditable } from './lib/fields/field-editable'
 export { FieldFileUpload } from './lib/fields/field-file-upload'
 export { FieldForeignPassport } from './lib/fields/field-foreign-passport'
@@ -103,4 +107,4 @@ export { FieldTime } from './lib/fields/field-time'
 export { FieldYesNo } from './lib/fields/field-yes-no'
 
 // cn() — clsx + tailwind-merge, стандартный shadcn-хелпер
-export { cn } from '@letar/tailwind-utils'
+export const cn: (...inputs: ClassValue[]) => string = mergeClassNames

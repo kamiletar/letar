@@ -134,6 +134,7 @@
       "inputs": [
         "default",
         "{projectRoot}/tsup.config.ts",
+        "{projectRoot}/tsconfig.publish.json",
         "{projectRoot}/package.publish.json",
         "{workspaceRoot}/scripts/write-publish-package-json.mjs"
       ],
@@ -143,11 +144,13 @@
       "metadata": {
         "description": "Сборка @letar/forms-angular для публикации на npm",
         "technologies": [
+          "Angular Compiler",
           "tsup"
         ]
       },
       "options": {
         "commands": [
+          "ngc -p tsconfig.publish.json",
           "tsup",
           "node ../../scripts/write-publish-package-json.mjs",
           "cp README.md dist/",
@@ -171,7 +174,7 @@
         ]
       },
       "options": {
-        "command": "npm publish --access public --tag beta",
+        "command": "npm publish --access public --tag next",
         "cwd": "libs/forms-angular/dist"
       }
     }

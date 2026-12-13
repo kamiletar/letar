@@ -1,36 +1,31 @@
 # @letar/forms-vue-shadcn
 
-Reka UI-скин `@letar/forms-vue` — реализация `UIKit`-контракта из `@letar/forms-core` на
-[Reka UI](https://reka-ui.com) (бывший Radix Vue) + Tailwind + cva. Vue-эквивалент
-`@letar/forms-shadcn` (React): та же архитектура (`createFieldPrimitives(uikit)`),
-тот же стек примитивов (Radix-семейство), перенесённый на Vue.
-
-✅ **Полный порт `@letar/forms-shadcn` — 61/61 поле.**
+Компоненты форм shadcn-vue на [Reka UI](https://reka-ui.com) и Tailwind CSS.
+Используют общий `AppForm` из `@letar/forms-vue`. См. [матрицу возможностей Combobox](https://github.com/kamiletar/letar/blob/main/libs/forms/docs/fields.md#combobox-parity).
 
 ## Установка
 
-Пакет пока не опубликован в npm, в монорепо подключается через `workspace:*` (см. `.claude/rules/libs.md`).
-
-Остальные зависимости ставятся как обычно:
+Установите предварительный выпуск из npm. Требуется `@letar/forms-core` версии 0.32.0 или выше в пределах 0.x.
 
 ```bash
-npm i @letar/forms-vue @letar/forms-core vue reka-ui class-variance-authority clsx tailwind-merge lucide-vue-next @tanstack/vue-table zod
+npm install @letar/forms-vue-shadcn@next @letar/forms-vue@next "@letar/forms-core@>=0.32.0 <1" vue @tanstack/vue-form zod reka-ui class-variance-authority clsx tailwind-merge "@lucide/vue@^1.91.0"
 ```
 
-Требуются peer `@letar/forms-core` (>=0.28.0 <1) и `@letar/forms-vue` (>=0.25.0 <1). Для `FieldRichText` (Tiptap) дополнительно:
+npm 7 и новее автоматически устанавливает peer-зависимости, включая `@tanstack/vue-table`
+для `FieldDataGrid` и Tiptap 3 для `FieldRichText`.
 
-```bash
-npm i @tiptap/vue-3 @tiptap/starter-kit @tiptap/extension-placeholder
+Если проект использует Tailwind CSS 4, добавьте пакет в источники классов. Путь указан
+относительно файла стилей. Тема shadcn-vue задаёт используемые компонентами цветовые токены.
+
+```css
+@source "../node_modules/@letar/forms-vue-shadcn";
 ```
-
-Headless-слой `@letar/forms-vue` (`AppForm`, `useAppFormContext`) ставится отдельно — этот пакет
-несёт только скин.
 
 ## Быстрый старт
 
 ```ts
-import { AppForm } from '@letar/forms-vue'
 import { FieldCheckbox, FieldNumber, FieldSelect, FieldString } from '@letar/forms-vue-shadcn'
+import { AppForm } from '@letar/forms-vue/core'
 import { defineComponent, h } from 'vue'
 import { z } from 'zod'
 
@@ -53,6 +48,7 @@ export default defineComponent({
             h(FieldNumber, { name: 'rating' }),
             h(FieldSelect, { name: 'category', options: [{ value: 'a', label: 'A' }] }),
             h(FieldCheckbox, { name: 'agree' }),
+            h('button', { type: 'submit' }, 'Сохранить'),
           ],
         },
       )
@@ -60,9 +56,8 @@ export default defineComponent({
 })
 ```
 
-`AppForm`/`useAppFormContext` — из `@letar/forms-vue/core` (композиционный слой), не отсюда: этот пакет несёт только UIKit-скин и
-поля поверх него, не форму целиком. Импорт именно подпути `/core`, не корневого `.` —
-`forms-vue-shadcn` не должен тянуть референсные HTML-поля headless-пакета.
+`AppForm` и `useAppFormContext` доступны из композиционного слоя `@letar/forms-vue/core`.
+Поля импортируйте из `@letar/forms-vue-shadcn`.
 
 ## API
 
@@ -71,7 +66,7 @@ export default defineComponent({
 Реализация `UIKit`-контракта (`@letar/forms-core/uikit`) на Reka UI: `FieldRoot`/`FieldLabel`/
 `FieldError` (core) + `Input`/`Checkbox`/`Select` (core) + `NumberInput`/`Combobox`/`RadioGroup`/
 `NativeSelect`/`ErrorFallback` (extended). `Switch`/`Slider`/`Rating` в контракт
-не входят (см. таблицу полей ниже) — рисуются в обход UIKit напрямую на `reka-ui`/`lucide-vue-next`,
+не входят (см. таблицу полей ниже) — рисуются в обход UIKit напрямую на `reka-ui`/`@lucide/vue`,
 тот же принцип для всех трёх. Каждый примитив — обычная функция
 `(props) => VNode`, не Vue-компонент (см. `createFieldPrimitives` ниже — почему это осознанный
 выбор, не упрощение).
@@ -95,19 +90,19 @@ Vue-версия `createFieldPrimitives` из `@letar/forms-react` — фабр�
 - Нет `useResolvedFieldProps`/`useFieldState` — минимальный набор аргументов рендера
   (`FieldRenderArgs`), достаточный для 6 простых полей; не абстракция под будущий рост.
 
-### Поля (40 штук)
+### Поля
 
 | Компонент             | Пропсы                                                                                                                                                   | Значение схемы                |
 | --------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------- |
 | `FieldString`         | `name`, `label?`, `placeholder?`                                                                                                                         | `string`                      |
-| `FieldNumber`         | `name`, `label?`                                                                                                                                         | `number`                      |
-| `FieldNumberInput`    | `name`, `label?`, `min?/max?/step?`                                                                                                                      | `number`                      |
+| `FieldNumber`         | `name`, `label?`, `min?/max?/step?`, `hideControls?`                                                                                                     | `number`                      |
+| `FieldNumberInput`    | `name`, `label?`, `min?/max?/step?`, `hideControls?`                                                                                                     | `number`                      |
 | `FieldCheckbox`       | `name`, `label?`                                                                                                                                         | `boolean`                     |
 | `FieldSwitch`         | `name`, `label?`                                                                                                                                         | `boolean`                     |
 | `FieldTextarea`       | `name`, `label?`, `placeholder?`                                                                                                                         | `string`                      |
 | `FieldSelect`         | `name`, `label?`, `placeholder?`, `options`                                                                                                              | `string`                      |
 | `FieldNativeSelect`   | `name`, `label?`, `placeholder?`, `options`                                                                                                              | `string`                      |
-| `FieldCombobox`       | `name`, `label?`, `placeholder?`, `options`                                                                                                              | `string`                      |
+| `FieldCombobox`       | `name`, `options` или `loadOptions`, `loadSelected?`, `renderOption?`, `onCreate?`, `onUpdate?`, `dependsOn?`                                            | `string`                      |
 | `FieldRadioGroup`     | `name`, `label?`, `options`                                                                                                                              | `string`                      |
 | `FieldPassword`       | `name`, `label?`, `placeholder?`                                                                                                                         | `string`                      |
 | `FieldHidden`         | `name`, `value?`                                                                                                                                         | любое                         |
@@ -138,7 +133,27 @@ Vue-версия `createFieldPrimitives` из `@letar/forms-react` — фабр�
 | `FieldFileUpload`     | `name`, `label?`, `accept?`, `maxFiles?`, `security?`                                                                                                    | `File[]`                      |
 | `FieldSignature`      | `name`, `label?`, `width?`, `height?`, `strokeColor?`, `strokeWidth?`, `backgroundColor?`, `clearLabel?`, `placeholder?`, `allowTyped?`, `exportFormat?` | `string` (data URI)           |
 | `FieldAddress`        | `name`, `label?`, `placeholder?`, `provider?`, `token?`, `minChars?`, `debounceMs?`, `valueOnly?`                                                        | `{value,data?}` либо `string` |
-| `FieldCity`           | `name`, `label?`, `placeholder?`, `provider?`, `token?`, `minChars?`, `debounceMs?`                                                                      | `string`                      |
+| `FieldCity`           | `name`, `label?`, `placeholder?`, `source?`, `provider?`, `token?`, `minChars?`, `debounceMs?`, `limit?`, `allowOther?`, `otherLabel?`                   | `string`                      |
+| `FieldEditIntent`     | `name`, `displayValue`, `emptyValue`, `label?`, `editLabel?`, `cancelLabel?`, `disabled?` и слот ввода                                                   | `EditIntentValue<T>`          |
+
+`FieldNumber` передаёт `min`, `max` и `step` нативному числовому полю. Ограничения схемы
+задают валидацию значения в форме.
+
+У `FieldNumber` и `FieldNumberInput` можно скрыть нативные степперы с помощью `hideControls`.
+
+`FieldCity` по умолчанию использует встроенный справочник городов России. Его данные загружаются
+по требованию. Явный `source` выбирает режим. Когда `source` опущен, адресный провайдер из
+`FieldCity.provider`, `AppForm.addressProvider` или `token` имеет приоритет над словарём
+в указанном порядке. Используйте `source="provider"` без провайдера для свободного текстового
+ввода. У словаря `limit` ограничивает число результатов (по умолчанию 20), `allowOther`
+управляет возможностью ввести свой город (по умолчанию включено), а `otherLabel` задаёт подпись действия.
+
+`FieldEditIntent` показывает подготовленный сервером безопасный `displayValue`. После нажатия
+«Заменить» компонент заполняет `{ isEdited: true, value: emptyValue }` и монтирует слот с
+дочерним полем, например с `name="apiKey.value"`. «Оставить текущее» очищает введённое и записывает
+`{ isEdited: false, value: null }`. Инициализируйте поле через `emptyEditIntentValue()` и обновляйте
+старое значение на сервере только при `isEdited: true`. Тип, функции и Zod-схема доступны из
+`@letar/forms-core/edit-intent`.
 
 `FieldSignature`/`FieldAddress`/`FieldCity` переиспользуют `useSignatureField`/
 `useAddressSuggestions` из `@letar/forms-vue/core` — та же логика, что у headless-пакета, здесь
@@ -168,11 +183,6 @@ UIKit-контракта (см. выше «Поля») — тот же выбо�
 ### `cn()`
 
 `clsx` + `tailwind-merge` — стандартный shadcn-хелпер объединения классов.
-
-## Что не входит в скоуп
-
-Все 61 поле React-скина портированы . Вне скоупа этой библиотеки
-осталось только то, что не входит и в React-скин `@letar/forms-shadcn` — см. его README.
 
 ## Связанные пакеты
 

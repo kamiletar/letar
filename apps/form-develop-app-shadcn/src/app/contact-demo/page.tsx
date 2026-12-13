@@ -21,6 +21,7 @@ interface ContactValues {
   address: string
   city: string
   cityDadata: string
+  cityDictionary: string
 }
 
 const defaultValues: ContactValues = {
@@ -28,6 +29,7 @@ const defaultValues: ContactValues = {
   address: 'г Москва, ул Тверская, д 1',
   city: '',
   cityDadata: 'Казань',
+  cityDictionary: '',
 }
 
 export default function ContactDemoPage() {
@@ -47,6 +49,7 @@ export default function ContactDemoPage() {
           suggestions={['Москва', 'Санкт-Петербург', 'Казань', 'Новосибирск']}
         />
         <FieldCity name="cityDadata" label="Город (DaData)" provider={mockAddressProvider} minChars={1} />
+        <FieldCity name="cityDictionary" label="Город из справочника" source="dictionary" />
 
         <button
           type="submit"

@@ -16,6 +16,7 @@
 //   vite      без optional peer: в node_modules нет @tiptap, @dnd-kit, @tanstack/react-table, @uiw; затем
 //             tsc --noEmit + vite build + ровно одна версия @letar/forms-core в дереве зависимостей
 //   zenstack  zenstack generate с плагином из tarball + tsc --noEmit по сгенерированным схемам
+//   forms-vue, forms-vue-shadcn, forms-shadcn — типы и SSR, forms-angular — строгая AOT-компиляция шаблона
 //   mcp       cli.js из tarball по stdio: initialize + tools/list, в ответе есть list_fields
 //
 // Код возврата: 1 при любом сбое (вывод упавшей команды печатается целиком). Док — .claude/docs/npm-publish-from-monorepo.md.
@@ -36,6 +37,10 @@ const PART_PACKAGES = {
   vite: ['forms-core', 'forms-react', 'forms', 'forms-query'],
   zenstack: ['zenstack-form-plugin'],
   mcp: ['form-mcp'],
+  'forms-vue': ['forms-core', 'forms-vue'],
+  'forms-vue-shadcn': ['forms-core', 'forms-vue', 'forms-vue-shadcn'],
+  'forms-angular': ['forms-core', 'forms-angular'],
+  'forms-shadcn': ['forms-core', 'forms-react', 'forms-shadcn'],
 }
 const FIXTURE_DIR = { next: 'next-app', vite: 'vite-app', zenstack: 'zenstack-app', 'email-auth': 'email-auth-app' }
 
@@ -75,7 +80,9 @@ function packAll(registry, tarballsDir, tags) {
   fs.mkdirSync(tarballsDir, { recursive: true })
   const result = {}
   for (const tag of tags) {
-    const preflightArchive = tag === 'email-auth' && process.env.LETAR_EMAIL_AUTH_ARCHIVE
+    const preflightArchive = tag === process.env.LETAR_ADAPTER_TAG
+      ? process.env.LETAR_ADAPTER_ARCHIVE
+      : tag === 'email-auth' && process.env.LETAR_EMAIL_AUTH_ARCHIVE
     if (preflightArchive) {
       result[tag] = path.resolve(preflightArchive)
       continue
@@ -277,7 +284,76 @@ async function smokeMcp(ctx) {
   }
 }
 
-const PARTS = { next: smokeNext, 'email-auth': smokeEmailAuth, vite: smokeVite, zenstack: smokeZenstack, mcp: smokeMcp }
+// Отдельный проект на скин. Соседний адаптер не должен случайно установить недостающий peer.
+function smokeAdapter(tag) {
+  return (ctx) => {
+    const dir = path.join(ctx.tmpRoot, tag)
+    ctx.dirs[tag] = dir
+    fs.mkdirSync(dir)
+    const angular = tag === 'forms-angular'
+    const devDependencies = { typescript: '6.0.3' }
+    if (angular) {
+      Object.assign(devDependencies, {
+        '@angular/compiler': '22.1.2',
+        '@angular/compiler-cli': '22.1.2',
+        '@angular/core': '22.1.2',
+        '@angular/common': '22.1.2',
+        '@angular/forms': '22.1.2',
+        '@angular/platform-browser': '22.1.2',
+      })
+    }
+    if (tag === 'forms-shadcn') {
+      Object.assign(devDependencies, {
+        react: '19.3.1',
+        'react-dom': '19.3.1',
+        '@types/react': '^19.3.0',
+        '@types/react-dom': '^19.3.0',
+      })
+    }
+    fs.writeFileSync(path.join(dir, 'package.json'), JSON.stringify({ private: true, type: 'module', devDependencies }))
+    fs.writeFileSync(
+      path.join(dir, 'tsconfig.json'),
+      JSON.stringify({
+        compilerOptions: {
+          module: 'NodeNext',
+          target: 'ES2022',
+          strict: true,
+          skipLibCheck: true,
+          experimentalDecorators: angular,
+        },
+        angularCompilerOptions: { strictTemplates: true },
+        files: ['index.ts', 'address.ts'],
+      }),
+    )
+    fs.copyFileSync(path.join(FIXTURES, 'adapters', tag + '.ts'), path.join(dir, 'index.ts'))
+    fs.copyFileSync(path.join(FIXTURES, 'adapters', 'address.ts'), path.join(dir, 'address.ts'))
+    run('npm', [
+      'install',
+      '--no-audit',
+      '--no-fund',
+      '--ignore-scripts',
+      ...PART_PACKAGES[tag].map((t) => ctx.tarballs[t]),
+    ], { cwd: dir, label: tag })
+    run('npx', ['--no-install', angular ? 'ngc' : 'tsc', '-p', 'tsconfig.json'], { cwd: dir, label: tag })
+    run(process.execPath, ['address.js'], { cwd: dir, label: tag })
+    run(process.execPath, ['index.js'], { cwd: dir, label: tag })
+    if (collectVersions(dir, '@letar/forms-core').length !== 1) {
+      throw new SmokeError(tag + ': требуется один forms-core')
+    }
+  }
+}
+
+const PARTS = {
+  'forms-vue': smokeAdapter('forms-vue'),
+  'forms-vue-shadcn': smokeAdapter('forms-vue-shadcn'),
+  'forms-angular': smokeAdapter('forms-angular'),
+  'forms-shadcn': smokeAdapter('forms-shadcn'),
+  next: smokeNext,
+  'email-auth': smokeEmailAuth,
+  vite: smokeVite,
+  zenstack: smokeZenstack,
+  mcp: smokeMcp,
+}
 
 // ─────────────────────────────────────────────────────────────────────────────
 
@@ -290,7 +366,7 @@ async function main() {
   }
   const onlyArg = args.find((a) => a.startsWith('--only='))?.slice('--only='.length)
   const parts = onlyArg ? onlyArg.split(',').map((s) => s.trim()).filter(Boolean) : Object.keys(PARTS)
-  const bogus = parts.filter((p) => !(p in PARTS))
+  const bogus = parts.filter((p) => !Object.hasOwn(PARTS, p))
   if (bogus.length > 0) {
     console.error(`нет таких частей: ${bogus.join(', ')}; доступные: ${Object.keys(PARTS).join(', ')}`)
     process.exit(2)
@@ -298,9 +374,14 @@ async function main() {
   const keep = args.includes('--keep')
   const registry = loadRegistry()
   const tags = [...new Set(parts.flatMap((p) => PART_PACKAGES[p]))]
+  const { LETAR_ADAPTER_TAG: adapter, LETAR_ADAPTER_ARCHIVE: archive } = process.env
+  if ((adapter || archive) && (!adapter || !archive || !parts.includes(adapter) || !adapter.startsWith('forms-'))) {
+    throw new SmokeError('Передайте тег выбранного адаптера и его архив вместе')
+  }
 
   if (args.includes('--build')) {
     const projects = tags
+      .filter((tag) => tag !== adapter)
       .map((t) => registry.packages.find((p) => p.tag === t))
       .map((p) => JSON.parse(fs.readFileSync(path.join(REPO_ROOT, p.dir, 'package.json'), 'utf8')).name)
       .join(',')

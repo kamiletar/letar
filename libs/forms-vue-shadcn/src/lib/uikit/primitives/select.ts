@@ -6,7 +6,7 @@ import {
   type UIKitSelectProps,
 } from '@letar/forms-core/uikit'
 import { cn } from '@letar/tailwind-utils'
-import { Check, ChevronDown, Loader2, X } from 'lucide-vue-next'
+import { Check, ChevronDown, LoaderCircle, X } from '@lucide/vue'
 import {
   SelectContent,
   SelectIcon,
@@ -281,7 +281,7 @@ const SelectImpl = defineComponent({
                                   default: () => [
                                     content,
                                     opt.pending
-                                      ? h(Loader2, {
+                                      ? h(LoaderCircle, {
                                         class: 'text-muted-foreground size-4 shrink-0 animate-spin',
                                       })
                                       : renderOptionActions?.(opt) ?? null,

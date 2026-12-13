@@ -12,7 +12,7 @@ export type { FormStepsNavigationButtonProps, FormStepsNavigationProps } from '.
 export type { FormStepsProps, StepPersistenceConfig } from './form-steps-root'
 export type { FormStepsStepProps } from './form-steps-step'
 
-interface FormStepsCompound {
+export interface FormStepsCompound {
   (props: import('./form-steps-root').FormStepsProps): ReturnType<typeof FormStepsRoot>
   Step: typeof FormStepsStep
   Indicator: typeof FormStepsIndicator

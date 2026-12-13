@@ -1,6 +1,6 @@
 import { resolveFieldMeta, useAppFormContext, withFieldValidation } from '@letar/forms-vue/core'
 import { cn } from '@letar/tailwind-utils'
-import { Star } from 'lucide-vue-next'
+import { Star } from '@lucide/vue'
 import { defineComponent, h, onErrorCaptured, type PropType, ref } from 'vue'
 import { FieldWrapper } from '../uikit/primitives'
 import { rekaUIKit } from '../uikit/uikit-reka'
@@ -21,7 +21,7 @@ export interface MatrixColumn {
  * Таблица «вопрос × вариант ответа» (native `<table>`) — значение
  * `Record<string, string | string[]>`. `rows`/`columns` — пропы сверх контракта `createField`
  * (массивы объектов), поле собрано напрямую как `FieldRadioGroup`. Три варианта
- * (`radio`/`checkbox`/`rating`, звезда — `lucide-vue-next` `Star`, как в `FieldRating`), per-row
+ * (`radio`/`checkbox`/`rating`, звезда — `@lucide/vue` `Star`, как в `FieldRating`), per-row
  * required-подсветка. Портировано из
  * `libs/forms-shadcn/src/lib/fields/field-matrix-choice.tsx` без изменений логики — те же
  * Tailwind-классы.

@@ -1,6 +1,6 @@
 import type { TableEditorController } from '@letar/forms-vue/core'
 import { cn } from '@letar/tailwind-utils'
-import { GripVertical, X } from 'lucide-vue-next'
+import { GripVertical, X } from '@lucide/vue'
 import { defineComponent, h, type PropType } from 'vue'
 import { TableCell } from './table-cell'
 
