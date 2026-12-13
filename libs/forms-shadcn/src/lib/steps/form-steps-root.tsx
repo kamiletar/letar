@@ -38,10 +38,8 @@ export interface FormStepsProps {
 
 /**
  * Form.Steps — shadcn-скин (beta). Мультистеп-обёртка форм-уровня, не `createField()`-поле —
- * та же категория, что `Form.Steps` у Chakra-версии, только `@letar/forms-shadcn` пока не несёт
- * своего `createForm()` (backlog `libs/forms/PLAN.md` §7.3), поэтому это самостоятельный
- * compound-экспорт, читающий `useDeclarativeForm()` напрямую — работает с любым
- * `DeclarativeFormContext.Provider`, включая временный `DemoForm` песочницы.
+ * доступна как `Form.Steps` и как отдельный экспорт `FormSteps`. Читает `useDeclarativeForm()`
+ * и работает с любым `DeclarativeFormContext.Provider`.
  *
  * Beta-упрощения относительно Chakra-версии: без `Form.When`-интеграции (`hiddenFields`/
  * `segment`-обёртки в `Form.Group`) и без анимаций перехода (`framer-motion` — новая зависимость,

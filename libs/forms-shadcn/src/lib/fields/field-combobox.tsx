@@ -26,8 +26,9 @@ import {
 } from '@letar/forms-react'
 import { useStore } from '@tanstack/react-form'
 import type { ReactElement } from 'react'
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { createField, FieldWrapper } from '../uikit/primitives'
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
+import { LabeledFieldWrapper } from '../uikit/labeled-field-wrapper'
+import { createField } from '../uikit/primitives'
 import { Combobox as ComboboxControl } from '../uikit/primitives/combobox'
 import { SelectCreateButton, SelectEditButton } from './selection-slots'
 import { type SelectionStrings, useSelectionStrings } from './selection-strings'
@@ -50,6 +51,7 @@ interface NormalizedOption {
 }
 
 interface ComboboxFieldState {
+  controlId: string
   /** Встроенные строки скина (i18n): подписи кнопок, загрузка, пустой результат, отказ действия */
   strings: SelectionStrings
   inputValue: string
@@ -94,6 +96,7 @@ interface ComboboxFieldState {
 const FieldComboboxBase = createField<ComboboxFieldProps, string, ComboboxFieldState>({
   displayName: 'FieldCombobox',
   useFieldState: (componentProps, resolved, { form, fullPath }): ComboboxFieldState => {
+    const controlId = useId()
     const strings = useSelectionStrings()
     const [inputValue, setInputValue] = useState('')
     const hasOnCreate = !!componentProps.onCreate && componentProps.createItem !== false
@@ -306,6 +309,7 @@ const FieldComboboxBase = createField<ComboboxFieldProps, string, ComboboxFieldS
 
     return {
       strings,
+      controlId,
       inputValue,
       setInputValue,
       syncedValueRef,
@@ -443,9 +447,18 @@ const FieldComboboxBase = createField<ComboboxFieldProps, string, ComboboxFieldS
     const showValueEdit = hasOnUpdate && !!selectedSource && isOptionEditable(selectedSource, true)
 
     return (
-      <FieldWrapper resolved={wrapperResolved} hasError={hasError} errorMessage={errorMessage} fullPath={fullPath}>
+      <LabeledFieldWrapper
+        controlId={fieldState.controlId}
+        resolved={wrapperResolved}
+        hasError={hasError}
+        errorMessage={errorMessage}
+        fullPath={fullPath}
+      >
         <SelectionActionsProvider value={actionsValue}>
           <ComboboxControl
+            id={fieldState.controlId}
+            aria-invalid={hasError || undefined}
+            aria-required={resolved.required || undefined}
             value={currentValue}
             inputValue={fieldState.inputValue}
             onInputChange={fieldState.setInputValue}
@@ -562,7 +575,7 @@ const FieldComboboxBase = createField<ComboboxFieldProps, string, ComboboxFieldS
             {interpolate(fieldState.strings.settleError, { label: actions.settleFailure.label })}
           </p>
         )}
-      </FieldWrapper>
+      </LabeledFieldWrapper>
     )
   },
 })

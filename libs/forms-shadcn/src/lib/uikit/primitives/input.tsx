@@ -3,8 +3,10 @@
 import type { UIKitInputProps } from '@letar/forms-core/uikit'
 import { cn } from '@letar/tailwind-utils'
 import { NATIVE_INPUT_CLASS } from '@letar/tailwind-utils'
+import type { AriaAttributes } from 'react'
 
 export function Input({
+  id,
   value,
   onChange,
   onBlur,
@@ -18,9 +20,12 @@ export function Input({
   disabled,
   readOnly,
   ...rest
-}: UIKitInputProps) {
+}: UIKitInputProps & Pick<AriaAttributes, 'aria-invalid' | 'aria-required'> & { id?: string }) {
   return (
     <input
+      id={id}
+      aria-invalid={rest['aria-invalid']}
+      aria-required={rest['aria-required']}
       data-slot="input"
       value={value}
       onChange={(e) => onChange(e.target.value)}

@@ -4,10 +4,21 @@ import { isCreateOptionValue, type UIKitComboboxProps } from '@letar/forms-core/
 import { cn } from '@letar/tailwind-utils'
 import * as PopoverPrimitive from '@radix-ui/react-popover'
 import { Loader2, X } from 'lucide-react'
-import { type KeyboardEvent, type ReactNode, useCallback, useEffect, useId, useRef, useState } from 'react'
+import {
+  type AriaAttributes,
+  type KeyboardEvent,
+  type ReactNode,
+  useCallback,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+} from 'react'
 
 /** Расширение контракта `UIKitComboboxProps` для зависимых полей: подсказка связывается с полем ввода */
-export interface ShadcnComboboxExtraProps {
+export interface ShadcnComboboxExtraProps extends Pick<AriaAttributes, 'aria-invalid' | 'aria-required'> {
+  /** Id нативного поля ввода для связи с меткой. */
+  id?: string
   /** Id элемента с подсказкой «Сначала выберите…» */
   'aria-describedby'?: string
   /** `aria-label` кнопки очистки (локализует поле); по умолчанию «Очистить» */
@@ -23,6 +34,7 @@ function hasDescription(description: ReactNode): boolean {
 
 export function Combobox(
   {
+    id,
     value,
     inputValue,
     onInputChange,
@@ -174,6 +186,7 @@ export function Combobox(
       <PopoverPrimitive.Anchor asChild>
         <div className="relative">
           <input
+            id={id}
             ref={inputRef}
             data-slot="combobox-input"
             type="text"
@@ -181,6 +194,8 @@ export function Combobox(
             aria-expanded={open}
             aria-controls={open ? listId : undefined}
             aria-autocomplete="list"
+            aria-invalid={rest['aria-invalid']}
+            aria-required={rest['aria-required']}
             aria-activedescendant={open && highlightedIndex >= 0 ? optionId(highlightedIndex) : undefined}
             aria-keyshortcuts={onEditHotkey ? 'F2' : undefined}
             aria-busy={selectedPending ? true : undefined}

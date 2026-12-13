@@ -4,6 +4,8 @@ export { type ShadcnUIKit, shadcnUIKit } from './lib/uikit/uikit-shadcn'
 // Композиционный слой, связанный со shadcnUIKit
 export { createField, FieldErrorBoundary, FieldWrapper } from './lib/uikit/primitives'
 
+export { createForm, type CreateFormOptions, Form, type FormProps, type FormSubmitButtonProps } from './lib/form'
+
 // Поля (Шаг 5 — 17 из 15-20, план перевыполнен; продолжение к паритету)
 export {
   type CardBrand,

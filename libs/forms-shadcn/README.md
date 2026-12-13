@@ -31,7 +31,7 @@ Tailwind 4 в приложении (сканирование контента ч
 npm i @letar/forms-core @letar/forms-react @tanstack/react-form react zod class-variance-authority clsx tailwind-merge @radix-ui/react-label
 ```
 
-Требуются peer `@letar/forms-core` (>=0.28.0 <1) и `@letar/forms-react` (>=0.26.0 <1). Остальные `@radix-ui/*`-примитивы (по полям),
+Требуются peer `@letar/forms-core` (>=0.32.0 <1) и `@letar/forms-react` (>=0.26.0 <1). Остальные `@radix-ui/*`-примитивы (по полям),
 `lucide-react`, `@tanstack/react-table` (>=9 <10) и `@tiptap/*` (для `FieldRichText`) — peer-зависимости
 по мере использования соответствующих полей; их список — в `peerDependencies` пакета.
 
@@ -84,6 +84,36 @@ import {
   FieldYesNo,
 } from '@letar/forms-shadcn'
 ```
+
+## `Form` и `createForm()`
+
+`Form` связывает поля и отправку с общим состоянием TanStack Form. `initialValue` задаёт начальные
+данные, `onSubmit` получает текущие значения и может вернуть промис. Необязательная Zod-схема
+проверяет данные при отправке и предоставляет полям метаданные.
+
+```tsx
+'use client'
+
+import { Form } from '@letar/forms-shadcn'
+import { z } from 'zod/v4'
+
+const schema = z.object({ name: z.string().min(2, 'Введите имя') })
+
+export function ContactForm({ onSave }: { onSave: (data: { name: string }) => Promise<void> }) {
+  return (
+    <Form schema={schema} initialValue={{ name: '' }} onSubmit={onSave} className="space-y-4">
+      <Form.Field.String name="name" label="Имя" />
+      <Form.Button.Submit>Сохранить</Form.Button.Submit>
+    </Form>
+  )
+}
+```
+
+Для полей и провайдера адресов приложения создайте компонент на уровне модуля:
+`const AppForm = createForm({ extraFields: { AddressSearch }, addressProvider })`. Поле доступно
+как `AppForm.Field.AddressSearch`. Провайдер по умолчанию можно переопределить пропсом
+`addressProvider` конкретной формы. Самостоятельные экспорты `FieldString`, `FormSteps` и другие
+также работают внутри формы.
 
 ## Поля (56 из 56 портировано с `@letar/forms`)
 
@@ -173,9 +203,8 @@ peer-зависимостях, не нужна ради 7 текстовых п�
 опции видны сразу, ряд кнопок с `aria-selected` вместо выпадающего списка. `FieldRadioCard`/
 `FieldCheckboxCard` — карточки (label/description/icon) вместо мелких кружков/квадратов,
 `role="radio"`/`role="checkbox"` на обычных кнопках; без `keyboardNavigation` (циклическая
-навигация стрелками у `FieldRadioCard`). `FieldCity` — тот же `AddressProvider`/Popover-паттерн,
-что `FieldAddress`, значение — простая строка; без сохранения набранного вручную текста на
-`blur` (`UIKitComboboxProps` не даёт колбэк `onBlur`). `FieldOTPInput` — переиспользует
+навигация стрелками у `FieldRadioCard`). В режиме провайдера `FieldCity` записывает название
+из выбранной подсказки. `FieldOTPInput` переиспользует
 `shadcnUIKit.PinInput`, только числовой ввод (`type="alphanumeric"` не поддержан). `FieldEditable`
 — без `showControls` (Edit/Cancel/Submit-кнопок), только режимы активации `click`/`none`.
 `FieldColorPicker` — системный color picker браузера вместо полного Ark UI `ColorPicker.Root`.
@@ -267,6 +296,18 @@ Zod-тип (string/number/boolean/date/enum) определяет поле, то
 `special`). Полоса прогресса — свой `<div>` с шириной в процентах, не Chakra `Progress.Root`
 (нет такого примитива в UIKit-контракте).
 
+## `FieldCity` — справочник или провайдер
+
+`source="dictionary"` открывает встроенный справочник городов России. Данные загружаются
+при открытии списка или восстановлении подписи выбранного города. Поиск учитывает название
+и регион после запятой. В начальной выдаче до 20 городов, количество задаёт `limit`.
+Для одноимённых городов сохраняется название с регионом. `allowOther={false}` ограничивает
+выбор справочником, а `otherLabel` задаёт подпись пункта добавления собственного названия.
+
+`source="provider"` выбирает подсказки адресного провайдера. Без явного `source` приоритет
+у пропса `provider`, затем у провайдера формы и `token`. Если ни один из них не задан,
+поле открывает справочник.
+
 ## `FormSteps` — мультистеп (beta, не Field)
 
 ```tsx
@@ -286,7 +327,7 @@ import { FieldString, FormSteps } from '@letar/forms-shadcn'
 
 `FormSteps` — не `createField()`-поле, а compound-компонент форм-уровня (та же категория, что
 `Form.Steps` у Chakra-версии): работает поверх `useDeclarativeForm()` из `@letar/forms-react`
-напрямую, не требует `createForm()`/`Form` (у `forms-shadcn` его пока нет — backlog). Навигация,
+напрямую. В корневой форме доступен как `Form.Steps` или отдельный `FormSteps`. Навигация,
 валидация текущего шага и localStorage-персистенция (`stepPersistence`) портированы из
 Chakra-версии без изменений — framework-free логика. UI (индикатор с прогрессом, кнопки
 Назад/Далее/Отправить) — нативная разметка вместо Chakra `Steps.Root`.

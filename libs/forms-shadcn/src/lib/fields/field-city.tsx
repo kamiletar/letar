@@ -1,17 +1,27 @@
 'use client'
 
-import type { AddressSuggestion } from '@letar/forms-core/address'
-import { useDebounce, useFieldPlaceholderString } from '@letar/forms-react'
+import {
+  type AddressProvider,
+  type AddressSuggestion,
+  type CityEntry,
+  loadCities,
+  searchCities,
+} from '@letar/forms-core/address'
+import { resolveStaticFormText } from '@letar/forms-core/i18n'
+import { useDebounce, useFieldPlaceholderString, useFormI18n } from '@letar/forms-react'
 import { useStore } from '@tanstack/react-form'
 import type { ReactElement } from 'react'
-import { useCallback, useEffect, useRef, useState } from 'react'
-import { createField, FieldWrapper } from '../uikit/primitives'
-import { shadcnUIKit } from '../uikit/uikit-shadcn'
+import { useCallback, useEffect, useId, useRef, useState } from 'react'
+import { LabeledFieldWrapper } from '../uikit/labeled-field-wrapper'
+import { createField } from '../uikit/primitives'
+import { Combobox } from '../uikit/primitives/combobox'
 import { useResolvedAddressProvider } from '../utils/use-address-provider'
+import { FieldCombobox } from './field-combobox'
 import { SHADCN_NO_PROVIDER_LOCALE } from './selection-strings'
 import type { CityFieldProps } from './types'
 
 interface CityFieldState {
+  controlId: string
   inputValue: string
   setInputValue: (value: string) => void
   suggestions: AddressSuggestion[]
@@ -25,19 +35,22 @@ interface CityFieldState {
  *
  * Тот же `AddressProvider`/`shadcnUIKit.Combobox`-паттерн, что и `FieldAddress`, но значение —
  * простая строка (имя города), не `AddressValue`, и `bounds` ограничивает подсказки уровнем
- * city/settlement. Beta-упрощения — те же, что у `FieldAddress` (без клавиатурной навигации
- * стрелками по списку, без визуального спиннера), плюс одна своя: Chakra-версия сохраняет
+ * city/settlement. Chakra-версия сохраняет
  * введённый вручную текст на `blur`, если пользователь набрал название и не кликнул подсказку —
  * `UIKitComboboxProps` не даёт колбэк `onBlur` (примитив общий с `FieldCombobox`/`FieldAddress`,
  * им это не требовалось), поэтому здесь значение поля обновляется только через выбор подсказки
  * или полное стирание текста.
  */
-export const FieldCity = createField<CityFieldProps, string, CityFieldState>({
+const FieldCityProvider = createField<
+  CityFieldProps & { resolvedProvider: AddressProvider | null },
+  string,
+  CityFieldState
+>({
   displayName: 'FieldCity',
 
   useFieldState: (props, _resolved, { form, fullPath }): CityFieldState => {
-    const { provider: propProvider, token, minChars = 2, debounceMs = 300 } = props
-    const provider = useResolvedAddressProvider(propProvider, token)
+    const { resolvedProvider: provider, minChars = 2, debounceMs = 300 } = props
+    const controlId = useId()
 
     const [inputValue, setInputValue] = useState('')
     const [suggestions, setSuggestions] = useState<AddressSuggestion[]>([])
@@ -94,7 +107,7 @@ export const FieldCity = createField<CityFieldProps, string, CityFieldState>({
       }
     }, [debouncedQuery, fetchSuggestions])
 
-    return { inputValue, setInputValue, suggestions, isLoading, initializedRef, placeholder }
+    return { controlId, inputValue, setInputValue, suggestions, isLoading, initializedRef, placeholder }
   },
 
   render: ({ field, fullPath, resolved, hasError, errorMessage, fieldState }): ReactElement => {
@@ -117,8 +130,17 @@ export const FieldCity = createField<CityFieldProps, string, CityFieldState>({
     }
 
     return (
-      <FieldWrapper resolved={resolved} hasError={hasError} errorMessage={errorMessage} fullPath={fullPath}>
-        <shadcnUIKit.Combobox
+      <LabeledFieldWrapper
+        controlId={fieldState.controlId}
+        resolved={resolved}
+        hasError={hasError}
+        errorMessage={errorMessage}
+        fullPath={fullPath}
+      >
+        <Combobox
+          id={fieldState.controlId}
+          aria-invalid={hasError || undefined}
+          aria-required={resolved.required || undefined}
           inputValue={inputValue}
           onInputChange={handleInputChange}
           onValueChange={handleValueChange}
@@ -128,7 +150,67 @@ export const FieldCity = createField<CityFieldProps, string, CityFieldState>({
           disabled={resolved.disabled}
           data-field-name={fullPath}
         />
-      </FieldWrapper>
+      </LabeledFieldWrapper>
     )
   },
 })
+
+async function loadSelectedCity(value: string): Promise<CityEntry | null> {
+  if (!value) {
+    return null
+  }
+  const found = (await loadCities()).find((city) => city.value === value)
+  return found ?? { name: value, region: '', value }
+}
+
+async function createOtherCity(text: string) {
+  const name = text.trim()
+  return name ? { label: name, value: name, data: { name, region: '', value: name } } : null
+}
+
+function FieldCityDictionary({
+  provider: _provider,
+  token: _token,
+  source: _source,
+  minChars: _minChars,
+  debounceMs: _debounceMs,
+  limit = 20,
+  allowOther = true,
+  otherLabel,
+  ...base
+}: CityFieldProps): ReactElement {
+  const i18n = useFormI18n()
+  const placeholder = useFieldPlaceholderString('formFieldPlaceholder.city', SHADCN_NO_PROVIDER_LOCALE)
+  const defaultOtherLabel = i18n
+    ? resolveStaticFormText(
+      i18n,
+      'formField.city.other',
+      (locale) => locale.split('-')[0] === 'ru' ? 'Другой город' : 'Other city',
+    )
+    : 'Другой город'
+  const loadOptions = useCallback(async (query: string) => searchCities(await loadCities(), query, limit), [limit])
+
+  return (
+    <FieldCombobox<CityEntry>
+      {...base}
+      placeholder={base.placeholder ?? placeholder}
+      loadOptions={loadOptions}
+      loadSelected={loadSelectedCity}
+      getLabel={(city) => city.name}
+      getValue={(city) => city.value}
+      getDescription={(city) => city.region !== city.name ? city.region : undefined}
+      minChars={0}
+      debounce={0}
+      onCreate={allowOther ? createOtherCity : undefined}
+      createLabel={otherLabel ?? defaultOtherLabel}
+    />
+  )
+}
+
+export function FieldCity(props: CityFieldProps): ReactElement {
+  const provider = useResolvedAddressProvider(props.provider, props.token)
+  const source = props.source ?? (provider ? 'provider' : 'dictionary')
+  return source === 'dictionary'
+    ? <FieldCityDictionary {...props} />
+    : <FieldCityProvider {...props} resolvedProvider={provider} />
+}

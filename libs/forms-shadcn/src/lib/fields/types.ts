@@ -567,6 +567,14 @@ export interface AddressFieldProps extends BaseFieldProps {
  * без сохранения набранного вручную текста на `blur` (см. JSDoc `field-city.tsx`).
  */
 export interface CityFieldProps extends BaseFieldProps {
+  /** Явный режим имеет приоритет. По умолчанию используется провайдер, если он задан, или словарь. */
+  source?: 'provider' | 'dictionary'
+  /** Сколько городов показывать в словаре (по умолчанию 20). */
+  limit?: number
+  /** Разрешить добавить своё название в режиме словаря (по умолчанию true). */
+  allowOther?: boolean
+  /** Подпись пункта добавления своего города. */
+  otherLabel?: string
   /** Провайдер подсказок адреса (рекомендуется) */
   provider?: AddressProvider
   /** DaData API token (обратная совместимость — создаёт DaData-провайдер внутри) */
