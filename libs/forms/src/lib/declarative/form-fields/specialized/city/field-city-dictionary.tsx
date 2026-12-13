@@ -1,10 +1,10 @@
 'use client'
 
+import { type CityEntry, loadCities, searchCities } from '@letar/forms-core/address'
 import { type ReactElement, useCallback, useMemo } from 'react'
 import type { CityFieldProps } from '../../../types'
 import { useFieldDefaultString } from '../../base'
 import { type ComboboxFieldProps, FieldCombobox } from '../../selection/field-combobox'
-import { type CityEntry, loadCities, searchCities } from './city-search'
 
 /** Сколько городов показывать в выдаче, если `limit` не задан */
 const DEFAULT_LIMIT = 20

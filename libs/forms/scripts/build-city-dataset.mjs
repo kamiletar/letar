@@ -2,7 +2,7 @@
 //
 // Источник — Wikidata (лицензия CC0): населённые пункты со статусом «город» в России плюс несколько
 // классов, под которые Wikidata относит крупные города (Москва, Екатеринбург…). Запрос выполняется
-// редко, результат коммитится в `src/lib/declarative/form-fields/specialized/city/cities-ru.ts`.
+// редко, результат коммитится в `../forms-core/src/lib/address/cities-ru.ts`.
 //
 // Запуск: `node libs/forms/scripts/build-city-dataset.mjs`
 // Публичный SPARQL-эндпоинт иногда отвечает 504 — запросы повторяются.
@@ -15,7 +15,7 @@ const ENDPOINT = 'https://query.wikidata.org/sparql'
 const HEADERS = { 'User-Agent': 'letar-forms-city-dataset/1.0 (https://github.com/kamiletar/letar)' }
 const OUT = join(
   dirname(fileURLToPath(import.meta.url)),
-  '../src/lib/declarative/form-fields/specialized/city/cities-ru.ts',
+  '../../forms-core/src/lib/address/cities-ru.ts',
 )
 
 async function sparql(query) {

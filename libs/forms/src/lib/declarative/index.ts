@@ -618,7 +618,7 @@ export {
   matchCity,
   matchCityIn,
   searchCities,
-} from './form-fields/specialized/city/city-search'
+} from '@letar/forms-core/address'
 
 // Security utilities
 export {
