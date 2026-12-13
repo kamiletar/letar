@@ -31,6 +31,8 @@ import type { UINode } from '../ui-node'
  * же приём, что `ShadcnComboboxExtraProps` в React-скине (`forms-shadcn/uikit/primitives/combobox.tsx`).
  */
 export interface RekaComboboxExtraProps<TNode = unknown, TData = unknown> {
+  /** Список уже отфильтрован полем или сервером. */
+  ignoreFilter?: boolean
   /** Свой текст поля ввода для выбранного значения; пустой результат — текст опции (`textValue`/`label`) */
   renderValue?: (option: UIKitSelectOption<TNode, TData>) => string
   /**
@@ -72,6 +74,7 @@ const ComboboxImpl = defineComponent({
     onInputChange: { type: Function as PropType<UIKitComboboxProps<UINode>['onInputChange']>, required: true },
     onValueChange: { type: Function as PropType<UIKitComboboxProps<UINode>['onValueChange']>, required: true },
     options: { type: Array as PropType<UIKitComboboxProps<UINode>['options']>, required: true },
+    ignoreFilter: { type: Boolean, default: false },
     renderOption: {
       type: Function as PropType<UIKitComboboxProps<UINode>['renderOption']>,
       required: false,
@@ -199,6 +202,7 @@ const ComboboxImpl = defineComponent({
             onOpenChange?.(next)
           },
           disabled,
+          ignoreFilter: props.ignoreFilter,
         },
         {
           default: () => [
@@ -227,9 +231,15 @@ const ComboboxImpl = defineComponent({
                   {
                     'data-slot': 'combobox-content',
                     position: 'popper',
-                    class: cn(
-                      'bg-popover text-popover-foreground relative z-50 max-h-96 min-w-[8rem] overflow-hidden rounded-md border shadow-md',
-                    ),
+                    sideOffset: 4,
+                    collisionPadding: 4,
+                    style: {
+                      maxHeight: 'min(24rem, var(--reka-combobox-content-available-height))',
+                      minWidth: 'min(var(--reka-combobox-trigger-width), var(--reka-combobox-content-available-width))',
+                      maxWidth: 'var(--reka-combobox-content-available-width)',
+                    },
+                    class:
+                      'bg-popover text-popover-foreground relative z-50 flex flex-col overflow-hidden rounded-md border shadow-md',
                   },
                   {
                     default: () => [
@@ -253,7 +263,7 @@ const ComboboxImpl = defineComponent({
                         }),
                       h(
                         ComboboxViewport,
-                        { class: 'p-1' },
+                        { class: 'min-h-0 p-1' },
                         {
                           default: () =>
                             options.map((opt) => {

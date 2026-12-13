@@ -115,6 +115,19 @@ describe('forms-vue-shadcn FieldCombobox — loadOptions (Stage 4b)', () => {
     expect(loadOptions).toHaveBeenCalledWith('моск', expect.anything())
   })
 
+  it('показывает ответ сервера, когда поисковый синоним отсутствует в подписи', async () => {
+    const loadOptions = vi.fn(async () => [{ id: 'spb', name: 'Санкт-Петербург' }])
+    const wrapper = mountCombobox({ loadOptions })
+
+    await typeSearch(wrapper, 'питер')
+    await vi.advanceTimersByTimeAsync(300)
+    await flushPromises()
+
+    expect(loadOptions).toHaveBeenCalledWith('питер', expect.anything())
+    expect(optionTexts()).toEqual(['Санкт-Петербург'])
+    wrapper.unmount()
+  })
+
   it('ошибка загрузки — сообщение и кнопка «Повторить», повтор шлёт запрос заново', async () => {
     const loadOptions = vi.fn()
       .mockRejectedValueOnce(new Error('network'))

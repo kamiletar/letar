@@ -54,6 +54,64 @@ function descriptionTexts(): string[] {
   )
 }
 
+describe('forms-vue-shadcn FieldCombobox — клавиатура и положение списка', () => {
+  it('стрелками пропускает заблокированные пункты и Enter выбирает активную опцию', async () => {
+    const wrapper = mountCombobox({
+      options: [
+        options[0],
+        { value: 'pending', label: 'Сохраняется', pending: true },
+        { value: 'disabled', label: 'Недоступно', disabled: true },
+        options[2],
+      ],
+    })
+    const input = wrapper.get<HTMLInputElement>('[role="combobox"]')
+    input.element.focus()
+
+    await openList(wrapper)
+    await input.trigger('keydown', { key: 'ArrowDown' })
+    await input.trigger('keydown', { key: 'ArrowDown' })
+
+    const activeId = input.attributes('aria-activedescendant')
+    expect(document.getElementById(activeId)?.textContent).toBe('Санкт-Петербург')
+    await input.trigger('keydown', { key: 'Enter' })
+    await flushPromises()
+    expect(input.element.value).toBe('Санкт-Петербург')
+    expect(input.attributes('aria-expanded')).toBe('false')
+    expect(document.activeElement).toBe(input.element)
+    wrapper.unmount()
+  })
+
+  it('Escape закрывает список и возвращает подпись выбранной опции', async () => {
+    const wrapper = mountCombobox({}, 'msk')
+    const input = wrapper.get<HTMLInputElement>('[role="combobox"]')
+    input.element.focus()
+    await input.setValue('Каз')
+    await flushPromises()
+    expect(input.attributes('aria-expanded')).toBe('true')
+
+    await input.trigger('keydown', { key: 'Escape' })
+    await flushPromises()
+    expect(input.attributes('aria-expanded')).toBe('false')
+    expect(input.element.value).toBe('Москва')
+    expect(document.activeElement).toBe(input.element)
+    wrapper.unmount()
+  })
+
+  it('рисует портальный список с позиционированием и ограничением высоты по доступному месту', async () => {
+    const wrapper = mountCombobox({})
+    await openList(wrapper)
+
+    const content = document.querySelector<HTMLElement>('[data-slot="combobox-content"]')
+    const positioner = content?.closest<HTMLElement>('[data-reka-popper-content-wrapper]')
+    expect(document.body.contains(positioner ?? null)).toBe(true)
+    expect(wrapper.element.contains(content ?? null)).toBe(false)
+    expect(positioner?.style.position).toBe('fixed')
+    expect(content?.style.maxHeight).toContain('--reka-combobox-content-available-height')
+    expect(content?.style.minWidth).toContain('--reka-combobox-trigger-width')
+    wrapper.unmount()
+  })
+})
+
 /**
  * Stage 4a паритета Combobox: `renderOption`/`renderValue`/`description` в `forms-vue-shadcn`,
  * зеркалит `libs/forms-vue-shadcn/src/lib/fields/field-select-render.spec.ts` (Select, Stage 3a),

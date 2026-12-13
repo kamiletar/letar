@@ -5,7 +5,7 @@ Reka UI-скин `@letar/forms-vue` — реализация `UIKit`-контр�
 `@letar/forms-shadcn` (React): та же архитектура (`createFieldPrimitives(uikit)`),
 тот же стек примитивов (Radix-семейство), перенесённый на Vue.
 
-✅ **Полный порт `@letar/forms-shadcn` — 61/61 поле.**
+В исходный набор входило 61 поле. Поддержку отдельных возможностей см. в [матрице Combobox](../forms/docs/fields.md#combobox-parity).
 
 ## Установка
 
@@ -107,7 +107,7 @@ Vue-версия `createFieldPrimitives` из `@letar/forms-react` — фабр�
 | `FieldTextarea`       | `name`, `label?`, `placeholder?`                                                                                                                         | `string`                      |
 | `FieldSelect`         | `name`, `label?`, `placeholder?`, `options`                                                                                                              | `string`                      |
 | `FieldNativeSelect`   | `name`, `label?`, `placeholder?`, `options`                                                                                                              | `string`                      |
-| `FieldCombobox`       | `name`, `label?`, `placeholder?`, `options`                                                                                                              | `string`                      |
+| `FieldCombobox`       | `name`, `options` или `loadOptions`, `loadSelected?`, `renderOption?`, `onCreate?`, `onUpdate?`, `dependsOn?`                                            | `string`                      |
 | `FieldRadioGroup`     | `name`, `label?`, `options`                                                                                                                              | `string`                      |
 | `FieldPassword`       | `name`, `label?`, `placeholder?`                                                                                                                         | `string`                      |
 | `FieldHidden`         | `name`, `value?`                                                                                                                                         | любое                         |

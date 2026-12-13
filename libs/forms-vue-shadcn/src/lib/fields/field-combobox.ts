@@ -586,6 +586,7 @@ const FieldComboboxBase = defineComponent({
               default: () => [
                 Combobox({
                   value,
+                  ignoreFilter: true,
                   inputValue: inputValue.value,
                   onInputChange: (next) => {
                     if (blocked) {
