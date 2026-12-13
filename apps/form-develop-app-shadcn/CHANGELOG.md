@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Песочница использует публичный `createForm()` из `@letar/forms-shadcn`. На `/basic-fields-demo`
+  показаны составные поля и `Form.Button.Submit`, на `/contact-demo` показан выбор города из справочника.
+
 ## 0.2.5 (2026-09-27)
 
 ### Added

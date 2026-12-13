@@ -28,14 +28,10 @@ nx test form-develop-app-shadcn             # Тесты
 
 ## Что внутри
 
-`src/app/page.tsx` — одна страница со всеми 17 полями `@letar/forms-shadcn`
-(String/Textarea/Number/Password/Checkbox/Switch/Select/NativeSelect/Combobox/RadioGroup/
-SegmentGroup/Date/Slider/Rating/Tags/PinInput/Hidden), собранными через `DemoForm`
-(`src/app/_components/demo-form.tsx`) — минимальный form-root на `useForm` из
-`@tanstack/react-form` + `DeclarativeFormContext`. `@letar/forms-shadcn` пока не несёт свой
-`Form`/`createForm()` (это Field-компоненты, композиционная точка входа — отдельная задача),
-поэтому `DemoForm` — временный локальный аналог `TestForm` из `@letar/forms-react/testing`, но
-с реальным `onSubmit` вместо только рендера для тестов.
+`src/app/page.tsx` ведёт на демо отдельных групп полей. Страница `/basic-fields-demo` показывает
+публичный `createForm()` из `@letar/forms-shadcn`, начальные значения, составные поля и
+`Form.Button.Submit`. Остальные страницы используют тот же корень через обёртку `DemoForm`.
+На `/contact-demo` есть City со справочником и City с адресным провайдером.
 
 `src/app/globals.css` — shadcn CSS-переменные (`@theme inline` + `oklch`-палитра light/dark) под
 Tailwind 4 — минимальный набор, который использует `shadcnUIKit` (`bg-primary`, `border-input`,
