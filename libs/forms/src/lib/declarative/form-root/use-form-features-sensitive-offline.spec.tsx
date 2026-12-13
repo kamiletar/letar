@@ -14,6 +14,7 @@ vi.mock('../../offline/use-sync-queue', () => ({
   useSyncQueue: () => ({
     addAction,
     processQueue: vi.fn(),
+    queue: [],
     pendingCount: 0,
     isProcessing: false,
     queueLength: 0,

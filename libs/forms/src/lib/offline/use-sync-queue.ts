@@ -95,7 +95,7 @@ export function useSyncQueue(): UseSyncQueueResult {
 
   // Process entire queue
   const processQueue = useCallback(
-    async (handler: SyncActionHandler): Promise<ProcessQueueResult[]> => {
+    async (handler: SyncActionHandler, actionType?: SyncAction['type']): Promise<ProcessQueueResult[]> => {
       if (isOffline) {
         console.warn('[SyncQueue] Cannot process queue in offline mode')
         return []
@@ -103,7 +103,7 @@ export function useSyncQueue(): UseSyncQueueResult {
 
       setIsProcessing(true)
       try {
-        return await defaultSyncQueueStore.processAll(handler)
+        return await defaultSyncQueueStore.processAll(handler, actionType)
       } finally {
         setIsProcessing(false)
       }

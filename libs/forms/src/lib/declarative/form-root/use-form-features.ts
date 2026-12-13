@@ -166,6 +166,7 @@ export function useFormFeatures<TData extends object>({
 
   // Hook offline (if вkeyён)
   const offlineForm = useOfflineForm<TData>({
+    autoSync: isOfflineEnabled,
     actionType: offline?.actionType ?? 'FORM_SUBMIT',
     onlineSubmit: offlineOnlineSubmit,
     onSuccess: () => {

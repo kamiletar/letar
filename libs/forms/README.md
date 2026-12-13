@@ -311,6 +311,9 @@ import { ProductCreateFormSchema } from '@/generated/form-schemas'
 
 ### Offline Support
 
+Используйте уникальный `actionType` для каждой операции. В npm 3.1.1 изолируйте разные очереди
+по origin из-за риска потери данных. [Условия синхронизации после FM-044](./docs/offline.md#маршрутизация-очереди).
+
 ```tsx
 <Form
   initialValue={data}

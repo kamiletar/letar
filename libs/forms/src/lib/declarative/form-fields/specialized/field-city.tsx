@@ -10,6 +10,17 @@ import { FieldCityDictionary } from './city/field-city-dictionary'
 import type { AddressProvider, AddressSuggestion } from './providers'
 import { createDaDataProvider } from './providers'
 
+function getPublicDaDataKey(): string | undefined {
+  if (typeof window === 'undefined') { return undefined }
+
+  try {
+    // Next.js подставляет ключ по статическому обращению. В других сборках process может отсутствовать.
+    return process.env.NEXT_PUBLIC_DADATA_API_KEY
+  } catch {
+    return undefined
+  }
+}
+
 /**
  * Resolve address provider from props, context, token, or env fallback.
  */
@@ -28,7 +39,7 @@ function useCityProvider(propProvider?: AddressProvider, token?: string): Addres
   }
 
   // Backward compatible: try env variable
-  const envKey = typeof window !== 'undefined' ? process.env.NEXT_PUBLIC_DADATA_API_KEY : ''
+  const envKey = getPublicDaDataKey()
   if (envKey) {
     return createDaDataProvider({ token: envKey })
   }

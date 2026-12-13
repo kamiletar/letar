@@ -207,7 +207,7 @@ describe('useSyncQueue', () => {
         await result.current.processQueue(handler)
       })
 
-      expect(mockStore.processAll).toHaveBeenCalledWith(handler)
+      expect(mockStore.processAll).toHaveBeenCalledWith(handler, undefined)
     })
 
     it('does not process when offline', async () => {
