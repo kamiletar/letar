@@ -53,6 +53,27 @@ function taskFile(dir, relPath, meta, body = '\n## Что и зачем\n\nте�
   return abs
 }
 
+test('export-studio экспортирует только поля переноса и сохраняет ключ закрытой задачи', () => {
+  project(tmp, 'letar', 'LT')
+  const active = taskFile(tmp, 'LT-001-private-path.md', {
+    owner: 'закрытый владелец',
+    source: 'закрытый источник',
+    title: 'Проверить сборку',
+  }, '\n## Журнал\nЗакрытый журнал\n')
+  const first = cli(['export-studio', 'letar'])
+  expect(first.code).toBe(0)
+  expect(JSON.parse(first.out)).toEqual([
+    { id: 'LT-001', project: 'letar', title: 'Проверить сборку', status: 'ready', date: '2026-10-01' },
+  ])
+  expect(first.out).not.toContain('закрытый')
+  expect(first.out).not.toContain('private-path')
+  rmSync(active)
+  taskFile(tmp, 'done/2026-10/LT-001-private-path.md', { status: 'done', title: 'Проверить сборку' })
+  expect(JSON.parse(cli(['export-studio', 'letar']).out)).toEqual([
+    { ...JSON.parse(first.out)[0], status: 'done' },
+  ])
+})
+
 test('check сверяет только собственные номера в текущем фокусе и отличает ожидание владельца', () => {
   project(tmp, 'letar', 'LT')
   taskFile(tmp, 'done/2026-10/LT-001-old.md', { status: 'done' }, '\n## Итог\nГотово\n')

@@ -8,6 +8,7 @@
 //
 // Использование: bun scripts/tasks.mjs <команда> [аргументы]
 //   projects | next [проект…] | list <проект> | show <ID> | new <проект> "<заголовок>"
+//   export-studio <проект> — JSON для ручного импорта в Studio
 //   start <ID> --owner <имя> | set <ID> ключ=значение… | block <ID> "<кто: что>" | unblock <ID>
 //   note <ID> "<текст>" | done <ID> [--summary "<текст>"] [--dropped]
 //   waiting [проект] [--on <кто>] | check [--staged | --focus]
@@ -667,6 +668,24 @@ function run(argv) {
       if (flags.status) { tasks = tasks.filter((t) => t.meta.status === flags.status) }
       if (flags.area) { tasks = tasks.filter((t) => t.meta.area === flags.area) }
       for (const t of tasks.sort(sortQueue)) { console.log(`${line(t)}   [${t.meta.status}]`) }
+      return 0
+    }
+    case 'export-studio': {
+      const { name, tasks } = findProject(all.projects, need(args[0], 'проект'))
+      if (!/^[a-z0-9][a-z0-9_-]{0,79}$/.test(name)) { throw new Error('Имя проекта не подходит для Studio') }
+      if (tasks.length > 500) { throw new Error('Экспорт поддерживает до 500 задач проекта') }
+      const ids = new Set()
+      const rows = tasks.sort((a, b) => a.num - b.num).map(({ meta }) => {
+        const { id, title, status, updated: date } = meta
+        if (
+          typeof id !== 'string' || !/^[A-Z]{2,5}-\d{3,12}$/.test(id) || ids.has(id)
+          || typeof title !== 'string' || !title.trim() || title.length > 500 || !STATUSES.includes(status)
+          || typeof date !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(date)
+        ) { throw new Error('Проверьте обязательные поля и уникальность ID задач проекта') }
+        ids.add(id)
+        return { id, project: name, title: title.trim(), status, date }
+      })
+      console.log(JSON.stringify(rows, null, 2))
       return 0
     }
     case 'show': {
