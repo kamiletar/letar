@@ -35,3 +35,33 @@ it('ждёт нужную форму и не повторяет неудачну
   await waitFor(() => expect(result.current.store.queueLength).toBe(0))
   expect(send).toHaveBeenCalledTimes(2)
 })
+
+it('сохраняет обработчик всей пачки при смене типа во время запроса', async () => {
+  let release!: () => void
+  const pause = new Promise<void>((resolve) => {
+    release = resolve
+  })
+  const a = vi.fn(async (_value: object) => {
+    await pause
+    return { success: true }
+  })
+  const b = vi.fn(async (_value: object) => ({ success: true }))
+  const { result, rerender } = renderHook(({ type }) => ({
+    store: useSyncQueue(),
+    form: useOfflineForm({ actionType: type, onlineSubmit: type === 'A' ? a : b }),
+  }), { initialProps: { type: 'B' } })
+  await waitFor(() => expect(result.current.store.isLoading).toBe(false))
+  await act(async () => {
+    await result.current.store.addAction({ type: 'A', payload: { id: 1 } })
+    await result.current.store.addAction({ type: 'A', payload: { id: 2 } })
+  })
+  rerender({ type: 'A' })
+  expect(a).toHaveBeenCalledTimes(1)
+  rerender({ type: 'B' })
+  await act(async () => {
+    release()
+  })
+  await waitFor(() => expect(result.current.store.queueLength).toBe(0))
+  expect(b).not.toHaveBeenCalled()
+  expect(a.mock.calls).toEqual([[{ id: 1 }], [{ id: 2 }]])
+})

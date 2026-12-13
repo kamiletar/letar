@@ -138,27 +138,17 @@ export function useOfflineForm<T extends object>({
     [isOffline, hasSensitiveFields, i18n, actionType, addAction, onlineSubmit, onSuccess, onQueued, onError],
   )
 
-  /**
-   * Handler for queued actions
-   * Called when connection is restored
-   */
-  const handleQueuedAction = useCallback(
-    async (action: SyncAction): Promise<{ success: boolean; error?: string }> => {
-      // Process only our action type
-      if (action.type !== actionType) {
-        return { success: false, error: 'Unexpected action type' }
-      }
-
-      setLastSyncAttempt(Date.now())
-      return submitRef.current(action.payload as T)
-    },
-    [actionType],
-  )
-
-  // Automatic sync when connection is restored
   useEffect(() => {
-    // If online and there are items in queue — try to sync
     if (autoSync && !isOffline && pendingCount > 0) {
+      // При смене типа во время запроса оставшиеся записи принадлежат прежнему обработчику.
+      const send = submitRef.current
+      const handleQueuedAction = async (action: SyncAction) => {
+        if (action.type !== actionType) {
+          return { success: false, error: 'Unexpected action type' }
+        }
+        setLastSyncAttempt(Date.now())
+        return send(action.payload as T)
+      }
       processQueue(handleQueuedAction, actionType)
         .then((results) => {
           const failed = results.filter((r) => !r.success)
@@ -167,7 +157,7 @@ export function useOfflineForm<T extends object>({
           }
         })
     }
-  }, [autoSync, actionType, isOffline, pendingCount, processQueue, handleQueuedAction])
+  }, [autoSync, actionType, isOffline, pendingCount, processQueue])
 
   return {
     submit,
