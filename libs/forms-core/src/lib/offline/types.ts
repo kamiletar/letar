@@ -90,7 +90,7 @@ export interface SyncQueueStore {
   initialize: () => Promise<void>
   add: (action: SyncAction) => Promise<SyncQueueItem>
   remove: (id: string) => Promise<boolean>
-  processAll: (handler: SyncActionHandler) => Promise<ProcessQueueResult[]>
+  processAll: (handler: SyncActionHandler, actionType?: SyncActionType) => Promise<ProcessQueueResult[]>
 }
 
 // ============================================
@@ -131,6 +131,8 @@ export type FormSubmitHandler<T> = (value: T) => Promise<{ success: boolean; err
 export interface UseOfflineFormOptions<T> {
   /** Action type for the sync queue */
   actionType: SyncActionType
+  /** Синхронизировать при подключении к сети (по умолчанию да). */
+  autoSync?: boolean
   /** Online submit handler */
   onlineSubmit: FormSubmitHandler<T>
   /** Callback on successful submit */
@@ -155,7 +157,7 @@ export interface UseOfflineFormResult<T> {
   submit: (value: T) => Promise<OfflineSubmitResult>
   /** Current offline status */
   isOffline: boolean
-  /** Number of actions pending synchronization */
+  /** Число ожидающих действий данного типа. */
   pendingCount: number
   /** Total number of items in queue */
   queueLength: number
@@ -184,7 +186,7 @@ export interface UseSyncQueueResult {
   /** Remove action from queue */
   removeAction: (id: string) => Promise<boolean>
   /** Process entire queue */
-  processQueue: (handler: SyncActionHandler) => Promise<ProcessQueueResult[]>
+  processQueue: (handler: SyncActionHandler, actionType?: SyncActionType) => Promise<ProcessQueueResult[]>
 }
 
 // ============================================

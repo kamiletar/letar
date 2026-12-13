@@ -369,6 +369,47 @@ describe('offline-service', () => {
       expect(typeof unsubscribe).toBe('function')
     })
 
+    it('не подтверждает чужой тип и сохраняет его до следующего подключения', async () => {
+      const store = createSyncQueueStore()
+      const order = await store.add({ type: 'CREATE_ORDER', payload: { id: 1 } })
+      const report = await store.add({ type: 'SAVE_REPORT', payload: { id: 2 } })
+      const send = vi.fn().mockResolvedValue({ success: true })
+      await store.processAll(send, 'SAVE_REPORT')
+      expect(send.mock.calls).toEqual([[report.action]])
+      expect(await getQueueFromStorage()).toEqual([order])
+      await store.initialize()
+      expect(await store.processAll(send, 'SAVE_REPORT')).toEqual([])
+      expect(store.getQueue()).toEqual([order])
+      await store.processAll(send, 'CREATE_ORDER')
+      expect(send.mock.calls).toEqual([[report.action], [order.action]])
+      expect(await getQueueFromStorage()).toEqual([])
+    })
+
+    it('параллельные формы не отправляют дважды и не восстанавливают удалённое', async () => {
+      const store = createSyncQueueStore()
+      const a = await store.add({ type: 'A', payload: {} })
+      const b = await store.add({ type: 'B', payload: {} })
+      const send = vi.fn().mockResolvedValue({ success: true })
+      await Promise.all([store.processAll(send, 'A'), store.processAll(send, 'B'), store.processAll(send)])
+      expect(send.mock.calls).toEqual([[a.action], [b.action]])
+      expect(await getQueueFromStorage()).toEqual([])
+    })
+
+    it('сохраняет добавленное во время отправки и не расходует чужие попытки', async () => {
+      const store = createSyncQueueStore()
+      await store.add({ type: 'A', payload: {} })
+      await store.processAll(async () => {
+        await Promise.all(['B', 'C'].map((type) => store.add({ type, payload: {} })))
+        return { success: false }
+      }, 'A')
+      expect((await getQueueFromStorage()).map((item) => [item.action.type, item.attempts])).toEqual([
+        ['A', 1],
+        ['B', 0],
+        ['C', 0],
+      ])
+      expect(store.getQueue()).toEqual(await getQueueFromStorage())
+    })
+
     it('processAll processes pending items', async () => {
       const store = createSyncQueueStore()
       await store.add({ type: 'FORM_SUBMIT', payload: { id: 1 } })
