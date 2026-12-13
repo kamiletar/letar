@@ -1,5 +1,5 @@
 # Проверка публикуемых npm-пакетов на PR и в main: собирает dist, проверяет манифест, точки входа, peer,
-# 'use client', publint/attw и ставит собранные tarball'ы в чистые проекты (Next.js, Vite, ZenStack, MCP).
+# 'use client', publint/attw и ставит собранные tarball'ы в чистые проекты (Next.js, Vite, Vue, Angular, React, ZenStack, MCP).
 # Ничего не публикует и не получает id-token: публикация — только publish-npm.yml по тегу.
 # Описание проверок и процедура выпуска — .claude/docs/npm-publish-from-monorepo.md.
 
@@ -12,12 +12,17 @@ on:
       - 'libs/forms-react/**'
       - 'libs/forms/**'
       - 'libs/forms-query/**'
+      - 'libs/forms-vue/**'
+      - 'libs/forms-vue-shadcn/**'
+      - 'libs/forms-angular/**'
+      - 'libs/forms-shadcn/**'
+      - 'libs/tailwind-utils/**'
       - 'libs/zenstack-form-plugin/**'
       - 'libs/email-auth/**'
       - 'libs/form-mcp/**'
       - 'libs/format-utils/**'
       - 'scripts/write-publish-package-json.mjs'
-      - 'scripts/check-npm-package-integrity.mjs'
+      - 'scripts/check-npm-package-integrity*.mjs'
       - 'scripts/npm-*'
       - 'scripts/npm-smoke/**'
       - 'scripts/data/npm-published-packages.json'
@@ -30,12 +35,17 @@ on:
       - 'libs/forms-react/**'
       - 'libs/forms/**'
       - 'libs/forms-query/**'
+      - 'libs/forms-vue/**'
+      - 'libs/forms-vue-shadcn/**'
+      - 'libs/forms-angular/**'
+      - 'libs/forms-shadcn/**'
+      - 'libs/tailwind-utils/**'
       - 'libs/zenstack-form-plugin/**'
       - 'libs/email-auth/**'
       - 'libs/form-mcp/**'
       - 'libs/format-utils/**'
       - 'scripts/write-publish-package-json.mjs'
-      - 'scripts/check-npm-package-integrity.mjs'
+      - 'scripts/check-npm-package-integrity*.mjs'
       - 'scripts/npm-*'
       - 'scripts/npm-smoke/**'
       - 'scripts/data/npm-published-packages.json'
@@ -76,6 +86,9 @@ jobs:
 
       - name: Lockfile — подмножество закоммиченного
         run: node scripts/check-lock-subset.mjs
+
+      - name: Проверка реестра, тегов и состава архивов
+        run: bun test scripts/check-npm-package-integrity.test.mjs scripts/npm-release-archive.test.mjs
 
       - name: Целостность пакетов (сборка, манифест, publint, attw)
         run: node scripts/check-npm-package-integrity.mjs --build --publint

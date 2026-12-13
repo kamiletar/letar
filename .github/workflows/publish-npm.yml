@@ -27,6 +27,10 @@ on:
       - 'forms-react-v*.*.*'
       - 'forms-v*.*.*'
       - 'forms-query-v*.*.*'
+      - 'forms-vue-v*.*.*'
+      - 'forms-vue-shadcn-v*.*.*'
+      - 'forms-angular-v*.*.*'
+      - 'forms-shadcn-v*.*.*'
       - 'zenstack-form-plugin-v*.*.*'
       - 'email-auth-v*.*.*'
       - 'form-mcp-v*.*.*'
@@ -43,6 +47,10 @@ on:
           - forms-react
           - forms
           - forms-query
+          - forms-vue
+          - forms-vue-shadcn
+          - forms-angular
+          - forms-shadcn
           - zenstack-form-plugin
           - email-auth
           - form-mcp
@@ -174,6 +182,9 @@ jobs:
               exit
               ;;
             forms-core|forms-react|forms|forms-query) PARTS="next,vite"; BUILD=(--build) ;;
+            forms-vue|forms-vue-shadcn|forms-angular|forms-shadcn)
+              export LETAR_ADAPTER_TAG="$TAG" LETAR_ADAPTER_ARCHIVE="$ARCHIVE"
+              PARTS="$TAG"; BUILD=(--build) ;;
             zenstack-form-plugin) PARTS="zenstack" ;;
             email-auth) export LETAR_EMAIL_AUTH_ARCHIVE="$ARCHIVE"; PARTS="email-auth" ;;
             form-mcp) PARTS="mcp" ;;
@@ -262,7 +273,7 @@ jobs:
         env:
           DIST_TAG: ${{ needs.build.outputs.disttag }}
           ARCHIVE_NAME: ${{ needs.build.outputs.archive_name }}
-        run: npm publish --ignore-scripts --provenance --tag "$DIST_TAG" "publish-artifact/$ARCHIVE_NAME"
+        run: npm publish --ignore-scripts --provenance --tag "$DIST_TAG" "./publish-artifact/$ARCHIVE_NAME"
 
       - name: GitHub release
         if: needs.build.outputs.release == 'true'
