@@ -159,11 +159,9 @@ TanStack Query (`{ data, isLoading, error }`):
 
 ### Editing an existing value with async search
 
-With static `options`, the label for the current value is always available, so the field shows
-it as soon as it mounts. With `useQuery`, the item matching the current value may not be in the
-first (pre-search) result page — there's nothing to look the label up in yet. Pass `initialLabel`
-explicitly when editing an entity with a pre-selected value, otherwise the field shows an empty
-input even though the value is set:
+If the selected ID is missing from the search results, pass its known label as `initialLabel`.
+When only the ID is available, pair `loadSelected` with `loadOptions`, or pair `useSelected` with
+`useQuery` in Chakra. In this example the form already has the label.
 
 ```tsx
 <Form.Field.Combobox
@@ -210,15 +208,15 @@ dialog (or calls its own Server Action) and returns the created record.
 
 | Prop          | Description                                                                                                                                                      |
 | ------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `onCreate`    | `(search: string) => Promise<CreatedOption \| null>`, where `CreatedOption` is `{ label: string, value: string \| number }`. For Select `search` is empty, for Combobox it is the typed text |
+| `onCreate`    | `(search: string) => Promise<CreatedOption \| null>`, where `CreatedOption` is `{ label: string, value: string \| number }`. The trimmed search text or an empty string |
 | `createLabel` | Text of the item after "+ ". The Chakra skin defaults to the `FormI18nProvider` string ("Add…" / "Добавить…")                                                    |
 
 **How the create item behaves**
 
-- **Select.** The last list item is "+ Add…". Picking it calls `onCreate('')`.
+- **Select.** The create item passes the search text to `onCreate`. An empty query calls `onCreate('')`.
 - **Combobox.** While the search text is non-empty and no option label equals it exactly
   (case-insensitive), the list ends with a `+ Add "text"` item. Picking it calls `onCreate(text)`.
-  Works with static `options` and with `useQuery` (Chakra skin).
+  Works with static `options`, with `loadOptions` and with `useQuery` (Chakra skin).
 - **Result.** A returned `{ label, value }` is added to the list and selected. A returned `null`
   (the user closed the dialog) changes nothing, and the Combobox keeps the search text.
 - **Service value.** The value of the create item never reaches the form data.
@@ -233,9 +231,11 @@ revalidated), the app's option wins and there is no duplicate.
 `lazyComboboxes` the app's wrapper component must forward `onCreate` to the inner field (spread
 the props), otherwise the create item does not appear.
 
-**Skins.** Implemented in Chakra (`@letar/forms`) and shadcn (`@letar/forms-shadcn`, static
-`options` only; the default item text is "Добавить…"). Not implemented yet in
-`@letar/forms-vue`, `@letar/forms-vue-shadcn` and `@letar/forms-angular`.
+**Adapters.** In the repository, Select and Combobox support `onCreate` in Chakra, React shadcn, Vue, Vue + shadcn and Angular.
+Since 0.44.0, React shadcn Combobox supports `loadOptions` for search and `loadSelected` for resolving a label by ID.
+Vue and Angular support both loaders, `dependsOn`, `onUpdate` and `pending`. To customize a row, pass
+`renderOption` in Vue or use `<ng-template #optionTemplate>` in Angular.
+Use the arrow keys to highlight an option, Enter to select it and Escape to close the list.
 
 ## Custom option rendering (`renderOption`, `renderValue`, `textValue`, `data`)
 
@@ -292,7 +292,7 @@ and returns `{ label, value, data? }` — or `null` if the user cancelled.
 - Same `value` = caption fix (the form stays clean). Another `value` = the record was replaced; the selected one follows it.
 - The edit lies over the app's `options` until the app refetches the list.
 - The list closes before the app's dialog; while the action runs the pencils are disabled.
-- **F2** (Fn+F2 on laptops) edits the highlighted item or the selected value. The shadcn Combobox has no keyboard list navigation, so no F2 there.
+- **F2** (Fn+F2 on laptops) edits the highlighted item or the selected value. React shadcn supports F2 as well.
 - `editable: false` on an option hides its pencil. With your own `renderOption` the default pencil is not drawn — put
   `<Form.Field.Select.EditButton />` inside. Slots inside `renderValue` draw nothing (a `<button>` cannot nest a button).
 - `createItem={false}` removes the service "+ Add…" item: use `<Form.Field.Select.CreateButton />` in `listFooter`.
