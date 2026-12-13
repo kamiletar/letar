@@ -10,7 +10,7 @@ owner: ""
 stage: ""
 source: libs/forms/PLAN.md «Form.ActiveFilterChips»
 created: 2026-10-12
-updated: 2026-10-12
+updated: 2026-12-14
 ---
 
 ## Что и зачем
@@ -25,5 +25,7 @@ updated: 2026-10-12
 ## План
 
 ## Журнал
+
+- 2026-12-14: Поиск использования getActiveUrlSyncFields в приложениях нашёл только filters-state-demo. Второй независимый потребитель отсутствует. Сохранить идею до появления сценария.
 
 ## Итог

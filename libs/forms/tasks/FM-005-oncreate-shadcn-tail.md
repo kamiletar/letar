@@ -11,7 +11,7 @@ owner: ""
 stage: ""
 source: libs/forms/PLAN.md Backlog 2026-09-24 «onCreate — паритет Vue и Angular»
 created: 2026-10-12
-updated: 2026-10-12
+updated: 2026-12-14
 ---
 
 ## Что и зачем
@@ -20,12 +20,14 @@ Chakra и shadcn закрыты (forms 2.17.0). Для Vue и Angular Select `on
 
 ## Приёмка
 
-- [ ] Async-поиск и подпись значения в shadcn Combobox
-- [ ] Строки «пока без onCreate» убраны в `docs/fields.md` и form-docs
-- [ ] Тесты, версия, CHANGELOG
+- [x] Async-поиск и подпись значения в shadcn Combobox
+- [x] Строки «пока без onCreate» убраны в `docs/fields.md` и form-docs
+- [x] Тесты, версия, CHANGELOG
 
 ## План
 
 ## Журнал
+
+- 2026-12-14: Сверены реализация и CHANGELOG 0.44.0, демонстрация select-live-demo, loadOptions и loadSelected. Прошли 471 тест shadcn, 84 MCP (отдельный npm smoke отключён), format, lint, typecheck:tsgo. Обновлены fields.md, select.mdx и select.ru.mdx, справка MCP. После FM-004 повторно сверить матрицу и закрыть зависимость.
 
 ## Итог

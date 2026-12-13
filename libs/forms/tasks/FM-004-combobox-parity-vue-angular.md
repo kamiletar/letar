@@ -1,16 +1,17 @@
 ---
 id: FM-004
 title: "Паритет Select/Combobox в forms-vue, forms-vue-shadcn, forms-angular: этап 4 (Combobox)"
-status: ready
+status: blocked
 size: L
 area: forms
 priority: 2
-blocked_by: []
-owner: ""
+blocked_by:
+  - FM-049
+owner: forms-dev
 stage: ""
 source: libs/forms/PLAN.md Backlog 2026-09-27 «Паритет Select/Combobox», этап 4
 created: 2026-10-12
-updated: 2026-10-12
+updated: 2026-12-14
 ---
 
 ## Что и зачем
@@ -19,12 +20,18 @@ updated: 2026-10-12
 
 ## Приёмка
 
-- [ ] `Field.Combobox` в трёх пакетах: `renderOption`, `loadOptions`/`loadSelected`, `onCreate`/`onUpdate`/`pending`, `dependsOn`, клавиатура и позиционирование
+- [x] `Field.Combobox` в трёх пакетах: `renderOption`, `loadOptions`/`loadSelected`, `onCreate`/`onUpdate`/`pending`, `dependsOn`, клавиатура и позиционирование
 - [ ] Тесты по каждому пакету, версии, CHANGELOG
-- [ ] Документация `docs/fields.md` и form-docs обновлены, матрица паритета верна
+- [x] Документация `docs/fields.md` и form-docs обновлены, матрица паритета верна
 
 ## План
 
+Последовательность интеграции по пакетам — FM-047 (Vue + shadcn), FM-048 (Vue), FM-049 (Angular).
+Общая проверка и матрица находятся в этой карточке.
+
 ## Журнал
+
+- 2026-12-14: В истории и CHANGELOG 0.24.0 Vue-shadcn подтверждены этапы 4a–4d. Vue 0.25.1 имел загрузчики, Angular 0.5.1 — базовый компонент. Разделено на FM-047–049. Порядок интеграции зафиксирован. По условиям выпуска планируемые версии только в Unreleased.
+- 2026-12-14: Vue-shadcn 198, Vue 216 и Angular 190 тестов. Подтверждены клавиатура и геометрия в Chromium. Целевые версии 0.25.2, 0.26.0 и 0.6.0 указаны в CHANGELOG. До штатного typecheck Angular и синхронизации версий приёмка остаётся открытой.
 
 ## Итог
