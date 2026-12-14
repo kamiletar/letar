@@ -72,6 +72,9 @@ export default async function HomePage({ params }: { params: Promise<{ lang: str
             : 'Multi-step forms, conditional fields, offline mode, i18n, drag & drop.'}
         />
       </div>
+      <Link className="mt-5 text-fd-primary underline" href={`/${lang}/docs/fields#examples`}>
+        {isRu ? 'Сравнить примеры по стеку' : 'Compare examples by stack'}
+      </Link>
       <WorkshopPreview lang={isRu ? 'ru' : 'en'} />
     </main>
   )
