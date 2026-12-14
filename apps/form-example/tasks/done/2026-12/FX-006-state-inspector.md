@@ -1,16 +1,17 @@
 ---
 id: FX-006
 title: Расширить отладчик состояниями полей и отправки
-status: ready
+status: done
 size: M
 area: forms-ux
 priority: 3
 blocked_by: []
-owner: ""
+owner: form-example-dev
 stage: ""
 source: UI/UX-аудит Letar Forms 2026-12-14, маршрут в tasks/README.md
 created: 2026-12-14
 updated: 2026-12-14
+closed: 2026-12-14
 ---
 
 ## Что и зачем
@@ -32,4 +33,8 @@ updated: 2026-12-14
 
 ## Журнал
 
+- 2026-12-14: RED: /examples/debug-values показывал значения без состояний. GREEN: Chromium подтвердил touched после Tab, dirty после правки, пустой заголовок показывает ошибку, исправление даёт наблюдаемое ожидание и завершение на той же форме. Демо без сетевого обработчика. Штатные JSON и дерево по-прежнему ограничены dev. Nx format/lint/typecheck:tsgo прошли.
+
 ## Итог
+
+Отладчик показывает ошибки, посещение, изменение и отправку (FX-006).
