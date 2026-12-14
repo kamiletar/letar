@@ -10,7 +10,7 @@
 
 ## Как читать таблицу
 
-«Пр.» — число прикладных проектов с прямым JSX. Демо и тест ведут к одному из найденных файлов Chakra. Тест означает упоминание компонента или профильный spec, включая интеграционные проверки. E2E означает найденный сценарий в [карте песочницы](../../../apps/form-develop-app-e2e/FIELDS.md) либо в дополнительных сценариях для [BankDetails](../../../apps/form-docs-e2e/src/bank-details.spec.ts), [RichText](../../../apps/form-develop-app-e2e/src/rich-text-demo.spec.ts) и [TableEditor](../../../apps/form-example-e2e/src/table-editor.spec.ts). Это статическая проверка наличия, результаты прогонов сюда не включены.
+«Пр.» — число прикладных проектов с прямым JSX. Демо и тест ведут к одному из найденных файлов Chakra. Тест означает упоминание компонента или профильный spec, включая интеграционные проверки. E2E означает найденный сценарий в [карте песочницы](../../../apps/form-develop-app-e2e/FIELDS.md) либо в дополнительных сценариях для [BankDetails](../../../apps/form-docs-e2e/src/bank-details.spec.ts), [RichText](../../../apps/form-develop-app-e2e/src/rich-text-demo.spec.ts) и [TableEditor](../../../apps/form-example-e2e/src/table-editor.spec.ts). [Сценарии PlainText и DataGrid](../../../apps/form-example-e2e/src/extra-fields.spec.ts) проверяют отправку данных через поля из `extraFields`. PlainText сохраняет переносы и историю отмены. DataGrid после сортировки и отмены правки сохраняет числовой остаток только выбранного товара. Для обоих сценариев FM-068 подтверждены Chromium, Firefox и WebKit.
 
 В последних четырёх столбцах ✓ означает найденный экспорт аналога из [React shadcn](../../forms-shadcn/src/index.ts), [Vue](../../forms-vue/src/index.ts), [Vue shadcn](../../forms-vue-shadcn/src/index.ts) или [Angular](../../forms-angular/src/index.ts). Точка означает, что подтверждения в этом источнике нет. Учтены FieldInput в Vue, FieldSegmentGroup и CreditCardField в React shadcn, суффикс Component и регистр сокращений в Angular. Равенство свойств, поведения и доступности проверяется отдельно.
 
@@ -87,12 +87,12 @@
 
 ### Подключаемые поля
 
-| Поле        | Пр. | Демо                                                                   | Тест                                                                      | E2E | React shadcn | Vue | Vue shadcn | Angular |
-| ----------- | --: | ---------------------------------------------------------------------- | ------------------------------------------------------------------------- | --- | ------------ | --- | ---------- | ------- |
-| PlainText   |   1 | [демо](../../../apps/form-docs/src/app/demo/plain-text/page.tsx)       | [тест](../src/lib/declarative/form-fields/text/field-plain-text.spec.tsx) | ·   | ·            | ·   | ·          | ·       |
-| RichText    |   1 | [демо](../../../apps/form-develop-app/src/app/rich-text-demo/page.tsx) | [тест](../src/lib/declarative/form-fields/text/field-rich-text.spec.tsx)  | ✓   | ✓            | ✓   | ✓          | ✓       |
-| DataGrid    |   0 | [демо](../../../apps/form-develop-app/src/app/data-grid-demo/page.tsx) | [тест](../src/lib/declarative/form-fields/table/field-data-grid.spec.tsx) | ·   | ✓            | ✓   | ✓          | ✓       |
-| TableEditor |   1 | [демо](../../../apps/form-docs/src/app/demo/table-editor/page.tsx)     | [тест](../src/lib/declarative/form-fields/table/table-i18n.spec.tsx)      | ✓   | ✓            | ✓   | ✓          | ✓       |
+| Поле        | Пр. | Демо                                                                   | Тест                                                                      | E2E                                                          | React shadcn | Vue | Vue shadcn | Angular |
+| ----------- | --: | ---------------------------------------------------------------------- | ------------------------------------------------------------------------- | ------------------------------------------------------------ | ------------ | --- | ---------- | ------- |
+| PlainText   |   1 | [демо](../../../apps/form-docs/src/app/demo/plain-text/page.tsx)       | [тест](../src/lib/declarative/form-fields/text/field-plain-text.spec.tsx) | [✓](../../../apps/form-example-e2e/src/extra-fields.spec.ts) | ·            | ·   | ·          | ·       |
+| RichText    |   1 | [демо](../../../apps/form-develop-app/src/app/rich-text-demo/page.tsx) | [тест](../src/lib/declarative/form-fields/text/field-rich-text.spec.tsx)  | ✓                                                            | ✓            | ✓   | ✓          | ✓       |
+| DataGrid    |   0 | [демо](../../../apps/form-develop-app/src/app/data-grid-demo/page.tsx) | [тест](../src/lib/declarative/form-fields/table/field-data-grid.spec.tsx) | [✓](../../../apps/form-example-e2e/src/extra-fields.spec.ts) | ✓            | ✓   | ✓          | ✓       |
+| TableEditor |   1 | [демо](../../../apps/form-docs/src/app/demo/table-editor/page.tsx)     | [тест](../src/lib/declarative/form-fields/table/table-i18n.spec.tsx)      | ✓                                                            | ✓            | ✓   | ✓          | ✓       |
 
 ## Решения по повторному использованию
 

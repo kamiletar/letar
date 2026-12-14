@@ -5,9 +5,19 @@ import { Code, Stack, Text } from '@chakra-ui/react'
 import { createForm } from '@letar/forms'
 import { FieldDataGrid } from '@letar/forms/data-grid'
 import { useState } from 'react'
+import { z } from 'zod/v4'
 
 // Тяжёлое поле подключается подпутём @letar/forms/data-grid, ключ совпадает с именем поля
 const GridForm = createForm({ extraFields: { DataGrid: FieldDataGrid } })
+
+const ProductsSchema = z.object({
+  products: z.array(z.object({
+    product: z.string(),
+    category: z.string(),
+    price: z.number(),
+    stock: z.number(),
+  })),
+})
 
 const sampleData = Array.from({ length: 50 }, (_, i) => ({
   product: `Product ${i + 1}`,
@@ -28,7 +38,11 @@ export default function DataGridExamplePage() {
         </Text>
       </Stack>
 
-      <GridForm initialValue={{ products: sampleData }} onSubmit={(data) => setResult(JSON.stringify(data, null, 2))}>
+      <GridForm
+        schema={ProductsSchema}
+        initialValue={{ products: sampleData }}
+        onSubmit={(data) => setResult(JSON.stringify(data, null, 2))}
+      >
         <GridForm.Field.DataGrid
           name="products"
           label="Products"
