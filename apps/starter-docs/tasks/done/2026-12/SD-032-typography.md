@@ -1,17 +1,18 @@
 ---
 id: SD-032
 title: Исправить склейки текста у команд и обозначение внутренних ссылок
-status: ready
+status: done
 size: S
 area: docs
 priority: 3
 blocked_by:
   - SD-013
-owner: ""
+owner: starter-docs-dev-habr
 stage: Хабр
 source: SD-009
 created: 2026-12-14
 updated: 2026-12-14
+closed: 2026-12-14
 ---
 
 ## Что и зачем
@@ -31,4 +32,8 @@ updated: 2026-12-14
 
 ## Журнал
 
+- 2026-12-14: До правки innerText не содержал «update-starter появится». После исправления Chromium на 320 px подтвердил «update-starter появится», «deploy:open снова» и ссылку шапки на /docs без символа внешней ссылки.
+
 ## Итог
+
+Устранены склейки inline code и внешняя стрелка у внутренних переходов.

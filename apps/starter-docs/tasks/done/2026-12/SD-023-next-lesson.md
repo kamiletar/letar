@@ -1,18 +1,19 @@
 ---
 id: SD-023
 title: Связать уроки явными переходами вместо порядка массива
-status: ready
+status: done
 size: S
 area: docs
 priority: 2
 blocked_by:
   - SD-020
   - SD-021
-owner: ""
+owner: starter-docs-dev-habr
 stage: Хабр
 source: SD-009
 created: 2026-12-14
 updated: 2026-12-14
+closed: 2026-12-14
 ---
 
 ## Что и зачем
@@ -33,4 +34,8 @@ updated: 2026-12-14
 
 ## Журнал
 
+- 2026-12-14: Nx test проверяет четыре явные цепочки независимо от порядка docs. Chromium прошёл каждую до указателя и вернулся Back к последнему уроку.
+
 ## Итог
+
+Навигация после уроков задаётся по slug.

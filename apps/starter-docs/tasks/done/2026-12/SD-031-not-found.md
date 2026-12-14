@@ -1,17 +1,18 @@
 ---
 id: SD-031
 title: Показать русскую страницу 404 с возвратом к урокам
-status: ready
+status: done
 size: S
 area: docs
 priority: 3
 blocked_by:
   - SD-013
-owner: ""
+owner: starter-docs-dev-habr
 stage: Хабр
 source: SD-009
 created: 2026-12-14
 updated: 2026-12-14
+closed: 2026-12-14
 ---
 
 ## Что и зачем
@@ -31,4 +32,8 @@ updated: 2026-12-14
 
 ## Журнал
 
+- 2026-12-14: До правки оба адреса возвращали 404 по-английски. На production standalone 3131 с ресурсами сборки /does-not-exist и /docs/does-not-exist возвращают 404 с одним русским h1 и работающими клавиатурными ссылками. /docs/tutorial вернул 200.
+
 ## Итог
+
+Русская 404 возвращает читателя к урокам и сохраняет общий макет.

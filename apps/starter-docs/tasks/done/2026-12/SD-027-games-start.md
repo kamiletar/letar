@@ -1,17 +1,18 @@
 ---
 id: SD-027
 title: Провести запуск второго проекта без конфликтов путей и портов
-status: ready
+status: done
 size: S
 area: docs
 priority: 1
 blocked_by:
   - SD-019
-owner: ""
+owner: starter-docs-dev-habr
 stage: Хабр
 source: SD-009
 created: 2026-12-14
 updated: 2026-12-14
+closed: 2026-12-14
 ---
 
 ## Что и зачем
@@ -32,4 +33,8 @@ updated: 2026-12-14
 
 ## Журнал
 
+- 2026-12-14: 0.5.0: setup:games поднял отдельную базу. На 3000 открылся каталог. После изменения BETTER_AUTH_URL на 3001 Chromium получил 200 по /catalog, /account и /library на альтернативном порту. Проверены блок с cd my-games, ссылка #docker и отсутствие жёстких ссылок на localhost:3000 в упражнении.
+
 ## Итог
+
+Ручной путь различает новый и уже созданный игровой проект и ведёт к фактическому порту.

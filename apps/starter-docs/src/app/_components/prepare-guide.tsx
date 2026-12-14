@@ -27,23 +27,49 @@ export function PrepareGuide() {
       </ul>
       <h3 id="windows">Windows</h3>
       <p>
-        Откройте PowerShell. Установите <a href={nodeDownload}>Node.js с npm</a> и{' '}
-        <a href={bunInstall}>Bun для Windows</a>.
+        На <a href={nodeDownload}>странице Node.js</a>{' '}
+        выберите установщик Windows для Node.js 24 версии 24.22.1 или выше в этой ветке. Оставьте компонент npm
+        включённым. Затем на <a href={bunInstall}>странице Bun</a>{' '}
+        выберите Windows и установите Bun 1.4.4 или 1.4.5. Если школьный компьютер запрашивает права администратора,
+        обратитесь к его владельцу.
+      </p>
+      <p>
+        Закройте PowerShell и откройте его заново из папки проектов. Если Bun не найден, проверьте
+        <code>{' Get-Command bun'}</code> и повторите проверку после установки. Если PowerShell блокирует
+        <code>{' npx.ps1'}</code>, используйте <code>npx.cmd</code> вместо <code>npx</code>{' '}
+        и сохраняйте остальные аргументы.
       </p>
       <p>
         <a href="#tools-check">Проверить инструменты</a>
       </p>
       <h3 id="macos">macOS</h3>
       <p>
-        Откройте «Терминал». Установите <a href={nodeDownload}>Node.js с npm</a> и{' '}
-        <a href={bunInstall}>Bun для macOS</a>.
+        Через Spotlight откройте «Терминал». В меню Apple → «Об этом Mac» проверьте, какой у вас процессор. На{' '}
+        <a href={nodeDownload}>странице Node.js</a>{' '}
+        выберите установщик macOS для Apple Silicon или Intel, с npm и Node.js 24 версии 24.22.1 или выше в этой ветке.
       </p>
+      <p>
+        Установите Bun 1.4.4 или 1.4.5 по{' '}
+        <a href={bunInstall}>инструкции для macOS</a>. Если команда не найдена, снова откройте окно терминала и
+        проверьте <code>command -v bun</code>. Перейдите в свою папку проектов. Путь с пробелами заключите в кавычки.
+      </p>
+      <CodeBlock label="Пример папки проектов" code={'cd "$HOME/My Projects"'} />
       <p>
         <a href="#tools-check">Проверить инструменты</a>
       </p>
       <h3 id="linux">Linux</h3>
       <p>
-        Откройте терминал. Установите <a href={nodeDownload}>Node.js с npm</a> и <a href={bunInstall}>Bun для Linux</a>.
+        В Ubuntu 24.04 откройте «Терминал». На <a href={nodeDownload}>странице Node.js</a>{' '}
+        выберите установку для Linux с npm и ветку 24. Проверьте <code>node -v</code>{' '}
+        перед установкой Bun. Версия 24.14.0 старее необходимой 24.22.1, даже если системный менеджер считает её
+        актуальной.
+      </p>
+      <p>
+        Проверьте наличие <code>unzip</code> и установите Bun 1.4.4 или 1.4.5 по
+        <a href={bunInstall}>{' инструкции для Linux'}</a>. Если команда не найдена, снова откройте терминал и проверьте
+        {' '}
+        <code>command -v bun</code>. Работайте в папке внутри домашнего каталога и запускайте установщик проекта от
+        своего пользователя.
       </p>
       <p>
         <a href="#tools-check">Проверить инструменты</a>

@@ -8,7 +8,7 @@ export const updateStarter = `bun run update-starter ${starterVersion}`
 export const updateStarterFallback =
   `bun x --package @letar/nx@${starterVersion} letar-update-starter ${starterVersion}`
 export const runCommand = 'bun run dev'
-export const setupGames = 'bun run setup:games\nbun run dev'
+export const setupGames = 'cd my-games\nbun run setup:games\nbun run dev'
 
 export const createStableApp = `npx --yes create-letar@${starterReleases.latest.version} my-app`
 export const createGames = `npx --yes create-letar@${starterReleases.latest.version} my-games --example games`
@@ -73,3 +73,31 @@ export const docs = [
     description: 'Примените миграции Nx и проверьте, как сохраняются ваши правки.',
   },
 ] as const
+
+export const guideGroups = [
+  { label: 'Первые шаги', slugs: ['quickstart', 'game-example', 'tutorial'] },
+  { label: 'Свой проект и ИИ', slugs: ['idea-to-roadmap', 'codex-lessons', 'agents'] },
+  { label: 'Публикация и передача', slugs: ['vps', 'handoff'] },
+  { label: 'Устройство и обновление', slugs: ['project', 'updates'] },
+] as const satisfies readonly { label: string; slugs: readonly (typeof docs)[number]['slug'][] }[]
+
+type DocSlug = (typeof docs)[number]['slug']
+
+const tutorialEnd = { href: '/docs', label: 'Выбрать другое руководство' }
+const nextGuides = {
+  quickstart: { href: '/docs/game-example', label: 'Открыть библиотеку игр' },
+  'game-example': { href: '/docs/tutorial', label: 'Добавить поле в форму игры' },
+  tutorial: tutorialEnd,
+  'idea-to-roadmap': { href: '/docs/codex-lessons', label: 'Выбрать задание для Codex' },
+  'codex-lessons': { href: '/docs/agents', label: 'Открыть руководство по навыкам' },
+  agents: tutorialEnd,
+  vps: { href: '/docs/handoff', label: 'Подготовить передачу приложения' },
+  handoff: tutorialEnd,
+  project: { href: '/docs/updates', label: 'Посмотреть, как обновлять стартер' },
+  updates: tutorialEnd,
+} satisfies Record<DocSlug, { href: string; label: string }>
+
+export function getNextGuide(slug: DocSlug) {
+  const next = nextGuides[slug]
+  return next && docs.some((doc) => next.href === `/docs/${doc.slug}`) ? next : tutorialEnd
+}

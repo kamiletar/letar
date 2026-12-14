@@ -3,7 +3,9 @@ import Link from 'next/link'
 import { codexLessonsPath } from './_codex-lessons'
 import { planningPath } from './_codex-planning'
 import { CodexPrompt } from './_components/codex-prompt'
-import { docs, quickstartPath, starterVersion } from './_content'
+import { GamePreview } from './_components/game-preview'
+import { GuideGroups } from './_components/guide-groups'
+import { quickstartPath } from './_content'
 
 export default function HomePage() {
   return (
@@ -11,36 +13,18 @@ export default function HomePage() {
       <section className="hero">
         <div className="shell hero-grid">
           <div>
-            <p className="release">
-              <span aria-hidden="true" /> Letar Starter {starterVersion} в npm · стабильный канал
-            </p>
-            <h1>
-              Ведите несколько проектов <em>с ИИ</em>
-            </h1>
+            <h1>Твоё первое окружение для веб-разработки</h1>
+            <p className="hero-note">Архитектура продумана за тебя</p>
             <p className="hero-description">
-              Поручайте агентам работу в разных репозиториях. У проектов общая структура и команды, а у каждого
-              изменения свой diff и превью. Вы решаете, что принять и что доработать.
+              Letar Starter создаёт на твоём компьютере заготовку веб-приложения с первой страницей и командами
+              проверки. Работает на Windows, macOS и Linux. Можно начать самостоятельно или с Codex.
             </p>
             <div className="hero-actions">
-              <a className="button" href="#start-with-codex">
-                Начать с Codex <span aria-hidden="true">↓</span>
-              </a>
-              <Link href={quickstartPath}>Установить вручную</Link>
+              <Link className="button" href={`${quickstartPath}#prepare`}>Создать первый сайт</Link>
+              <Link href="/docs/game-example#demo">Посмотреть библиотеку игр</Link>
             </div>
           </div>
-          <div className="project-preview">
-            <h2>Пример параллельной работы</h2>
-            <dl>
-              <div>
-                <dt>Каталог</dt>
-                <dd>Агент обновил главную. Вы посмотрели превью и приняли правку.</dd>
-              </div>
-              <div>
-                <dt>Запись на консультацию</dt>
-                <dd>Агент изменил страницу записи. Вы попросили уточнить условия в этой ветке.</dd>
-              </div>
-            </dl>
-          </div>
+          <GamePreview compact />
         </div>
       </section>
       <section className="shell codex-start" aria-labelledby="start-with-codex">
@@ -63,7 +47,7 @@ export default function HomePage() {
         <div>
           <h2>Создайте свой проект</h2>
           <p>Чистое приложение Next.js и Chakra UI запускается локально. В репозитории уже есть правила для агентов.</p>
-          <Link href="/docs/vps">Открыть руководство по выпуску на VPS</Link>
+          <Link href={`${quickstartPath}#prepare`}>Создать первый сайт</Link>
         </div>
         <div>
           <h2>Передайте готовое приложение</h2>
@@ -76,14 +60,7 @@ export default function HomePage() {
       </section>
       <section className="shell home-guides" aria-labelledby="guides">
         <h2 id="guides">Документация</h2>
-        <div className="guide-grid">
-          {docs.map((doc) => (
-            <Link href={`/docs/${doc.slug}`} className="guide-card" key={doc.slug}>
-              <h3>{doc.label}</h3>
-              <p>{doc.description}</p>
-            </Link>
-          ))}
-        </div>
+        <GuideGroups heading="h3" />
       </section>
     </>
   )

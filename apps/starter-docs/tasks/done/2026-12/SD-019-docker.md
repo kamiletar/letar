@@ -1,17 +1,18 @@
 ---
 id: SD-019
 title: Подготовить Docker для игровой библиотеки на трёх ОС
-status: ready
+status: done
 size: S
 area: docs
 priority: 1
 blocked_by:
   - SD-010
-owner: ""
+owner: starter-docs-dev-habr
 stage: Хабр
 source: SD-009
 created: 2026-12-14
 updated: 2026-12-14
+closed: 2026-12-14
 ---
 
 ## Что и зачем
@@ -32,4 +33,8 @@ updated: 2026-12-14
 
 ## Журнал
 
+- 2026-12-14: Chromium 360×800: #docker содержит варианты трёх ОС, команды по отдельности и три исхода проверки. На хосте Compose v5.8.1, Docker Engine 29.10.1. Простой старт остаётся доступен без Docker.
+
 ## Итог
+
+Добавлена подготовка Docker, проверка Compose и доступа к движку.

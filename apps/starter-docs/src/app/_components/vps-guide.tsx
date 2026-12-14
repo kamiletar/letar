@@ -14,6 +14,47 @@ export function VpsGuide() {
         и порт 22. Подставьте свои данные. Выберите SSH-агент, настройки OpenSSH или путь к ключу. Пароль, если сервер
         его запросит, вводится в OpenSSH. Профиль хранит настройки и путь к ключу.
       </p>
+      <h2 id="game-deploy">Подготовьте к сборке библиотеку игр</h2>
+      <p>
+        Для обычного проекта используйте <code>--project=web</code>, для библиотеки игр —{' '}
+        <code>--project=game-library</code>. Следующие изменения проверены локально на 0.5.0 в отдельной копии
+        библиотеки с работающим PostgreSQL.
+      </p>
+      <ol>
+        <li>
+          Сначала выполните <code>bun run setup:games</code>. Сохраните локальный <code>compose.yaml</code> под именем
+          <code>{' compose.local.yaml'}</code> и добавьте <code>-f compose.local.yaml</code> после
+          <code>{' docker compose'}</code> в скриптах <code>db:up</code> и <code>db:down</code> из
+          <code>{' package.json'}</code>. Генератор положит отдельный производственный Compose в каталог
+          <code>{' deploy/'}</code>.
+        </li>
+        <li>
+          В <code>apps/game-library/next.config.mjs</code> сохраните функцию <code>configure</code>{' '}
+          со всеми существующими настройками. Добавьте импорт в начало файла.
+          <CodeBlock
+            label="Импорт в next.config.mjs"
+            code="import { standaloneConfig } from '../../deploy/next-standalone.mjs'"
+          />
+          Добавьте <code>...standaloneConfig</code> в возвращаемый объект перед своими параметрами.
+        </li>
+        <li>
+          Сначала просмотрите план. Если он подходит, выполните генерацию, чтобы появился
+          <code>{' deploy/next-standalone.mjs'}</code>, и соберите проект.
+        </li>
+      </ol>
+      <CodeBlock
+        label="План подготовки библиотеки"
+        code="bun run nx g @letar/nx:deploy --project=game-library --dry-run"
+      />
+      <CodeBlock
+        label="Локальная генерация и сборка"
+        code={'bun run nx g @letar/nx:deploy --project=game-library\nbun run build'}
+      />
+      <p>
+        Для выпуска на сервере нужен{' '}
+        <a href="#database">PostgreSQL</a>. Подготовка и сборка проверены локально, выпуск библиотеки на VPS ещё
+        предстоит проверить.
+      </p>
       <h2 id="preview">Откройте закрытое превью</h2>
       <CodeBlock label="Первый выпуск" code="bun run deploy" />
       <ol>
@@ -35,7 +76,7 @@ export function VpsGuide() {
         </li>
       </ol>
       <p>
-        Ctrl+C закрывает туннель. Приложение продолжает работать на VPS. Команда <code>bun run deploy:open</code>
+        Ctrl+C закрывает туннель. Приложение продолжает работать на VPS. Команда <code>bun run deploy:open</code>{' '}
         снова откроет превью. Чтобы изменить сохранённые настройки, запустите <code>bun run deploy:init</code>.
       </p>
       <h2>Проверьте готовый сервер</h2>

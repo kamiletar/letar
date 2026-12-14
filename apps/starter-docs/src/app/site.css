@@ -70,17 +70,20 @@ code { font-family: Consolas, "Liberation Mono", monospace; }
 .starter-paths p { margin: .65rem 0; color: var(--muted); line-height: 1.6; }
 .starter-paths a { font-weight: 650; }
 .home-guides h2, .docs-index h1 { font-size: clamp(1.9rem, 4vw, 3rem); margin: 0 0 1.5rem; letter-spacing: -.04em; }
-.guide-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .9rem; }
+.guide-grid { display: grid; gap: .9rem; }
 .guide-card { display: flex; flex-direction: column; align-items: flex-start; background: #fffcf5; border: 1px solid var(--line); border-radius: 10px; padding: 1rem; text-decoration: none; }
 .guide-card:hover { border-color: #718a36; background: #f5f8e9; }
-.guide-card h2, .guide-card h3 { margin: 1.25rem 0 .45rem; font-size: 1.125rem; letter-spacing: -.02em; }
-.home-guides .guide-card h3 { margin-top: 0; }
 .guide-card p { margin: 0; color: var(--muted); line-height: 1.55; }
-.guide-arrow { display: grid; place-items: center; width: 28px; height: 28px; border: 1px solid var(--line); border-radius: 5px; background: var(--paper); }
 
 .article-grid { display: grid; grid-template-columns: 220px minmax(0, 740px); gap: clamp(1.25rem, 5vw, 4rem); padding-block: clamp(2rem, 6vw, 4.5rem); }
 .doc-sidebar { align-self: start; position: sticky; top: 1rem; border-right: 1px solid var(--line); padding-right: 1rem; }
 .sidebar-heading { display: block; font-weight: 750; margin: 0 0 .8rem .65rem; }
+@media (min-width: 831px) and (max-height: 700px) {
+  .doc-sidebar { position: static; }
+}
+@media (min-width: 831px) and (min-height: 701px) {
+  .doc-sidebar { max-block-size: calc(100dvh - 2rem); overflow-y: auto; padding-block: .4rem; padding-inline-start: .4rem; }
+}
 .doc-sidebar ul { list-style: none; margin: 0; padding: 0; }
 .doc-sidebar li a { display: block; border-radius: 5px; padding: .65rem; text-decoration: none; }
 .doc-sidebar li a:hover, .doc-sidebar li a[aria-current] { background: #e7edd8; }
@@ -98,7 +101,6 @@ code { font-family: Consolas, "Liberation Mono", monospace; }
 .next-guide { border-top: 1px solid var(--line); margin-top: 2.5rem; padding-top: 1rem; font-weight: 700; }
 
 @media (max-width: 830px) {
-  .guide-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .article-grid { grid-template-columns: 175px minmax(0, 1fr); }
 }
 @media (max-width: 650px) {
@@ -107,6 +109,32 @@ code { font-family: Consolas, "Liberation Mono", monospace; }
   .doc-sidebar { position: static; border-right: 0; border-bottom: 1px solid var(--line); padding: 0 0 .7rem; }
   .doc-sidebar ul { display: flex; flex-wrap: wrap; }
 }
-@media (max-width: 390px) {
-  .guide-grid { grid-template-columns: minmax(0, 1fr); }
+
+.copy-status:not(:empty) { margin-inline-start: .55rem; }
+.guide-group + .guide-group { margin-block-start: 1.75rem; }
+
+.game-preview { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); gap: .75rem; }
+.game-preview > div { border: 1px solid var(--line); border-radius: 8px; padding: .85rem; }
+.game-preview dt { font-weight: 700; }
+.game-preview dd { margin: .4rem 0 0; }
+
+.hero-note { color: var(--accent); font-weight: 700; }
+.hero-actions > a { min-width: 0; }
+.doc-sidebar li a { scroll-margin-block: .5rem; }
+.doc-sidebar li a:focus-visible { outline-offset: -2px; }
+
+.guide-grid { grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 1fr)); }
+.guide-group > :is(h2, h3) { margin: 0 0 .75rem; font-size: 1.25rem; }
+.guide-card :is(h3, h4) { margin: 0 0 .45rem; font-size: 1.125rem; letter-spacing: -.02em; }
+.compact-guide-nav { display: none; }
+.sidebar-group p { margin: .8rem .65rem .15rem; font-size: .83rem; font-weight: 700; }
+@media (max-width: 830px) {
+  .article-grid { grid-template-columns: minmax(0, 1fr); padding-top: 1.25rem; gap: 1.25rem; }
+  .doc-sidebar { position: static; border-right: 0; border-bottom: 1px solid var(--line); padding: 0 0 .65rem; }
+  .doc-sidebar ul { display: block; }
+  .wide-guide-nav { display: none; }
+  .compact-guide-nav { display: block; }
+  .compact-guide-nav summary { cursor: pointer; font-weight: 700; }
+  .compact-guide-nav nav { margin-top: 1rem; }
+  .current-guide { margin-inline-start: .35rem; color: var(--muted); font-weight: 400; }
 }

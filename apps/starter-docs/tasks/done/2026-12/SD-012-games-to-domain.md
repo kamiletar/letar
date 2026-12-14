@@ -1,17 +1,18 @@
 ---
 id: SD-012
 title: Проверить подготовку game-library к выпуску в режиме dry-run
-status: ready
+status: done
 size: M
 area: docs
 priority: 1
 blocked_by:
   - SD-013
-owner: ""
+owner: starter-docs-dev-habr
 stage: Хабр
 source: SD-009
 created: 2026-12-14
 updated: 2026-12-14
+closed: 2026-12-14
 ---
 
 ## Что и зачем
@@ -32,4 +33,8 @@ updated: 2026-12-14
 
 ## Журнал
 
+- 2026-12-14: 0.5.0: web dry-run прошёл в my-app; в my-games web не найден. Для game-library генератор сначала остановился на next.config.mjs, затем на конфликте compose.yaml. В одноразовой копии сохранены configure и локальный Compose в compose.local.yaml, db:up/db:down используют -f. С PostgreSQL прошли dry-run, генерация, проверка deploy/next-standalone.mjs и bun run build. Dry-run не записал файл. Реальный выпуск и DNS не выполнялись.
+
 ## Итог
+
+Подготовка обоих профилей проверена локально; в руководстве есть рабочий фрагмент для библиотеки.

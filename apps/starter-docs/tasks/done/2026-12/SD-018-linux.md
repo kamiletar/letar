@@ -1,17 +1,18 @@
 ---
 id: SD-018
 title: Провести установку Node.js и Bun в Ubuntu
-status: ready
+status: done
 size: S
 area: docs
 priority: 1
 blocked_by:
   - SD-010
-owner: ""
+owner: starter-docs-dev-habr
 stage: Хабр
 source: SD-009
 created: 2026-12-14
 updated: 2026-12-14
+closed: 2026-12-14
 ---
 
 ## Что и зачем
@@ -32,4 +33,8 @@ updated: 2026-12-14
 
 ## Журнал
 
+- 2026-12-14: Chromium: Enter по Linux открывает #linux. Проверены Ubuntu 24.04, пример слишком старой 24.14.0, минимальная 24.22.1, unzip и command -v bun. Чистая Ubuntu проверяется по SD-036.
+
 ## Итог
+
+Инструкция для Ubuntu привязана к требованиям стабильной версии.

@@ -8,6 +8,8 @@ import {
   createGames,
   createStableApp,
   docs,
+  getNextGuide,
+  guideGroups,
   quickstartMarkdownPath,
   runCommand,
   setupGames,
@@ -93,7 +95,7 @@ test('в Markdown доступны оба режима всех заданий �
 
 test('игровой профиль выбирается явно и готовит БД перед запуском', () => {
   expect(createGames).toBe(`npx --yes create-letar@${starterReleases.latest.version} my-games --example games`)
-  expect(setupGames.split('\n')).toEqual(['bun run setup:games', runCommand])
+  expect(setupGames.split('\n')).toEqual(['cd my-games', 'bun run setup:games', runCommand])
 })
 
 test('адреса руководств уникальны', () => {
@@ -104,4 +106,25 @@ test('обе команды обновления используют верси
   const version = starterReleases.latest.version
   expect(updateStarter).toBe(`bun run update-starter ${version}`)
   expect(updateStarterFallback).toBe(`bun x --package @letar/nx@${version} letar-update-starter ${version}`)
+})
+
+test('каждое руководство входит ровно в одну группу', () => {
+  expect(guideGroups.flatMap(({ slugs }) => [...slugs]).sort()).toEqual(docs.map(({ slug }) => slug).sort())
+})
+
+test('цепочки уроков определены по slug и возвращают к указателю без циклов', () => {
+  const routes = [
+    ['quickstart', 'game-example', 'tutorial'],
+    ['idea-to-roadmap', 'codex-lessons', 'agents'],
+    ['vps', 'handoff'],
+    ['project', 'updates'],
+  ] as const
+  const expected = new Map(
+    routes.flatMap((route) =>
+      route.map((slug, i) => [slug, route[i + 1] ? `/docs/${route[i + 1]}` : '/docs'] as const)
+    ),
+  )
+  for (const { slug } of [...docs].reverse()) {
+    expect(getNextGuide(slug).href).toBe(expected.get(slug))
+  }
 })

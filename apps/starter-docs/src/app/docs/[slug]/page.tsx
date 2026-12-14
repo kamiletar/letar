@@ -9,14 +9,19 @@ import { CodeBlock } from '@/app/_components/code-block'
 import { CodexLessons } from '@/app/_components/codex-lessons'
 import { CodexPlanning } from '@/app/_components/codex-planning'
 import { CodexPrompt } from '@/app/_components/codex-prompt'
+import { DockerSetup } from '@/app/_components/docker-setup'
+import { GamePreview } from '@/app/_components/game-preview'
+import { GuideNavigation } from '@/app/_components/guide-navigation'
 import { HandoffGuide } from '@/app/_components/handoff-guide'
 import { PrepareGuide } from '@/app/_components/prepare-guide'
 import { VpsGuide } from '@/app/_components/vps-guide'
 import {
   createGames,
   docs,
+  getNextGuide,
   quickstartMarkdownPath,
   quickstartPath,
+  runCommand,
   setupGames,
   starterVersion,
   updateStarter,
@@ -42,6 +47,26 @@ function Quickstart() {
       <p>
         Откройте <a href={defaultPreviewUrl}>главную страницу</a> и проверьте заголовок <code>my-app</code>.
       </p>
+      <section aria-labelledby="manual-edit">
+        <h2 id="manual-edit">Измените первую страницу самостоятельно</h2>
+        <ol>
+          <li>
+            Откройте адрес, напечатанный терминалом. Обычно это{' '}
+            <a href={defaultPreviewUrl}>{defaultPreviewUrl}</a>. Если порт 3000 занят, используйте фактический адрес из
+            вывода. На странице появится заголовок{' '}
+            <code>my-app</code>. Для этой правки достаточно открытой главной страницы.
+          </li>
+          <li>
+            В редакторе откройте <code>apps/web/src/app/page.tsx</code>. Внутри <code>Heading</code>{' '}
+            замените текст «my-app» на «Моя коллекция», сохранив окружающие теги. Сохраните файл и обновите страницу.
+          </li>
+          <li>
+            Остановите сервер в терминале через Ctrl+C. Из той же папки <code>my-app</code>{' '}
+            снова запустите сервер. Если хотите отменить правку, верните прежний заголовок в редакторе и сохраните файл.
+          </li>
+        </ol>
+        <CodeBlock label="Повторный запуск из my-app" code={runCommand} />
+      </section>
       <h2 id="first-task">Начать с Codex</h2>
       <CodexPrompt />
       <h2>Как оставить превью открытым</h2>
@@ -64,7 +89,7 @@ function Quickstart() {
       </Link>
       <h2 id="games">Пример с базой данных</h2>
       <p>
-        <Link href="/docs/game-example">Учебная библиотека игр</Link> показывает PostgreSQL, авторизацию, формы и роли.
+        Учебная библиотека игр показывает PostgreSQL, авторизацию, формы и роли.
       </p>
       <Link href="/docs/vps" className="guide-card">
         <h3>Превью и выпуск на VPS</h3>
@@ -77,27 +102,37 @@ function Quickstart() {
 function Games() {
   return (
     <>
+      <GamePreview />
+      <DockerSetup />
       <h2>Создайте учебный проект</h2>
       <p>
-        Установите Node.js и Bun по <Link href={quickstartPath}>быстрому старту</Link>{' '}
-        и запустите Docker с Compose. Создайте проект из npm с флагом <code>--example games</code>.
+        Проверьте{' '}
+        <Link href="#docker">Docker и Compose</Link>. Если это ваш первый проект, откройте пустую папку для проектов.
+        Если вы уже запустили <code>my-app</code>, остановите его через Ctrl+C и выполните
+        <code>{' cd ..'}</code> из папки проекта. <code>my-games</code> появится рядом с <code>my-app</code>.
       </p>
-      <CodeBlock label="Терминал · родительский каталог" code={createGames} />
+      <CodeBlock label="Терминал · родительская папка" code={createGames} />
       <p>
-        Откройте созданный каталог <code>my-games</code>, подготовьте базу и запустите приложение.
+        Подготовка создаёт{' '}
+        <code>.env.local</code>, запускает PostgreSQL и загружает учебные данные. При повторном запуске существующего
+        проекта сначала откройте его папку и выполните <code>bun run dev</code>.
       </p>
-      <CodeBlock label="Терминал · my-games" code={setupGames} />
+      <CodeBlock label="Терминал · запуск библиотеки" code={setupGames} />
+      <p>
+        Дальше используйте адрес, который напечатан в терминале. Пути каталога, аккаунта и библиотеки добавляйте к этому
+        адресу.
+      </p>
       <h2>Добавьте первую игру</h2>
       <ol>
         <li>
-          Откройте <a href="http://localhost:3000/account">страницу аккаунта</a> и зарегистрируйтесь с почтой и паролем.
+          Откройте страницу аккаунта по пути <code>/account</code> и зарегистрируйтесь с почтой и паролем.
         </li>
         <li>
-          В <a href="http://localhost:3000/catalog">каталоге</a>{' '}
+          В каталоге по пути <code>/catalog</code>{' '}
           найдите игру по слову «архив». Добавьте версию PlayStation 5 в библиотеку.
         </li>
         <li>
-          В <a href="http://localhost:3000/library">личной библиотеке</a>{' '}
+          В личной библиотеке по пути <code>/library</code>{' '}
           измените статус, поставьте оценку и проверьте результат после перезагрузки.
         </li>
         <li>Вернитесь в каталог, создайте свою игру с платформенной версией и откройте её на редактирование.</li>
@@ -109,8 +144,9 @@ function Games() {
           <code>DATABASE_URL</code> вручную, обновите порт и в нём.
         </li>
         <li>
-          При занятом порту сайта выполните <code>bun run dev --port=3001</code> и задайте{' '}
-          <code>BETTER_AUTH_URL=http://localhost:3001</code> в <code>.env.local</code>.
+          При занятом порту сайта сначала задайте <code>BETTER_AUTH_URL=http://localhost:3001</code> в{' '}
+          <code>.env.local</code>, затем выполните <code>bun run dev --port=3001</code>. После запуска используйте{' '}
+          адрес из терминала.
         </li>
         <li>
           При отсутствии таблиц проверьте <code>DATABASE_URL</code> и выполните <code>bun run db:migrate</code>.
@@ -273,7 +309,7 @@ function Updates() {
       />
       <p>
         Команда установит пакеты, выполнит миграции Nx и запустит проверки. После успеха проверьте версию в{' '}
-        <code>.letar/starter.json</code> и сравните изменения в Git. Навык <code>update-starter</code>
+        <code>.letar/starter.json</code> и сравните изменения в Git. Навык <code>update-starter</code>{' '}
         появится в Codex и Claude Code.
       </p>
       <h2>Подключите вход к существующему приложению</h2>
@@ -304,6 +340,8 @@ const articles = {
 }
 type PageProps = { params: Promise<{ slug: string }> }
 
+export const dynamicParams = false
+
 export function generateStaticParams() {
   return docs.map(({ slug }) => ({ slug }))
 }
@@ -320,40 +358,19 @@ export default async function ArticlePage({ params }: PageProps) {
   const doc = docs.find((item) => item.slug === slug)
   if (!doc) { notFound() }
   const Article = articles[doc.slug]
-  const next = docs[docs.indexOf(doc) + 1]
+  const next = getNextGuide(doc.slug)
 
   return (
     <div className="shell article-grid">
-      <aside className="doc-sidebar">
-        <nav aria-label="Разделы документации">
-          <Link className="sidebar-heading" href="/docs">Документация</Link>
-          <ul>
-            {docs.map((item) => (
-              <li key={item.slug}>
-                <Link href={`/docs/${item.slug}`} aria-current={item.slug === slug ? 'page' : undefined}>
-                  {item.label}
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </nav>
-      </aside>
+      <GuideNavigation key={slug} slug={slug} current={doc.label} />
       <article className="article">
         <h1>{doc.label}</h1>
         <p className="article-intro">{doc.description}</p>
         <Article />
         <div className="next-guide">
-          {next
-            ? (
-              <Link href={`/docs/${next.slug}`}>
-                {next.label} <span aria-hidden="true">→</span>
-              </Link>
-            )
-            : (
-              <Link href="/docs">
-                Все разделы документации <span aria-hidden="true">→</span>
-              </Link>
-            )}
+          <Link href={next.href}>
+            {next.label} <span aria-hidden="true">→</span>
+          </Link>
         </div>
       </article>
     </div>

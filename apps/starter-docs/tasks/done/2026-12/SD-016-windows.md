@@ -1,17 +1,18 @@
 ---
 id: SD-016
 title: Провести установку Node.js и Bun в PowerShell
-status: ready
+status: done
 size: S
 area: docs
 priority: 1
 blocked_by:
   - SD-010
-owner: ""
+owner: starter-docs-dev-habr
 stage: Хабр
 source: SD-009
 created: 2026-12-14
 updated: 2026-12-14
+closed: 2026-12-14
 ---
 
 ## Что и зачем
@@ -32,4 +33,8 @@ updated: 2026-12-14
 
 ## Журнал
 
+- 2026-12-14: Chromium: Enter по Windows открывает #windows. Проверены PowerShell, отдельные команды проверки, Get-Command bun и обход блокировки npx.ps1 через npx.cmd. На хосте Node 24.22.1 и Bun 1.4.5 уже были установлены. Чистая Windows проверяется по SD-035.
+
 ## Итог
+
+Инструкция для PowerShell включает установку совместимых версий и восстановление при типовых ошибках.

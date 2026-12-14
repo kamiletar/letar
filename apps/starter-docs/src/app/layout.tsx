@@ -20,7 +20,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             </Link>
             <nav aria-label="Основная навигация">
               <Link href="/docs">
-                Документация <span aria-hidden="true">↗</span>
+                Документация
               </Link>
             </nav>
           </div>

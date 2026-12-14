@@ -1,17 +1,18 @@
 ---
 id: SD-017
 title: Провести установку Node.js и Bun в Терминале macOS
-status: ready
+status: done
 size: S
 area: docs
 priority: 1
 blocked_by:
   - SD-010
-owner: ""
+owner: starter-docs-dev-habr
 stage: Хабр
 source: SD-009
 created: 2026-12-14
 updated: 2026-12-14
+closed: 2026-12-14
 ---
 
 ## Что и зачем
@@ -32,4 +33,8 @@ updated: 2026-12-14
 
 ## Журнал
 
+- 2026-12-14: Chromium: Enter по macOS открывает #macos. Проверены Spotlight, выбор чипа, command -v bun и пример пути с пробелами. Mac в этом прогоне не использовался.
+
 ## Итог
+
+Путь через штатный Терминал с выбором установщика для Apple Silicon или Intel.
