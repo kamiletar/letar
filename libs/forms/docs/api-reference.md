@@ -254,12 +254,33 @@ interface FormMiddleware<TData> {
 interface FormPersistenceConfig {
   key: string
   debounceMs?: number
+  showStatus?: boolean
+  ttl?: number
   dialogTitle?: string
   dialogDescription?: string
   restoreButtonText?: string
   discardButtonText?: string
+  clearDraftButtonText?: string
+  excludeFields?: string[]
 }
 ```
+
+В Chakra Form `showStatus` включает встроенное сообщение с временем подтверждённой записи
+и кнопкой «Повторить». Интерфейс использует `FormI18nProvider` с ключами
+`formPersistence.status.pending`, `saved`, `error`, `serialization` и `retry` под общим
+префиксом. В сообщении `saved` можно использовать `{time}`.
+
+Для собственного интерфейса импортируйте `useFormPersistence` из `@letar/forms`.
+`status` принимает `idle`, `pending`, `saved` или `error`. `savedAt` может хранить время
+предыдущей успешной записи. Показывайте его как подтверждение только при `saved`.
+При `failure === 'storage'` вызывайте `retry()` с кнопки `type="button"`. Действие записывает
+последний отфильтрованный снимок текущего ключа без вызова `onSubmit`. При
+`failure === 'serialization'` требуется исправить значения, прежняя отложенная версия снята.
+
+Очистка, смена ключа и успешная отправка снимают повтор. Обычная запись из debounce
+сохраняется при `pagehide` и при размонтировании, а при `pagehide` возможна повторная
+попытка после сбоя хранилища. API относится к локальному черновику Chakra. Состояние отправки
+на сервер и очередь offline имеют отдельные интерфейсы.
 
 ### FormOfflineConfig
 

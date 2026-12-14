@@ -699,11 +699,16 @@ export const { createField, FieldErrorBoundary, FieldWrapper } = createFieldPrim
 <Form
   initialValue={data}
   onSubmit={handleSubmit}
-  persistence={{ key: 'my-form', excludeFields: ['password', 'cvv'] }}
+  persistence={{ key: 'my-form', showStatus: true, excludeFields: ['password', 'cvv'] }}
 >
   ...
 </Form>
 ```
+
+В Chakra `showStatus` выводит состояние локального черновика и кнопку повтора при сбое
+хранилища. Повтор использует последнюю разрешённую копию и не вызывает отправку формы.
+Для собственного интерфейса доступны `status`, `failure`, `savedAt` и `retry()`
+из `useFormPersistence`. Показывайте время как подтверждение только при `status === 'saved'`.
 
 ⛔ **Чувствительные поля** (пароль, номер карты, CVV, срок действия) — через `excludeFields`,
 они никогда не попадают в сохранённый снимок. Подробнее и полный список опций —

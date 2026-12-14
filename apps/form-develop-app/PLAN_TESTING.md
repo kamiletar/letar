@@ -34,7 +34,7 @@ nx e2e form-develop-app-e2e -- --grep="Schedule"     # По названию
 | `example.spec.ts`                     | Навигация, заголовки страниц                                                            |
 | `form-submit.spec.ts`                 | CRUD операции с рецептами                                                               |
 | `fields-demo.spec.ts`                 | Поля формы, в том числе копирование расписания, предупреждение и фокус переключателя    |
-| `persistence-demo.spec.ts`            | localStorage сохранение черновиков; вручную: restore → reload → restore, явный отказ    |
+| `persistence-demo.spec.ts`            | Локальные черновики, сбой и повтор записи, RU/EN, перезагрузка и исключённое поле       |
 | `pin-input-demo.spec.ts`              | PinInput компонент                                                                      |
 | `slider-demo.spec.ts`                 | Slider компонент                                                                        |
 | `rating-demo.spec.ts`                 | Rating компонент                                                                        |

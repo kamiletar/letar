@@ -52,7 +52,39 @@ describe('useFormFeatures — успешный сабмит не пишет че
   })
 
   afterEach(() => {
+    vi.restoreAllMocks()
     localStorage.clear()
+  })
+
+  it('успешная отправка снимает повтор записи даже после сбоя хранилища', async () => {
+    const { form, setValues } = createFakeForm({ name: 'Исходное' })
+    const onlineSubmit = vi.fn().mockResolvedValue(undefined)
+    const { result } = renderHook(() =>
+      useFormFeatures<{ name: string }>({
+        persistence: { key: KEY, debounceMs: 0 },
+        onlineSubmit,
+      })
+    )
+    const write = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new DOMException('Storage full', 'QuotaExceededError')
+    })
+    const typed = { name: 'Правка' }
+    act(() => {
+      result.current.subscribeToFormChanges(form)
+      setValues(typed)
+    })
+    expect(result.current.persistenceResult.failure).toBe('storage')
+    const previousRetry = result.current.persistenceResult.retry
+    write.mockRestore()
+    await act(async () => result.current.handleSubmit(typed))
+    act(() => {
+      setValues(typed)
+      previousRetry()
+      window.dispatchEvent(new Event('pagehide'))
+    })
+    expect(result.current.persistenceResult.status).toBe('idle')
+    expect(localStorage.getItem(STORAGE_KEY)).toBeNull()
+    expect(onlineSubmit).toHaveBeenCalledTimes(1)
   })
 
   it('уведомление от post-submit reset() с отправленными данными не воскрешает черновик', async () => {

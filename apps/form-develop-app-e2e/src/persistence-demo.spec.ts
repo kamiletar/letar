@@ -33,6 +33,75 @@ test.describe('Form Persistence', () => {
     await expect(getField(page, 'category')).toBeVisible()
   })
 
+  test('повтор записи сохраняет последнюю правку на устройстве без отправки формы', async ({ page }) => {
+    const status = page.locator('form').getByRole('status')
+    const title = getField(page, 'title')
+    // Смена языка также подтверждает, что обработчики формы уже подключены.
+    await expect(async () => {
+      await page.getByRole('button', { name: 'Русский', exact: true }).click()
+      await expect(page.getByRole('button', { name: 'English', exact: true })).toBeVisible({ timeout: 500 })
+    }).toPass({ timeout: 10000 })
+    await page.getByRole('button', { name: 'English', exact: true }).click()
+    await title.fill('First draft')
+    await expect(status).toHaveText('Waiting to save the draft on this device…')
+    await expect(status).toHaveText(/Draft saved on this device at \d{2}:\d{2}/)
+    const firstDraft = await page.evaluate((key) => localStorage.getItem(key), STORAGE_KEY)
+
+    await page.getByRole('button', { name: 'Русский', exact: true }).click()
+    await page.evaluate((key) => {
+      const setItem = Storage.prototype.setItem
+      Storage.prototype.setItem = function(keyToWrite, value) {
+        if (keyToWrite === key) { throw new DOMException('Test quota exceeded', 'QuotaExceededError') }
+        return setItem.call(this, keyToWrite, value)
+      }
+      window.addEventListener('fm102-restore-storage', () => {
+        Storage.prototype.setItem = setItem
+      }, { once: true })
+    }, STORAGE_KEY)
+    await getField(page, 'privateNote').fill('synthetic-secret')
+    await title.fill('Second draft')
+    await expect(status).toHaveText('Последние изменения не сохранены.')
+    await expect.poll(() => page.evaluate((key) => localStorage.getItem(key), STORAGE_KEY)).toBe(firstDraft)
+    await title.fill('Latest draft')
+    await expect(status).toHaveText('Последние изменения не сохранены.')
+
+    await page.evaluate(() => window.dispatchEvent(new Event('fm102-restore-storage')))
+    const retry = page.getByRole('button', { name: 'Повторить', exact: true })
+    await retry.focus()
+    await retry.press('Enter')
+    await expect(status).toHaveText(/Черновик сохранён на этом устройстве в \d{2}:\d{2}/)
+    await expect(retry).toBeFocused()
+    await expect(page.getByTestId('submitted-data')).toHaveCount(0)
+    const saved = await page.evaluate((key) => JSON.parse(localStorage.getItem(key)!).data, STORAGE_KEY)
+    expect(saved.title).toBe('Latest draft')
+    expect(saved).not.toHaveProperty('privateNote')
+
+    await page.reload()
+    await page.getByRole('button', { name: 'Restore', exact: true }).click()
+    await expect(title).toHaveValue('Latest draft')
+    await expect(getField(page, 'privateNote')).toHaveValue('')
+    await page.getByRole('button', { name: 'Submit', exact: true }).click()
+    await expect(page.getByText('Form submitted successfully!', { exact: false })).toBeVisible()
+    await expect.poll(() => page.evaluate((key) => localStorage.getItem(key), STORAGE_KEY)).toBeNull()
+  })
+
+  test('сохраняет ожидающий черновик при закрытии вкладки', async ({ page, context }) => {
+    const observer = await context.newPage()
+    await observer.goto('/persistence-demo')
+    await page.bringToFront()
+    await expect(async () => {
+      await page.getByRole('button', { name: 'Русский', exact: true }).click()
+      await expect(page.getByRole('button', { name: 'English', exact: true })).toBeVisible({ timeout: 500 })
+    }).toPass({ timeout: 10000 })
+
+    await getField(page, 'title').fill('Leaving the page')
+    await expect(page.locator('form').getByRole('status')).toHaveText('Ожидание записи черновика на этом устройстве…')
+    await page.close({ runBeforeUnload: true })
+    await expect.poll(() =>
+      observer.evaluate((key) => JSON.parse(localStorage.getItem(key) ?? 'null')?.data.title, STORAGE_KEY)
+    ).toBe('Leaving the page')
+  })
+
   test('should save form data to localStorage on change', async ({ page, browserName }) => {
     test.skip(browserName === 'webkit', 'WebKit has timing issues with localStorage')
     // Fill in some fields

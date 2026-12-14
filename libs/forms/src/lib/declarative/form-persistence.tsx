@@ -21,6 +21,9 @@ export interface FormPersistenceConfig {
    */
   debounceMs?: number
 
+  /** Показывать состояние локального черновика внутри Chakra Form. */
+  showStatus?: boolean
+
   /**
    * Draft time-to-live in milliseconds (TTL)
    * After TTL expires the draft is considered stale and automatically removed
@@ -93,6 +96,15 @@ interface StoredData<TData> {
  * Result of useFormPersistence hook
  */
 export interface FormPersistenceResult<TData> {
+  /** Состояние записи текущей версии формы на этом устройстве. */
+  status: FormPersistenceStatus
+
+  /** Причина сбоя текущей версии, если status === 'error'. */
+  failure: FormPersistenceFailure | null
+
+  /** Повторить неудачную запись последнего сериализованного снимка. */
+  retry: () => void
+
   /**
    * Whether saved data exists
    */
@@ -160,6 +172,9 @@ export interface FormPersistenceResult<TData> {
    */
   ClearDraftButton: () => ReactElement | null
 }
+
+export type FormPersistenceStatus = 'idle' | 'pending' | 'saved' | 'error'
+export type FormPersistenceFailure = 'storage' | 'serialization'
 
 const STORAGE_PREFIX = 'form-persistence:'
 
@@ -249,40 +264,63 @@ export function useFormPersistence<TData extends object>(config: FormPersistence
   const [isDialogOpen, setIsDialogOpen] = useState(false)
   const [hasSavedData, setHasSavedData] = useState(false)
   const [shouldRestore, setShouldRestore] = useState(false)
+  const [writeState, setWriteState] = useState<
+    {
+      key: string
+      status: FormPersistenceStatus
+      failure: FormPersistenceFailure | null
+    } | null
+  >(null)
 
   // Refs for debounce
+  const activeKeyRef = useRef<string | null>(storageKey)
   const debounceTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const restoreButtonRef = useRef<HTMLButtonElement | null>(null)
   // Снимок сериализуется до ожидания: последующие мутации значений не меняют уже принятую копию.
-  const pendingRef = useRef<{ key: string; json: string } | null>(null)
+  const pendingRef = useRef<{ key: string; json: string; failed: boolean } | null>(null)
+  const lastWrittenRef = useRef<{ key: string; json: string } | null>(null)
 
-  const flushPending = useCallback((updateState = true) => {
+  const cancelDebounce = useCallback(() => {
     if (debounceTimerRef.current !== null) {
       clearTimeout(debounceTimerRef.current)
       debounceTimerRef.current = null
     }
+  }, [])
+
+  const flushPending = useCallback((keyToFlush: string, updateState = true, retryFailed = true) => {
     const pending = pendingRef.current
-    if (!pending) { return }
+    if (pending?.key !== keyToFlush || (pending.failed && !retryFailed)) { return }
+    cancelDebounce()
     try {
       const now = Date.now()
       localStorage.setItem(pending.key, `{"data":${pending.json},"savedAt":${now},"version":1}`)
       pendingRef.current = null
       if (updateState) {
+        lastWrittenRef.current = { key: keyToFlush, json: pending.json }
+        setWriteState({ key: keyToFlush, status: 'saved', failure: null })
         setSavedAt(now)
         setHasSavedData(true)
       }
     } catch {
-      // Недоступное хранилище не ломает ввод; при уходе со страницы повторяем попытку.
+      pending.failed = true
+      if (updateState) {
+        setWriteState({ key: keyToFlush, status: 'error', failure: 'storage' })
+      }
     }
-  }, [])
+  }, [cancelDebounce])
 
   useEffect(() => {
-    const onPageHide = () => flushPending()
+    activeKeyRef.current = storageKey
+    const onPageHide = () => flushPending(storageKey)
     window.addEventListener('pagehide', onPageHide)
     return () => {
       window.removeEventListener('pagehide', onPageHide)
-      // В том числе при смене ключа: pending хранит собственный ключ предыдущей формы.
-      flushPending(false)
+      activeKeyRef.current = null
+      // Дозаписываем обычный debounce старого ключа. Неудачный снимок не переносим
+      // и не повторяем при смене ключа или размонтировании.
+      flushPending(storageKey, false, false)
+      if (pendingRef.current?.key === storageKey) { pendingRef.current = null }
+      if (lastWrittenRef.current?.key === storageKey) { lastWrittenRef.current = null }
     }
   }, [storageKey, flushPending])
 
@@ -299,6 +337,7 @@ export function useFormPersistence<TData extends object>(config: FormPersistence
     setHasSavedData(false)
     setIsDialogOpen(false)
     setShouldRestore(false)
+    setWriteState(null)
     try {
       const stored = localStorage.getItem(storageKey)
       if (stored) {
@@ -352,43 +391,77 @@ export function useFormPersistence<TData extends object>(config: FormPersistence
   const saveValues = useCallback(
     (values: TData) => {
       // Don't save while restore dialog is still showing
-      if (isDialogOpen || shouldRestore) {
+      if (activeKeyRef.current !== storageKey || isDialogOpen || shouldRestore) {
         return
       }
 
+      let json: string
       try {
         // Чувствительные поля исключаются до записи pending, включая аварийный flush.
         const safeValues = excludeFields?.length
           ? Object.fromEntries(Object.entries(values).filter(([fieldKey]) => !excludeFields.includes(fieldKey)))
           : values
-        pendingRef.current = { key: storageKey, json: JSON.stringify(safeValues) }
+        json = JSON.stringify(safeValues)
+        if (typeof json !== 'string') { throw new TypeError('Черновик не сериализован') }
       } catch {
-        // Несериализуемые значения не должны ломать форму.
+        // Даже pagehide не должен записать более старую правку вместо несериализуемой.
+        cancelDebounce()
+        pendingRef.current = null
+        setWriteState((previous) =>
+          previous?.key === storageKey && previous.failure === 'serialization'
+            ? previous
+            : { key: storageKey, status: 'error', failure: 'serialization' }
+        )
         return
       }
-      if (debounceTimerRef.current !== null) { clearTimeout(debounceTimerRef.current) }
-      if (debounceMs <= 0) { flushPending() }
-      else { debounceTimerRef.current = setTimeout(() => flushPending(), debounceMs) }
+
+      const pending = pendingRef.current
+      if (pending?.key === storageKey && pending.json === json) { return }
+      cancelDebounce()
+      if (lastWrittenRef.current?.key === storageKey && lastWrittenRef.current.json === json) {
+        pendingRef.current = null
+        setWriteState((previous) =>
+          previous?.status === 'saved' && previous.key === storageKey
+            ? previous
+            : { key: storageKey, status: 'saved', failure: null }
+        )
+        return
+      }
+      pendingRef.current = { key: storageKey, json, failed: false }
+      setWriteState((previous) =>
+        previous?.status === 'pending' && previous.key === storageKey
+          ? previous
+          : { key: storageKey, status: 'pending', failure: null }
+      )
+      if (debounceMs <= 0) { flushPending(storageKey) }
+      else { debounceTimerRef.current = setTimeout(() => flushPending(storageKey), debounceMs) }
     },
-    [storageKey, debounceMs, isDialogOpen, shouldRestore, excludeFields, flushPending],
+    [storageKey, debounceMs, isDialogOpen, shouldRestore, excludeFields, cancelDebounce, flushPending],
   )
+
+  const retry = useCallback(() => {
+    const pending = pendingRef.current
+    if (activeKeyRef.current === storageKey && pending?.key === storageKey && pending.failed) {
+      flushPending(storageKey)
+    }
+  }, [storageKey, flushPending])
 
   // Clear saved data
   const clearSavedData = useCallback(() => {
-    pendingRef.current = null
-    if (debounceTimerRef.current !== null) {
-      clearTimeout(debounceTimerRef.current)
-      debounceTimerRef.current = null
-    }
     try {
       localStorage.removeItem(storageKey)
     } catch {
       // Ignore errors
     }
+    if (activeKeyRef.current !== storageKey) { return }
+    pendingRef.current = null
+    lastWrittenRef.current = null
+    cancelDebounce()
+    setWriteState(null)
     setSavedData(null)
     setSavedAt(null)
     setHasSavedData(false)
-  }, [storageKey])
+  }, [storageKey, cancelDebounce])
 
   // Accept restore
   const acceptRestore = useCallback(() => {
@@ -477,6 +550,9 @@ export function useFormPersistence<TData extends object>(config: FormPersistence
   }, [hasSavedData, isDialogOpen, clearSavedData, resolvedClearDraftButtonText])
 
   return {
+    status: writeState?.key === storageKey ? writeState.status : 'idle',
+    failure: writeState?.key === storageKey ? writeState.failure : null,
+    retry,
     hasSavedData,
     savedData,
     savedAt,

@@ -14,6 +14,7 @@ import { type DirtyGuardOptions, DirtyGuardScope } from '../dirty-guard'
 import { DeclarativeFormContext } from '../form-context'
 import { FormDebugValues } from '../form-debug-values'
 import type { FormPersistenceConfig } from '../form-persistence'
+import { FormPersistenceNotice } from '../form-persistence-notice'
 import { HoneypotField, useHoneypotCheck } from '../security/honeypot'
 import type { RateLimitConfig } from '../security/rate-limiter'
 import { useRateLimit } from '../security/rate-limiter'
@@ -282,6 +283,7 @@ export function FormSimple<TData extends object>({
           </div>
         )}
         <DirtyGuardScope config={dirtyGuard ?? null}>{children}</DirtyGuardScope>
+        {persistence?.showStatus && <FormPersistenceNotice {...features.persistenceResult} />}
         {debug && <FormDebugValues showInProduction={debug === 'force'} />}
       </form>
     </DeclarativeFormContext.Provider>
