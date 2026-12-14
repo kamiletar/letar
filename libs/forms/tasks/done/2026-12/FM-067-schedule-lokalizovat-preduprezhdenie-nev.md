@@ -16,7 +16,7 @@ closed: 2026-12-14
 
 ## Что и зачем
 
-В field-schedule.tsx предупреждение End time must be after start time задано литералом. См. [матрицу](../docs/field-inventory.md).
+До исправления предупреждение End time must be after start time в field-schedule.tsx было задано литералом. См. [матрицу](../../../docs/field-inventory.md).
 
 ## Приёмка
 
