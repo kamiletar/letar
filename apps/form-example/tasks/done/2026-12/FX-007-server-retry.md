@@ -1,16 +1,17 @@
 ---
 id: FX-007
 title: Дать повторить отправку после временного сбоя
-status: ready
+status: done
 size: M
 area: forms-ux
 priority: 2
 blocked_by: []
-owner: ""
+owner: form-example-dev
 stage: ""
 source: UI/UX-аудит Letar Forms 2026-12-14, маршрут в tasks/README.md
 created: 2026-12-14
 updated: 2026-12-14
+closed: 2026-12-14
 ---
 
 ## Что и зачем
@@ -32,4 +33,8 @@ updated: 2026-12-14
 
 ## Журнал
 
+- 2026-12-14: RED: /examples/server-errors без временного сценария. GREEN: Chromium воспроизвёл занятый email и успех после исправления, затем retry@example.com вызвал временный сбой, повтор без редактирования дал одно подтверждение. Эксперимент оставлен: причины и действия различимы, обработчик локальный. Nx format/lint/typecheck:tsgo прошли.
+
 ## Итог
+
+Демо серверных ошибок показывает временный сбой и повтор с теми же данными (FX-007).
