@@ -2,9 +2,34 @@
 
 import { Box, Heading, VStack } from '@chakra-ui/react'
 import { Form } from '@letar/forms'
+import { zRu } from '@letar/forms/validators/ru'
 import { useState } from 'react'
 import { z } from 'zod/v4'
 import { DemoPageLayout, SubmittedDataPreview } from '../_components'
+
+const PlateSchema = z.object({ plateNumber: zRu.plateNumber() })
+const emptyPlate = { plateNumber: '' }
+
+function PlateNumberDemo() {
+  const [submitted, setSubmitted] = useState('')
+
+  return (
+    <Box asChild>
+      <section aria-labelledby="plate-number-heading">
+        <VStack align="stretch" gap={3}>
+          <Heading id="plate-number-heading" size="md">Регистрационный номер</Heading>
+          <Form initialValue={emptyPlate} schema={PlateSchema} onSubmit={(data) => setSubmitted(data.plateNumber)}>
+            <VStack gap={3} align="stretch">
+              <Form.Document.PlateNumber name="plateNumber" label="Госномер" />
+              <Form.Button.Submit>Сохранить госномер</Form.Button.Submit>
+            </VStack>
+          </Form>
+          {submitted && <output data-testid="submitted-plate">{submitted}</output>}
+        </VStack>
+      </section>
+    </Box>
+  )
+}
 
 /**
  * Demo schema for masked fields
@@ -153,6 +178,7 @@ export default function MaskedDemoPage() {
       </Form>
 
       <SubmittedDataPreview data={submittedData} />
+      <PlateNumberDemo />
     </DemoPageLayout>
   )
 }

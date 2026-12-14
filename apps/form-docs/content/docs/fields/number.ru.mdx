@@ -3,6 +3,7 @@ title: Числовые поля
 description: Числовой ввод — Number, Slider, Currency, Percentage, Rating
 ---
 
+import { CodeFile } from '@/components/code-file/code-file'
 import { DemoContainer } from '@/components/demo-container'
 import { SkinCodeFile } from '@/components/skin/skin-code-file'
 
@@ -56,6 +57,121 @@ z.number().int()
 ```tsx
 <Form.Field.Number name="plotWidth" label="Ширина участка, м" hideControls />
 ```
+
+## Величины и переключение единиц [#quantity]
+
+В этом рецепте Chakra `Form.Field.Number`, `Form.Field.Select` и `Form.Watch`
+работают вместе. Масса хранится целым числом граммов, каждый размер — целым
+числом миллиметров. Значение видимого поля и выбранная единица служат для
+редактирования. Если ввести 1,25 кг, в базе будет `1250`. При переключении в граммы
+видимое значение станет 1250, а при возврате к килограммам — 1,25. Базовое
+значение остаётся прежним.
+
+При смене единицы `Form.Watch` пересчитывает видимое значение из базы. Ключ
+`Number` привязан к единице, чтобы обновить формат ввода. Второй наблюдатель
+пропускает программное обновление, поэтому оно не записывается обратно в базу.
+Допуск в коде компенсирует погрешность двоичного умножения. Значение с дробной
+частью грамма или за пределами 0–10 000 кг показывает ошибку и оставляет базу
+пустой. Чтобы продолжить, введите значение с точностью до грамма или очистите поле.
+Пустое поле соответствует `undefined`. Введённый ноль остаётся числом.
+
+```tsx
+'use client'
+
+import { Form } from '@letar/forms'
+import { useRef, useState } from 'react'
+
+const units = [
+  { value: 'kg', label: 'кг', factor: 1000 },
+  { value: 'g', label: 'г', factor: 1 },
+]
+
+function MassQuantity() {
+  const [issue, setIssue] = useState('')
+  const programmaticInput = useRef<{ value: number | undefined } | null>(null)
+
+  return (
+    <>
+      <Form.Subscribe>
+        {(values) => (
+          <Form.Field.Number key={String(values.massUnit)} name="massInput" label="Масса" hideControls />
+        )}
+      </Form.Subscribe>
+      <Form.Field.Select name="massUnit" label="Единица массы" options={units} clearable={false} />
+      {issue && <p role="status">{issue}</p>}
+      <Form.Watch
+        field="massUnit"
+        onChange={(unit, { getFieldValue, setFieldValue }) => {
+          const factor = units.find((option) => option.value === unit)?.factor
+          if (!factor) { return }
+          const grams = getFieldValue('grams')
+          const display = typeof grams === 'number' ? grams / factor : undefined
+          setIssue('')
+          if (!Object.is(display, getFieldValue('massInput'))) {
+            programmaticInput.current = { value: display }
+            setFieldValue('massInput', display)
+          }
+        }}
+      />
+      <Form.Watch
+        field="massInput"
+        onChange={(amount, { getFieldValue, setFieldValue }) => {
+          const programmatic = programmaticInput.current
+          programmaticInput.current = null
+          if (programmatic && Object.is(amount, programmatic.value)) { return }
+
+          const factor = units.find((option) => option.value === getFieldValue('massUnit'))?.factor
+          if (typeof amount !== 'number' || !factor) {
+            setIssue('')
+            setFieldValue('grams', undefined)
+            return
+          }
+
+          const base = amount * factor
+          const nearest = Math.round(base)
+          const tolerance = 2 * Number.EPSILON * Math.max(1, Math.abs(base))
+          const invalid = !Number.isFinite(base) || base < 0 || base > 10_000_000
+            ? 'Масса должна быть от 0 до 10 000 кг'
+            : Math.abs(base - nearest) > tolerance
+            ? 'Точность массы — один грамм'
+            : ''
+          setIssue(invalid)
+          setFieldValue('grams', invalid ? undefined : nearest)
+        }}
+      />
+      <Form.Subscribe>
+        {(values) => <output>{typeof values.grams === 'number' ? `${values.grams} г` : '—'}</output>}
+      </Form.Subscribe>
+    </>
+  )
+}
+
+export function MassExample() {
+  return (
+    <Form initialValue={{ massInput: 1.25, massUnit: 'kg', grams: 1250 }} onSubmit={() => {}}>
+      <MassQuantity />
+    </Form>
+  )
+}
+```
+
+Для расчёта объёма используйте те же наблюдатели для трёх размеров. Множители
+для мм, см и м равны 1, 10 и 1000. В примере допустимы размеры от 0 до 100 м с
+точностью до миллиметра. `Calculated` умножает базовые миллиметры и делит результат
+на 1 000 000. Для 100 мм × 20 см × 0,3 м получится `6 л`. Если очистить один размер
+или ввести значение с неподдерживаемой точностью, объём станет пустым. Округляйте
+только текст объёма через `format`.
+
+Рецепт проверен с Chakra в локальном workspace на `@letar/forms` 3.1.3 и
+использует существующие компоненты. В демо переключите массу из килограммов в
+граммы и обратно. Проверьте `1250` в базе и объём `6 л` при смене единиц размеров.
+
+<a href="https://forms-example.letar.best/examples/calculated#roadmap-quantity" hrefLang="en" target="_blank" rel="noopener noreferrer">Попробовать смену единиц на витрине (EN)</a>
+
+<details>
+<summary>Исходник массы и габаритов</summary>
+<CodeFile path="apps/form-develop-app/src/app/calculated-demo/quantities-demo.tsx" title="calculated-demo/quantities-demo.tsx" />
+</details>
 
 ## Slider
 

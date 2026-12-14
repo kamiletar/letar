@@ -14,11 +14,17 @@ describe('Расчётный счёт', () => {
 
 describe('Расчётный счёт с проверкой по БИК', () => {
   it('принимает валидную пару счёт + БИК', () => {
-    // Сбербанк: БИК 044525225, счёт 40702810038000000001
-    const valid = validateBankAccountWithBik('40702810038000000001', '044525225', false)
-    // Контрольный ключ может не совпадать для тестового номера,
-    // проверяем что функция работает без исключений
-    expect(typeof valid).toBe('boolean')
+    expect(validateBankAccountWithBik('40817810700000000001', '044525225')).toBe(true)
+    expect(zRu.bankAccount('044525225').safeParse('40817810700000000002').success).toBe(false)
+  })
+})
+
+describe('Корреспондентский счёт с проверкой по БИК', () => {
+  it('использует пятый и шестой разряды БИК, включая ведущий ноль', () => {
+    expect(validateBankAccountWithBik('30101810400000000225', '044525225', true)).toBe(true)
+    expect(zRu.corrAccount('044525225').safeParse('30101810400000000225').success).toBe(true)
+    expect(zRu.corrAccount('044525225').safeParse('30101810900000000225').success).toBe(false)
+    expect(zRu.corrAccount('044526225').safeParse('30101810400000000225').success).toBe(false)
   })
 })
 

@@ -1,16 +1,67 @@
 import { ChakraProvider, defaultSystem } from '@chakra-ui/react'
-import { render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type { ReactNode } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 
-import { applyServerErrors, Form, mapServerErrors, useFormRef } from '../../../..'
+import { applyServerErrors, Form, mapServerErrors, useDeclarativeForm, useFormHistory, useFormRef } from '../../../..'
 
 const TestWrapper = ({ children }: { children: ReactNode }) => (
   <ChakraProvider value={defaultSystem}>{children}</ChakraProvider>
 )
 
 describe('FieldEditIntent', () => {
+  it('защищает историю живой формы до первого снимка и после размонтирования поля', async () => {
+    const key = 'edit-intent-sensitive-history'
+    const marker = 'synthetic-password'
+    const initial = { title: 'Первое', credential: { isEdited: true, value: marker } }
+    const observed = vi.fn()
+    function History() {
+      const { form } = useDeclarativeForm()
+      const history = useFormHistory(form, { persist: true, persistKey: key, debounceMs: 5 })
+      observed(history.history)
+      return (
+        <>
+          <output>{JSON.stringify(history.history)}</output>
+          <button type="button" onClick={history.undo} disabled={!history.canUndo}>Назад</button>
+        </>
+      )
+    }
+    const content = (show: boolean) => (
+      <TestWrapper>
+        <Form initialValue={initial} onSubmit={vi.fn()}>
+          <History />
+          <Form.Field.String name="title" label="Название" />
+          {show && (
+            <Form.Field.EditIntent name="credential" displayValue="****" emptyValue="">
+              <Form.Field.Password name="credential.value" />
+            </Form.Field.EditIntent>
+          )}
+        </Form>
+      </TestWrapper>
+    )
+    sessionStorage.setItem(key, JSON.stringify([{ values: initial, timestamp: 0 }]))
+    const { rerender, unmount, container } = render(content(true))
+    try {
+      expect(observed.mock.calls[0][0]).toEqual([])
+      await waitFor(() => expect(sessionStorage.getItem(key)).toBe('[{"values":{"title":"Первое"},"timestamp":0}]'))
+      const password = container.querySelector<HTMLInputElement>('input[type="password"]')!
+      fireEvent.change(password, { target: { value: 'another-synthetic-password' } })
+      rerender(content(false))
+      const title = screen.getByRole('textbox', { name: 'Название' })
+      fireEvent.change(title, { target: { value: 'Второе' } })
+      await waitFor(() => expect(screen.getByRole('button', { name: 'Назад' })).toBeEnabled())
+      expect(JSON.stringify(observed.mock.calls)).not.toContain('synthetic-password')
+      expect(sessionStorage.getItem(key)).not.toContain('credential')
+      fireEvent.click(screen.getByRole('button', { name: 'Назад' }))
+      expect(title).toHaveValue('Первое')
+    } finally {
+      unmount()
+      sessionStorage.removeItem(key)
+      sessionStorage.removeItem(`${key}-index`)
+    }
+  })
+
   describe('view mode', () => {
     it('показывает displayValue и кнопку «Заменить», дочернее поле не смонтировано', () => {
       render(

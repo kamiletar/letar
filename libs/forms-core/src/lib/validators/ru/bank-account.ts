@@ -1,7 +1,7 @@
 /**
  * Валидация расчётного и корреспондентского счёта.
  *
- * Расчётный счёт — 20 цифр, контрольный ключ (3-я цифра) с учётом БИК.
+ * Расчётный счёт — 20 цифр, контрольный ключ (9-я цифра) с учётом БИК.
  * Корр. счёт — 20 цифр, начинается с "301".
  */
 import { z } from 'zod/v4'
@@ -15,7 +15,7 @@ const ACCOUNT_WEIGHTS = [7, 1, 3, 7, 1, 3, 7, 1, 3, 7, 1, 3, 7, 1, 3, 7, 1, 3, 7
  *
  * Алгоритм:
  * 1. Для расч. счёта: последние 3 цифры БИК + 20 цифр счёта = 23 цифры
- * 2. Для корр. счёта: "0" + первые 2 цифры БИК + 20 цифр счёта = 23 цифры
+ * 2. Для корр. счёта: "0" + 5-й и 6-й разряды БИК + 20 цифр счёта = 23 цифры
  */
 export function validateBankAccountWithBik(account: string, bik: string, isCorrAccount = false): boolean {
   const accountDigits = account.replace(/\D/g, '')
@@ -27,7 +27,7 @@ export function validateBankAccountWithBik(account: string, bik: string, isCorrA
   // Формируем 23-значную строку для проверки
   let prefix: string
   if (isCorrAccount) {
-    prefix = `0${bikDigits.slice(0, 2)}` // "0" + первые 2 цифры БИК
+    prefix = `0${bikDigits.slice(4, 6)}` // "0" + 5-й и 6-й разряды БИК
   } else {
     prefix = bikDigits.slice(6, 9) // Последние 3 цифры БИК
   }

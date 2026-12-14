@@ -1,7 +1,7 @@
 'use client'
 
 import { Box, Container, Heading, Text, VStack } from '@chakra-ui/react'
-import { Form } from '@letar/forms'
+import { type AddressProvider, Form } from '@letar/forms'
 import { useState } from 'react'
 import { z } from 'zod/v4'
 
@@ -12,7 +12,7 @@ const AdvancedSchema = z.object({
       data: z.record(z.string(), z.unknown()).optional(),
     })
     .optional()
-    .meta({ ui: { title: 'Address (DaData)', description: 'Start typing to see suggestions (requires API key)' } }),
+    .meta({ ui: { title: 'Address (Suggestions)', description: 'Type 123 to find an address in the demo data' } }),
   addressSimple: z
     .string()
     .optional()
@@ -39,9 +39,20 @@ const AdvancedSchema = z.object({
 
 type AdvancedFormData = z.infer<typeof AdvancedSchema>
 
+const demoAddressCity = 'Training City'
+const demoAddressProvider: AddressProvider = {
+  async getSuggestions(query, options) {
+    if (options?.filters?.city && options.filters.city !== demoAddressCity) { return [] }
+    const value = '123 Example Street'
+    return value.toLowerCase().includes(query.toLowerCase())
+      ? [{ value, label: value, data: { id: 'demo-address' } }]
+      : []
+  },
+}
+
 const initialData: AdvancedFormData = {
   address: undefined,
-  addressSimple: 'г Москва, ул Тверская, д 1',
+  addressSimple: '456 Training Avenue',
   duration: 60,
   durationMinutes: 30,
   appointmentAt: '',
@@ -74,8 +85,14 @@ export default function AdvancedDemoPage() {
                 Address Fields
               </Heading>
               <VStack gap={4} align="stretch">
-                <Form.Field.Address name="address" />
-                <Form.Field.Address name="addressSimple" />
+                <Form.Field.Address
+                  name="address"
+                  provider={demoAddressProvider}
+                  locations={[{ city: demoAddressCity }]}
+                  minChars={3}
+                  debounceMs={200}
+                />
+                <Form.Field.Address name="addressSimple" valueOnly />
               </VStack>
             </Box>
 

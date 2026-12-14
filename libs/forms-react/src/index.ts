@@ -97,6 +97,7 @@ export {
   SensitiveFieldsProvider,
   useRegisterSensitiveField,
   useSensitiveFieldPaths,
+  useSensitiveFieldRegistry,
 } from './lib/sensitive-fields/sensitive-fields-context'
 
 // i18n форм (React-часть; словари и error map — в @letar/forms-core/i18n)

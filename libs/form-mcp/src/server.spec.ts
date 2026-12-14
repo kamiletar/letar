@@ -75,6 +75,70 @@ describe('createFormMcpServer', () => {
       }
     })
 
+    it('Address описывает источники подсказок, фильтры и оба формата значения', async () => {
+      const { client } = await connectedClient()
+      const result = await client.callTool({ name: 'get_field_props', arguments: { fieldType: 'Address' } })
+
+      expect(result.isError).toBeFalsy()
+      const parsed = JSON.parse(textOf(result)) as {
+        fullName: string
+        props?: Array<{
+          name: string
+          default?: string
+          description: string
+        }>
+      }
+      expect(parsed.fullName).toBe('Form.Field.Address')
+      expect(parsed.props?.map((prop) => prop.name).sort()).toEqual(
+        ['debounceMs', 'locations', 'minChars', 'provider', 'token', 'valueOnly'],
+      )
+      expect(parsed.props).toEqual(expect.arrayContaining([
+        expect.objectContaining({ name: 'minChars', default: '3' }),
+        expect.objectContaining({ name: 'debounceMs', default: '300' }),
+        expect.objectContaining({
+          name: 'valueOnly',
+          default: 'false',
+          description: expect.stringMatching(/string.*AddressValue.*\{ value: text \}/),
+        }),
+      ]))
+    })
+
+    it('Schedule описывает видимые дни, копирование, подписи и начальное время', async () => {
+      const { client } = await connectedClient()
+      const result = await client.callTool({ name: 'get_field_props', arguments: { fieldType: 'Schedule' } })
+
+      expect(result.isError).toBeFalsy()
+      const parsed = JSON.parse(textOf(result)) as {
+        fullName: string
+        props?: Array<{
+          name: string
+          default?: string
+          description: string
+        }>
+      }
+      expect(parsed.fullName).toBe('Form.Field.Schedule')
+      expect(parsed.props?.map((prop) => prop.name).sort()).toEqual([
+        'copyToWeekdaysLabel',
+        'dayNames',
+        'days',
+        'defaultCloseTime',
+        'defaultOpenTime',
+        'defaultSchedule',
+        'offLabel',
+        'showCopyToWeekdays',
+        'tooltip',
+      ])
+      expect(parsed.props).toEqual(expect.arrayContaining([
+        expect.objectContaining({ name: 'defaultOpenTime', default: '09:00' }),
+        expect.objectContaining({ name: 'defaultCloseTime', default: '18:00' }),
+        expect.objectContaining({
+          name: 'showCopyToWeekdays',
+          default: 'true',
+          description: expect.stringMatching(/visible Tuesday–Friday/),
+        }),
+      ]))
+    })
+
     it('несуществующее поле — доменная ошибка isError, не Zod-валидация', async () => {
       const { client } = await connectedClient()
 
@@ -97,6 +161,17 @@ describe('createFormMcpServer', () => {
 
       expect(result.isError).toBeFalsy()
       expect(textOf(result)).toContain('Form.Field.String')
+    })
+
+    it('регистрирует ScheduleIntervals из корневого пакета и использует AppForm в примере', async () => {
+      const { client } = await connectedClient()
+      const result = await client.callTool({ name: 'get_field_example', arguments: { fieldType: 'ScheduleIntervals' } })
+
+      expect(result.isError).toBeFalsy()
+      const example = textOf(result)
+      expect(example).toContain("import { ScheduleIntervalsField } from '@letar/forms'")
+      expect(example).toContain('extraFields: { ScheduleIntervals: ScheduleIntervalsField }')
+      expect(example).toContain('<AppForm.Field.ScheduleIntervals name=')
     })
   })
 

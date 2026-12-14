@@ -5,6 +5,7 @@ import { Form } from '@letar/forms'
 import { useState } from 'react'
 import { z } from 'zod/v4'
 import { DemoPageLayout, SubmittedDataPreview } from '../_components'
+import { DependencyInspectorDemo } from './dependency-inspector-demo'
 
 /**
  * Demo schema with all field types
@@ -286,6 +287,14 @@ const initialValues: DemoFormData = {
   },
 }
 
+const partialSchedule = {
+  partialWorkingHours: {
+    monday: { open: '09:00', close: '18:00' },
+    tuesday: null,
+    wednesday: { open: '13:00', close: '14:00' },
+  },
+}
+
 export default function FieldsDemoPage() {
   const [submittedData, setSubmittedData] = useState<DemoFormData | null>(null)
 
@@ -390,7 +399,22 @@ export default function FieldsDemoPage() {
         </VStack>
       </Form>
 
+      <DependencyInspectorDemo />
       <SubmittedDataPreview data={submittedData} />
+      <Form initialValue={partialSchedule} onSubmit={() => {}}>
+        <Form.Field.Schedule
+          name="partialWorkingHours"
+          label="Partial schedule"
+          days={['monday', 'tuesday']}
+          defaultOpenTime="10:00"
+          defaultCloseTime="16:00"
+        />
+        <Form.Subscribe>
+          {(values) => (
+            <pre data-testid="partial-schedule-values">{JSON.stringify(values.partialWorkingHours, null, 2)}</pre>
+          )}
+        </Form.Subscribe>
+      </Form>
     </DemoPageLayout>
   )
 }

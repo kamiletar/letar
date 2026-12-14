@@ -2,6 +2,7 @@
   "extends": "../../tsconfig.next-app.json",
   "compilerOptions": {
     "paths": {
+      "@forms-demo/*": ["../../libs/forms/demo/*"],
       "@/*": ["./src/*"],
       "@letar/chakra-provider": ["../../libs/chakra-provider/src/index.ts"],
       "@letar/env-load": ["../../libs/env-load/src/index.ts"],

@@ -3,6 +3,7 @@ title: Russian Documents
 description: INN, OGRN, BIK, SNILS, passport fields with checksum validation
 ---
 
+import { CodeFile } from '@/components/code-file/code-file'
 import { SkinCodeFile } from '@/components/skin/skin-code-file'
 
 ## Overview
@@ -63,10 +64,16 @@ Ready-to-use fields with input masks, icons, and real-time checksum validation.
 | `Form.Document.KPP`         | 9 characters    | Format check (NNNNPPXXX) |
 | `Form.Document.OGRN`        | 13 digits       | First 12 mod 11          |
 | `Form.Document.BIK`         | 9 digits        | Starts with "04"         |
-| `Form.Document.BankAccount` | 20 digits       | Control key (with BIK)   |
+| `Form.Document.BankDetails` | Bank details | Both accounts with BIK |
+| `Form.Document.BankAccount` | 20 digits       | Length check   |
 | `Form.Document.CorrAccount` | 20 digits       | Starts with "301"        |
 | `Form.Document.SNILS`       | XXX-XXX-XXX YY  | Module 101               |
 | `Form.Document.Passport`    | XX XX XXXXXX    | Format check             |
+| `Form.Document.PlateNumber` | А123ВС77 or А123ВС799 | Format check |
+
+Pair `Form.Document.PlateNumber` with `zRu.plateNumber()` for format validation. The field stores the
+canonical Cyrillic string, for example `А123ВС77`. See [Vehicle registration plate](/en/docs/guides/masks#plate-number)
+for supported formats, the Chakra example, and migration from a custom mask.
 
 ## Custom Document Fields
 
@@ -93,3 +100,226 @@ const FieldCustomDoc = createDocumentField({
 ## Live Example
 
 Try the interactive example on [forms-example.letar.best](https://forms-example.letar.best/examples/documents).
+
+## Bank details [#formdocumentbankdetails]
+
+`Form.Document.BankDetails`
+
+Set `recipientType` to `individual`, `entrepreneur` or `company`. [Open the demo](/demo/documents?lang=en).
+
+`name` sets the path to `{ recipientName, inn?, bik, account, bankName, corrAccount }`.
+Keep numbers as strings. INN is optional for individuals. Use 12 digits for entrepreneurs and
+10 for companies. Changing the BIK rechecks both account checksums.
+
+```tsx
+<Form.Document.BankDetails
+  name="payment"
+  recipientType="individual"
+  banks={[{ bankName: 'Demo Bank', branch: 'North', bik: '049925225', corrAccount: '30101810400000000225' }]}
+/>
+```
+
+Pass a local directory as `banks` to search by bank name, branch, BIK or correspondent account.
+Choose a result to fill the three bank fields. For remote lookup, provide `resolveBank(bik, signal)`
+returning `{ bankName, corrAccount }` or `null`, synchronously or in a Promise. The local directory
+takes precedence for a complete BIK. Manual input remains available if lookup fails.
+Use an up-to-date Bank of Russia directory and repeat validation on the server.
+Checksums cannot prove account ownership.
+
+### Bank of Russia directory
+
+For Next.js on Node.js 24, add this server handler to `app/api/banks/route.ts`.
+It downloads the [Bank of Russia BIK directory](https://www.cbr.ru/psystem/payment_system/) in ED807 format.
+
+```ts
+import { getBankDirectory } from '@letar/forms/validators/ru'
+
+export const dynamic = 'force-dynamic'
+
+export async function GET() {
+  try {
+    return Response.json(await getBankDirectory(), { headers: { 'Cache-Control': 'no-store' } })
+  } catch {
+    return new Response(null, { status: 503, headers: { 'Retry-After': '60' } })
+  }
+}
+```
+
+Fetch `/api/banks` once when opening the form. On success, pass the JSON response's
+`banks` array to `Form.Document.BankDetails` and display its `date`. Search by bank name,
+city, BIK and correspondent account runs locally. Combine terms, for example «Сбербанк Москва». Results cover active credit institutions and branches (types 20 and 30) with
+a BIK starting with 04 and active CRSA accounts starting with 301 that pass the checksum.
+
+The first request after an hour refreshes the process-local cache. If a refresh fails,
+show a warning when `stale: true` indicates a cached copy. It expires 24 hours after
+the last successful download. Keep manual entry available on HTTP 503.
+
+### Parsing pasted bank details [#bank-details-paste]
+
+Collect the text in a dedicated input and start parsing when the user chooses **Parse details**.
+Keep this text in local interface state, then clear it when review opens. Receiving the text,
+parsing it, and reviewing candidates all happen locally. Keep directory lookup and logging separate
+from this flow.
+
+Each line uses a label followed by a colon and a value. The full demo recognizes Russian
+labels such as `Получатель`, `ИНН`, `КПП`, `БИК банка`, `Расчётный счёт` and
+`Корреспондентский счёт`, including short forms `р/с` and `к/с`. It ignores unknown
+labels, preserves leading zeros, and groups different values for the same field.
+Use the labels to distinguish the recipient’s account from the bank’s correspondent account.
+Both must pass their own format and checksum rules against the chosen BIK.
+Checksums establish consistency between the numbers, and account ownership requires separate verification.
+
+This client component uses public Chakra form components and validators. Its local parser covers
+`БИК`, `р/с`, `к/с` and `КПП`. Mount it inside your app’s Chakra provider. Each field starts with
+**Keep current value**, and the manual fields are disabled while you review. KPP is stored under
+`details.kpp`, alongside `details.payment`.
+
+```tsx
+'use client'
+
+import { Form, FormI18nProvider, type BankDetailsValue, useDeclarativeForm } from '@letar/forms'
+import { validateBankAccountWithBik, validateBik, validateKpp } from '@letar/forms/validators/ru'
+import { useState } from 'react'
+
+const labels = {
+  bik: 'BIK choice',
+  account: 'Recipient account choice',
+  corrAccount: 'Correspondent account choice',
+  kpp: 'KPP choice',
+}
+type Key = keyof typeof labels
+type Details = { payment: Partial<BankDetailsValue>; kpp: string }
+const keys = Object.keys(labels) as Key[]
+const aliases = new Map<string, Key>([['бик', 'bik'], ['р/с', 'account'], ['к/с', 'corrAccount'], ['кпп', 'kpp']])
+
+function collectCandidates(text: string): Record<Key, string[]> {
+  const candidates: Record<Key, string[]> = { bik: [], account: [], corrAccount: [], kpp: [] }
+  for (const line of text.split(/\r?\n/)) {
+    const match = /^([^:]+):\s*(.+)$/.exec(line)
+    const key = match && aliases.get(match[1].trim().toLowerCase())
+    const value = match?.[2].replace(/\s/g, '').toUpperCase()
+    if (key && value && !candidates[key].includes(value)) candidates[key].push(value)
+  }
+  return candidates
+}
+
+function PasteReview({ onReview }: { onReview: (open: boolean) => void }) {
+  const { form } = useDeclarativeForm()
+  const [text, setText] = useState('')
+  const [candidates, setCandidates] = useState<Record<Key, string[]> | null>(null)
+  const [selected, setSelected] = useState<Partial<Record<Key, string>>>({})
+
+  function close() {
+    setCandidates(null)
+    setSelected({})
+    onReview(false)
+  }
+
+  if (!candidates) {
+    return (
+      <>
+        <label>Pasted bank details<textarea value={text} onChange={(event) => setText(event.target.value)} /></label>
+        <button type="button" disabled={!text.trim()} onClick={() => {
+          setCandidates(collectCandidates(text))
+          setText('')
+          onReview(true)
+        }}>Parse details</button>
+      </>
+    )
+  }
+
+  const current = form.getFieldValue('details') as Details
+  const bik = selected.bik || current.payment.bik || ''
+  const options: Record<Key, string[]> = {
+    bik: candidates.bik.filter(validateBik),
+    account: candidates.account.filter((value) =>
+      /^\d{20}$/.test(value) && validateBik(bik) && validateBankAccountWithBik(value, bik)
+    ),
+    corrAccount: candidates.corrAccount.filter((value) =>
+      /^301\d{17}$/.test(value) && validateBik(bik) && validateBankAccountWithBik(value, bik, true)
+    ),
+    kpp: candidates.kpp.filter(validateKpp),
+  }
+  const chosen = keys.filter((key) => options[key].includes(selected[key] ?? ''))
+
+  return (
+    <fieldset>
+      <legend>Review bank details</legend>
+      {keys.map((key) => (
+        <label key={key}>
+          {labels[key]}
+          <select value={chosen.includes(key) ? selected[key] : ''} onChange={(event) => {
+            setSelected({ ...selected, [key]: event.target.value })
+          }}>
+            <option value="">Keep current value</option>
+            {options[key].map((value) => <option key={value}>{value}</option>)}
+          </select>
+        </label>
+      ))}
+      <button type="button" disabled={!chosen.length} onClick={() => {
+        const next = { ...current, payment: { ...current.payment } }
+        for (const key of chosen) {
+          const value = selected[key]
+          if (value === undefined) continue
+          if (key === 'kpp') next.kpp = value
+          else next.payment[key] = value
+        }
+        form.setFieldValue('details', next)
+        close()
+      }}>Apply selected</button>
+      <button type="button" onClick={close}>Cancel paste</button>
+    </fieldset>
+  )
+}
+
+export function BankDetailsPasteExample() {
+  const [reviewing, setReviewing] = useState(false)
+  const initialValue = { details: { payment: { recipientName: 'Training recipient' }, kpp: '' } }
+
+  return (
+    <FormI18nProvider locale="en">
+      <Form initialValue={initialValue}>
+        <fieldset disabled={reviewing}>
+          <Form.Document.BankDetails name="details.payment" recipientType="individual" />
+          <Form.Document.KPP name="details.kpp" label="Recipient KPP" />
+        </fieldset>
+        <PasteReview onReview={setReviewing} />
+      </Form>
+    </FormI18nProvider>
+  )
+}
+```
+
+Use this fictional input in the example:
+
+```text
+Получатель: Учебный получатель
+БИК: 040000000
+БИК: 040000001
+р/с: 00000000000000000000
+к/с: 30100000000000000006
+```
+
+1. Choose **Parse details** and leave the two BIK values unselected. The example keeps the current
+   form value while the choice is open.
+2. Select `040000001`. The recipient’s account number fails its checksum for that BIK. Select
+   `040000000` to see both accounts available. They are separate choices.
+3. Select both accounts and choose **Apply selected**. The form updates BIK and both accounts in one
+   write and preserves the recipient’s name and KPP. **Cancel paste** closes the comparison and
+   preserves the current form values.
+
+The showcase provides the full confirmation flow. Before pasting, enter a manual recipient name.
+Filled fields require explicit confirmation. A field you edit during review keeps that edit even
+if you restore its earlier value before applying. When a candidate cannot be validated, cancel
+and paste corrected text or enter the field manually.
+
+The full review was verified in Chakra in the local `@letar/forms` 3.1.3 workspace with FM-072
+changes from `85f611477`. Its parser and review implementation are internal workspace modules.
+The code above composes existing public APIs with application-local parsing.
+
+<a href="https://forms-example.letar.best/examples/documents#roadmap-paste-details" hrefLang="en" target="_blank" rel="noopener noreferrer">Try pasting bank details in the showcase</a>
+
+<details>
+<summary>Bank details review sandbox source</summary>
+<CodeFile path="libs/forms/demo/bank-details-paste.tsx" title="bank-details-paste.tsx" />
+</details>

@@ -6,7 +6,7 @@ import type { UseFormHistoryResult } from './types'
 
 export interface HistoryControlsProps {
   /** Результат useFormHistory */
-  history: UseFormHistoryResult
+  history: Pick<UseFormHistoryResult, 'undo' | 'redo' | 'canUndo' | 'canRedo' | 'currentIndex' | 'historyLength'>
   /** Показать счётчик (N/M) */
   showCounter?: boolean
   /** Размер кнопок */
@@ -47,7 +47,7 @@ export function HistoryControls({ history, showCounter = true, size = 'sm' }: Hi
       </IconButton>
       {showCounter && (
         <Text fontSize="xs" color="fg.muted" minW="40px" textAlign="center">
-          {history.currentIndex + 1}/{history.historyLength}
+          {history.historyLength === 0 ? 0 : history.currentIndex + 1}/{history.historyLength}
         </Text>
       )}
     </HStack>

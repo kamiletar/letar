@@ -11,8 +11,7 @@ test.describe('Fields Demo', () => {
 
   test.beforeEach(async ({ page }) => {
     await page.goto('/fields-demo')
-    // Wait for form to load
-    await page.locator('form').waitFor()
+    await getField(page, 'name').waitFor()
   })
 
   test('should display all field types', async ({ page }) => {
@@ -517,6 +516,45 @@ test.describe('Fields Demo', () => {
   })
 
   test.describe('Schedule Field', () => {
+    test('показывает локализованное предупреждение и фокус переключателя', async ({ page }) => {
+      const field = page.locator('[data-field-name="partialWorkingHours"]')
+      const copy = field.getByRole('button', { name: /Copy Monday to Tuesday|Копировать часы понедельника → Вторник/ })
+      await expect.poll(async () => {
+        await copy.press('Enter')
+        return JSON.parse(await page.getByTestId('partial-schedule-values').innerText()).tuesday?.open
+      }).toBe('09:00')
+      await copy.focus()
+      await page.keyboard.press('Tab')
+      const toggle = field.getByRole('checkbox', { name: /^(Понедельник|Monday)$/ })
+      await expect(toggle).toBeFocused()
+      const track = field.locator('[data-day="monday"] [data-schedule-track]')
+      await expect(track).toHaveCSS('outline-style', 'solid')
+      const start = field.getByRole('textbox', { name: /^(Понедельник, начало|Monday, start)$/ })
+      const end = field.getByRole('textbox', { name: /^(Понедельник, конец|Monday, end)$/ })
+      await end.fill('08:00')
+      const message = /Время окончания должно быть позже времени начала|End time must be after start time/
+      await expect(field.getByRole('status')).toHaveText(message)
+      await expect(start).toHaveAccessibleDescription(message)
+      await expect(end).toHaveAccessibleDescription(message)
+      await end.fill('19:00')
+      await expect(field.getByRole('status')).toBeEmpty()
+      await expect(start).not.toHaveAttribute('aria-invalid', 'true')
+    })
+
+    test('копирование в видимый вторник сохраняет скрытую среду', async ({ page }) => {
+      const field = page.locator('[data-field-name="partialWorkingHours"]')
+      const copy = field.getByRole('button', { name: /Copy Monday to Tuesday|Копировать часы понедельника → Вторник/ })
+      const values = page.getByTestId('partial-schedule-values')
+      await expect.poll(async () => {
+        await copy.press('Enter')
+        return JSON.parse(await values.innerText())
+      }).toEqual({
+        monday: { open: '09:00', close: '18:00' },
+        tuesday: { open: '09:00', close: '18:00' },
+        wednesday: { open: '13:00', close: '14:00' },
+      })
+    })
+
     test('should display schedule field with all days', async ({ page }) => {
       // Schedule field should be visible - scroll to it first
       const scheduleField = page.locator('[data-field-name="workingHours"]')
@@ -524,13 +562,13 @@ test.describe('Fields Demo', () => {
       await expect(scheduleField).toBeVisible()
 
       // All days should be visible (using data-day attribute for reliability)
-      await expect(page.locator('[data-day="monday"]')).toBeVisible()
-      await expect(page.locator('[data-day="tuesday"]')).toBeVisible()
-      await expect(page.locator('[data-day="wednesday"]')).toBeVisible()
-      await expect(page.locator('[data-day="thursday"]')).toBeVisible()
-      await expect(page.locator('[data-day="friday"]')).toBeVisible()
-      await expect(page.locator('[data-day="saturday"]')).toBeVisible()
-      await expect(page.locator('[data-day="sunday"]')).toBeVisible()
+      await expect(scheduleField.locator('[data-day="monday"]')).toBeVisible()
+      await expect(scheduleField.locator('[data-day="tuesday"]')).toBeVisible()
+      await expect(scheduleField.locator('[data-day="wednesday"]')).toBeVisible()
+      await expect(scheduleField.locator('[data-day="thursday"]')).toBeVisible()
+      await expect(scheduleField.locator('[data-day="friday"]')).toBeVisible()
+      await expect(scheduleField.locator('[data-day="saturday"]')).toBeVisible()
+      await expect(scheduleField.locator('[data-day="sunday"]')).toBeVisible()
     })
 
     test('should toggle day on/off', async ({ page }) => {
@@ -539,21 +577,21 @@ test.describe('Fields Demo', () => {
       await scheduleField.scrollIntoViewIfNeeded()
 
       // Saturday is initially off (Day off text visible)
-      const saturdayRow = page.locator('[data-day="saturday"]')
+      const saturdayRow = scheduleField.locator('[data-day="saturday"]')
       await saturdayRow.scrollIntoViewIfNeeded()
 
       // Find the switch for Saturday and click it (use the Switch.Root, not hidden input)
-      const saturdaySwitch = page.locator('[data-switch="saturday"]')
-      await saturdaySwitch.click()
+      const saturdaySwitch = scheduleField.locator('[data-switch="saturday"]')
+      await saturdaySwitch.press('Space')
 
       // After clicking, time inputs should appear
       await expect(saturdayRow.locator('input[type="time"]').first()).toBeVisible()
 
       // Click again to turn off
-      await saturdaySwitch.click()
+      await saturdaySwitch.press('Space')
 
       // Should show "Day off" again
-      await expect(page.getByText('Day off').first()).toBeVisible()
+      await expect(saturdayRow.getByText(/^(Day off|Выходной)$/)).toBeVisible()
     })
 
     test('should change time values', async ({ page }) => {
@@ -562,7 +600,7 @@ test.describe('Fields Demo', () => {
       await scheduleField.scrollIntoViewIfNeeded()
 
       // Find Monday's time inputs
-      const mondayRow = page.locator('[data-day="monday"]')
+      const mondayRow = scheduleField.locator('[data-day="monday"]')
       await mondayRow.scrollIntoViewIfNeeded()
       const timeInputs = mondayRow.locator('input[type="time"]')
 
@@ -577,7 +615,11 @@ test.describe('Fields Demo', () => {
 
     test('should show copy to weekdays button when Monday has schedule', async ({ page }) => {
       // "Copy Mon to weekdays" button should be visible
-      await expect(page.getByRole('button', { name: /copy mon to weekdays/i })).toBeVisible()
+      await expect(
+        page.getByRole('button', {
+          name: /Copy Monday to visible weekdays|Копировать часы понедельника в видимые будни/,
+        }),
+      ).toBeVisible()
     })
 
     test('should copy Monday schedule to all weekdays', async ({ page }) => {
@@ -586,26 +628,82 @@ test.describe('Fields Demo', () => {
       await scheduleField.scrollIntoViewIfNeeded()
 
       // Set Monday to specific times
-      const mondayRow = page.locator('[data-day="monday"]')
+      const mondayRow = scheduleField.locator('[data-day="monday"]')
       await mondayRow.scrollIntoViewIfNeeded()
       const mondayTimeInputs = mondayRow.locator('input[type="time"]')
-      await mondayTimeInputs.first().fill('08:00')
+      await expect(async () => {
+        await mondayTimeInputs.first().fill('07:00')
+        await mondayTimeInputs.first().fill('08:00')
+        await expect(mondayTimeInputs.first()).toHaveAttribute('value', '08:00', { timeout: 1000 })
+      }).toPass({ timeout: 10000 })
       await mondayTimeInputs.nth(1).fill('17:00')
 
       // Click copy to weekdays
-      await page.getByRole('button', { name: /copy mon to weekdays/i }).click()
+      await page.getByRole('button', {
+        name: /Copy Monday to visible weekdays|Копировать часы понедельника в видимые будни/,
+      }).click()
 
       // Tuesday should now have the same times
-      const tuesdayRow = page.locator('[data-day="tuesday"]')
+      const tuesdayRow = scheduleField.locator('[data-day="tuesday"]')
       const tuesdayTimeInputs = tuesdayRow.locator('input[type="time"]')
       await expect(tuesdayTimeInputs.first()).toHaveValue('08:00')
       await expect(tuesdayTimeInputs.nth(1)).toHaveValue('17:00')
 
       // Friday should also have the same times
-      const fridayRow = page.locator('[data-day="friday"]')
+      const fridayRow = scheduleField.locator('[data-day="friday"]')
       const fridayTimeInputs = fridayRow.locator('input[type="time"]')
       await expect(fridayTimeInputs.first()).toHaveValue('08:00')
       await expect(fridayTimeInputs.nth(1)).toHaveValue('17:00')
     })
   })
+})
+
+test('dependency inspector lists explicit links, focuses the source, and reports a hidden required field', async ({ page }) => {
+  await page.goto('/fields-demo')
+  const example = page.getByRole('region', { name: 'Dependency inspector example' })
+  const toggle = example.getByRole('button', { name: 'Show dependencies' })
+  await expect(example.getByRole('list', { name: 'Dependency links' })).toHaveCount(0)
+  await toggle.press('Enter')
+
+  const list = example.getByRole('list', { name: 'Dependency links' })
+  const graph = example.getByRole('img', { name: 'Dependency graph' })
+  await expect(list).toBeVisible()
+  await expect(graph).toBeVisible()
+  const listedEdges = list.getByTestId('dependency-edge')
+  const drawnEdges = graph.getByTestId('dependency-graph-edge')
+  await expect(listedEdges).toHaveCount(5)
+  await expect(drawnEdges).toHaveCount(5)
+  for (const [index, listedEdge] of (await listedEdges.all()).entries()) {
+    for (const attribute of ['data-source', 'data-target', 'data-kind']) {
+      await expect(drawnEdges.nth(index)).toHaveAttribute(attribute, (await listedEdge.getAttribute(attribute)) ?? '')
+    }
+  }
+  await expect(listedEdges.filter({ hasText: 'routeDestination' })).toHaveAttribute('data-kind', 'dependsOn')
+  await expect(listedEdges.filter({ hasText: 'routeLabel' })).toHaveAttribute('data-kind', 'calculated')
+
+  const cycles = example.getByRole('list', { name: 'Cycles' })
+  await expect(cycles).toContainText('loopA → loopB → loopA')
+  await expect(cycles).not.toContainText('routeMode')
+  const unknown = example.getByRole('list', { name: 'Unknown dependencies' })
+  await expect(unknown).toContainText('dynamicScore')
+  await expect(unknown).toContainText('Dynamic source')
+  await expect(unknown).toContainText('missingFlag')
+  await expect(unknown).toContainText('Source not described')
+  await expect(graph).not.toContainText('missingFlag')
+
+  await list.getByRole('button', { name: 'Focus routeMode for routeLabel' }).press('Enter')
+  await expect(example.getByRole('combobox', { name: 'Routing mode' })).toBeFocused()
+  await list.getByRole('button', { name: 'Focus loopA for loopB' }).press('Enter')
+  await expect(example.getByRole('status').filter({ hasText: 'Source loopA is unavailable' })).toBeVisible()
+
+  const submit = example.getByRole('button', { name: 'Check configuration' })
+  await submit.press('Enter')
+  await expect(example.getByText('A required field is hidden', { exact: true })).toBeVisible()
+  await expect(example.getByText('Enter the inspection code.', { exact: true })).toBeVisible()
+  await expect(example.getByText('Configuration accepted.', { exact: true })).toHaveCount(0)
+  await example.getByText('Show inspection code', { exact: true }).click()
+  await expect(example.getByRole('checkbox', { name: 'Show inspection code' })).toBeChecked()
+  await example.getByRole('textbox', { name: 'Inspection code' }).fill('DEMO')
+  await submit.press('Enter')
+  await expect(example.getByText('Configuration accepted.', { exact: true })).toBeVisible()
 })

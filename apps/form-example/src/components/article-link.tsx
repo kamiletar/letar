@@ -50,8 +50,9 @@ const guides: Record<string, string> = {
   '/examples/zenstack': 'guides/zenstack-plugin',
 }
 
-export function ArticleLink() {
-  const guide = guides[usePathname()]
+export function ArticleLink({ guidePath, label = 'Guide' }: { guidePath?: string; label?: string }) {
+  const pathname = usePathname()
+  const guide = guidePath ?? guides[pathname]
 
   if (!guide) {
     return null
@@ -68,7 +69,7 @@ export function ArticleLink() {
     >
       <HStack gap={1.5}>
         <LuBookOpen />
-        <Text>Guide</Text>
+        <Text>{label}</Text>
       </HStack>
     </Link>
   )

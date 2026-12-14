@@ -107,8 +107,61 @@ Chakra v2.40.1 сохраняет восстановленную копию до
 Компонент сводки ошибок:
 
 ```tsx
-<Form.Errors title="Исправьте:" showFieldNames />
+<Form.Errors title="Исправьте:" resolveFieldNavigation={resolveFieldNavigation} />
 ```
+
+В Chakra-адаптере `resolveFieldNavigation(path)` возвращает действие для известного поля.
+Откройте панель, дождитесь монтирования контрола и переведите фокус. Для строк массива
+сохраните ключ строки при валидации и повторно сверьте его после монтирования.
+Если поле недоступно, верните `false`.
+
+### Переход от ошибки к полю
+
+Свойство `resolveFieldNavigation` доступно в адаптере Chakra, `@letar/forms`. В рецепте используется локальная реализация FM-101 поверх версии 3.1.3. Перед подключением проверьте наличие свойства в типах установленного пакета.
+
+Допустим, у двух получателей, Альфы и Беты, не заполнен email. Валидация возвращает одно сообщение **Email is required** для `rows[0].email` и `rows[1].email`. При валидации сохраните соответствие путей ошибок постоянным ключам строк, например `{ 'rows[0].email': 'alpha', 'rows[1].email': 'beta' }`. При перестановке строк храните это соответствие вместе с показанными ошибками.
+
+```tsx
+import { Form } from '@letar/forms'
+import type { FormErrorsProps } from '@letar/forms'
+
+type ErrorPath = 'rows[0].email' | 'rows[1].email'
+type Destination = { tab: 'details'; step: number; rowId: string }
+
+type NavigationProps = {
+  validatedRowIds: Readonly<Partial<Record<ErrorPath, string>>>
+  hasRow: (id: string) => boolean
+  show: (destination: Destination) => void
+  whenMounted: (id: string, signal: AbortSignal) => Promise<HTMLInputElement | null>
+}
+
+export function NavigateErrors({ validatedRowIds, hasRow, show, whenMounted }: NavigationProps) {
+  const resolveFieldNavigation: FormErrorsProps['resolveFieldNavigation'] = (path) => {
+    if (path !== 'rows[0].email' && path !== 'rows[1].email') return undefined
+    const rowId = validatedRowIds[path]
+    if (!rowId) return undefined
+
+    return async (signal) => {
+      if (signal.aborted || !hasRow(rowId)) return false
+      const mounted = whenMounted(rowId, signal)
+      show({ tab: 'details', step: 0, rowId })
+      const control = await mounted
+      if (signal.aborted || !hasRow(rowId) || !control?.isConnected || control.disabled) return false
+      control.scrollIntoView({ block: 'center' })
+      control.focus({ preventScroll: true })
+      return control.ownerDocument.activeElement === control
+    }
+  }
+
+  return <Form.Errors resolveFieldNavigation={resolveFieldNavigation} />
+}
+```
+
+Разместите `NavigateErrors` внутри формы. В `show` откройте вкладку с полями и выберите шаг «Получатели». Реализуйте `whenMounted` через callback ref по ключу строки. Он возвращает текущий ввод после открытия панели или `null`, если переход отменён либо поле не может смонтироваться. Для составного поля зарегистрируйте конкретный ввод даты, времени или другой контрол, который должен получить фокус. `hasRow` проверяет текущие данные формы.
+
+Переместите Бету выше Альфы и нажмите Enter на кнопке **Перейти к полю** у второй ошибки. Откроется вкладка, фокус перейдёт в email Беты. Если Бета удалена или ввод недоступен, фокус останется в сводке, появится сообщение **Поле больше недоступно**. После изменения состава строк повторите валидацию, чтобы обновить ошибки. Общая ошибка без пути остаётся текстом без кнопки перехода.
+
+<a href="https://forms-example.letar.best/examples/server-errors#roadmap-error-navigation" hrefLang="en" target="_blank" rel="noopener noreferrer">Попробовать переход к полю на витрине (EN)</a>
 
 ## Submit
 

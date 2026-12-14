@@ -74,7 +74,69 @@ describe('useFormPersistence', () => {
     })
 
     afterEach(() => {
+      vi.restoreAllMocks()
       vi.useRealTimers()
+    })
+
+    it('отличает сбой записи от последнего успеха и повторяет только свежий отфильтрованный снимок', () => {
+      const { result } = renderHook(
+        () => useFormPersistence<{ title: string; password: string }>({ key: TEST_KEY, excludeFields: ['password'] }),
+        { wrapper: TestWrapper },
+      )
+      expect(result.current.status).toBe('idle')
+
+      act(() => result.current.saveValues({ title: 'Первый', password: 'secret' }))
+      expect(result.current.status).toBe('pending')
+      act(() => vi.advanceTimersByTime(500))
+      expect(result.current.status).toBe('saved')
+      const firstSavedAt = result.current.savedAt
+      const firstDraft = localStorage.getItem(STORAGE_KEY)
+
+      const write = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+        throw new DOMException('Storage full', 'QuotaExceededError')
+      })
+      act(() => result.current.saveValues({ title: 'Второй', password: 'secret' }))
+      expect(result.current.status).toBe('pending')
+      act(() => vi.advanceTimersByTime(500))
+      expect(result.current.status).toBe('error')
+      expect(result.current.failure).toBe('storage')
+      expect(result.current.savedAt).toBe(firstSavedAt)
+      expect(localStorage.getItem(STORAGE_KEY)).toBe(firstDraft)
+
+      act(() => result.current.saveValues({ title: 'Последний', password: 'another secret' }))
+      act(() => vi.advanceTimersByTime(500))
+      act(() => result.current.saveValues({ title: 'Последний', password: 'secret changed' }))
+      expect(result.current.status).toBe('error')
+
+      write.mockRestore()
+      act(() => result.current.retry())
+      expect(result.current.status).toBe('saved')
+      expect(result.current.failure).toBeNull()
+      expect(result.current.savedAt).toBeGreaterThan(firstSavedAt!)
+      expect(JSON.parse(localStorage.getItem(STORAGE_KEY)!).data).toEqual({ title: 'Последний' })
+    })
+
+    it('после ошибки сериализации отменяет предыдущие отложенные данные и ждёт новой правки', () => {
+      const { result } = renderHook(() => useFormPersistence<{ title: unknown }>({ key: TEST_KEY }), {
+        wrapper: TestWrapper,
+      })
+      act(() => result.current.saveValues({ title: 'Не должен записаться' }))
+      act(() => result.current.saveValues({ title: BigInt(1) }))
+      expect(result.current.status).toBe('error')
+      expect(result.current.failure).toBe('serialization')
+
+      act(() => {
+        result.current.retry()
+        window.dispatchEvent(new Event('pagehide'))
+        vi.runAllTimers()
+      })
+      expect(result.current.status).toBe('error')
+      expect(localStorage.getItem(STORAGE_KEY)).toBeNull()
+
+      act(() => result.current.saveValues({ title: 'Исправлено' }))
+      act(() => vi.advanceTimersByTime(500))
+      expect(result.current.status).toBe('saved')
+      expect(JSON.parse(localStorage.getItem(STORAGE_KEY)!).data).toEqual({ title: 'Исправлено' })
     })
 
     it('сохраняет значения в localStorage с debounce', () => {

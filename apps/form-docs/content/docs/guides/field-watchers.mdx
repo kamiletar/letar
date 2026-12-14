@@ -26,6 +26,7 @@ interface FieldChangeApi {
 
 import { DemoContainer } from '@/components/demo-container'
 import { SkinCodeFile } from '@/components/skin/skin-code-file'
+import { CodeFile } from '@/components/code-file/code-file'
 
 <DemoContainer demo="field-watchers" height={600} />
 
@@ -164,6 +165,111 @@ Now:
 `Form.When` controls **visibility** — show/hide fields based on a value. `Form.Watch` and `onFieldChange` control **values** — update other fields when one changes. They complement each other.
 
 ---
+
+## Confirm provider autofill
+
+The Chakra adapter exposes `ProviderAutofillReview`. This recipe uses the local FM-071 implementation on top of `@letar/forms` 3.1.3. Check your installed types for this export.
+
+| Mechanism | Who supplies the values | What changes |
+| --- | --- | --- |
+| [Browser autocomplete](/en/docs/guides/smart-autofill) | The browser uses its stored data and the field's `autocomplete` hint | A browser suggestion fills the field |
+| [Dependent lists](/en/docs/guides/dependent-selects) | A `dependsOn` loader receives the parent value | The field gets a filtered list of options |
+| Provider review | Your bank or address provider suggests values for allowed paths | The form applies the values the user selected |
+
+Keep the browser hints on the relevant fields. For provider proposals, pass an explicit allowlist to the panel and give each source a stable ID. A change of source invalidates a stale response and clears the old selection.
+
+```tsx
+import { ProviderAutofillReview, type ProviderAutofillReviewProps } from '@letar/forms'
+
+const keys = ['bankName', 'corrAccount'] as const
+type Key = (typeof keys)[number]
+type Payment = Record<Key, string>
+type BankCode = 'DEMO-A' | 'DEMO-B'
+const banks: Record<BankCode, Payment> = {
+  'DEMO-A': { bankName: 'Training Bank A', corrAccount: 'DEMO-CORR-A' },
+  'DEMO-B': { bankName: 'Training Bank B', corrAccount: 'DEMO-CORR-B' },
+}
+const labels: Record<Key, string> = {
+  bankName: 'Bank name',
+  corrAccount: 'Correspondent account',
+}
+
+export function BankReview({
+  bankCode, payment, edits, resetKey, readPayment, writePayment,
+}: {
+  bankCode?: BankCode
+  payment: Payment
+  edits: Partial<Record<Key, number>>
+  resetKey: string | number
+  readPayment: () => Payment
+  writePayment: (payment: Payment, operation: 'apply' | 'undo') => void
+}) {
+  const source: ProviderAutofillReviewProps['source'] = bankCode
+    ? {
+      id: bankCode,
+      async load(signal) {
+        await new Promise((resolve) => setTimeout(resolve, bankCode === 'DEMO-A' ? 800 : 80))
+        if (signal.aborted) return []
+        return keys.map((key) => ({ path: `payment.${key}`, value: banks[bankCode][key] }))
+      },
+    }
+    : undefined
+
+  return (
+    <ProviderAutofillReview
+      source={source}
+      fields={keys.map((key) => ({
+        path: `payment.${key}`, label: labels[key], value: payment[key],
+        edited: Boolean(edits[key]), editRevision: edits[key] ?? 0,
+      }))}
+      resetKey={resetKey}
+      onWrite={(changes, operation) => {
+        const next = { ...readPayment() }
+        for (const key of keys) {
+          const change = changes.find(({ path }) => path === `payment.${key}`)
+          if (change) next[key] = typeof change.value === 'string' ? change.value : ''
+        }
+        writePayment(next, operation)
+      }}
+    />
+  )
+}
+```
+
+Connect `payment` to current form values, for example through `Form.Subscribe`. Increase `editRevision` on every manual edit, even if a later edit restores the old text. In `writePayment` replace the whole payment group once and validate it once. Applying or undoing proposals leaves the manual edit counters unchanged. Change `resetKey` on a form reset, record switch or allowlist change.
+
+An untouched empty field with a single proposal is selected automatically. A filled value, including zero or `false`, stays unchanged until chosen. An edit during loading or review removes that field from the selection. **Cancel review** closes the review without writing values. **Undo autofill** restores the latest applied group until another manual edit invalidates that undo. If a provider fails, resolve the source issue and reopen the review. Unavailable providers can be represented by `undefined`.
+
+For an address, build the source from `AddressValue.data` after the user picks a suggestion. The app maps the provider's metadata. A manual text edit can leave only `address.value`, in which case there is no provider proposal.
+
+```tsx
+import type { AddressValue, ProviderAutofillReviewProps } from '@letar/forms'
+
+export function addressSource(address?: AddressValue): ProviderAutofillReviewProps['source'] {
+  const { id, city, postalCode } = address?.data ?? {}
+  if (typeof id !== 'string') return undefined
+
+  return {
+    id: 'address:' + id,
+    load(signal) {
+      if (signal.aborted) return []
+      return [
+        ...(typeof city === 'string' ? [{ path: 'shipping.city', value: city }] : []),
+        ...(typeof postalCode === 'string' ? [{ path: 'shipping.postalCode', value: postalCode }] : []),
+      ]
+    },
+  }
+}
+```
+
+In the showcase, type a manual **Bank name**, select **Bank A** and start **Review suggestions**. Switch to **Bank B** before the previous request completes and review again. The old response has no effect. Keep your manual name and use **Apply selected** for `DEMO-CORR-B`. The selection count reflects what will be written. **Undo autofill** restores the previous group, and **Restart example** clears the scenario. In the address example select **Training Street, 9**. The proposal shows **Training City** and postal code **000000**.
+
+<a href="https://forms-example.letar.best/examples/autofill#roadmap-confirm-autofill" hrefLang="en" target="_blank" rel="noopener noreferrer">Try provider autofill review in the showcase</a>
+
+<details>
+<summary>Bank and address example source</summary>
+<CodeFile path="apps/form-develop-app/src/app/provider-autofill-demo/page.tsx" title="provider-autofill-demo/page.tsx" />
+</details>
 
 ## Live Example
 

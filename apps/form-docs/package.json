@@ -1,6 +1,6 @@
 {
   "name": "form-docs",
-  "version": "0.6.49",
+  "version": "0.6.50",
   "private": true,
   "type": "module",
   "nx": {
@@ -10,11 +10,13 @@
       "@letar/chakra-provider",
       "@letar/analytics",
       "@letar/seo",
-      "@letar/glitchtip"
+      "@letar/glitchtip",
+      "@letar/theme-check"
     ]
   },
   "dependencies": {
     "@letar/forms-core": "workspace:*",
-    "@letar/glitchtip": "workspace:*"
+    "@letar/glitchtip": "workspace:*",
+    "@letar/theme-check": "workspace:*"
   }
 }

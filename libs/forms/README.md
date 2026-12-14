@@ -467,6 +467,9 @@ applyServerErrors(form, mapped)
 <FormDependsOn field="type" cases={{ person: <PersonFields />, company: <CompanyFields /> }} />
 ```
 
+Для сравнения с последним сохранением и восстановления одного поля по стабильному ключу
+используйте `comparePath` и `restorePath`. Описание и ограничения приведены в [истории формы](./docs/history.md).
+
 ---
 
 ## Установка
@@ -594,6 +597,12 @@ const AppForm = createForm({
 <Form.Field.Address name="address" token="dadata-token" />
 ```
 
+Ручной ввод сохраняется сразу, в том числе без провайдера. С `valueOnly` поле сохраняет строку,
+по умолчанию — объект `{ value: текст }`. Очистка передаёт `''` или `{ value: '' }`.
+Явный выбор подсказки добавляет в объект её `data`, следующая ручная правка удаляет эти данные.
+Если нужен обязательный выбор подсказки, проверьте наличие `data` в схеме формы.
+Сброс отображает новое значение и закрывает подсказки без поиска.
+
 Для других сервисов — реализуйте интерфейс `AddressProvider`:
 
 ```typescript
@@ -658,8 +667,11 @@ import { FieldString, FieldTextarea } from '@letar/forms/fields/text'
 @letar/forms-react   React + TanStack Form, ноль UI-библиотек — сборка поля (createField,
                      FieldWrapper, error boundary), контекст формы, хуки поля
         ↑
-@letar/forms         Chakra-скин — chakraUIKit + 64 поля
+@letar/forms         Chakra-скин — chakraUIKit + 67 полей
 ```
+
+Для недель с перерывами и ночными сменами подключите [ScheduleIntervalsField](./docs/schedule-intervals.md)
+через `createForm({ extraFields })`.
 
 Зависимость идёт внутрь (Clean Architecture / DIP): не ядро зависит от React, а скин — от
 абстракций нижних слоёв.
@@ -693,11 +705,16 @@ export const { createField, FieldErrorBoundary, FieldWrapper } = createFieldPrim
 <Form
   initialValue={data}
   onSubmit={handleSubmit}
-  persistence={{ key: 'my-form', excludeFields: ['password', 'cvv'] }}
+  persistence={{ key: 'my-form', showStatus: true, excludeFields: ['password', 'cvv'] }}
 >
   ...
 </Form>
 ```
+
+В Chakra `showStatus` выводит состояние локального черновика и кнопку повтора при сбое
+хранилища. Повтор использует последнюю разрешённую копию и не вызывает отправку формы.
+Для собственного интерфейса доступны `status`, `failure`, `savedAt` и `retry()`
+из `useFormPersistence`. Показывайте время как подтверждение только при `status === 'saved'`.
 
 ⛔ **Чувствительные поля** (пароль, номер карты, CVV, срок действия) — через `excludeFields`,
 они никогда не попадают в сохранённый снимок. Подробнее и полный список опций —

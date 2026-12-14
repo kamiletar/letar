@@ -20,7 +20,12 @@
 grep -rl '"theme:check"' apps/*/project.json
 ```
 
-<!-- doc-count: {"cmd": "grep -rl 'theme:check' apps/*/project.json | wc -l", "expect": 8} -->
+<!-- doc-count: {"cmd": "grep -rl 'theme:check' apps/*/project.json | wc -l", "expect": 11} -->
+
+**2026-12-14.** После подключения `form-docs` гейт есть у 11 приложений. В счёт также входят
+`flora` и `letar-landing`. В `form-docs`
+две находки первого прогона добавлены в allowlist по конкретным файлам и значениям.
+Это учебное значение ColorPicker и запасной цвет рамки iframe снаружи Chakra.
 
 ⚠️ **2026-09-24 — восьмое: `archetest`.** 30 находок первого прогона, реальных багов ноль, все три
 класса исключений плюс новый практический случай: **категориальная палитра данных** (у каждой из

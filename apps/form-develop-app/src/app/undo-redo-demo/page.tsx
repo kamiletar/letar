@@ -1,21 +1,50 @@
 'use client'
 
 import { Box, Code, Heading, Text, VStack } from '@chakra-ui/react'
+import { HistoryCompareExample } from '@forms-demo/history-restore-demo'
+import { Form, HistoryControls, useDeclarativeForm, useFormHistory } from '@letar/forms'
 import { DemoPageLayout } from '../_components'
+
+function HistoryFields() {
+  const { form } = useDeclarativeForm()
+  const history = useFormHistory(form, { debounceMs: 200 })
+
+  return (
+    <VStack gap={4} align="stretch">
+      <HistoryControls history={history} />
+      <Form.Field.String name="title" label="Заголовок" />
+      <Form.Field.EditIntent name="access" displayValue="••••" emptyValue="">
+        <Form.Field.Password name="access.value" label="Пароль" />
+      </Form.Field.EditIntent>
+    </VStack>
+  )
+}
+
+const initialValues = { title: 'Черновик', access: { isEdited: false, value: '' } }
 
 export default function UndoRedoDemoPage() {
   return (
     <DemoPageLayout title="useFormHistory — Undo/Redo" description="Ctrl+Z/Ctrl+Y для форм с историей изменений">
       <VStack gap={8} align="stretch">
         <Box>
+          <Heading size="md" mb={3}>Отмена с защищённым полем</Heading>
+          <Text mb={4}>Введите вымышленный пароль, измените заголовок и отмените правку. Пароль останется в поле.</Text>
+          <Form initialValue={initialValues} onSubmit={() => {}}>
+            <HistoryFields />
+          </Form>
+        </Box>
+
+        <HistoryCompareExample />
+
+        <Box>
           <Heading size="md" mb={3}>
             Использование
           </Heading>
           <Code display="block" whiteSpace="pre" fontSize="xs" p={4} borderRadius="md">
-            {`import { useFormHistory, HistoryControls } from '@letar/forms'
+            {`import { Form, HistoryControls, useDeclarativeForm, useFormHistory } from '@letar/forms'
 
-function ProductForm() {
-  const form = useDeclarativeForm()
+function ProductFields() {
+  const { form } = useDeclarativeForm()
   const history = useFormHistory(form, {
     maxHistory: 50,      // Макс. снапшотов в стеке
     debounceMs: 500,     // Пауза перед записью (мс)
@@ -24,7 +53,7 @@ function ProductForm() {
   })
 
   return (
-    <Form schema={ProductSchema} onSubmit={save}>
+    <>
       {/* Визуальные кнопки Undo/Redo */}
       <HistoryControls history={history} showCounter />
 
@@ -32,6 +61,14 @@ function ProductForm() {
       <Form.Field.Textarea name="description" />
       <Form.Field.Currency name="price" />
       <Form.Button.Submit>Сохранить</Form.Button.Submit>
+    </>
+  )
+}
+
+function ProductForm() {
+  return (
+    <Form schema={ProductSchema} onSubmit={save}>
+      <ProductFields />
     </Form>
   )
 }`}

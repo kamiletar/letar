@@ -1,8 +1,10 @@
 'use client'
 
 import { Box, Card, Container, Heading, Stack, Text, VStack } from '@chakra-ui/react'
-import { Form } from '@letar/forms'
+import { Form, FormReadOnlyView } from '@letar/forms'
 import { z } from 'zod/v4'
+import { projectRecipient, recipientLabels } from './recipient-projection'
+import { RecipientReview } from './recipient-review'
 
 // Schema for multi-step form
 const RegistrationSchema = z.object({
@@ -32,6 +34,46 @@ const initialValues: RegistrationData = {
   username: '',
   notifications: true,
   theme: 'system',
+}
+
+const previewValues = {
+  recipients: [
+    { name: 'Мария', method: 'pickup', amount: 0, comment: '', privateData: { marker: 'private-preview-marker' } },
+    { name: 'Другой получатель', method: 'delivery', amount: 8, comment: 'Скрытый комментарий' },
+  ],
+  showComment: true,
+}
+
+function RecipientPreview() {
+  return (
+    <Box asChild>
+      <section aria-labelledby="recipient-preview-heading">
+        <VStack gap={4} align="stretch">
+          <Heading id="recipient-preview-heading" size="md">Визитка получателя</Heading>
+          <Form initialValue={previewValues} onSubmit={() => {}}>
+            <Stack gap={3}>
+              <Form.Field.String name="recipients[0].name" label="Имя получателя" />
+              <Form.Field.Checkbox name="showComment" label="Показывать комментарий" />
+              <Form.Subscribe>
+                {(values) => {
+                  const { recipients, showComment } = values as typeof previewValues
+                  const recipient = recipients[0]
+                  if (!recipient) { return null }
+
+                  return (
+                    <FormReadOnlyView
+                      data={projectRecipient(recipient, showComment)}
+                      labels={recipientLabels}
+                    />
+                  )
+                }}
+              </Form.Subscribe>
+            </Stack>
+          </Form>
+        </VStack>
+      </section>
+    </Box>
+  )
 }
 
 export default function StepsDemoPage() {
@@ -147,6 +189,8 @@ export default function StepsDemoPage() {
             </Form>
           </Card.Body>
         </Card.Root>
+        <RecipientPreview />
+        <RecipientReview />
       </VStack>
     </Container>
   )

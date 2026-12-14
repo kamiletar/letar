@@ -3,14 +3,16 @@ title: Режим просмотра (ReadOnly)
 description: Отображение данных формы в режиме только для чтения с использованием той же Zod-схемы
 ---
 
+import { CodeFile } from '@/components/code-file/code-file'
+
 ## Обзор
 
-`Form.ReadOnlyView` отображает данные формы в режиме только для чтения, извлекая подписи из `.meta({ ui: { title } })` вашей Zod-схемы. Контекст формы не нужен — только данные и схема.
+`FormReadOnlyView` отображает данные формы в режиме только для чтения, извлекая подписи из `.meta({ ui: { title } })` вашей Zod-схемы. Контекст формы не нужен — только данные и схема.
 
 ```tsx
-import { Form } from '@letar/forms'
+import { FormReadOnlyView } from '@letar/forms'
 
-;<Form.ReadOnlyView data={{ name: 'John Doe', email: 'john@example.com', role: 'admin' }} schema={UserSchema} />
+<FormReadOnlyView data={{ name: 'Мария' }} labels={{ name: 'Получатель' }} />
 ```
 
 ## Пропсы
@@ -18,15 +20,17 @@ import { Form } from '@letar/forms'
 | Проп      | Тип                       | По умолчанию | Описание                                   |
 | --------- | ------------------------- | ------------ | ------------------------------------------ |
 | `data`    | `Record<string, unknown>` | обязателен   | Данные для отображения                     |
-| `schema`  | `ZodObject`               | обязателен   | Схема для подписей через `.meta()`         |
+| `schema`  | `ZodObject`               | —            | Схема для подписей через `.meta()`         |
 | `compact` | `boolean`                 | `false`      | Компактная раскладка (одна строка на поле) |
 | `exclude` | `string[]`                | `[]`         | Поля, которые нужно скрыть                 |
 | `labels`  | `Record<string, string>`  | `{}`         | Ручное переопределение подписей            |
+| `include` | `string[]` | — | Показать выбранные поля с учётом исключений |
+| `formatters` | `Record<string, (value: unknown) => string>` | `{}` | Функции отображения значений по полям |
 
 ## Компактный режим
 
 ```tsx
-<Form.ReadOnlyView data={user} schema={UserSchema} compact />
+<FormReadOnlyView data={{ name: 'Мария' }} labels={{ name: 'Получатель' }} compact />
 ```
 
 Стандартный режим показывает подпись над значением. Компактный режим показывает подпись и значение на одной строке.
@@ -39,6 +43,77 @@ import { Form } from '@letar/forms'
 - **Страницы деталей**: отображение записей в админ-панелях
 
 ---
+
+<h2 id="review-before-submission">Сводка с возвратом к редактированию</h2>
+
+Рецепт использует публичные компоненты Chakra из `@letar/forms` 3.1.3. FM-091 объединяет существующие возможности, API пакета не расширялся. Используйте один отбор разрешённых полей для живого предпросмотра рядом с редактором и финального шага проверки. `Form.Subscribe` читает актуальные значения, поэтому обе области могут отражать последние изменения.
+
+```tsx
+import { Form, FormReadOnlyView } from '@letar/forms'
+
+type Recipient = {
+  id: string
+  name: string
+  method: 'pickup' | 'delivery'
+  amount?: number | null
+  comment: string
+}
+
+const labels = {
+  name: 'Получатель',
+  method: 'Способ получения',
+  amount: 'Количество',
+  comment: 'Комментарий',
+}
+
+export const reviewExample = {
+  recipients: [
+    { id: 'maria', name: 'Мария', method: 'pickup', amount: 0, comment: 'После 12:00' },
+    { id: 'boris', name: 'Борис', method: 'delivery', amount: null, comment: '' },
+  ] satisfies Recipient[],
+  showComment: false,
+}
+
+function projectRecipient(row: Recipient, showComment: boolean) {
+  return {
+    name: row.name,
+    method: row.method === 'pickup' ? 'Самовывоз' : 'Доставка',
+    amount: row.amount ?? 'Не указано',
+    ...(showComment ? { comment: row.comment.trim() || 'Не указано' } : {}),
+  }
+}
+
+export function RecipientPreview() {
+  return (
+    <Form.Subscribe>
+      {(values) => {
+        const { recipients, showComment } = values as { recipients: Recipient[]; showComment: boolean }
+        return (
+          <div>
+            {recipients.map((row) => (
+              <FormReadOnlyView key={row.id} data={projectRecipient(row, showComment)} labels={labels} compact />
+            ))}
+          </div>
+        )
+      }}
+    </Form.Subscribe>
+  )
+}
+```
+
+С исходными данными `reviewExample` у Марии отображается **Самовывоз**, у Бориса — **Доставка**. Количество Марии равно **0**. Для отсутствующего количества Бориса видно **Не указано**. При `showComment: false` комментарий исчезает из обеих областей, а введённое значение остаётся в состоянии формы. Если данные требуют ограничения доступа, проверяйте права на сервере.
+
+Выделите под проверку последний шаг `Form.Steps`. По кнопке **Изменить** сохраните постоянный ключ строки и вызовите `useFormStepsContext().goToStep(0)`. Переведите фокус на имя через callback ref после монтирования редактора. Кнопка **К проверке** валидирует текущие данные и возвращает фокус на кнопку выбранной строки. При некорректном вводе покажите ошибку и оставьте пользователя в редакторе. Если получатель удалён, переведите фокус на заголовок сводки. Для навигации используйте `type="button"`, для отправки — отдельное подтверждение.
+
+На англоязычной витрине выберите **Review recipients**, исправьте обоих получателей и проверьте, что другая строка, способ и количество сохранены. **Back to review** вернёт фокус к кнопке нужной строки. Во время редактирования счётчик отправок остаётся равным **0**, после **Confirm and submit** становится **1**. Чтобы начать заново, выберите **Restart review**.
+
+<a href="https://forms-example.letar.best/examples/readonly#roadmap-review-edit" hrefLang="en" target="_blank" rel="noopener noreferrer">Попробовать сводку на витрине (EN)</a>
+
+<details>
+<summary>Исходник шагов и возврата к строке</summary>
+<CodeFile path="apps/form-develop-app/src/app/steps-demo/recipient-review.tsx" title="recipient-review.tsx" />
+<CodeFile path="apps/form-develop-app/src/app/steps-demo/recipient-projection.ts" title="recipient-projection.ts" />
+</details>
 
 ## Живой пример
 

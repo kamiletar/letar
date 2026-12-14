@@ -9,10 +9,23 @@ test.describe('Advanced Fields Demo', () => {
     return page.locator(`[data-field-name="${fieldName}"]`)
   }
 
+  function getAppointmentInputs(page: Page) {
+    return {
+      dateInput: page.getByRole('textbox', { name: /^Appointment (Date|Дата)$/ }),
+      timeInput: page.getByRole('textbox', { name: /^Appointment (Time|Время)$/ }),
+    }
+  }
+
   test.beforeEach(async ({ page }) => {
     await page.goto('/advanced-demo')
-    // Wait for form to load
-    await page.locator('form').waitFor()
+    // Подсказка появляется только после подключения обработчиков формы.
+    const address = getField(page, 'address')
+    await expect(async () => {
+      await address.clear()
+      await address.fill('123')
+      await expect(page.getByText('123 Example Street', { exact: true })).toBeVisible({ timeout: 1000 })
+    }).toPass({ timeout: 10000 })
+    await address.clear()
   })
 
   test('should display all advanced fields', async ({ page }) => {
@@ -21,12 +34,13 @@ test.describe('Advanced Fields Demo', () => {
     await expect(getField(page, 'addressSimple')).toBeVisible()
 
     // Duration fields
-    await expect(getField(page, 'duration')).toBeVisible()
+    await expect(getField(page, 'duration-hours')).toBeVisible()
+    await expect(getField(page, 'duration-mins')).toBeVisible()
     await expect(getField(page, 'durationMinutes')).toBeVisible()
 
     // DateTimePicker fields
-    await expect(getField(page, 'appointmentAt')).toBeVisible()
-    await expect(getField(page, 'eventStart')).toBeVisible()
+    await expect(getAppointmentInputs(page).dateInput).toBeVisible()
+    await expect(getField(page, 'eventStart-date')).toBeVisible()
   })
 
   test('should display section headings', async ({ page }) => {
@@ -58,26 +72,19 @@ test.describe('Advanced Fields Demo', () => {
 
   // Duration Tests
   test('should display duration in HH:MM format', async ({ page }) => {
-    const durationField = getField(page, 'duration')
-    await expect(durationField).toBeVisible()
-
-    // Default value is 60 minutes = "01:00"
-    const value = await durationField.inputValue()
-    expect(value).toMatch(/^\d{1,2}:\d{2}$/)
+    await expect(getField(page, 'duration-hours')).toHaveValue(/^0?1$/)
+    await expect(getField(page, 'duration-mins')).toHaveValue(/^0{1,2}$/)
   })
 
   test('should allow editing duration', async ({ page }) => {
-    const durationField = getField(page, 'duration')
-
-    // Clear and type new value
-    await durationField.click()
-    await durationField.fill('')
-    await durationField.fill('02:30')
-    await durationField.blur()
-
-    const value = await durationField.inputValue()
-    expect(value).toContain('2')
-    expect(value).toContain('30')
+    const hours = getField(page, 'duration-hours')
+    const minutes = getField(page, 'duration-mins')
+    await hours.locator('..').getByRole('button', { name: 'increment value' }).click()
+    const incrementMinutes = minutes.locator('..').getByRole('button', { name: 'increment value' })
+    await incrementMinutes.click()
+    await incrementMinutes.click()
+    await expect(hours).toHaveValue(/^0?2$/)
+    await expect(minutes).toHaveValue('30')
   })
 
   test('should display duration in minutes format', async ({ page }) => {
@@ -105,9 +112,7 @@ test.describe('Advanced Fields Demo', () => {
   // DateTimePicker Tests
   test('should have date input in DateTimePicker', async ({ page }) => {
     // DateTimePicker has two inputs: date and time
-    const appointmentContainer = getField(page, 'appointmentAt').locator('../..')
-    const dateInput = appointmentContainer.locator('input[type="date"]')
-    const timeInput = appointmentContainer.locator('input[type="time"]')
+    const { dateInput, timeInput } = getAppointmentInputs(page)
 
     await expect(dateInput).toBeVisible()
     await expect(timeInput).toBeVisible()
@@ -115,9 +120,7 @@ test.describe('Advanced Fields Demo', () => {
 
   test('should allow selecting date and time', async ({ page }) => {
     // Find date and time inputs
-    const appointmentContainer = getField(page, 'appointmentAt').locator('../..')
-    const dateInput = appointmentContainer.locator('input[type="date"]')
-    const timeInput = appointmentContainer.locator('input[type="time"]')
+    const { dateInput, timeInput } = getAppointmentInputs(page)
 
     // Set date
     await dateInput.fill('2025-01-15')
@@ -130,18 +133,19 @@ test.describe('Advanced Fields Demo', () => {
   })
 
   // Form Submission Test
-  test('should submit form with all values', async ({ page, browserName }) => {
-    test.skip(browserName === 'webkit', 'WebKit has timing issues with form submission')
-
+  test('should submit form with all values', async ({ page }) => {
     // Fill address
+    const address = getField(page, 'address')
+    await address.fill('123')
+    await page.getByText('123 Example Street', { exact: true }).click()
+    await expect(address).toHaveValue('123 Example Street')
+    await address.fill('456 Test Street')
     await getField(page, 'addressSimple').fill('123 Test Street')
 
     // Duration fields already have default values
 
     // Fill appointment
-    const appointmentContainer = getField(page, 'appointmentAt').locator('../..')
-    const dateInput = appointmentContainer.locator('input[type="date"]')
-    const timeInput = appointmentContainer.locator('input[type="time"]')
+    const { dateInput, timeInput } = getAppointmentInputs(page)
     await dateInput.fill('2025-01-15')
     await timeInput.fill('14:30')
 
@@ -152,6 +156,12 @@ test.describe('Advanced Fields Demo', () => {
     // Verify submitted data
     const submittedData = page.getByTestId('submitted-data')
     await expect(submittedData).toBeVisible({ timeout: 10000 })
+    const data = JSON.parse(await submittedData.innerText())
+    expect(data).toMatchObject({
+      addressSimple: '123 Test Street',
+      address: { value: '456 Test Street' },
+    })
+    expect(data.address).not.toHaveProperty('data')
 
     // Check that key fields are in the output
     await expect(submittedData).toContainText('"duration"')
@@ -160,13 +170,7 @@ test.describe('Advanced Fields Demo', () => {
 
   // Validation Tests
   test('should show error for duration below minimum', async ({ page }) => {
-    const durationField = getField(page, 'duration')
-
-    // Try to enter value below min (15)
-    await durationField.click()
-    await durationField.fill('')
-    await durationField.fill('00:10')
-    await durationField.blur()
+    await getField(page, 'duration-hours').locator('..').getByRole('button', { name: 'decrease value' }).click()
 
     // Submit to trigger validation
     const submitButton = page.getByRole('button', { name: /submit/i })
@@ -176,9 +180,7 @@ test.describe('Advanced Fields Demo', () => {
     await expect(page.getByText(/minimum/i)).toBeVisible({ timeout: 5000 })
   })
 
-  test('should show error for empty required appointment', async ({ page, browserName }) => {
-    test.skip(browserName === 'webkit', 'WebKit has timing issues')
-
+  test('should show error for empty required appointment', async ({ page }) => {
     // appointmentAt is required
     // Try to submit without filling it
     const submitButton = page.getByRole('button', { name: /submit/i })

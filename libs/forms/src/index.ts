@@ -1,3 +1,9 @@
+export type {
+  BankDetailsProps,
+  BankDetailsValue,
+  BankDirectoryEntry,
+  BankLookupResult,
+} from './lib/declarative/form-fields/document/bank-details'
 // Form hook and contexts
 export {
   fieldContext,
@@ -88,6 +94,35 @@ export {
 export type { FormSubscribeProps, FormUrlSyncOptions, FormUrlSyncProps } from './lib/declarative'
 export type { FormServerActionToaster, UseFormServerActionOptions, UseFormServerActionResult } from './lib/declarative'
 export type { FormRegistry } from './lib/declarative'
+export {
+  type AddressFieldProps,
+  type AddressProvider,
+  type AddressValue,
+  createDaDataProvider,
+} from './lib/declarative'
+export { ProviderAutofillReview, type ProviderAutofillReviewProps } from './lib/declarative/autofill-review'
+export type { FormErrorFieldNavigation, FormErrorsProps } from './lib/declarative/form-errors'
+export {
+  readWeeklySchedule,
+  type ScheduleInterval,
+  type ScheduleIntervalIssue,
+  type ScheduleIntervalsDay,
+  type ScheduleIntervalsWeek,
+  type ScheduleIntervalTarget,
+  validateScheduleIntervals,
+  writeWeeklySchedule,
+} from './lib/declarative/form-fields/datetime/schedule-intervals'
+export {
+  ScheduleIntervalsField,
+  type ScheduleIntervalsFieldProps,
+} from './lib/declarative/form-fields/datetime/schedule-intervals-field'
+export {
+  type FormPersistenceConfig,
+  type FormPersistenceFailure,
+  type FormPersistenceResult,
+  type FormPersistenceStatus,
+  useFormPersistence,
+} from './lib/declarative/form-persistence'
 
 // Текст опции для окон приложения: `label` может быть ReactNode, `textValue` и `value` — запасные варианты
 export { getOptionText } from '@letar/forms-core/uikit'
@@ -311,7 +346,16 @@ export type {
 
 // Form History (Undo/Redo)
 export { HistoryControls, useFormHistory } from './lib/history'
-export type { FormHistoryConfig, HistoryControlsProps, HistoryEntry, UseFormHistoryResult } from './lib/history'
+export type {
+  FormHistoryComparison,
+  FormHistoryConfig,
+  FormHistoryRestoreOptions,
+  FormHistoryRestoreResult,
+  FormHistoryTarget,
+  HistoryControlsProps,
+  HistoryEntry,
+  UseFormHistoryResult,
+} from './lib/history'
 
 export { useFormStoreSubscribe } from './lib/utils'
 

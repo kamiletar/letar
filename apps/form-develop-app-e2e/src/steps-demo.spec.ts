@@ -20,6 +20,70 @@ test.describe('Form.Steps Demo', () => {
     await expect(page.getByText('Multi-step form with validation on each step')).toBeVisible()
   })
 
+  test('живая визитка показывает только разрешённые поля получателя', async ({ page }) => {
+    const preview = page.getByRole('region', { name: 'Визитка получателя' })
+    const name = preview.getByRole('textbox', { name: 'Имя получателя', exact: true })
+    await expect(preview.getByText('Самовывоз')).toBeVisible()
+    await expect(preview.getByText('0', { exact: true })).toBeVisible()
+    await expect(preview.getByText('Не указано')).toBeVisible()
+    await expect(async () => {
+      await name.fill('Ирина')
+      await name.fill('Анна')
+      await expect(preview.getByText('Анна', { exact: true })).toBeVisible({ timeout: 1000 })
+    }).toPass({ timeout: 10000 })
+    await expect(preview).not.toContainText('private-preview-marker')
+    await expect(preview).not.toContainText('Другой получатель')
+    await preview.getByRole('checkbox', { name: 'Показывать комментарий' }).press('Space')
+    await expect(preview.getByText('Комментарий', { exact: true })).toHaveCount(0)
+    await expect(preview.getByText('Не указано')).toHaveCount(0)
+  })
+
+  test('сводка сохраняет фокус после правок и отправляет форму один раз', async ({ page }) => {
+    const review = page.getByRole('region', { name: 'Проверка данных перед отправкой' })
+    const back = review.getByRole('button', { name: 'К проверке', exact: true })
+    const firstEdit = review.getByRole('button', { name: 'Изменить получателя 1' })
+    const secondEdit = review.getByRole('button', { name: 'Изменить получателя 2' })
+    await expect(async () => {
+      await back.click({ timeout: 1000 })
+      await expect(firstEdit).toBeVisible({ timeout: 1000 })
+    }).toPass({ timeout: 12000 })
+    await expect(review.getByText('Отправок: 0')).toBeVisible()
+
+    await firstEdit.press('Enter')
+    const firstName = review.getByRole('textbox', { name: 'Имя получателя 1' })
+    await expect(firstName).toBeFocused()
+    await firstName.fill('')
+    await back.press('Enter')
+    await expect(review.getByText('Введите имя каждого получателя')).toBeVisible()
+    await expect(firstEdit).toHaveCount(0)
+    await firstName.fill('Анна')
+    await back.press('Enter')
+    await expect(firstEdit).toBeFocused()
+
+    await secondEdit.press('Enter')
+    const secondName = review.getByRole('textbox', { name: 'Имя получателя 2' })
+    await expect(secondName).toBeFocused()
+    await secondName.fill('Ирина')
+    await back.press('Enter')
+    await expect(secondEdit).toBeFocused()
+    await expect(review.getByText('Ирина', { exact: true })).toBeVisible()
+
+    await secondEdit.press('Enter')
+    await review.getByRole('checkbox', { name: 'Показывать комментарий' }).press('Space')
+    await review.getByRole('button', { name: 'Удалить получателя 2' }).click()
+    await back.press('Enter')
+    await expect(review.getByRole('heading', { name: 'Подтверждение' })).toBeFocused()
+    await expect(secondEdit).toHaveCount(0)
+    await expect(review.getByText('Комментарий', { exact: true })).toHaveCount(0)
+    await expect(review.getByText('Анна', { exact: true })).toBeVisible()
+    await expect(review.getByText('0', { exact: true })).toBeVisible()
+    await expect(review.getByText('Отправок: 0')).toBeVisible()
+    const submit = review.getByRole('button', { name: 'Подтвердить и отправить' })
+    await submit.click()
+    await expect(review.getByText('Отправок: 1')).toBeVisible()
+    await expect(submit).toBeDisabled()
+  })
+
   test.describe('Linear Steps Form', () => {
     test('should display step indicator', async ({ page }) => {
       // Step indicator should show all three steps

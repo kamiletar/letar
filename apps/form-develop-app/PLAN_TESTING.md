@@ -2,6 +2,10 @@
 
 ## Статистика
 
+FM-075: [браузерный сценарий](../form-develop-app-e2e/src/schedule-intervals-demo.spec.ts)
+проверяет чтение старого расписания, конфликт воскресенья и понедельника, удаление интервала
+с клавиатуры, сохранение скрытой среды и отсутствие горизонтальной прокрутки при ширине 375 px.
+
 FM-032: `plain-text-controller.spec.ts` и `field-plain-text.spec.tsx` проверяют текст,
 выделение, историю, clipboard/IME, baseline, перенос сессии, интеграцию с формой
 и запрет внешней клавиатурной отмены при readOnly/disabled.
@@ -33,21 +37,26 @@ nx e2e form-develop-app-e2e -- --grep="Schedule"     # По названию
 | ------------------------------------- | --------------------------------------------------------------------------------------- |
 | `example.spec.ts`                     | Навигация, заголовки страниц                                                            |
 | `form-submit.spec.ts`                 | CRUD операции с рецептами                                                               |
-| `fields-demo.spec.ts`                 | Все типы полей (String, Number, Date, Select, Combobox, Schedule…)                      |
-| `persistence-demo.spec.ts`            | localStorage сохранение черновиков; вручную: restore → reload → restore, явный отказ    |
+| `fields-demo.spec.ts`                 | Поля формы, в том числе копирование расписания, предупреждение и фокус переключателя    |
+| `schedule-intervals-demo.spec.ts`     | Интервалы расписания, ночная смена, фокус и копирование видимых будней                  |
+| `persistence-demo.spec.ts`            | Локальные черновики, сбой и повтор записи, RU/EN, перезагрузка и исключённое поле       |
 | `pin-input-demo.spec.ts`              | PinInput компонент                                                                      |
 | `slider-demo.spec.ts`                 | Slider компонент                                                                        |
 | `rating-demo.spec.ts`                 | Rating компонент                                                                        |
 | `file-upload-demo.spec.ts`            | FileUpload (button, dropzone, input)                                                    |
 | `rich-text-demo.spec.ts`              | RichText (Tiptap) редактор                                                              |
 | `when-demo.spec.ts`                   | Form.When условный рендеринг                                                            |
-| `steps-demo.spec.ts`                  | Form.Steps мультистеп формы                                                             |
+| `steps-demo.spec.ts`                  | Form.Steps, живая визитка, возврат из сводки и одно подтверждение                       |
+| `calculated-demo.spec.ts`             | Масса и габариты, точность, смена единиц, объём и очистка                               |
 | `date-range-demo.spec.ts`             | DateRange с пресетами                                                                   |
 | `tags-demo.spec.ts`                   | Tags ввод тегов                                                                         |
 | `autocomplete-demo.spec.ts`           | Autocomplete с подсказками                                                              |
 | `numeric-demo.spec.ts`                | NumberInput, Currency, Percentage                                                       |
-| `masked-demo.spec.ts`                 | Phone, MaskedInput с масками                                                            |
-| `advanced-demo.spec.ts`               | Address, Duration, DateTimePicker                                                       |
+| `masked-demo.spec.ts`                 | Phone, MaskedInput и ввод госномера с проверкой каретки                                 |
+| `advanced-demo.spec.ts`               | Address (выбор, ручная правка, отправка), Duration, DateTimePicker                      |
+| `undo-redo-demo.spec.ts`              | Защищённое поле, сравнение, восстановление по ключу и проверка зависимости              |
+| `provider-autofill-demo.spec.ts`      | Подтверждение банковских и адресных подсказок, конфликты, отмена и ручной режим         |
+| `error-navigation-demo.spec.ts`       | Переход из сводки ошибок к строке, составному полю и удалённой цели на ширине 360 px    |
 | `auth-demo.spec.ts`                   | PasswordStrength, OTPInput                                                              |
 | `offline-demo.spec.ts`                | Оффлайн формы: OfflineIndicator, SyncStatus                                             |
 | `controlled-state-demo.spec.ts`       | Controlled state, form.Subscribe, live preview                                          |

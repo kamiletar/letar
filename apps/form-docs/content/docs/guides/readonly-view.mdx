@@ -3,14 +3,16 @@ title: ReadOnly View
 description: Display form data in a read-only format using the same Zod schema
 ---
 
+import { CodeFile } from '@/components/code-file/code-file'
+
 ## Overview
 
-`Form.ReadOnlyView` renders form data as a read-only display, extracting labels from your Zod schema's `.meta({ ui: { title } })`. No form context needed — just data and schema.
+`FormReadOnlyView` renders form data as a read-only display, extracting labels from your Zod schema's `.meta({ ui: { title } })`. No form context needed — just data and schema.
 
 ```tsx
-import { Form } from '@letar/forms'
+import { FormReadOnlyView } from '@letar/forms'
 
-;<Form.ReadOnlyView data={{ name: 'John Doe', email: 'john@example.com', role: 'admin' }} schema={UserSchema} />
+<FormReadOnlyView data={{ name: 'Maria' }} labels={{ name: 'Recipient' }} />
 ```
 
 ## Props
@@ -21,14 +23,14 @@ import { Form } from '@letar/forms'
 | `schema`     | `ZodObject`                               | —        | Schema for labels via `.meta()`         |
 | `compact`    | `boolean`                                 | `false`  | Compact layout (single line per field)  |
 | `exclude`    | `string[]`                                | `[]`     | Fields to hide                          |
-| `include`    | `string[]`                                | —        | Show only these fields (overrides `exclude`) |
+| `include`    | `string[]`                                | —        | Show only these fields after exclusions |
 | `labels`     | `Record<string, string>`                 | `{}`     | Manual label overrides                  |
 | `formatters` | `Record<string, (value: unknown) => string>` | —    | Custom value formatters per field       |
 
 ## Compact Mode
 
 ```tsx
-<Form.ReadOnlyView data={user} schema={UserSchema} compact />
+<FormReadOnlyView data={{ name: 'Maria' }} labels={{ name: 'Recipient' }} compact />
 ```
 
 Standard mode shows label above value. Compact mode shows label and value on the same line.
@@ -41,6 +43,77 @@ Standard mode shows label above value. Compact mode shows label and value on the
 - **Detail pages**: Show record details in admin panels
 
 ---
+
+## Review before submission
+
+This recipe uses the public Chakra components in `@letar/forms` 3.1.3. FM-091 composes existing APIs and adds no package API. Use the same allowlist projection in a live preview next to the editor and in the final review step. `Form.Subscribe` reads current values, so both views can reflect the latest edits.
+
+```tsx
+import { Form, FormReadOnlyView } from '@letar/forms'
+
+type Recipient = {
+  id: string
+  name: string
+  method: 'pickup' | 'delivery'
+  amount?: number | null
+  comment: string
+}
+
+const labels = {
+  name: 'Recipient',
+  method: 'Collection method',
+  amount: 'Amount',
+  comment: 'Comment',
+}
+
+export const reviewExample = {
+  recipients: [
+    { id: 'maria', name: 'Maria', method: 'pickup', amount: 0, comment: 'After 12:00' },
+    { id: 'boris', name: 'Boris', method: 'delivery', amount: null, comment: '' },
+  ] satisfies Recipient[],
+  showComment: false,
+}
+
+function projectRecipient(row: Recipient, showComment: boolean) {
+  return {
+    name: row.name,
+    method: row.method === 'pickup' ? 'Pickup' : 'Delivery',
+    amount: row.amount ?? 'Not specified',
+    ...(showComment ? { comment: row.comment.trim() || 'Not specified' } : {}),
+  }
+}
+
+export function RecipientPreview() {
+  return (
+    <Form.Subscribe>
+      {(values) => {
+        const { recipients, showComment } = values as { recipients: Recipient[]; showComment: boolean }
+        return (
+          <div>
+            {recipients.map((row) => (
+              <FormReadOnlyView key={row.id} data={projectRecipient(row, showComment)} labels={labels} compact />
+            ))}
+          </div>
+        )
+      }}
+    </Form.Subscribe>
+  )
+}
+```
+
+With `reviewExample` as the initial values, the preview shows **Pickup** for Maria and **Delivery** for Boris. Maria's amount is **0**, while Boris's missing amount shows **Not specified**. With `showComment: false`, the comment is absent from both views and stays in the editable form state. Keep disclosure rules on the server if the data itself requires access control.
+
+Use the last `Form.Steps` step for review. On **Edit recipient 1** or **Edit recipient 2**, remember the row's stable ID and call `useFormStepsContext().goToStep(0)`. Focus the name using its callback ref when the editor mounts. **Back to review** validates the current data and restores focus to that row's edit button. On invalid input, stay in the editor and show the issue. If the row disappeared, focus the review heading. These buttons have `type="button"`. **Confirm and submit** is a separate action.
+
+On the showcase, choose **Review recipients**, edit both recipients, and check that the other row, method and amount persist. Return to the review after each edit and check the matching button receives focus. The submission counter stays at **0** during navigation and becomes **1** after confirmation. Use **Restart review** to repeat the example.
+
+<a href="https://forms-example.letar.best/examples/readonly#roadmap-review-edit" hrefLang="en" target="_blank" rel="noopener noreferrer">Try the editable review in the showcase</a>
+
+<details>
+<summary>Source for steps and returning to a row</summary>
+<CodeFile path="apps/form-develop-app/src/app/steps-demo/recipient-review.tsx" title="recipient-review.tsx" />
+<CodeFile path="apps/form-develop-app/src/app/steps-demo/recipient-projection.ts" title="recipient-projection.ts" />
+</details>
 
 ## Live Example
 

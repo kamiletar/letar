@@ -254,12 +254,33 @@ interface FormMiddleware<TData> {
 interface FormPersistenceConfig {
   key: string
   debounceMs?: number
+  showStatus?: boolean
+  ttl?: number
   dialogTitle?: string
   dialogDescription?: string
   restoreButtonText?: string
   discardButtonText?: string
+  clearDraftButtonText?: string
+  excludeFields?: string[]
 }
 ```
+
+В Chakra Form `showStatus` включает встроенное сообщение с временем подтверждённой записи
+и кнопкой «Повторить». Интерфейс использует `FormI18nProvider` с ключами
+`formPersistence.status.pending`, `saved`, `error`, `serialization` и `retry` под общим
+префиксом. В сообщении `saved` можно использовать `{time}`.
+
+Для собственного интерфейса импортируйте `useFormPersistence` из `@letar/forms`.
+`status` принимает `idle`, `pending`, `saved` или `error`. `savedAt` может хранить время
+предыдущей успешной записи. Показывайте его как подтверждение только при `saved`.
+При `failure === 'storage'` вызывайте `retry()` с кнопки `type="button"`. Действие записывает
+последний отфильтрованный снимок текущего ключа без вызова `onSubmit`. При
+`failure === 'serialization'` требуется исправить значения, прежняя отложенная версия снята.
+
+Очистка, смена ключа и успешная отправка снимают повтор. Обычная запись из debounce
+сохраняется при `pagehide` и при размонтировании, а при `pagehide` возможна повторная
+попытка после сбоя хранилища. API относится к локальному черновику Chakra. Состояние отправки
+на сервер и очередь offline имеют отдельные интерфейсы.
 
 ### FormOfflineConfig
 
@@ -302,11 +323,17 @@ Undo/Redo для форм с keyboard shortcuts:
 import { useFormHistory } from '@letar/forms'
 
 const { undo, redo, canUndo, canRedo, historyLength } = useFormHistory(form, {
-  maxHistory?: number       // Макс. записей (default: 50)
-  debounceMs?: number       // Debounce сохранения (default: 300)
-  persistence?: boolean     // Сохранять в sessionStorage (default: false)
+  maxHistory: 50,
+  debounceMs: 500,
+  persist: false,
+  sensitivePaths: ['rows[0].password'],
 })
 ```
+
+`comparePath(target, savedValues)` сравнивает выбранное поле с последним сохранением.
+`restorePath(target, entry, { revalidate })` восстанавливает только это поле из записи истории.
+Для строки массива укажите стабильный ключ. Защищённые группы исключаются из сравнения и восстановления.
+См. [описание истории](./history.md#сравнить-с-последним-сохранением-и-восстановить-поле).
 
 ### useFormAnalytics
 

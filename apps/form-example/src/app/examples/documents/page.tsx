@@ -2,10 +2,16 @@
 
 import { PageH1 } from '@/components/page-h1'
 import { Code, Heading, Stack, Text } from '@chakra-ui/react'
-import { Form } from '@letar/forms'
+import { BankDetailsDemo } from '@forms-demo/bank-details-demo'
+import { Form, FormI18nProvider } from '@letar/forms'
 import { useState } from 'react'
 
+import { useDemoReady } from '../use-demo-ready'
+import { BankDetailsPasteExample } from './bank-details-paste-example'
+import { PlateNumberExample } from './plate-number-example'
+
 export default function DocumentsExamplePage() {
+  const ready = useDemoReady()
   const [result, setResult] = useState<string | null>(null)
 
   return (
@@ -13,10 +19,13 @@ export default function DocumentsExamplePage() {
       <Stack gap={2}>
         <PageH1 size="xl">Russian Documents</PageH1>
         <Text color="fg.muted">
-          Company registration form with INN, KPP, OGRN, bank details, SNILS. All fields have input masks and checksum
-          validation.
+          Try a bank lookup, then explore individual document fields and their validation rules.
         </Text>
       </Stack>
+
+      <FormI18nProvider locale="en">
+        <BankDetailsDemo locale="en" ready={ready} />
+      </FormI18nProvider>
 
       <Form
         initialValue={{
@@ -63,6 +72,9 @@ export default function DocumentsExamplePage() {
           {result}
         </Code>
       )}
+
+      <PlateNumberExample ready={ready} />
+      <BankDetailsPasteExample ready={ready} />
     </Stack>
   )
 }

@@ -4,6 +4,7 @@ import { PageH1 } from '@/components/page-h1'
 import { Box, Heading, Text, VStack } from '@chakra-ui/react'
 import { FormReadOnlyView } from '@letar/forms'
 import { z } from 'zod/v4'
+import { RecipientReviewExample } from './recipient-review-example'
 
 const UserSchema = z.object({
   name: z.string().meta({ ui: { title: 'Имя' } }),
@@ -44,6 +45,8 @@ export default function ReadOnlyExamplePage() {
         </Heading>
         <FormReadOnlyView data={sampleData} schema={UserSchema} compact />
       </Box>
+
+      <RecipientReviewExample />
     </VStack>
   )
 }

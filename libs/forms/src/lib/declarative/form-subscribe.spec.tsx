@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event'
 import type { ReactNode } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import { Form } from './'
+import { FormReadOnlyView } from './form-readonly-view'
 
 // Обёртка для тестов с Chakra UI
 const TestWrapper = ({ children }: { children: ReactNode }) => (
@@ -15,6 +16,68 @@ const TestWrapper = ({ children }: { children: ReactNode }) => (
 // form.AppForm, а декларативный <Form> его не рендерит — падение на первом же
 // рендере внутри настоящего <Form>.
 describe('Form.Subscribe (внутри декларативного <Form>)', () => {
+  it('передаёт в визитку и форматтер только разрешённые значения одной строки', async () => {
+    const user = userEvent.setup()
+    const submit = vi.fn()
+    const format = vi.fn((value: unknown) => String(value))
+    const formatNote = vi.fn((value: unknown) => String(value))
+    const disallowed = 'вложенный-маркер-получателя'
+    const initial = {
+      rows: [
+        { name: 'Мария', method: 'pickup', count: 0, note: '', privateData: { marker: disallowed } },
+        { name: 'Другой получатель', method: 'delivery', count: 9, note: 'Другое значение' },
+      ],
+      showNote: true,
+    }
+
+    render(
+      <Form initialValue={initial} onSubmit={submit}>
+        <Form.Field.String name="rows[0].name" label="Имя" />
+        <Form.Field.Checkbox name="showNote" label="Показать заметку" />
+        <Form.Subscribe>
+          {(values) => {
+            const { rows, showNote } = values as typeof initial
+            const row = rows[0]
+            const data = {
+              name: row.name,
+              method: row.method === 'pickup' ? 'Самовывоз' : 'Доставка',
+              count: row.count,
+              ...(showNote ? { note: row.note || 'Не указано' } : {}),
+            }
+            return (
+              <FormReadOnlyView
+                data={data}
+                formatters={{ name: format, method: format, count: format, note: formatNote, privateData: format }}
+              />
+            )
+          }}
+        </Form.Subscribe>
+      </Form>,
+      { wrapper: TestWrapper },
+    )
+    expect(screen.getByText('Самовывоз')).toBeVisible()
+    expect(screen.getByText('0')).toBeVisible()
+    expect(screen.getByText('Не указано')).toBeVisible()
+    const field = screen.getByRole('textbox', { name: 'Имя' })
+    await user.clear(field)
+    await user.type(field, 'Анна')
+    expect(screen.getByText('Анна')).toBeVisible()
+    format.mockClear()
+    await user.click(screen.getByRole('checkbox', { name: 'Показать заметку' }))
+    expect(screen.queryByText('Не указано')).toBeNull()
+    expect(screen.queryByText(disallowed)).toBeNull()
+    expect(screen.queryByText('Другой получатель')).toBeNull()
+    expect(format.mock.calls.flat()).toEqual(expect.arrayContaining(['Анна', 'Самовывоз', 0]))
+    expect(format.mock.calls.flat().every((value) => value === 'Анна' || value === 'Самовывоз' || value === 0)).toBe(
+      true,
+    )
+    formatNote.mockClear()
+    await user.type(field, '!')
+    expect(screen.getByText('Анна!')).toBeVisible()
+    expect(formatNote).not.toHaveBeenCalled()
+    expect(submit).not.toHaveBeenCalled()
+  })
+
   it('рендерится без throw и показывает текущее значение поля', () => {
     render(
       <TestWrapper>

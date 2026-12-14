@@ -17,6 +17,7 @@ describe('persistence — повторная перезагрузка и пос�
     vi.useFakeTimers()
   })
   afterEach(() => {
+    vi.restoreAllMocks()
     vi.useRealTimers()
     localStorage.clear()
   })
@@ -86,5 +87,30 @@ describe('persistence — повторная перезагрузка и пос�
     expect(localStorage.getItem('form-persistence:other-author')).toBeNull()
     expect(form.result.current.hasSavedData).toBe(false)
     expect(form.result.current.savedData).toBeNull()
+  })
+
+  it.each(['clear', 'key'] as const)('снимает повтор неудачной записи при %s', (action) => {
+    const form = renderHook(({ id }) => useFormPersistence({ key: id, debounceMs: 0 }), {
+      initialProps: { id: key },
+      wrapper: Wrapper,
+    })
+    const write = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new DOMException('Storage full', 'QuotaExceededError')
+    })
+    act(() => form.result.current.saveValues(data))
+    expect(form.result.current.failure).toBe('storage')
+    write.mockRestore()
+    const previousRetry = form.result.current.retry
+
+    if (action === 'clear') { act(() => form.result.current.clearSavedData()) }
+    else { form.rerender({ id: 'other-author' }) }
+
+    act(() => {
+      previousRetry()
+      window.dispatchEvent(new Event('pagehide'))
+    })
+    expect(form.result.current.status).toBe('idle')
+    expect(localStorage.getItem(storageKey)).toBeNull()
+    expect(localStorage.getItem('form-persistence:other-author')).toBeNull()
   })
 })

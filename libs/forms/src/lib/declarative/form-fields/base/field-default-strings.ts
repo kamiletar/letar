@@ -20,6 +20,14 @@ export type FieldDefaultStringKey =
   | 'formField.passwordStrength.placeholder'
   | 'formField.richText.placeholder'
   | 'formField.duration.minutesPlaceholder'
+  | 'formField.schedule.copyOne'
+  | 'formField.schedule.copyVisible'
+  | 'formField.schedule.off'
+  | 'formField.schedule.quickActions'
+  | 'formField.schedule.invalidRange'
+  | 'formField.schedule.start'
+  | 'formField.schedule.end'
+  | `formField.schedule.${'monday' | 'tuesday' | 'wednesday' | 'thursday' | 'friday' | 'saturday' | 'sunday'}`
 
 /**
  * Встроенный словарь дефолтов — отдельный от `selection-field-strings.ts`: те строки относятся
@@ -35,6 +43,26 @@ const BUILTIN_FIELD_DEFAULT_STRINGS: Record<FieldDefaultStringKey, Record<string
   'formField.passwordStrength.placeholder': { en: 'Enter password', ru: 'Введите пароль' },
   'formField.richText.placeholder': { en: 'Start typing...', ru: 'Начните вводить...' },
   'formField.duration.minutesPlaceholder': { en: 'min', ru: 'мин' },
+  'formField.schedule.copyOne': { en: 'Copy Monday to {day}', ru: 'Копировать часы понедельника → {day}' },
+  'formField.schedule.copyVisible': {
+    en: 'Copy Monday to visible weekdays',
+    ru: 'Копировать часы понедельника в видимые будни',
+  },
+  'formField.schedule.off': { en: 'Day off', ru: 'Выходной' },
+  'formField.schedule.quickActions': { en: 'Quick actions', ru: 'Быстрые действия' },
+  'formField.schedule.invalidRange': {
+    en: 'End time must be after start time ({days})',
+    ru: 'Время окончания должно быть позже времени начала ({days})',
+  },
+  'formField.schedule.start': { en: 'start', ru: 'начало' },
+  'formField.schedule.end': { en: 'end', ru: 'конец' },
+  'formField.schedule.monday': { en: 'Monday', ru: 'Понедельник' },
+  'formField.schedule.tuesday': { en: 'Tuesday', ru: 'Вторник' },
+  'formField.schedule.wednesday': { en: 'Wednesday', ru: 'Среда' },
+  'formField.schedule.thursday': { en: 'Thursday', ru: 'Четверг' },
+  'formField.schedule.friday': { en: 'Friday', ru: 'Пятница' },
+  'formField.schedule.saturday': { en: 'Saturday', ru: 'Суббота' },
+  'formField.schedule.sunday': { en: 'Sunday', ru: 'Воскресенье' },
 }
 
 function buildBuiltinString(key: FieldDefaultStringKey, locale: string): string {

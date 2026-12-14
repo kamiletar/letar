@@ -6,6 +6,7 @@ import { actionFailure, Form, mapServerErrors, useFormRef, useFormServerAction }
 import { useRef, useState } from 'react'
 import { z } from 'zod/v4'
 import { useDemoReady } from '../use-demo-ready'
+import { ErrorNavigationExample } from './error-navigation-example'
 
 const ERRORS: Record<string, unknown> = {
   'Prisma P2002': { code: 'P2002', message: 'Unique', meta: { target: ['email'] } },
@@ -191,6 +192,8 @@ export default function ServerErrorsExamplePage() {
         </Text>
         <ActionFailureExample />
       </Box>
+
+      <ErrorNavigationExample />
     </VStack>
   )
 }

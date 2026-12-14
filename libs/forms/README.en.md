@@ -85,12 +85,17 @@ link. Stay and Leave never submit the form (v3.1.1+).
 
 ### Recoverable drafts
 
-Use `<Form persistence={{ key: 'author-record-id', excludeFields: ['password'] }}>` for local
+Use `<Form persistence={{ key: 'author-record-id', showStatus: true, excludeFields: ['password'] }}>` for local
 JSON drafts. Since v2.40.1, restoring keeps the copy for another reload until successful submission,
 explicit discard, reverting to initial values, or TTL expiry. Pending writes flush on page exit and
 unmount; `debounceMs: 0` writes synchronously. The restore dialog focuses Restore and requires an
 explicit choice. Include author and record IDs in editor keys. File contents and unavailable
 localStorage are outside this recovery mechanism.
+
+In Chakra forms, `showStatus` displays when the current changes reach storage on this device.
+After a storage failure, Retry writes the latest allowed snapshot without submitting the form.
+For a custom view, read `status`, `failure`, `savedAt`, and `retry()` from `useFormPersistence`.
+Display the timestamp as confirmation of the current draft only when `status` is `saved`.
 
 ### 40+ Field Components
 
@@ -220,6 +225,11 @@ const AppForm = createForm({
 // Option 3: Backward compatible token prop
 <Form.Field.Address name="address" token="dadata-token" />
 ```
+
+The field stores manual input immediately, including when a provider is unavailable. Use `valueOnly`
+for a string, or use the default mode for `{ value: text }`. Clearing stores an empty string in the
+same format. Selecting a suggestion adds its `data` to the object. Editing the text removes that data.
+Require `data` in the schema if users must select a suggestion. Reset updates the text and closes suggestions.
 
 Custom provider — implement the `AddressProvider` interface:
 

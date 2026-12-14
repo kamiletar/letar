@@ -4,6 +4,7 @@ import { PageH1 } from '@/components/page-h1'
 import { Heading, Stack, Text } from '@chakra-ui/react'
 import { Form } from '@letar/forms'
 import { z } from 'zod/v4'
+import { ProviderAutofillExample } from './provider-autofill-example'
 
 const ContactSchema = z
   .object({
@@ -150,6 +151,7 @@ export default function AutofillPage() {
           </Stack>
         </Form>
       </div>
+      <ProviderAutofillExample />
     </Stack>
   )
 }

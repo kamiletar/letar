@@ -232,8 +232,60 @@ See [Calculated Fields](/docs/guides/calculated-fields) for full guide.
 Error summary component:
 
 ```tsx
-<Form.Errors title="Please fix:" showFieldNames />
+<Form.Errors title="Please fix:" resolveFieldNavigation={resolveFieldNavigation} />
 ```
+
+In the Chakra adapter, `resolveFieldNavigation(path)` returns a function for a known field.
+Open its panel, wait for the control to mount, then focus it. For array rows, keep the stable
+row key from validation and verify it after mounting. Return `false` when the field is unavailable.
+
+### Navigate from an error to its field
+
+`resolveFieldNavigation` is available in the Chakra adapter, `@letar/forms`. This recipe uses the local implementation from FM-101, on top of version 3.1.3. Check your installed types for this prop before using it.
+
+Suppose two recipients, Alpha and Beta, have empty email fields. Validation reports **Email is required** for both `rows[0].email` and `rows[1].email`. Save the mapping from error paths to the stable row IDs at validation time, for example `{ 'rows[0].email': 'alpha', 'rows[1].email': 'beta' }`. Keep that mapping with the displayed errors when the rows are reordered.
+
+```tsx
+import { Form } from '@letar/forms'
+import type { FormErrorsProps } from '@letar/forms'
+
+type ErrorPath = 'rows[0].email' | 'rows[1].email'
+type Destination = { tab: 'details'; step: number; rowId: string }
+
+type NavigationProps = {
+  validatedRowIds: Readonly<Partial<Record<ErrorPath, string>>>
+  hasRow: (id: string) => boolean
+  show: (destination: Destination) => void
+  whenMounted: (id: string, signal: AbortSignal) => Promise<HTMLInputElement | null>
+}
+
+export function NavigateErrors({ validatedRowIds, hasRow, show, whenMounted }: NavigationProps) {
+  const resolveFieldNavigation: FormErrorsProps['resolveFieldNavigation'] = (path) => {
+    if (path !== 'rows[0].email' && path !== 'rows[1].email') return undefined
+    const rowId = validatedRowIds[path]
+    if (!rowId) return undefined
+
+    return async (signal) => {
+      if (signal.aborted || !hasRow(rowId)) return false
+      const mounted = whenMounted(rowId, signal)
+      show({ tab: 'details', step: 0, rowId })
+      const control = await mounted
+      if (signal.aborted || !hasRow(rowId) || !control?.isConnected || control.disabled) return false
+      control.scrollIntoView({ block: 'center' })
+      control.focus({ preventScroll: true })
+      return control.ownerDocument.activeElement === control
+    }
+  }
+
+  return <Form.Errors resolveFieldNavigation={resolveFieldNavigation} />
+}
+```
+
+Render `NavigateErrors` inside the form. Supply the route in `show` by opening the Details tab and selecting the Recipients step. Implement `whenMounted` with a callback ref keyed by the row ID. It resolves to the current input when the panel has opened, or to `null` if the request was canceled or the control cannot mount. For a composite field, register the specific date, time or other input that needs focus. `hasRow` reads the current form data.
+
+Move Beta above Alpha, then press Enter on the second error's **Go to field** button. The Details tab opens and Beta's email receives focus. If Beta is removed or the input cannot mount, the summary keeps focus and displays **The field is no longer available**. Refresh validation after changing which rows the form contains to replace outdated errors. A form-level error without a path remains plain text and shows no navigation button.
+
+<a href="https://forms-example.letar.best/examples/server-errors#roadmap-error-navigation" hrefLang="en" target="_blank" rel="noopener noreferrer">Try error navigation in the showcase</a>
 
 ## Submit
 

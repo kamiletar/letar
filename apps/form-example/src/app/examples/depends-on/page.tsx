@@ -4,6 +4,8 @@ import { PageH1 } from '@/components/page-h1'
 import { Box, Stack, Text, VStack } from '@chakra-ui/react'
 import { Form, FormDependsOn } from '@letar/forms'
 import { z } from 'zod/v4'
+import { useDemoReady } from '../use-demo-ready'
+import { DependencyInspectorExample } from './dependency-inspector-example'
 
 const Schema = z.object({
   paymentMethod: z.string().meta({ ui: { title: 'Способ оплаты' } }),
@@ -18,6 +20,8 @@ const Schema = z.object({
 })
 
 export default function DependsOnExamplePage() {
+  const ready = useDemoReady()
+
   return (
     <VStack gap={8} align="stretch" maxW="600px" mx="auto" py={8}>
       <Box>
@@ -59,6 +63,7 @@ export default function DependsOnExamplePage() {
           <Form.Button.Submit>Оплатить</Form.Button.Submit>
         </Stack>
       </Form>
+      <DependencyInspectorExample ready={ready} />
     </VStack>
   )
 }

@@ -3,6 +3,8 @@ title: Cascading Fields (DependsOn)
 description: Render different form sections based on a field's value — a multi-branch Form.When
 ---
 
+import { CodeFile } from '@/components/code-file/code-file'
+
 ## Overview
 
 `Form.DependsOn` renders different children based on a field's current value. Think of it as a `switch/case` for form fields — an extension of `Form.When` for multiple branches.
@@ -83,6 +85,72 @@ description: Render different form sections based on a field's value — a multi
 4. Renders matched content, `fallback`, or `null`
 
 The component is fully reactive — switching the field value instantly swaps the rendered section.
+
+---
+
+## Dependency inspector [#dependency-inspector]
+
+Pass a static list of field paths to the inspector. `Form.DependsOn` uses current form values
+to choose a rendered branch. The inspector displays the paths declared in its input, so it can also
+describe a configuration before the form is mounted.
+
+The text list and graph show the same edges, from source to target. Give the inspector the
+`relativeTo` group for a relative source, such as `enabled` within `group`. When a calculation
+provides no declared source, it appears as **Dynamic source**. A declared path without a node in the
+input appears as **Source not described**. The inspector receives field paths and dependency types.
+
+This example runs inside a Chakra provider. Copy the local inspector and its analysis module
+from the sandbox source into your project. If you place them next to one another, update
+the inspector's analysis import to `./dependency-graph`. The example was verified with the
+workspace build of `@letar/forms` 3.1.3.
+
+```tsx
+import { useState } from 'react'
+import { DependencyInspector, type DependencyInspectorProps } from './dependency-inspector'
+
+const declared: DependencyInspectorProps['fields'] = [
+  { path: 'group.enabled' },
+  { path: 'group.note', dependencies: [{ kind: 'when', path: 'enabled', relativeTo: 'group' }] },
+  { path: 'summary', dependencies: [{ kind: 'calculated', path: 'group.note' }] },
+  { path: 'result', dependencies: [{ kind: 'calculated' }, { kind: 'dependsOn', path: 'missingFlag' }] },
+]
+
+const cycle: DependencyInspectorProps['fields'] = [
+  { path: 'A', dependencies: [{ kind: 'calculated', path: 'B' }] },
+  { path: 'B', dependencies: [{ kind: 'calculated', path: 'A' }] },
+]
+
+export function InspectConfiguration() {
+  const [showCycle, setShowCycle] = useState(false)
+
+  return (
+    <>
+      <button type="button" onClick={() => setShowCycle((current) => !current)}>
+        Show cycle
+      </button>
+      <DependencyInspector fields={showCycle ? cycle : declared} />
+    </>
+  )
+}
+```
+
+Initially the report includes `group.enabled → group.note` and `group.note → summary`.
+The two outgoing edges from a common field in a branching scenario do not form a cycle.
+Choose **Show cycle** to see the diagnostic chain **A → B → A**.
+For a real configuration, correct or remove one edge and pass the corrected descriptions to the inspector.
+
+In the showcase choose **Chain** and activate **Focus source** with Enter to navigate to **Field source**.
+Switch to **Cycle** to check the closed chain or **Unknown** to compare the two unknown-source reasons.
+The sandbox also shows a schema validation error when a required field is hidden. The form schema
+reports that error, and the inspector supplies the declared path you can inspect.
+
+<a href="https://forms-example.letar.best/examples/depends-on#roadmap-dependency-inspector" hrefLang="en" target="_blank" rel="noopener noreferrer">Try the dependency inspector in the showcase</a>
+
+<details>
+<summary>Inspector source in the sandbox</summary>
+<CodeFile path="libs/forms/demo/dependency-inspector.tsx" title="dependency-inspector.tsx" />
+<CodeFile path="libs/forms/src/lib/declarative/dependency-graph.ts" title="dependency-graph.ts" />
+</details>
 
 ---
 

@@ -8,6 +8,7 @@ import type { OfflineIndicatorProps, SyncStatusProps } from '../../offline'
 import type { DirtyGuardProps } from '../dirty-guard'
 import type { AutoFieldsProps } from '../form-auto-fields'
 import type { FormDividerProps } from '../form-divider'
+import type { FormErrorsProps } from '../form-errors'
 import type {
   AutocompleteFieldProps,
   CalculatedFieldProps,
@@ -49,6 +50,7 @@ import type {
 } from '../form-steps'
 import type { FormWatchProps } from '../form-watch'
 import type {
+  AddressFieldProps,
   CheckboxFieldProps,
   CityFieldProps,
   DateFieldProps,
@@ -192,7 +194,7 @@ export interface FormFieldComponents {
   OTPInput: (props: OTPInputFieldProps) => ReactElement
   FileUpload: (props: FileUploadFieldProps) => ReactElement
   Phone: (props: { name?: string; label?: string; country?: string; showFlag?: boolean }) => ReactElement
-  Address: (props: { name?: string; label?: string; provider?: string; apiKey?: string }) => ReactElement
+  Address: (props: AddressFieldProps) => ReactElement
   City: (props: CityFieldProps) => ReactElement
   Auto: (props: { name: string; label?: string }) => ReactElement
 
@@ -255,7 +257,7 @@ export interface FormComponent {
   Button: FormButtonComponents
 
   /** Отображение всех ошибок form */
-  Errors: (props: { title?: ReactNode }) => ReactElement | null
+  Errors: (props: FormErrorsProps) => ReactElement | null
 
   /** Интерактивный JSON-инспектор значений form (скрыт в production) */
   DebugValues: (props: { title?: string; collapsed?: number; showInProduction?: boolean }) => ReactElement | null
@@ -317,6 +319,8 @@ export interface FormComponent {
 
   /** Российские документы (INN, KPP, OGRN, BIK, SNILS, Passport, etc.) */
   Document: {
+    BankDetails: typeof import('../form-fields/document/bank-details').BankDetails
+    PlateNumber: typeof import('../form-fields/document/plate-number').PlateNumber
     INN: (props: { name?: string; label?: string; required?: boolean }) => ReactElement
     KPP: (props: { name?: string; label?: string; required?: boolean }) => ReactElement
     OGRN: (props: { name?: string; label?: string; required?: boolean }) => ReactElement

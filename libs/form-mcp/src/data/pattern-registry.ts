@@ -162,7 +162,7 @@ function LocalizedForm() {
   {
     name: 'declarative',
     title: 'Declarative API',
-    description: 'Full declarative API with conditional fields and groups',
+    description: 'Declarative API with conditional fields and groups, including Chakra provider autofill review',
     example: `<Form form={form}>
   <Form.Group title="General Information">
     <Form.Field.String name="name" label="Name" required />
@@ -185,7 +185,11 @@ function LocalizedForm() {
   {/* or once for the whole instance: createForm({ dirtyGuard: true }); off per form: dirtyGuard={false} */}
   <Form.DirtyGuard message="You have unsaved changes" />
   <Form.Button.Submit>Save</Form.Button.Submit>
-</Form>`,
+</Form>
+
+// Optional Chakra review for provider-backed changes:
+// Check field snapshots after user edits and write the accepted group in one operation.
+<ProviderAutofillReview source={source} fields={fieldSnapshots} resetKey={resetKey} onWrite={writeGroup} />`,
   },
   {
     name: 'server-action',
@@ -281,6 +285,8 @@ export async function createUser(input: UserInput) {
 }
 
 // Client: run() recognises the returned failure, puts it under the field + <Form.Errors />
+// Chakra Form.Errors can use resolveFieldNavigation(path) for known validation paths.
+// Return a handler that waits for the correct stable row/control and focuses it, or returns false.
 const formRef = useFormRef()
 const { run, pending } = useFormServerAction(formRef, { toaster })
 await run(() => createUser(data))`,
@@ -289,25 +295,31 @@ await run(() => createUser(data))`,
     name: 'undo-redo' as FormPattern,
     title: 'Undo/Redo Form',
     description:
-      'Ctrl+Z/Ctrl+Y history for forms. Debounced snapshots, keyboard shortcuts, optional sessionStorage persistence.',
-    example: `import { HistoryControls, useFormHistory } from '@letar/forms'
+      'Debounced form history, keyboard shortcuts and optional sessionStorage persistence. Use comparePath to compare '
+      + 'one field with the last saved record and restorePath to restore it from a snapshot. Match array rows by a '
+      + 'unique stable key. Protected groups and files are excluded.',
+    example: `import { Form, HistoryControls, useDeclarativeForm, useFormHistory } from '@letar/forms'
 
-function ProductEditor() {
-  const form = useDeclarativeForm()
-  const history = useFormHistory(form, {
-    maxHistory: 50,
-    debounceMs: 500,
-    keyboard: true,
-  })
+type Product = { title: string }
+
+function ProductFields({ saved }: { saved: Product }) {
+  const { form } = useDeclarativeForm()
+  const history = useFormHistory<Product>(form)
+  const comparison = history.comparePath('title', saved)
+  const firstVersion = history.history[0]
 
   return (
-    <Form schema={ProductSchema} onSubmit={save}>
+    <>
       <HistoryControls history={history} showCounter />
       <Form.Field.String name="title" />
-      <Form.Field.Textarea name="description" />
-      <Form.Field.Currency name="price" />
+      {comparison.status === 'changed' && <p>The title has changed.</p>}
+      <button type="button" disabled={!firstVersion} onClick={() => {
+        if (firstVersion) void history.restorePath('title', firstVersion)
+      }}>
+        Restore first title
+      </button>
       <Form.Button.Submit>Save</Form.Button.Submit>
-    </Form>
+    </>
   )
 }`,
   },

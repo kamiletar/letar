@@ -11,8 +11,32 @@ test.describe('Masked Fields Demo', () => {
 
   test.beforeEach(async ({ page }) => {
     await page.goto('/masked-demo')
-    // Wait for form to load
-    await page.locator('form').waitFor()
+    await getField(page, 'phoneRu').waitFor()
+  })
+
+  test('сохраняет канонический госномер после вставки и правки региона', async ({ page }) => {
+    const example = page.getByRole('region', { name: 'Регистрационный номер' })
+    const input = example.getByRole('textbox', { name: 'Госномер' })
+    const submit = example.getByRole('button', { name: 'Сохранить госномер' })
+
+    await expect(async () => {
+      await input.fill('A 123 BZ 7!')
+      await expect(input).toHaveValue('А 123 ВZ 7!', { timeout: 1000 })
+    }).toPass({ timeout: 10000 })
+    await expect(input).toHaveAttribute('aria-invalid', 'true')
+    await submit.click()
+    await expect(example.getByTestId('submitted-plate')).toHaveCount(0)
+
+    await input.fill('A 123 BC 799')
+    await expect(input).toHaveValue('А 123 ВС 799')
+    await input.evaluate((element: HTMLInputElement) => element.setSelectionRange(10, 11))
+    await page.keyboard.insertText('4')
+    await expect(input).toHaveValue('А 123 ВС 749')
+    await expect.poll(() => input.evaluate((element: HTMLInputElement) => element.selectionStart)).toBe(11)
+    await submit.click()
+    await expect(example.getByTestId('submitted-plate')).toHaveText('А123ВС749')
+    await input.clear()
+    await expect(input).toHaveValue('')
   })
 
   test('should display all phone and masked fields', async ({ page }) => {

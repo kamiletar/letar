@@ -1,6 +1,6 @@
 /**
- * Пропсы, которые нельзя вывести из `fields.md` (там — таблица «компонент — описание»): зависимые поля выбора
- * (этап З, `libs/forms/PLAN.md` §18). Отдаются `get_field_props` в поле `props` для Select и Combobox.
+ * Пропсы, которые нельзя вывести из таблицы «компонент — описание» в `fields.md`.
+ * `get_field_props` возвращает их в поле `props`.
  */
 
 /** Один проп поля */
@@ -150,6 +150,117 @@ const NUMBER_PROPS: FieldPropInfo[] = [
 
 /** Дополнительные пропсы по короткому имени поля (в нижнем регистре) */
 export const FIELD_EXTRA_PROPS: Record<string, FieldPropInfo[]> = {
+  address: [
+    {
+      name: 'provider',
+      type: 'AddressProvider',
+      description:
+        'Suggestion provider for this field. Takes precedence over the form-level addressProvider and the token fallback. Without any provider, manual entry remains available.',
+    },
+    {
+      name: 'token',
+      type: 'string',
+      description:
+        'Legacy DaData token. Used for DaData suggestions only when neither the field nor the form supplies a provider. Pass the token through app configuration.',
+    },
+    {
+      name: 'locations',
+      type: 'Array<{ region?: string; city?: string }>',
+      description:
+        'Optional location filters passed to the current provider. Entries are merged from left to right; later values override the same key. The provider decides how to apply the filters.',
+    },
+    {
+      name: 'minChars',
+      type: 'number',
+      default: '3',
+      description: 'Minimum query length before requesting suggestions. Manual entry works with shorter text.',
+    },
+    {
+      name: 'debounceMs',
+      type: 'number',
+      default: '300',
+      description: 'Delay in milliseconds before requesting suggestions after a change.',
+    },
+    {
+      name: 'valueOnly',
+      type: 'boolean',
+      default: 'false',
+      description:
+        'True stores a string. False stores AddressValue: selecting a suggestion stores { value, data? }; manual edits store { value: text } and discard the previous provider data. Clearing updates the form immediately, and reset closes suggestions.',
+    },
+  ],
+  schedule: [
+    {
+      name: 'days',
+      type: 'DayOfWeek[]',
+      default: 'all seven days',
+      description: 'Days to render, in the supplied order. Hidden days remain in the stored schedule.',
+    },
+    {
+      name: 'dayNames',
+      type: 'Partial<Record<DayOfWeek, string>>',
+      description: 'Overrides localized day names. Missing names use the form locale.',
+    },
+    {
+      name: 'defaultSchedule',
+      type: 'WeeklySchedule',
+      default: 'Monday–Friday 09:00–18:00; Saturday and Sunday null',
+      description:
+        'Displayed when the field has no schedule. WeeklySchedule maps each day to { open, close } in HH:mm or null for a day off. To initialize submitted values, also set the form initialValue.',
+    },
+    {
+      name: 'showCopyToWeekdays',
+      type: 'boolean',
+      default: 'true',
+      description:
+        'Copy Monday to visible Tuesday–Friday only. Requires visible Monday and at least one visible target; the button is disabled when Monday has no hours. Hidden days and weekends are preserved.',
+    },
+    {
+      name: 'offLabel',
+      type: 'string',
+      description: 'Label for a day off. Defaults to the localized label.',
+    },
+    {
+      name: 'copyToWeekdaysLabel',
+      type: 'string',
+      description:
+        'Override the copy button label. By default it uses the localized target day name for one target, or a message about visible weekdays for multiple targets.',
+    },
+    {
+      name: 'defaultOpenTime',
+      type: 'string',
+      default: '09:00',
+      description: 'Opening time in HH:mm when the user enables a day.',
+    },
+    {
+      name: 'defaultCloseTime',
+      type: 'string',
+      default: '18:00',
+      description: 'Closing time in HH:mm when the user enables a day.',
+    },
+    {
+      name: 'tooltip',
+      type: 'FieldTooltipMeta',
+      description: 'Optional tooltip attached to the schedule label.',
+    },
+  ],
+  bankdetails: [
+    {
+      name: 'recipientType',
+      type: "'individual' | 'entrepreneur' | 'company'",
+      description: 'Required. Recipient type for the name and INN checks.',
+    },
+    {
+      name: 'banks',
+      type: 'readonly BankDirectoryEntry[]',
+      description: 'Search a supplied directory by name, branch, BIK or correspondent account.',
+    },
+    {
+      name: 'resolveBank',
+      type: 'BankDetailsProps["resolveBank"]',
+      description: 'Optional lookup by BIK with an AbortSignal. Manual entry remains available.',
+    },
+  ],
   plaintext: [
     {
       name: 'minHeight',

@@ -1,10 +1,12 @@
 'use client'
 
-import { Box, Button, Field, HStack, Input, Stack, Text } from '@chakra-ui/react'
+import { Box, Button, Field, HStack, Input, Stack, Text, VisuallyHidden } from '@chakra-ui/react'
+import { useFormI18n } from '@letar/forms-react'
 import type { AnyFieldApi } from '@tanstack/react-form'
-import { memo, type ReactElement, type ReactNode, useCallback, useMemo } from 'react'
+import { memo, type ReactElement, type ReactNode, useCallback, useId, useMemo } from 'react'
 import type { BaseFieldProps, FieldTooltipMeta } from '../../types'
 import { FieldError, FieldLabel, getFieldErrors, useResolvedFieldProps } from '../base'
+import { resolveFieldDefaultString } from '../base/field-default-strings'
 
 /**
  * Time slot
@@ -42,15 +44,7 @@ export type DayOfWeek = keyof WeeklySchedule
  */
 const DAYS_OF_WEEK: DayOfWeek[] = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday']
 
-const DEFAULT_DAY_NAMES: Record<DayOfWeek, string> = {
-  monday: 'Monday',
-  tuesday: 'Tuesday',
-  wednesday: 'Wednesday',
-  thursday: 'Thursday',
-  friday: 'Friday',
-  saturday: 'Saturday',
-  sunday: 'Sunday',
-}
+const COPY_TARGET_DAYS: DayOfWeek[] = ['tuesday', 'wednesday', 'thursday', 'friday']
 
 const DEFAULT_WORKING_HOURS: WeeklySchedule = {
   monday: { open: '09:00', close: '18:00' },
@@ -97,12 +91,15 @@ function isValidTimeRange(open: string, close: string): boolean {
 interface ScheduleContentProps {
   field: AnyFieldApi
   schedule: WeeklySchedule
-  defaultSchedule: WeeklySchedule
   days: DayOfWeek[]
   mergedDayNames: Record<DayOfWeek, string>
-  showCopyToWeekdays: boolean
+  copyTargets: DayOfWeek[]
   offLabel: string
   copyToWeekdaysLabel: string
+  quickActionsLabel: string
+  invalidRangeLabel: string
+  startLabel: string
+  endLabel: string
   defaultOpenTime: string
   defaultCloseTime: string
   disabled?: boolean
@@ -119,9 +116,13 @@ const ScheduleContent = memo(function ScheduleContent({
   schedule,
   days,
   mergedDayNames,
-  showCopyToWeekdays,
+  copyTargets,
   offLabel,
   copyToWeekdaysLabel,
+  quickActionsLabel,
+  invalidRangeLabel,
+  startLabel,
+  endLabel,
   defaultOpenTime,
   defaultCloseTime,
   disabled,
@@ -133,6 +134,11 @@ const ScheduleContent = memo(function ScheduleContent({
   fullPath,
 }: ScheduleContentProps) {
   const { hasError, errorMessage } = getFieldErrors(field)
+  const fieldId = useId()
+  const warningId = `${fieldId}-range-warning`
+  const helperTextId = `${fieldId}-helper`
+  const errorTextId = `${fieldId}-error`
+  const commonDescriptionId = hasError ? errorTextId : resolvedHelperText ? helperTextId : undefined
 
   // Check for invalid time ranges
   const invalidDays = useMemo(() => {
@@ -145,6 +151,9 @@ const ScheduleContent = memo(function ScheduleContent({
     }
     return invalid
   }, [schedule, days])
+  const warning = invalidDays.length > 0
+    ? invalidRangeLabel.replace('{days}', () => invalidDays.map((day) => mergedDayNames[day]).join(', '))
+    : ''
 
   const handleDayToggle = useCallback(
     (day: DayOfWeek, enabled: boolean) => {
@@ -174,22 +183,23 @@ const ScheduleContent = memo(function ScheduleContent({
 
   const handleCopyToWeekdays = useCallback(() => {
     const mondaySchedule = schedule.monday
-    if (!mondaySchedule) {
+    if (!mondaySchedule || disabled || readOnly || copyTargets.length === 0) {
       return
     }
-    const newSchedule = {
-      ...schedule,
-      monday: mondaySchedule,
-      tuesday: mondaySchedule,
-      wednesday: mondaySchedule,
-      thursday: mondaySchedule,
-      friday: mondaySchedule,
+    const newSchedule = { ...schedule }
+    for (const day of copyTargets) {
+      newSchedule[day] = { ...mondaySchedule }
     }
     field.handleChange(newSchedule)
-  }, [schedule, field])
+  }, [schedule, field, copyTargets, disabled, readOnly])
 
   return (
     <Field.Root
+      ids={{
+        control: days[0] ? `${fieldId}-${days[0]}-toggle` : undefined,
+        helperText: helperTextId,
+        errorText: errorTextId,
+      }}
       invalid={hasError}
       required={resolvedRequired}
       disabled={disabled}
@@ -198,21 +208,21 @@ const ScheduleContent = memo(function ScheduleContent({
     >
       <FieldLabel label={resolvedLabel} tooltip={resolvedTooltip} required={resolvedRequired} />
 
+      <VisuallyHidden role="status">{warning}</VisuallyHidden>
       <Stack gap={3}>
-        {/* Warning about invalid ranges */}
-        {invalidDays.length > 0 && (
-          <Box p={3} bg="red.50" borderWidth="1px" borderColor="red.200" borderRadius="md">
+        {warning && (
+          <Box id={warningId} p={3} bg="red.50" borderWidth="1px" borderColor="red.200" borderRadius="md">
             <Text color="red.600" fontSize="sm" fontWeight="medium">
-              End time must be after start time: {invalidDays.map((d) => mergedDayNames[d]).join(', ')}
+              {warning}
             </Text>
           </Box>
         )}
 
         {/* Quick actions */}
-        {showCopyToWeekdays && days.includes('monday') && (
+        {copyTargets.length > 0 && (
           <HStack gap={2} flexWrap="wrap">
             <Text fontSize="sm" color="fg.muted">
-              Quick actions:
+              {quickActionsLabel}
             </Text>
             <Button
               type="button"
@@ -232,6 +242,9 @@ const ScheduleContent = memo(function ScheduleContent({
           const daySchedule = schedule[day]
           const isEnabled = daySchedule !== null && daySchedule !== undefined
           const dayHasError = invalidDays.includes(day)
+          const accessibleDescription = [commonDescriptionId, dayHasError ? warningId : undefined].filter(Boolean)
+            .join(' ') || undefined
+          const dayName = mergedDayNames[day]
 
           return (
             <Box
@@ -248,49 +261,61 @@ const ScheduleContent = memo(function ScheduleContent({
                 <HStack gap={3} minW="140px">
                   {/* Native checkbox styled as switch */}
                   <Box
-                    as="label"
+                    asChild
                     display="inline-flex"
                     alignItems="center"
                     cursor={disabled || readOnly ? 'not-allowed' : 'pointer'}
                     position="relative"
                     opacity={disabled || readOnly ? 0.4 : 1}
+                    css={{
+                      '& > input:focus-visible + [data-schedule-track]': {
+                        outline: '2px solid',
+                        outlineColor: 'blue.focusRing',
+                        outlineOffset: '2px',
+                      },
+                    }}
                   >
-                    <input
-                      type="checkbox"
-                      checked={isEnabled}
-                      onChange={(e) => handleDayToggle(day, e.target.checked)}
-                      disabled={disabled || readOnly}
-                      data-switch={day}
-                      style={{
-                        position: 'absolute',
-                        opacity: 0,
-                        width: 0,
-                        height: 0,
-                      }}
-                    />
-                    <Box
-                      w={SWITCH_STYLES.trackWidth}
-                      h={SWITCH_STYLES.trackHeight}
-                      bg={isEnabled ? 'green.500' : 'gray.300'}
-                      borderRadius="full"
-                      position="relative"
-                      transition="background 0.2s"
-                    >
-                      <Box
-                        position="absolute"
-                        top={SWITCH_STYLES.thumbOffset}
-                        left={isEnabled ? SWITCH_STYLES.thumbEnabledLeft : SWITCH_STYLES.thumbOffset}
-                        w={SWITCH_STYLES.thumbSize}
-                        h={SWITCH_STYLES.thumbSize}
-                        bg="white"
-                        borderRadius="full"
-                        transition="left 0.2s"
-                        boxShadow="sm"
+                    <label>
+                      <input
+                        id={`${fieldId}-${day}-toggle`}
+                        type="checkbox"
+                        aria-label={dayName}
+                        checked={isEnabled}
+                        onChange={(e) => handleDayToggle(day, e.target.checked)}
+                        disabled={disabled || readOnly}
+                        data-switch={day}
+                        style={{
+                          position: 'absolute',
+                          opacity: 0,
+                          width: 0,
+                          height: 0,
+                        }}
                       />
-                    </Box>
+                      <Box
+                        data-schedule-track=""
+                        w={SWITCH_STYLES.trackWidth}
+                        h={SWITCH_STYLES.trackHeight}
+                        bg={isEnabled ? 'green.500' : 'gray.300'}
+                        borderRadius="full"
+                        position="relative"
+                        transition="background 0.2s"
+                      >
+                        <Box
+                          position="absolute"
+                          top={SWITCH_STYLES.thumbOffset}
+                          left={isEnabled ? SWITCH_STYLES.thumbEnabledLeft : SWITCH_STYLES.thumbOffset}
+                          w={SWITCH_STYLES.thumbSize}
+                          h={SWITCH_STYLES.thumbSize}
+                          bg="white"
+                          borderRadius="full"
+                          transition="left 0.2s"
+                          boxShadow="sm"
+                        />
+                      </Box>
+                    </label>
                   </Box>
                   <Text fontWeight="medium" color={isEnabled ? 'fg' : 'fg.muted'}>
-                    {mergedDayNames[day]}
+                    {dayName}
                   </Text>
                 </HStack>
 
@@ -299,7 +324,11 @@ const ScheduleContent = memo(function ScheduleContent({
                   ? (
                     <HStack gap={2}>
                       <Input
+                        id={`${fieldId}-${day}-start`}
                         type="time"
+                        aria-label={`${dayName}, ${startLabel}`}
+                        aria-describedby={accessibleDescription}
+                        aria-invalid={dayHasError || hasError || undefined}
                         size="sm"
                         width="120px"
                         value={daySchedule?.open || defaultOpenTime}
@@ -308,7 +337,11 @@ const ScheduleContent = memo(function ScheduleContent({
                       />
                       <Text color="fg.muted">—</Text>
                       <Input
+                        id={`${fieldId}-${day}-end`}
                         type="time"
+                        aria-label={`${dayName}, ${endLabel}`}
+                        aria-describedby={accessibleDescription}
+                        aria-invalid={dayHasError || hasError || undefined}
                         size="sm"
                         width="120px"
                         value={daySchedule?.close || defaultCloseTime}
@@ -351,7 +384,7 @@ export interface ScheduleFieldProps extends Omit<BaseFieldProps, 'placeholder'> 
   defaultSchedule?: WeeklySchedule
 
   /**
-   * Days to display (subset of all days)
+   * Видимые дни. Копирование из понедельника меняет только видимые дни со вторника по пятницу.
    * @default all days
    */
   days?: DayOfWeek[]
@@ -363,14 +396,12 @@ export interface ScheduleFieldProps extends Omit<BaseFieldProps, 'placeholder'> 
   showCopyToWeekdays?: boolean
 
   /**
-   * Text for "day off" state
-   * @default 'Day off'
+   * Явный текст выходного дня. По умолчанию зависит от языка формы.
    */
   offLabel?: string
 
   /**
-   * Copy to weekdays button text
-   * @default 'Copy Mon to weekdays'
+   * Явный текст кнопки, по умолчанию зависит от языка и числа видимых целей.
    */
   copyToWeekdaysLabel?: string
 
@@ -433,8 +464,8 @@ export function FieldSchedule({
   defaultSchedule = DEFAULT_WORKING_HOURS,
   days = DAYS_OF_WEEK,
   showCopyToWeekdays = true,
-  offLabel = 'Day off',
-  copyToWeekdaysLabel = 'Copy Mon to weekdays',
+  offLabel,
+  copyToWeekdaysLabel,
   defaultOpenTime = '09:00',
   defaultCloseTime = '18:00',
 }: ScheduleFieldProps): ReactElement {
@@ -449,8 +480,22 @@ export function FieldSchedule({
     readOnly: resolvedReadOnly,
   } = useResolvedFieldProps(name, { label, helperText, required, disabled, readOnly, tooltip })
 
-  // Merge day names
-  const mergedDayNames = { ...DEFAULT_DAY_NAMES, ...dayNames }
+  const i18n = useFormI18n()
+  const mergedDayNames = Object.fromEntries(DAYS_OF_WEEK.map((day) => [
+    day,
+    dayNames[day] ?? resolveFieldDefaultString(i18n, `formField.schedule.${day}`),
+  ])) as Record<DayOfWeek, string>
+  const copyTargets = showCopyToWeekdays && days.includes('monday')
+    ? COPY_TARGET_DAYS.filter((day) => days.includes(day))
+    : []
+  const resolvedCopyLabel = copyToWeekdaysLabel ?? (
+    copyTargets.length === 1
+      ? resolveFieldDefaultString(i18n, 'formField.schedule.copyOne').replace(
+        '{day}',
+        () => mergedDayNames[copyTargets[0]],
+      )
+      : resolveFieldDefaultString(i18n, 'formField.schedule.copyVisible')
+  )
 
   return (
     <form.Field name={fullPath}>
@@ -461,12 +506,15 @@ export function FieldSchedule({
           <ScheduleContent
             field={field}
             schedule={schedule}
-            defaultSchedule={defaultSchedule}
             days={days}
             mergedDayNames={mergedDayNames}
-            showCopyToWeekdays={showCopyToWeekdays}
-            offLabel={offLabel}
-            copyToWeekdaysLabel={copyToWeekdaysLabel}
+            copyTargets={copyTargets}
+            offLabel={offLabel ?? resolveFieldDefaultString(i18n, 'formField.schedule.off')}
+            copyToWeekdaysLabel={resolvedCopyLabel}
+            quickActionsLabel={resolveFieldDefaultString(i18n, 'formField.schedule.quickActions')}
+            invalidRangeLabel={resolveFieldDefaultString(i18n, 'formField.schedule.invalidRange')}
+            startLabel={resolveFieldDefaultString(i18n, 'formField.schedule.start')}
+            endLabel={resolveFieldDefaultString(i18n, 'formField.schedule.end')}
             defaultOpenTime={defaultOpenTime}
             defaultCloseTime={defaultCloseTime}
             disabled={resolvedDisabled}

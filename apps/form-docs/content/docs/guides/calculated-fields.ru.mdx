@@ -146,6 +146,37 @@ Vue/Angular пока нет — эти вкладки показаны как di
 
 ---
 
+## Объём из размеров в разных единицах
+
+Используйте [Величины и переключение единиц](/ru/docs/fields/number#quantity), чтобы
+хранить `lengthMm`, `widthMm` и `heightMm` в миллиметрах. Разместите `BoxVolume` внутри
+той же формы. Поле пересчитывает литры при изменении любого из трёх базовых
+значений. Если одно значение отсутствует, результат пустой. Допустимый ноль
+даёт нулевой объём. `format` округляет только отображение.
+
+```tsx
+import { Form } from '@letar/forms'
+
+const volumeFormat = new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 6 })
+
+export function BoxVolume() {
+  return (
+    <Form.Field.Calculated
+      name="liters"
+      label="Объём"
+      deps={['lengthMm', 'widthMm', 'heightMm']}
+      compute={({ lengthMm, widthMm, heightMm }) =>
+        typeof lengthMm === 'number' && typeof widthMm === 'number' && typeof heightMm === 'number'
+          ? lengthMm * widthMm * heightMm / 1_000_000
+          : undefined}
+      format={(value) => typeof value === 'number' ? `${volumeFormat.format(value)} л` : '—'}
+    />
+  )
+}
+```
+
+Рецепт «<a href="/ru/docs/guides/depends-on#dependency-inspector">Посмотреть объявленные зависимости</a>» показывает, как проверить пути полей и найти циклы.
+
 ## Живой пример
 
 Попробуйте интерактивный пример на [forms-example.letar.best](https://forms-example.letar.best/examples/calculated).

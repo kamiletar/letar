@@ -1,6 +1,7 @@
 'use client'
 
 import { Code, Heading, Stack, Text } from '@chakra-ui/react'
+import { BankDetailsDemo } from '@forms-demo/bank-details-demo'
 import { Form } from '@letar/forms'
 import { useState } from 'react'
 
@@ -42,6 +43,8 @@ function DemoContent() {
     <Stack gap={8} p={8} maxW="3xl" mx="auto">
       <Heading size="2xl">{copy.title}</Heading>
       <Text color="fg.muted">{copy.description}</Text>
+
+      <BankDetailsDemo locale={locale} />
 
       <Form
         initialValue={{ inn: '', kpp: '', ogrn: '', bik: '', snils: '', passport: '' }}
