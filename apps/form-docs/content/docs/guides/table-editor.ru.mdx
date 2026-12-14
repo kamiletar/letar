@@ -21,28 +21,7 @@ import { SkinCodeFile } from '@/components/skin/skin-code-file'
 
 ## Базовое использование
 
-```tsx
-<Form
-  initialValue={{
-    items: [
-      { product: 'Молоко', qty: 2, price: 89 },
-      { product: 'Хлеб', qty: 1, price: 45 },
-    ],
-  }}
-  onSubmit={handleSubmit}
->
-  <Form.Field.TableEditor
-    name="items"
-    columns={[
-      { name: 'product', label: 'Товар', width: '40%' },
-      { name: 'qty', label: 'Кол-во', width: '20%', align: 'right' },
-      { name: 'price', label: 'Цена', width: '20%', align: 'right' },
-    ]}
-    addLabel="Добавить позицию"
-  />
-  <Form.Button.Submit>Сохранить</Form.Button.Submit>
-</Form>
-```
+Передайте начальные строки в массиве `items`. После отправки формы вы получите обновлённые строки.
 
 ### Полный пример
 

@@ -5,20 +5,8 @@ description: Редактируемая таблица данных с сорт�
 
 import { SkinCodeFile } from '@/components/skin/skin-code-file'
 
-## Полный пример
-
-Полный sandbox-пример, прочитанный напрямую из исходников `form-develop-app` /
-`form-develop-app-shadcn` на сборке — переключите фреймворк/скин, чтобы увидеть
-`Form.Field.DataGrid`/`FieldDataGrid` (в обоих отмечен как beta) в разных реализациях. Аналога для
-Vue/Angular пока нет — эти вкладки показаны как disabled.
-
-<SkinCodeFile
-  chakra="apps/form-develop-app/src/app/data-grid-demo/page.tsx"
-  shadcn="apps/form-develop-app-shadcn/src/app/data-grid-demo/page.tsx"
-/>
-
 > С 3.0.0 это поле не входит в ядро. Зарегистрируйте его один раз: `createForm({ extraFields: { DataGrid: FieldDataGrid } })`, импорт из
-> `@letar/forms/data-grid`, затем `AppForm.Field.DataGrid`. В примерах ниже `Form` — это ваш `AppForm`.
+> `@letar/forms/data-grid`, затем `AppForm.Field.DataGrid`.
 
 ## Обзор
 
@@ -33,21 +21,16 @@ Vue/Angular пока нет — эти вкладки показаны как di
 
 ## Базовое использование
 
-```tsx
-<Form initialValue={{ employees: data }} onSubmit={save}>
-  <Form.Field.DataGrid
-    name="employees"
-    columns={[
-      { name: 'name', editable: true, filter: 'text' },
-      { name: 'salary', editable: true, align: 'right' },
-      { name: 'department', editable: true, filter: 'text' },
-    ]}
-    pageSize={20}
-    rowSelection
-  />
-  <Form.Button.Submit>Сохранить</Form.Button.Submit>
-</Form>
-```
+Передайте массив сотрудников как начальные данные формы. В примерах показаны редактируемые столбцы, фильтрация и выбор строк.
+
+### Полный пример
+
+Выберите Chakra UI или shadcn/ui. Для Vue и Angular на этой странице пока нет подключённых исходников.
+
+<SkinCodeFile
+  chakra="apps/form-develop-app/src/app/data-grid-demo/page.tsx"
+  shadcn="apps/form-develop-app-shadcn/src/app/data-grid-demo/page.tsx"
+/>
 
 ## Пропсы
 

@@ -21,28 +21,7 @@ Best for:
 
 ## Basic Usage
 
-```tsx
-<Form
-  initialValue={{
-    items: [
-      { product: 'Milk', qty: 2, price: 89 },
-      { product: 'Bread', qty: 1, price: 45 },
-    ],
-  }}
-  onSubmit={handleSubmit}
->
-  <Form.Field.TableEditor
-    name="items"
-    columns={[
-      { name: 'product', label: 'Product', width: '40%' },
-      { name: 'qty', label: 'Qty', width: '20%', align: 'right' },
-      { name: 'price', label: 'Price', width: '20%', align: 'right' },
-    ]}
-    addLabel="Add item"
-  />
-  <Form.Button.Submit>Save</Form.Button.Submit>
-</Form>
-```
+Pass the initial rows in the `items` array. Submitting the form returns the updated rows.
 
 Click any cell to start editing. Press **Tab** to move to next cell, **Enter** to move to next row, **Escape** to cancel editing.
 

@@ -5,20 +5,8 @@ description: Editable data grid with sorting, filtering, pagination, and inline 
 
 import { SkinCodeFile } from '@/components/skin/skin-code-file'
 
-## Full example
-
-The complete sandbox example, read directly from the `form-develop-app` / `form-develop-app-shadcn`
-source at build time — switch framework/skin to see `Form.Field.DataGrid`/`FieldDataGrid` (both
-mark it as beta) across implementations. No Vue/Angular equivalent exists yet — those tabs show as
-disabled.
-
-<SkinCodeFile
-  chakra="apps/form-develop-app/src/app/data-grid-demo/page.tsx"
-  shadcn="apps/form-develop-app-shadcn/src/app/data-grid-demo/page.tsx"
-/>
-
 > Since 3.0.0 this field is not in the core. Register it once: `createForm({ extraFields: { DataGrid: FieldDataGrid } })`, import from
-> `@letar/forms/data-grid`, then use `AppForm.Field.DataGrid`. In the examples below `Form` stands for your `AppForm`.
+> `@letar/forms/data-grid`, then use `AppForm.Field.DataGrid`.
 
 ## Overview
 
@@ -33,21 +21,16 @@ disabled.
 
 ## Basic Usage
 
-```tsx
-<Form initialValue={{ employees: data }} onSubmit={save}>
-  <Form.Field.DataGrid
-    name="employees"
-    columns={[
-      { name: 'name', editable: true, filter: 'text' },
-      { name: 'salary', editable: true, align: 'right' },
-      { name: 'department', editable: true, filter: 'text' },
-    ]}
-    pageSize={20}
-    rowSelection
-  />
-  <Form.Button.Submit>Save</Form.Button.Submit>
-</Form>
-```
+Pass the employee array as the initial form data. These examples show editable columns, filtering, and row selection.
+
+### Full example
+
+Choose Chakra UI or shadcn/ui. This page does not yet link to example sources for Vue and Angular.
+
+<SkinCodeFile
+  chakra="apps/form-develop-app/src/app/data-grid-demo/page.tsx"
+  shadcn="apps/form-develop-app-shadcn/src/app/data-grid-demo/page.tsx"
+/>
 
 ## Props
 
