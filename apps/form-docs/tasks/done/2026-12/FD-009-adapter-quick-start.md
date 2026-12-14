@@ -1,17 +1,18 @@
 ---
 id: FD-009
 title: Дать первый запускаемый пример под выбранный стек
-status: ready
+status: done
 size: M
 area: forms-ux
 priority: 1
 blocked_by:
   - FD-007
-owner: ""
+owner: form-docs-dev
 stage: ""
 source: UI/UX-аудит Letar Forms 2026-12-14, маршрут в tasks/README.md
 created: 2026-12-14
 updated: 2026-12-14
+closed: 2026-12-14
 ---
 
 ## Что и зачем
@@ -33,4 +34,8 @@ updated: 2026-12-14
 
 ## Журнал
 
+- 2026-12-14: Исходно quick-start.mdx и .ru.mdx содержали только WorkshopForm Chakra. Chromium localhost:3020, RU 390 dark и EN 1366 light: все шесть ключей, публичные импорты, каждый буфер побайтно совпал с исходником после нормализации CRLF. Форма Chakra в обеих локалях отметила ошибку имени и email, после исправления показала подтверждение. tsgo проверил 7 исходников (Chakra RU/EN и пять других стеков). Изолированный Vitest поверх настроек Angular TestBed и Vue/React стендов — 7/7, включая JIT standalone Angular, две Vue формы, React headless и shadcn, оба точных Chakra WorkshopForm. Использованы установленные пакеты монорепозитория. Скриншоты .claude/artifacts/forms-ux/install/fd-009-*.png. Целевой dprint и git diff --check прошли.
+
 ## Итог
+
+У каждого из шести стеков свой копируемый пример, условия подключения и ожидаемый результат.
