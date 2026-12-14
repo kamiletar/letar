@@ -46,7 +46,7 @@ function DateDemo() {
       initialValue={{ birthday: '', time: '', eventDate: '' }}
       onSubmit={(data) => setSubmitted(data)}
     >
-      <Stack gap={4}>
+      <Stack gap={4} css={{ '& [data-field-name="eventDate-time"]': { width: { base: '7.5rem', sm: '150px' } } }}>
         <Heading size="sm">{copy.heading}</Heading>
         <Form.Field.Date name="birthday" />
         <Form.Field.Time name="time" />

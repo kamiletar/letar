@@ -146,7 +146,7 @@ function Playground() {
             <pre>{schemaCode(fields, lang)}</pre>
           </Box>
           <PlaygroundExport
-            key={error ? 'unavailable' : JSON.stringify(fields)}
+            key={error ? 'unavailable' : 'export-' + JSON.stringify(fields)}
             source={error ? null : generateForm(fields, lang)}
             ready={ready}
           />
