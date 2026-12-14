@@ -3,6 +3,7 @@ title: Number Fields
 description: Numeric input fields — Number, Slider, Currency, Percentage, Rating
 ---
 
+import { CodeFile } from '@/components/code-file/code-file'
 import { DemoContainer } from '@/components/demo-container'
 import { SkinCodeFile } from '@/components/skin/skin-code-file'
 
@@ -55,6 +56,120 @@ pointer (`pointer: coarse`) so they are easy to hit on a phone.
 ```tsx
 <Form.Field.Number name="plotWidth" label="Plot width, m" hideControls />
 ```
+
+## Quantities and unit switching [#quantity]
+
+This Chakra recipe combines `Form.Field.Number`, `Form.Field.Select`, and
+`Form.Watch`. Store mass as whole grams and each dimension as whole millimetres.
+The visible value and unit are used for editing. If you enter 1.25 kg, the stored
+value is `1250`. Switching to grams displays 1250, and switching back displays
+1.25 again. The stored value stays fixed.
+
+When the unit changes, `Form.Watch` derives the displayed amount from the stored
+value. Key `Number` by unit to refresh the input display. The second watcher
+skips that programmatic update so the displayed value never feeds back into
+storage. The tolerance in the example accounts for binary multiplication error.
+Fractional grams and values outside 0–10,000 kg show a validation message and
+clear the stored value. Enter a whole number of grams or clear the input to
+recover. An empty input stores `undefined`. An entered zero keeps its value.
+
+```tsx
+'use client'
+
+import { Form } from '@letar/forms'
+import { useRef, useState } from 'react'
+
+const units = [
+  { value: 'kg', label: 'kg', factor: 1000 },
+  { value: 'g', label: 'g', factor: 1 },
+]
+
+function MassQuantity() {
+  const [issue, setIssue] = useState('')
+  const programmaticInput = useRef<{ value: number | undefined } | null>(null)
+
+  return (
+    <>
+      <Form.Subscribe>
+        {(values) => (
+          <Form.Field.Number key={String(values.massUnit)} name="massInput" label="Mass" hideControls />
+        )}
+      </Form.Subscribe>
+      <Form.Field.Select name="massUnit" label="Mass unit" options={units} clearable={false} />
+      {issue && <p role="status">{issue}</p>}
+      <Form.Watch
+        field="massUnit"
+        onChange={(unit, { getFieldValue, setFieldValue }) => {
+          const factor = units.find((option) => option.value === unit)?.factor
+          if (!factor) { return }
+          const grams = getFieldValue('grams')
+          const display = typeof grams === 'number' ? grams / factor : undefined
+          setIssue('')
+          if (!Object.is(display, getFieldValue('massInput'))) {
+            programmaticInput.current = { value: display }
+            setFieldValue('massInput', display)
+          }
+        }}
+      />
+      <Form.Watch
+        field="massInput"
+        onChange={(amount, { getFieldValue, setFieldValue }) => {
+          const programmatic = programmaticInput.current
+          programmaticInput.current = null
+          if (programmatic && Object.is(amount, programmatic.value)) { return }
+
+          const factor = units.find((option) => option.value === getFieldValue('massUnit'))?.factor
+          if (typeof amount !== 'number' || !factor) {
+            setIssue('')
+            setFieldValue('grams', undefined)
+            return
+          }
+
+          const base = amount * factor
+          const nearest = Math.round(base)
+          const tolerance = 2 * Number.EPSILON * Math.max(1, Math.abs(base))
+          const invalid = !Number.isFinite(base) || base < 0 || base > 10_000_000
+            ? 'Mass must be between 0 and 10,000 kg'
+            : Math.abs(base - nearest) > tolerance
+            ? 'Mass must be a whole number of grams'
+            : ''
+          setIssue(invalid)
+          setFieldValue('grams', invalid ? undefined : nearest)
+        }}
+      />
+      <Form.Subscribe>
+        {(values) => <output>{typeof values.grams === 'number' ? `${values.grams} g` : '—'}</output>}
+      </Form.Subscribe>
+    </>
+  )
+}
+
+export function MassExample() {
+  return (
+    <Form initialValue={{ massInput: 1.25, massUnit: 'kg', grams: 1250 }} onSubmit={() => {}}>
+      <MassQuantity />
+    </Form>
+  )
+}
+```
+
+Use the same watchers for three dimensions. The factors for mm, cm, and m are
+1, 10, and 1000. The example supports sizes from 0 to 100 m in whole millimetres.
+`Calculated` multiplies the stored millimetres and divides by 1,000,000 to get
+litres. 100 mm × 20 cm × 0.3 m gives `6 L`. Clearing a dimension or entering an
+unsupported fraction leaves the volume empty. Round only the display text via
+`format`.
+
+The recipe was verified with Chakra in the local workspace at `@letar/forms`
+3.1.3 and uses existing components. In the demo, switch the mass from kilograms
+to grams and back. Verify `1250` base grams and `6 L` as you switch dimension units.
+
+<a href="https://forms-example.letar.best/examples/calculated#roadmap-quantity" hrefLang="en" target="_blank" rel="noopener noreferrer">Try switching units in the showcase</a>
+
+<details>
+<summary>Mass and dimensions source</summary>
+<CodeFile path="apps/form-develop-app/src/app/calculated-demo/quantities-demo.tsx" title="calculated-demo/quantities-demo.tsx" />
+</details>
 
 ## Slider
 

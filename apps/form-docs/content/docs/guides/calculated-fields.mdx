@@ -144,6 +144,35 @@ The component detects circular dependencies at runtime. If field A's compute tri
 
 ---
 
+## Volume from dimensions in different units
+
+Use [Quantities and unit switching](/en/docs/fields/number#quantity) to store
+`lengthMm`, `widthMm`, and `heightMm` in millimetres. Render `BoxVolume` inside the
+same form. The field recalculates litres whenever any of the three stored
+values changes. If one value is missing, the result stays empty. A valid zero
+dimension gives zero volume. `format` rounds only the display value.
+
+```tsx
+import { Form } from '@letar/forms'
+
+const volumeFormat = new Intl.NumberFormat('en-US', { maximumFractionDigits: 6 })
+
+export function BoxVolume() {
+  return (
+    <Form.Field.Calculated
+      name="liters"
+      label="Volume"
+      deps={['lengthMm', 'widthMm', 'heightMm']}
+      compute={({ lengthMm, widthMm, heightMm }) =>
+        typeof lengthMm === 'number' && typeof widthMm === 'number' && typeof heightMm === 'number'
+          ? lengthMm * widthMm * heightMm / 1_000_000
+          : undefined}
+      format={(value) => typeof value === 'number' ? `${volumeFormat.format(value)} L` : '—'}
+    />
+  )
+}
+```
+
 ## Live Example
 
 Try the interactive example on [forms-example.letar.best](https://forms-example.letar.best/examples/calculated).
