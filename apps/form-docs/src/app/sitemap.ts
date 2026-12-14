@@ -69,23 +69,25 @@ export default function sitemap(): MetadataRoute.Sitemap {
     ]),
   )
 
-  const defaultLangPages = docsUrlByLangAndSlug.get(i18n.defaultLanguage) ?? new Map()
-  const docsEntries: MetadataRoute.Sitemap = Array.from(defaultLangPages.keys()).map((slug) => {
-    const languages = Object.fromEntries(
-      i18n.languages
-        .map((lang) => [lang, docsUrlByLangAndSlug.get(lang)?.get(slug)] as const)
-        .filter((entry): entry is [(typeof i18n.languages)[number], string] => Boolean(entry[1]))
-        .map(([lang, url]) => [lang, `${PRODUCTION_URL}${url}`]),
-    )
+  const docsEntries: MetadataRoute.Sitemap = docsByLanguage.flatMap(({ pages }) =>
+    pages.map((page) => {
+      const slug = page.slugs.join('/')
+      const languages = Object.fromEntries(
+        i18n.languages
+          .map((lang) => [lang, docsUrlByLangAndSlug.get(lang)?.get(slug)] as const)
+          .filter((entry): entry is [(typeof i18n.languages)[number], string] => Boolean(entry[1]))
+          .map(([lang, url]) => [lang, `${PRODUCTION_URL}${url}`]),
+      )
 
-    return {
-      url: `${PRODUCTION_URL}${defaultLangPages.get(slug)}`,
-      lastModified,
-      changeFrequency: 'weekly',
-      priority: 0.8,
-      alternates: { languages },
-    }
-  })
+      return {
+        url: `${PRODUCTION_URL}${page.url}`,
+        lastModified,
+        changeFrequency: 'weekly' as const,
+        priority: 0.8,
+        alternates: { languages },
+      }
+    })
+  )
 
   const demoEntries: MetadataRoute.Sitemap = DEMO_PATHS.map((path) => ({
     url: `${PRODUCTION_URL}/demo/${path}`,

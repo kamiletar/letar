@@ -1,4 +1,16 @@
+import type { Metadata } from 'next'
 import Link from 'next/link'
+
+export async function generateMetadata({ params }: { params: Promise<{ lang: string }> }): Promise<Metadata> {
+  const { lang } = await params
+  return {
+    title: lang === 'ru' ? 'Формы для React, Vue и Angular' : 'Forms for React, Vue and Angular',
+    description: lang === 'ru'
+      ? 'Выберите адаптер TanStack Form для React, Vue или Angular. Установите пакет и попробуйте поля в интерактивных примерах.'
+      : 'Choose a TanStack Form adapter for React, Vue or Angular. Install the package and try the fields in interactive examples.',
+    alternates: { canonical: `/${lang}`, languages: { en: '/en', ru: '/ru' } },
+  }
+}
 
 export default async function HomePage({ params }: { params: Promise<{ lang: string }> }) {
   const { lang } = await params
@@ -9,19 +21,30 @@ export default async function HomePage({ params }: { params: Promise<{ lang: str
       <h1 className="mb-4 text-4xl font-bold md:text-5xl">@letar/forms</h1>
       <p className="mb-8 max-w-xl text-lg text-fd-muted-foreground">
         {isRu
-          ? 'Декларативные компоненты форм для React с 40+ типами полей.'
-          : 'Declarative form components for React with 40+ field types.'}
+          ? 'Формы для React, Vue и Angular на базе TanStack Form.'
+          : 'Forms for React, Vue and Angular powered by TanStack Form.'}
         <br />
-        {isRu ? 'На базе TanStack Form и Chakra UI v3.' : 'Powered by TanStack Form and Chakra UI v3.'}
+        {isRu
+          ? 'Выберите адаптер и попробуйте поля в браузере.'
+          : 'Choose an adapter and try the fields in your browser.'}
       </p>
-      <div className="flex gap-4">
+      <div className="flex flex-wrap justify-center gap-4">
         <Link
-          href={`/${lang}/docs`}
+          href={`/${lang}/docs/installation`}
+          data-umami-event="docs-install"
           className="rounded-lg bg-fd-primary px-6 py-3 font-medium text-fd-primary-foreground transition-colors hover:bg-fd-primary/90"
         >
-          {isRu ? 'Начать' : 'Get Started'}
+          {isRu ? 'Установка' : 'Installation'}
         </Link>
         <Link
+          href="/demo/fields-all"
+          data-umami-event="docs-demo"
+          className="rounded-lg border border-fd-border px-6 py-3 font-medium transition-colors hover:bg-fd-accent"
+        >
+          {isRu ? 'Попробовать поля' : 'Try the fields'}
+        </Link>
+        <Link
+          data-umami-event="docs-github"
           href="https://github.com/kamiletar/letar/tree/main/libs/forms"
           className="rounded-lg border border-fd-border px-6 py-3 font-medium transition-colors hover:bg-fd-accent"
         >
