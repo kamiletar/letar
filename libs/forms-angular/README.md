@@ -7,10 +7,10 @@
 
 ## Установка
 
-В существующем проекте Angular 22 установите предварительный выпуск адаптера и его зависимости:
+В существующем проекте Angular 22 установите адаптер и его зависимости.
 
 ```bash
-npm i @letar/forms-angular@next @letar/forms-core@next @angular/cdk@^22 @tanstack/table-core@^9.1.2 zod@^4 @tiptap/core@^3 @tiptap/starter-kit@^3 @tiptap/extension-placeholder@^3
+npm i @letar/forms-angular @letar/forms-core @angular/cdk@^22 @tanstack/table-core@^9.1.2 zod@^4 @tiptap/core@^3 @tiptap/starter-kit@^3 @tiptap/extension-placeholder@^3
 ```
 
 Версии `@angular/core`, `@angular/common`, `@angular/forms` и `@angular/cdk` должны быть совместимы между собой. Tiptap устанавливается как peer-зависимость и загружается при использовании `FieldRichTextComponent`.

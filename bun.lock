@@ -1448,7 +1448,7 @@
     },
     "libs/forms-angular": {
       "name": "@letar/forms-angular",
-      "version": "0.6.0",
+      "version": "0.6.1",
       "devDependencies": {
         "@angular/cdk": "^22.1.2",
         "@angular/common": "^22.1.2",
@@ -1484,7 +1484,7 @@
     },
     "libs/forms-query": {
       "name": "@letar/forms-query",
-      "version": "0.4.1",
+      "version": "0.4.2",
       "devDependencies": {
         "@letar/forms": "workspace:*",
         "@letar/forms-core": "workspace:*",
@@ -1501,7 +1501,7 @@
     },
     "libs/forms-react": {
       "name": "@letar/forms-react",
-      "version": "0.26.2",
+      "version": "0.26.3",
       "devDependencies": {
         "@letar/eager-jsx-check": "workspace:*",
         "@letar/forms-core": "workspace:*",
@@ -1514,7 +1514,7 @@
     },
     "libs/forms-shadcn": {
       "name": "@letar/forms-shadcn",
-      "version": "0.59.0",
+      "version": "0.59.1",
       "devDependencies": {
         "@letar/eager-jsx-check": "workspace:*",
         "@letar/forms-core": "workspace:*",
@@ -1547,7 +1547,7 @@
     },
     "libs/forms-vue": {
       "name": "@letar/forms-vue",
-      "version": "0.26.0",
+      "version": "0.26.1",
       "dependencies": {
         "@floating-ui/dom": "^1.8.0",
       },
@@ -1573,7 +1573,7 @@
     },
     "libs/forms-vue-shadcn": {
       "name": "@letar/forms-vue-shadcn",
-      "version": "0.26.0",
+      "version": "0.26.1",
       "devDependencies": {
         "@letar/forms-core": "workspace:*",
         "@letar/forms-vue": "workspace:*",

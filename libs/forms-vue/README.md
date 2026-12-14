@@ -5,10 +5,10 @@ Vue-адаптер для построения форм на `@tanstack/vue-form
 
 ## Установка
 
-Установите предварительный выпуск из npm. Требуется `@letar/forms-core` версии 0.32.0 или выше в пределах 0.x.
+Требуется `@letar/forms-core` версии 0.32.0 или выше в пределах 0.x.
 
 ```bash
-npm install @letar/forms-vue@next "@letar/forms-core@>=0.32.0 <1" vue @tanstack/vue-form zod
+npm install @letar/forms-vue "@letar/forms-core@>=0.32.0 <1" vue @tanstack/vue-form zod
 ```
 
 Если npm выводит `npm warn install-scripts` для `vue-demi`, это скрипт выбора версии Vue

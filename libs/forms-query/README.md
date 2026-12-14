@@ -6,10 +6,10 @@
 
 ```bash
 npm i @letar/forms-query @letar/forms-core @tanstack/react-query react
-# peer @letar/forms-core >=0.28.0 <1; ZenStack-часть (подпуть /zenstack): @zenstackhq/tanstack-query >=3 — необязательный peer
 ```
 
-Для обычных запросов достаточно установки выше. Подключайте `@zenstackhq/tanstack-query`
+Требуется `@letar/forms-core` версии от 0.28.0 до 1.0.0 (не включая 1.0.0).
+Для обычных запросов достаточно установки выше. Подключайте `@zenstackhq/tanstack-query@>=3`
 только для импорта из `@letar/forms-query/zenstack`. В версии 3.10.5 эта интеграция
 устанавливает `@zenstackhq/orm`, от которого зависит устаревший `cuid@3.0.0`.
 Поэтому npm выводит `npm warn deprecated cuid@3.0.0`. Если нужны только опции полей,
