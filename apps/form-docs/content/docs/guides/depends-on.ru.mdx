@@ -3,6 +3,8 @@ title: Каскадные поля (DependsOn)
 description: Отображение разных секций формы в зависимости от значения поля — многовариантный Form.When
 ---
 
+import { CodeFile } from '@/components/code-file/code-file'
+
 ## Обзор
 
 `Form.DependsOn` отображает разные дочерние элементы в зависимости от текущего значения поля. Это аналог `switch/case` для полей формы — расширение `Form.When` для множества вариантов.
@@ -83,6 +85,72 @@ description: Отображение разных секций формы в за
 4. Отображает совпавший контент, `fallback` или `null`
 
 Компонент полностью реактивен — переключение значения поля мгновенно заменяет отображаемую секцию.
+
+---
+
+## Инспектор зависимостей [#dependency-inspector]
+
+Передайте инспектору статический список путей полей. `Form.DependsOn` использует текущие
+значения формы для выбора отображаемой ветки. Инспектор показывает пути из переданных
+описаний, поэтому его можно открыть ещё до монтирования формы.
+
+Текстовый список и граф показывают одни и те же рёбра от источника к получателю.
+Для относительного источника передайте группу `relativeTo`, например `group` для `enabled`.
+Вычисление без объявленного источника получает отметку **Dynamic source**. Для объявленного
+пути без узла во входном списке показано **Source not described**. Инспектор получает пути полей
+и виды связей.
+
+Запустите пример внутри Chakra-провайдера. Скопируйте локальные модули инспектора
+и анализа из исходников песочницы. Если вы положили их рядом, укажите для анализатора
+путь импорта `./dependency-graph`. Пример проверен в рабочей сборке `@letar/forms` 3.1.3.
+
+```tsx
+import { useState } from 'react'
+import { DependencyInspector, type DependencyInspectorProps } from './dependency-inspector'
+
+const declared: DependencyInspectorProps['fields'] = [
+  { path: 'group.enabled' },
+  { path: 'group.note', dependencies: [{ kind: 'when', path: 'enabled', relativeTo: 'group' }] },
+  { path: 'summary', dependencies: [{ kind: 'calculated', path: 'group.note' }] },
+  { path: 'result', dependencies: [{ kind: 'calculated' }, { kind: 'dependsOn', path: 'missingFlag' }] },
+]
+
+const cycle: DependencyInspectorProps['fields'] = [
+  { path: 'A', dependencies: [{ kind: 'calculated', path: 'B' }] },
+  { path: 'B', dependencies: [{ kind: 'calculated', path: 'A' }] },
+]
+
+export function InspectConfiguration() {
+  const [showCycle, setShowCycle] = useState(false)
+
+  return (
+    <>
+      <button type="button" onClick={() => setShowCycle((current) => !current)}>
+        Показать цикл
+      </button>
+      <DependencyInspector fields={showCycle ? cycle : declared} />
+    </>
+  )
+}
+```
+
+Первый отчёт содержит связи `group.enabled → group.note` и `group.note → summary`.
+Разветвление от общего источника не образует цикл. Нажмите **Показать цикл**, чтобы увидеть
+диагностическую цепочку **A → B → A**. Для исправления рабочей конфигурации измените или
+удалите одно ребро и передайте инспектору обновлённые описания.
+
+На витрине выберите **Chain** и нажмите Enter на **Focus source**, чтобы перейти к **Field source**.
+Режим **Cycle** показывает замкнутую цепочку, а **Unknown** различает два случая с неизвестным
+источником. В песочнице также показана ошибка схемы у скрытого обязательного поля. Ошибку
+возвращает проверка формы, а инспектор показывает объявленный путь для диагностики.
+
+<a href="https://forms-example.letar.best/examples/depends-on#roadmap-dependency-inspector" hrefLang="en" target="_blank" rel="noopener noreferrer">Попробовать инспектор зависимостей на витрине (EN)</a>
+
+<details>
+<summary>Исходник инспектора в песочнице</summary>
+<CodeFile path="libs/forms/demo/dependency-inspector.tsx" title="dependency-inspector.tsx" />
+<CodeFile path="libs/forms/src/lib/declarative/dependency-graph.ts" title="dependency-graph.ts" />
+</details>
 
 ---
 
