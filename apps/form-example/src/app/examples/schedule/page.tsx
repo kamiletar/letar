@@ -8,6 +8,8 @@ import { PageH1 } from '@/components/page-h1'
 import { Card, Heading, Separator, Stack, Text } from '@chakra-ui/react'
 import { Form } from '@letar/forms'
 import { z } from 'zod/v4'
+import { useDemoReady } from '../use-demo-ready'
+import { ScheduleIntervalsExample } from './schedule-intervals-example'
 
 // --- 1. Базовый пример: расписание инструктора ---
 
@@ -47,6 +49,8 @@ const shortDayNames = {
 const visibleDays = ['monday', 'tuesday'] as const
 
 export default function SchedulePage() {
+  const ready = useDemoReady()
+
   return (
     <Stack gap={8}>
       <div>
@@ -121,6 +125,8 @@ export default function SchedulePage() {
           </Form>
         </Card.Body>
       </Card.Root>
+
+      <ScheduleIntervalsExample ready={ready} />
     </Stack>
   )
 }
