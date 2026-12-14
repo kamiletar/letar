@@ -5,10 +5,10 @@
 
 ## Установка
 
-Установите предварительный выпуск из npm. Требуется `@letar/forms-core` версии 0.32.0 или выше в пределах 0.x.
+Требуется `@letar/forms-core` версии 0.32.0 или выше в пределах 0.x.
 
 ```bash
-npm install @letar/forms-vue-shadcn@next @letar/forms-vue@next "@letar/forms-core@>=0.32.0 <1" vue @tanstack/vue-form zod reka-ui class-variance-authority clsx tailwind-merge "@lucide/vue@^1.91.0"
+npm install @letar/forms-vue-shadcn @letar/forms-vue "@letar/forms-core@>=0.32.0 <1" vue @tanstack/vue-form zod reka-ui class-variance-authority clsx tailwind-merge "@lucide/vue@^1.91.0"
 ```
 
 Если npm выводит `npm warn install-scripts` для `vue-demi`, это скрипт выбора версии Vue

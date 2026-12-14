@@ -26,7 +26,7 @@ Tailwind 4 в приложении (сканирование контента ч
 В проекте React с Tailwind 4 установите пакет и совместимые версии слоёв форм из npm.
 
 ```bash
-npm install @letar/forms-shadcn@next @letar/forms-core@next @letar/forms-react@0.26.2
+npm install @letar/forms-shadcn @letar/forms-core @letar/forms-react
 ```
 
 Требуются `@letar/forms-core` версии не ниже 0.32.0 и `@letar/forms-react` версии не ниже 0.26.0
