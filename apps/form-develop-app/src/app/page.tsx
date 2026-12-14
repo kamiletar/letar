@@ -28,6 +28,9 @@ export default function HomePage() {
         <Button asChild colorPalette="cyan" size="lg" width="fit-content">
           <Link href="/advanced-demo">Продвинутые поля (Address, Duration, DateTimePicker)</Link>
         </Button>
+        <Button asChild colorPalette="cyan" size="lg" width="fit-content">
+          <Link href="/provider-autofill-demo">Автозаполнение с подтверждением</Link>
+        </Button>
         <Button asChild colorPalette="teal" size="lg" width="fit-content">
           <Link href="/error-navigation-demo">Переход к полю из сводки ошибок</Link>
         </Button>

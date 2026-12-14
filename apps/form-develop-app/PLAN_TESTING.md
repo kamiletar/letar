@@ -49,6 +49,7 @@ nx e2e form-develop-app-e2e -- --grep="Schedule"     # По названию
 | `masked-demo.spec.ts`                 | Phone, MaskedInput с масками                                                            |
 | `advanced-demo.spec.ts`               | Address (выбор, ручная правка, отправка), Duration, DateTimePicker                      |
 | `undo-redo-demo.spec.ts`              | Undo и redo заголовка с сохранением текущего пароля                                     |
+| `provider-autofill-demo.spec.ts`      | Подтверждение банковских и адресных подсказок, конфликты, отмена и ручной режим         |
 | `error-navigation-demo.spec.ts`       | Переход из сводки ошибок к строке, составному полю и удалённой цели на ширине 360 px    |
 | `auth-demo.spec.ts`                   | PasswordStrength, OTPInput                                                              |
 | `offline-demo.spec.ts`                | Оффлайн формы: OfflineIndicator, SyncStatus                                             |

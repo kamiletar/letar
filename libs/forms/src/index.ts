@@ -100,6 +100,7 @@ export {
   type AddressValue,
   createDaDataProvider,
 } from './lib/declarative'
+export { ProviderAutofillReview, type ProviderAutofillReviewProps } from './lib/declarative/autofill-review'
 export type { FormErrorFieldNavigation, FormErrorsProps } from './lib/declarative/form-errors'
 export {
   type FormPersistenceConfig,

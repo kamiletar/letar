@@ -162,7 +162,7 @@ function LocalizedForm() {
   {
     name: 'declarative',
     title: 'Declarative API',
-    description: 'Full declarative API with conditional fields and groups',
+    description: 'Declarative API with conditional fields and groups, including Chakra provider autofill review',
     example: `<Form form={form}>
   <Form.Group title="General Information">
     <Form.Field.String name="name" label="Name" required />
@@ -185,7 +185,11 @@ function LocalizedForm() {
   {/* or once for the whole instance: createForm({ dirtyGuard: true }); off per form: dirtyGuard={false} */}
   <Form.DirtyGuard message="You have unsaved changes" />
   <Form.Button.Submit>Save</Form.Button.Submit>
-</Form>`,
+</Form>
+
+// Optional Chakra review for provider-backed changes:
+// Check field snapshots after user edits and write the accepted group in one operation.
+<ProviderAutofillReview source={source} fields={fieldSnapshots} resetKey={resetKey} onWrite={writeGroup} />`,
   },
   {
     name: 'server-action',
