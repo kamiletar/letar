@@ -259,7 +259,10 @@ jobs:
           if (pj.name !== process.env.EXPECTED_NAME) bad.push('имя ' + pj.name)
           if (pj.version !== process.env.EXPECTED_VERSION) bad.push('версия ' + pj.version)
           if (pj.scripts && Object.keys(pj.scripts).length > 0) bad.push('scripts в манифесте')
-          if (process.env.DIST_TAG !== 'next' || pj.publishConfig?.tag !== 'next') bad.push('ожидается dist-tag next')
+          const expectedTag = /^(nx-starter|create-letar)-v/.test(process.env.REF_NAME) ? 'latest' : 'next'
+          if (process.env.DIST_TAG !== expectedTag || pj.publishConfig?.tag !== expectedTag) {
+            bad.push('ожидается dist-tag ' + expectedTag)
+          }
           if (bad.length) {
             console.error('✖ dist не прошёл проверку: ' + bad.join('; '))
             process.exit(1)
@@ -267,8 +270,7 @@ jobs:
           console.log('✔ ' + pj.name + '@' + pj.version + ' → ' + process.env.DIST_TAG)
           JS
 
-      # dist-tag передаём явно: npm 11.6 не применяет publishConfig.tag из package.json (в dry-run пишет «with tag latest»),
-      # и без --tag первая версия ушла бы в latest, а не в next.
+      # Явно передаём проверенный dist-tag, чтобы npm не выбрал канал по умолчанию.
       - name: Публикация в npm
         env:
           DIST_TAG: ${{ needs.build.outputs.disttag }}

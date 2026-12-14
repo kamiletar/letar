@@ -83,10 +83,11 @@ grep -l '"build:npm"' libs/*/project.json apps/*/project.json
 5. **CI** (`publish-npm.yml`, два job): `build` без прав на публикацию — сборка, `check-npm-package-integrity
    --build --publint`, проверка реестра npm, создание и проверка архива `npm pack`, smoke в чистых проектах.
    Для стартера smoke устанавливает именно проверенные архивы. `publish` сверяет SHA-256 и манифест архива,
-   публикует его с `--provenance --tag next` и создаёт GitHub release.
-6. **Проверить** страницу пакета на npmjs.com: значок provenance, dist-tag `next`.
+   публикует его с provenance и меткой из реестра пакетов, затем создаёт GitHub release.
+6. **Проверить** страницу пакета на npmjs.com, включая provenance и опубликованную метку.
 
-**Канал `next`.** Все версии волны 1 выходят в dist-tag `next` (решение D3). Перевод в стабильный канал — вручную:
+**Каналы npm.** Letar Starter публикуется в `latest`. Для остальных пакетов действует `next` (решение D3).
+Перевод уже опубликованной версии в стабильный канал выполняется вручную:
 
 ```bash
 npm dist-tag add @letar/forms-core@0.31.0 latest
@@ -153,12 +154,12 @@ smoke и `npm publish --dry-run --offline`. Проверку реестра мо
    ```bash
    node scripts/npm-release-preflight.mjs --project nx-starter --skip-registry
    node scripts/npm-release-preflight.mjs --project create-letar --skip-registry
-   npm publish --dry-run --offline --ignore-scripts --access public --tag next "<путь к .tgz>"
+   npm publish --dry-run --offline --ignore-scripts --access public --tag latest "<путь к .tgz>"
    ```
 
 2. Для первой публикации нужны двухфакторный вход, право публикации в scope `@letar` и возможность
    зарегистрировать имя `create-letar`. Перед выпуском сверь SHA-256 и опубликуй проверенные архивы с
-   `--ignore-scripts --access public --tag next`. Сначала `@letar/nx`, затем `create-letar` той же версии.
+   `--ignore-scripts --access public --tag latest`. Сначала `@letar/nx`, затем `create-letar` той же версии.
    Дождись, пока `npm view @letar/nx@<версия> version` вернёт точную версию.
    [Создание публичного пакета в scope](https://docs.npmjs.com/creating-and-publishing-scoped-public-packages),
    [параметры npm publish](https://docs.npmjs.com/cli/v11/commands/npm-publish/).
@@ -167,9 +168,8 @@ smoke и `npm publish --dry-run --offline`. Проверку реестра мо
    которую вызывает наш workflow. npm даёт два дня на первую успешную публикацию через новую
    настройку. Для уже опубликованной первой версии повторный тег выпуска не нужен.
    [Trusted Publishing в npm](https://docs.npmjs.com/trusted-publishers/).
-4. Проверь внешнюю установку с каналом `next` и только после приёмки перенеси обе версии в `latest`
-   через `npm dist-tag add`, начиная с `@letar/nx`. Для последующих версий используй теги
-   `nx-starter-v<V>` и `create-letar-v<V>` в том же порядке.
+4. Проверь установку из `latest`. Для последующих версий сначала отправь тег `nx-starter-v<V>`
+   и проверь версию `@letar/nx` в `latest`. Затем отправь тег `create-letar-v<V>` той же версии.
 
 ### Приёмка обновлений стартера
 
@@ -183,10 +183,10 @@ smoke и `npm publish --dry-run --offline`. Проверку реестра мо
   [Прогон миграций](https://github.com/kamiletar/letar/actions/runs/48833477228) ·
   [Успешный dry-run](https://github.com/kamiletar/letar/actions/runs/48834463726).
 - Скачай артефакт `npm-release` каждого прогона и сравни Base64 SHA-512 архива с
-  `dist.integrity` точной версии в публичном реестре. У обоих пакетов проверь `next` и
+  `dist.integrity` точной версии в публичном реестре. У обоих пакетов проверь `latest` и
   соответствие репозитория, исходного SHA и архива в provenance. Если после успешного `publish`
   точная версия ещё не видна, повтори чтение метаданных после обновления реестра.
-- В разных пустых каталогах проверь установку из публичного `next` и переход с предыдущей
+- В разных пустых каталогах проверь установку из публичного `latest` и переход с предыдущей
   опубликованной версии. В обновляемом проекте сохрани контрольные локальное правило и правку
   навыка, затем сверь их и версию приложения после обновления. В обоих проектах должны пройти
   `bun run check` и `bun install --frozen-lockfile`. При повторном обновлении проверь,
@@ -198,7 +198,7 @@ smoke и `npm publish --dry-run --offline`. Проверку реестра мо
 ## Что проверяют `check-npm-package-integrity` и smoke
 
 `node scripts/check-npm-package-integrity.mjs [--build] [--only=<тег>] [--publint]` — по собранному `dist`:
-каждый импорт объявлен в `dependencies`/`peerDependencies`; манифест (без `workspace:`, `tag: next`, `access: public`,
+каждый импорт объявлен в `dependencies`/`peerDependencies`; манифест (без `workspace:`, с каналом из реестра пакетов, `access: public`,
 версия из `package.json`, LICENSE/README); все точки входа существуют; `'use client'` в клиентских файлах (и нет
 в нейтральных — список в реестре); в пакете нет имён приватных приложений; **optional peer не достижим из корневого
 entry** (см. ниже); `publint` и `@arethetypeswrong/cli` (версии закреплены в скрипте, ставятся через `bunx`, в

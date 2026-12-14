@@ -55,6 +55,11 @@
       "description": "Добавить навык передачи задач для Codex и Claude Code",
       "factory": "./migrations/install-workspace-skills#installSkillsOnUpgrade"
     },
+    "use-latest-starter-channel": {
+      "version": "0.5.6",
+      "description": "Перевести поиск обновлений стартера на стабильный канал npm",
+      "factory": "./migrations/install-workspace-skills#installSkillsOnUpgrade"
+    },
     "refresh-update-reminder": {
       "version": "0.5.3",
       "description": "Добавить еженедельную проверку обновлений в общие инструкции агента",

@@ -135,6 +135,7 @@ export async function checkUpgrade({ workspace, archive, artifacts, dist, env, d
         'refresh-testing-workflow',
         'install-transcribe-call',
         'install-task-handoff',
+        'use-latest-starter-channel',
         'refresh-update-reminder',
         'prepare-workspace-for-starter-doctor',
         'prepare-workspace-for-end-session',

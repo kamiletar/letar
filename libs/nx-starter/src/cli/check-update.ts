@@ -7,8 +7,8 @@ function isVersion(value: unknown): value is string {
   return typeof value === 'string' && /^(0|[1-9]\d{0,14})(\.(0|[1-9]\d{0,14})){2}$/.test(value)
 }
 
-async function nextVersion(): Promise<unknown> {
-  const response = await fetch('https://registry.npmjs.org/@letar%2fnx/next', {
+async function latestVersion(): Promise<unknown> {
+  const response = await fetch('https://registry.npmjs.org/@letar%2fnx/latest', {
     signal: AbortSignal.timeout(3000),
     redirect: 'error',
   })
@@ -17,7 +17,7 @@ async function nextVersion(): Promise<unknown> {
   return data.version
 }
 
-export async function checkUpdate(root: string, lookup = nextVersion, now = Date.now()) {
+export async function checkUpdate(root: string, lookup = latestVersion, now = Date.now()) {
   try {
     const current: unknown = JSON.parse(readFileSync(join(root, '.letar/starter.json'), 'utf8')).starterVersion
     if (!isVersion(current)) { return }

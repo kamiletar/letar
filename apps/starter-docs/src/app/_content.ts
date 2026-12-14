@@ -1,6 +1,6 @@
 export const starterReleases = {
-  latest: { version: '0.5.0' },
-  next: { version: '0.5.3' },
+  latest: { version: '0.5.5' },
+  next: { version: '0.5.5' },
 } as const
 export const starterVersion = starterReleases.latest.version
 

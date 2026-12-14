@@ -4,7 +4,7 @@
 //
 // Что проверяется для каждого пакета:
 //   1. каждый внешний импорт из .js/.d.ts объявлен в dependencies/peerDependencies dist/package.json;
-//   2. манифест: нет `workspace:`, publishConfig tag=next/access=public, версия == версии libs/<pkg>/package.json,
+//   2. манифест: нет `workspace:`, publishConfig с каналом из реестра пакетов и access=public, версия == версии libs/<pkg>/package.json,
 //      в dist лежат LICENSE и README.md;
 //   3. все пути из exports/main/module/types/bin существуют;
 //   4. 'use client' первой строкой каждого .js (кроме нейтральных entry — там директивы быть не должно);
@@ -381,11 +381,11 @@ const escapeRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 
 /**
  * Проверяет один собранный dist.
- * @param {{ dist: string, srcVersion: string, useClient?: { neutral: string[] }, privateNames: string[], privateAllow?: string[], optionalPeerEntries?: string[] }} opts
+ * @param {{ dist: string, srcVersion: string, useClient?: { neutral: string[] }, privateNames: string[], privateAllow?: string[], optionalPeerEntries?: string[], distTag?: string }} opts
  * @returns {string[]} список ошибок (пустой — всё в порядке)
  */
 export function checkDist(
-  { dist, srcVersion, expectedName, useClient, privateNames, privateAllow = [], optionalPeerEntries, binOnly },
+  { dist, srcVersion, expectedName, useClient, privateNames, privateAllow = [], optionalPeerEntries, binOnly, distTag = 'next' },
 ) {
   const errors = []
   const pjPath = path.join(dist, 'package.json')
@@ -400,8 +400,8 @@ export function checkDist(
     errors.push('пакет CLI должен объявлять bin без точки импорта библиотеки')
   }
   if (raw.includes('workspace:')) { errors.push('в dist/package.json остался протокол workspace:') }
-  if (pj.publishConfig?.tag !== 'next') {
-    errors.push(`publishConfig.tag = ${pj.publishConfig?.tag ?? 'нет'}, ожидается next`)
+  if (pj.publishConfig?.tag !== distTag) {
+    errors.push(`publishConfig.tag = ${pj.publishConfig?.tag ?? 'нет'}, ожидается ${distTag}`)
   }
   if (pj.publishConfig?.access !== 'public') {
     errors.push(`publishConfig.access = ${pj.publishConfig?.access ?? 'нет'}, ожидается public`)
@@ -603,6 +603,7 @@ function main() {
       dist,
       srcVersion: src.version,
       expectedName: pkg.name,
+      distTag: pkg.distTag,
       binOnly: pkg.binOnly,
       useClient: pkg.useClient,
       privateNames,

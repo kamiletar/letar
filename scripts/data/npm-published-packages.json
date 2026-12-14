@@ -38,6 +38,7 @@
     {
       "dir": "libs/nx-starter",
       "tag": "nx-starter",
+      "distTag": "latest",
       "name": "@letar/nx",
       "project": "letar-nx",
       "requiredArchiveFiles": [
@@ -53,6 +54,7 @@
     {
       "dir": "libs/create-letar",
       "tag": "create-letar",
+      "distTag": "latest",
       "name": "create-letar",
       "binOnly": true,
       "requiresSameVersion": "nx-starter",
