@@ -1,5 +1,6 @@
 'use client'
 
+import { adapterForFramework } from '@/lib/adapter-selection'
 import { type Framework, FRAMEWORK_VALUES } from '@/lib/skin'
 import { useI18n } from 'fumadocs-ui/contexts/i18n'
 import type { MouseEvent } from 'react'
@@ -33,7 +34,7 @@ export interface FrameworkSwitcherProps {
  * не имеют chakra/shadcn-варианта — headless-пруфы, см. `libs/forms/PLAN.md` Фазы 9/10).
  */
 export function FrameworkSwitcher({ unavailable = [] }: FrameworkSwitcherProps) {
-  const { framework, setFramework } = useSkin()
+  const { adapter, framework, setAdapter } = useSkin()
   const { locale } = useI18n()
   const navLabel = NAV_LABEL[locale ?? 'en'] ?? NAV_LABEL.en
   const soonLabel = SOON_LABEL[locale ?? 'en'] ?? SOON_LABEL.en
@@ -45,7 +46,7 @@ export function FrameworkSwitcher({ unavailable = [] }: FrameworkSwitcherProps) 
       return
     }
     event.preventDefault()
-    setFramework(next)
+    setAdapter(next === 'vue' ? 'vue-shadcn' : next === framework ? adapter : adapterForFramework(next))
   }
 
   return (
@@ -65,7 +66,7 @@ export function FrameworkSwitcher({ unavailable = [] }: FrameworkSwitcherProps) 
         return (
           <a
             key={value}
-            href={`?fw=${value}`}
+            href={`?fw=${value}${value === 'vue' ? '&variant=vue-shadcn' : ''}`}
             aria-current={isActive ? 'true' : undefined}
             data-active={isActive ? '' : undefined}
             className={styles.link}

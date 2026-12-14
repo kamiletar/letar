@@ -1,97 +1,89 @@
 'use client'
 
+import { ADAPTER_INSTALL, type AdapterKey, DEFAULT_ADAPTER } from '@/lib/adapter-install'
+import {
+  ADAPTER_STORAGE_KEY,
+  adapterForFramework,
+  adapterUrl,
+  getUrlAdapter,
+  isAdapterKey,
+} from '@/lib/adapter-selection'
 import {
   DEFAULT_FRAMEWORK,
-  DEFAULT_SKIN,
   type Framework,
-  FRAMEWORK_QUERY_PARAM,
   FRAMEWORK_STORAGE_KEY,
   isFramework,
-  isSkin,
   readStorage,
   type Skin,
-  SKIN_QUERY_PARAM,
   SKIN_STORAGE_KEY,
   writeStorage,
 } from '@/lib/skin'
-import { createContext, type ReactNode, useCallback, useContext, useEffect, useState } from 'react'
+import { useSearchParams } from 'next/navigation'
+import { createContext, type ReactNode, Suspense, useCallback, useContext, useEffect, useState } from 'react'
 
-interface SkinContextValue {
-  skin: Skin
+type SkinContextValue = {
+  adapter: AdapterKey
+  ready: boolean
   framework: Framework
-  setSkin: (skin: Skin) => void
-  setFramework: (framework: Framework) => void
+  skin: Skin
+  setAdapter: (adapter: AdapterKey) => void
 }
 
 const SkinContext = createContext<SkinContextValue | null>(null)
 
-/**
- * Провайдер общего состояния переключателей Framework × Skin (P7, PLAN.md, решение 3).
- *
- * ⚠️ Дефолт вычисляется БЕЗ обращения к storage/URL — SSR и первый клиентский рендер обязаны
- * совпадать (иначе клик по видимой вкладке не работает, docusaurus#5653). Реальный выбор
- * читается только в useEffect, после гидратации.
- */
+function UrlAdapterObserver({ onResolve }: { onResolve: (adapter: AdapterKey | null) => void }) {
+  const params = useSearchParams()
+  useEffect(() => onResolve(getUrlAdapter(params)), [onResolve, params])
+  return null
+}
+
+function readStoredAdapter(): AdapterKey {
+  const storedAdapter = readStorage(ADAPTER_STORAGE_KEY)
+  if (isAdapterKey(storedAdapter)) { return storedAdapter }
+  const framework = readStorage(FRAMEWORK_STORAGE_KEY)
+  return adapterForFramework(isFramework(framework) ? framework : DEFAULT_FRAMEWORK, readStorage(SKIN_STORAGE_KEY))
+}
+
 export function SkinProvider({ children }: { children: ReactNode }) {
-  const [skin, setSkinState] = useState<Skin>(DEFAULT_SKIN)
-  const [framework, setFrameworkState] = useState<Framework>(DEFAULT_FRAMEWORK)
+  // SSR и первый клиентский рендер показывают один и тот же вариант.
+  const [adapter, setAdapterState] = useState<AdapterKey | null>(null)
+  const resolved = adapter ?? DEFAULT_ADAPTER
 
-  useEffect(() => {
-    const params = new URLSearchParams(window.location.search)
-
-    const urlSkin = params.get(SKIN_QUERY_PARAM)
-    const storedSkin = readStorage(SKIN_STORAGE_KEY)
-    const resolvedSkin = isSkin(urlSkin) ? urlSkin : isSkin(storedSkin) ? storedSkin : DEFAULT_SKIN
-    if (resolvedSkin !== DEFAULT_SKIN) {
-      // Синхронизация с URL/localStorage (внешние источники) после гидратации
-      // oxlint-disable-next-line react/set-state-in-effect
-      setSkinState(resolvedSkin)
-    }
-
-    const urlFramework = params.get(FRAMEWORK_QUERY_PARAM)
-    const storedFramework = readStorage(FRAMEWORK_STORAGE_KEY)
-    const resolvedFramework = isFramework(urlFramework)
-      ? urlFramework
-      : isFramework(storedFramework)
-      ? storedFramework
-      : DEFAULT_FRAMEWORK
-    if (resolvedFramework !== DEFAULT_FRAMEWORK) {
-      setFrameworkState(resolvedFramework)
+  const resolveUrl = useCallback((fromUrl: AdapterKey | null) => {
+    if (fromUrl) {
+      writeStorage(ADAPTER_STORAGE_KEY, fromUrl)
+      setAdapterState(fromUrl)
+    } else {
+      setAdapterState((previous) => previous ?? readStoredAdapter())
     }
   }, [])
 
-  const applyToUrl = useCallback((param: string, value: string) => {
-    const url = new URL(window.location.href)
-    url.searchParams.set(param, value)
-    // Решение 9 (P7 PLAN.md): косметическое изменение выбора — не запись в историю переходов
-    window.history.replaceState(window.history.state, '', url)
+  const setAdapter = useCallback((next: AdapterKey) => {
+    setAdapterState(next)
+    writeStorage(ADAPTER_STORAGE_KEY, next)
+    window.history.replaceState(null, '', adapterUrl(window.location.href, next))
   }, [])
 
-  const setSkin = useCallback(
-    (next: Skin) => {
-      setSkinState(next)
-      writeStorage(SKIN_STORAGE_KEY, next)
-      applyToUrl(SKIN_QUERY_PARAM, next)
-    },
-    [applyToUrl],
+  return (
+    <SkinContext
+      value={{
+        adapter: resolved,
+        ready: adapter !== null,
+        framework: ADAPTER_INSTALL[resolved].framework,
+        skin: resolved === 'react-shadcn' ? 'shadcn' : 'chakra',
+        setAdapter,
+      }}
+    >
+      <Suspense fallback={null}>
+        <UrlAdapterObserver onResolve={resolveUrl} />
+      </Suspense>
+      {children}
+    </SkinContext>
   )
-
-  const setFramework = useCallback(
-    (next: Framework) => {
-      setFrameworkState(next)
-      writeStorage(FRAMEWORK_STORAGE_KEY, next)
-      applyToUrl(FRAMEWORK_QUERY_PARAM, next)
-    },
-    [applyToUrl],
-  )
-
-  return <SkinContext value={{ skin, framework, setSkin, setFramework }}>{children}</SkinContext>
 }
 
 export function useSkin(): SkinContextValue {
   const ctx = useContext(SkinContext)
-  if (!ctx) {
-    throw new Error('useSkin() должен вызываться внутри <SkinProvider>')
-  }
+  if (!ctx) { throw new Error('useSkin() должен вызываться внутри <SkinProvider>') }
   return ctx
 }

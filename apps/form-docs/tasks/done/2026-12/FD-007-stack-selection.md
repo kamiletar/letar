@@ -1,17 +1,18 @@
 ---
 id: FD-007
 title: Сохранять выбор стека между главной и справочником
-status: ready
+status: done
 size: M
 area: forms-ux
 priority: 1
 blocked_by:
   - FD-005
-owner: ""
+owner: form-docs-dev
 stage: ""
 source: UI/UX-аудит Letar Forms 2026-12-14, маршрут в tasks/README.md
 created: 2026-12-14
 updated: 2026-12-14
+closed: 2026-12-14
 ---
 
 ## Что и зачем
@@ -33,4 +34,8 @@ updated: 2026-12-14
 
 ## Журнал
 
+- 2026-12-14: Red: bun test apps/form-docs/tests/adapter-selection.test.ts — отсутствовал выбор адаптера. Green: 14/14, 26 assertions. Chromium localhost:3020 отдельно RU 320 и EN 1366: 6 ключей, конфликт fw/variant, старые skin=shadcn и fw=vue, смена Angular → Vue, reload, переход docs → главная → установка → назад, запрет storage, соседние параметры и хеш. Обе ширины без прокрутки, на уровне документации ошибок гидратации нет. Демо-iframe изолирован в этом прогоне после независимой ошибки Emotion во время HMR. Скриншоты .claude/artifacts/forms-ux/install/fd-007-*.png.
+
 ## Итог
+
+Общий выбор стека в документации и на главной, полные URL, совместимость старых ссылок и сохранение состояния.

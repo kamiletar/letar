@@ -64,3 +64,26 @@
   color: var(--color-fd-muted-foreground, #64748b);
   font-size: 0.9rem;
 }
+
+.adapterSwitcher {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  color: var(--color-fd-foreground);
+  font-size: 0.875rem;
+}
+
+.adapterSwitcher select {
+  min-height: 2.75rem;
+  padding: 0.375rem 0.5rem;
+  color: inherit;
+  background-color: var(--color-fd-background);
+  border: 1px solid var(--color-fd-border);
+  border-radius: 0.5rem;
+}
+
+.adapterSwitcher select:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
