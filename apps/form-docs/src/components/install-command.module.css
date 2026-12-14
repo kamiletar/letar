@@ -1,0 +1,49 @@
+.installCommand {
+  display: grid;
+  gap: 0.75rem;
+  margin-block: 1rem;
+}
+
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.5rem 1rem;
+}
+
+.label {
+  display: grid;
+  gap: 0.25rem;
+}
+
+.controls :is(select, button) {
+  min-height: 2.75rem;
+  padding: 0.375rem 0.75rem;
+  color: var(--color-fd-foreground);
+  background-color: var(--color-fd-background);
+  border: 1px solid var(--color-fd-border);
+  border-radius: 0.5rem;
+}
+
+.controls :is(select, button):focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+
+.controls button {
+  cursor: pointer;
+}
+
+.installCommand .command {
+  margin: 0;
+  padding: 0.75rem;
+  border-radius: 0.5rem;
+  background-color: var(--color-fd-muted);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  user-select: text;
+}
+
+.command code {
+  white-space: inherit;
+}

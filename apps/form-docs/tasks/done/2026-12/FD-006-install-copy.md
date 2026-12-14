@@ -1,17 +1,18 @@
 ---
 id: FD-006
 title: Копировать одну команду для npm, Bun или pnpm
-status: ready
+status: done
 size: S
 area: forms-ux
 priority: 1
 blocked_by:
   - FD-005
-owner: ""
+owner: form-docs-dev
 stage: ""
 source: UI/UX-аудит Letar Forms 2026-12-14, маршрут в tasks/README.md
 created: 2026-12-14
 updated: 2026-12-14
+closed: 2026-12-14
 ---
 
 ## Что и зачем
@@ -33,4 +34,8 @@ Copy Text кладёт в буфер три команды и комментар
 
 ## Журнал
 
+- 2026-12-14: Red: bun test apps/form-docs/tests/install-command.test.ts — отсутствовал форматтер. Green: 6 тестов, 18 точных строк для всех комбинаций. Chromium localhost:3020, RU и EN × 320/390/1366 px, Tab, три менеджера и реальный clipboard на React Chakra: 18/18. Отказ записи в каждом контексте выделял строку без успеха, кнопка не перекрывает команду. Проверка копирования остальных адаптеров в браузере переходит в FD-008, когда страницы передадут их ключи компоненту. Скриншоты .claude/artifacts/forms-ux/install/fd-006-*.png. Целевой dprint и git diff --check прошли.
+
 ## Итог
+
+Две локализации страницы, выбор одного менеджера и копирование одной команды; формат всех адаптеров покрыт тестами.
