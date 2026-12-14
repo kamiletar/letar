@@ -1,16 +1,17 @@
 ---
 id: FD-005
 title: Собрать проверенные команды установки для шести вариантов стека
-status: ready
+status: done
 size: S
 area: forms-ux
 priority: 1
 blocked_by: []
-owner: ""
+owner: form-docs-dev
 stage: ""
 source: UI/UX-аудит Letar Forms 2026-12-14, маршрут в tasks/README.md
 created: 2026-12-14
 updated: 2026-12-14
+closed: 2026-12-14
 ---
 
 ## Что и зачем
@@ -32,4 +33,8 @@ updated: 2026-12-14
 
 ## Журнал
 
+- 2026-12-14: Red: bun test apps/form-docs/tests/adapter-install.test.ts — отсутствовал модуль. Green: 12/12, 29 assertions, шесть строк установки сверены напрямую с README, проверены границы зависимостей, кавычки @lucide/vue, ссылки и запасной вариант. Требования сверены с манифестами. git diff --check прошёл.
+
 ## Итог
+
+Единый справочник установки шести адаптеров, требования и примечания RU/EN, регрессии команд по README.
