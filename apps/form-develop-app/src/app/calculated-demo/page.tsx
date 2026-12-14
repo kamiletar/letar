@@ -5,6 +5,7 @@ import { formatRubles } from '@letar/format-utils'
 import { Form } from '@letar/forms'
 import { useState } from 'react'
 import { DemoPageLayout } from '../_components'
+import { QuantitiesDemo } from './quantities-demo'
 
 export default function CalculatedDemoPage() {
   const [submittedData, setSubmittedData] = useState<Record<string, unknown> | null>(null)
@@ -15,6 +16,7 @@ export default function CalculatedDemoPage() {
       description="Вычисляемые поля — автоматический пересчёт при изменении зависимых полей"
     >
       <VStack gap={8} align="stretch">
+        <QuantitiesDemo />
         {/* Пример 1: Калькулятор заказа */}
         <Box>
           <Heading size="md" mb={3}>

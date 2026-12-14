@@ -42,6 +42,7 @@ nx e2e form-develop-app-e2e -- --grep="Schedule"     # По названию
 | `rich-text-demo.spec.ts`              | RichText (Tiptap) редактор                                                              |
 | `when-demo.spec.ts`                   | Form.When условный рендеринг                                                            |
 | `steps-demo.spec.ts`                  | Form.Steps, живая визитка, возврат из сводки и одно подтверждение                       |
+| `calculated-demo.spec.ts`             | Масса и габариты, точность, смена единиц, объём и очистка                               |
 | `date-range-demo.spec.ts`             | DateRange с пресетами                                                                   |
 | `tags-demo.spec.ts`                   | Tags ввод тегов                                                                         |
 | `autocomplete-demo.spec.ts`           | Autocomplete с подсказками                                                              |

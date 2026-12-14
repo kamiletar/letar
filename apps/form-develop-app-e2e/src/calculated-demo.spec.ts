@@ -1,0 +1,42 @@
+import { expect, test } from '@playwright/test'
+
+test('пересчитывает единицы из базы и сохраняет пустоту отдельно от нуля', async ({ page }) => {
+  await page.goto('/calculated-demo')
+  const demo = page.getByRole('region', { name: 'Масса и габариты' })
+  const mass = demo.getByRole('spinbutton', { name: 'Масса' })
+  const unit = demo.getByRole('combobox', { name: 'Единица массы' })
+  const stored = demo.getByTestId('mass-grams')
+  const volume = demo.getByTestId('calculated-value')
+
+  await expect(volume).toHaveText('6 л')
+  await expect(async () => {
+    await mass.fill('2')
+    await mass.clear()
+    await expect(stored).toHaveText('—', { timeout: 1000 })
+  }).toPass({ timeout: 10000 })
+  await mass.fill('1,25')
+  await mass.blur()
+  await expect(stored).toHaveText('1250 г')
+  await unit.click()
+  await page.getByRole('option', { name: 'г', exact: true }).click()
+  await expect(mass).toHaveValue('1250')
+  await expect(stored).toHaveText('1250 г')
+  await unit.click()
+  await page.getByRole('option', { name: 'кг', exact: true }).click()
+  await expect(mass).toHaveValue(/^1[,.]25$/)
+  await expect(stored).toHaveText('1250 г')
+
+  await mass.fill('0,0001')
+  await expect(demo.getByText('Точность массы — один грамм')).toBeVisible()
+  await expect(stored).toHaveText('—')
+  await mass.fill('10001')
+  await expect(demo.getByText('Масса должна быть от 0 до 10 000 кг')).toBeVisible()
+  await mass.fill('0')
+  await expect(stored).toHaveText('0 г')
+  await mass.clear()
+  await expect(stored).toHaveText('—')
+  await expect(mass).toHaveValue('')
+
+  await demo.getByRole('spinbutton', { name: 'Высота' }).clear()
+  await expect(volume).toHaveText('—')
+})
