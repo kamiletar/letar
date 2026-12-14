@@ -3,6 +3,7 @@ import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 
+import { FIELD_EXTRA_PROPS } from './field-props.js'
 import { buildFieldRegistry, PLUGGABLE_FIELDS } from './field-registry.js'
 import { loadDocs } from './loader.js'
 
@@ -78,5 +79,23 @@ describe('FormField/FormDocument в коде = таблицы fields.md', () => 
         `поле \`${name}\` описано в fields.md, но нет в FormField/FormDocument (libs/forms/src/lib/declarative/index.ts) — убери строку или добавь поле`
       ).join('\n'),
     ).toEqual([])
+  })
+})
+
+describe('Пропсы MCP совпадают с интерфейсами Chakra', () => {
+  it.each([
+    ['address', 'AddressFieldProps', 'types/field-types.ts'],
+    ['schedule', 'ScheduleFieldProps', 'form-fields/datetime/field-schedule.tsx'],
+  ])('%s описывает все собственные пропсы %s', (field, interfaceName, relativePath) => {
+    const source = readFileSync(join(repoRoot, 'libs/forms/src/lib/declarative', relativePath), 'utf8')
+    const declaration = source.indexOf('export interface ' + interfaceName + ' ')
+    expect(declaration).toBeGreaterThanOrEqual(0)
+    const start = source.indexOf('{', declaration)
+    const end = source.indexOf('\n}', start)
+    expect(end).toBeGreaterThan(start)
+    const declaredNames = [...source.slice(start, end).matchAll(/^ {2}(\w+)\??:/gm)].map((match) => match[1])
+
+    expect(declaredNames.length).toBeGreaterThan(0)
+    expect(FIELD_EXTRA_PROPS[field].map(({ name }) => name).sort()).toEqual(declaredNames.sort())
   })
 })

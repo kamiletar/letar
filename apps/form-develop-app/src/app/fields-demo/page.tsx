@@ -402,7 +402,13 @@ export default function FieldsDemoPage() {
       <DependencyInspectorDemo />
       <SubmittedDataPreview data={submittedData} />
       <Form initialValue={partialSchedule} onSubmit={() => {}}>
-        <Form.Field.Schedule name="partialWorkingHours" label="Partial schedule" days={['monday', 'tuesday']} />
+        <Form.Field.Schedule
+          name="partialWorkingHours"
+          label="Partial schedule"
+          days={['monday', 'tuesday']}
+          defaultOpenTime="10:00"
+          defaultCloseTime="16:00"
+        />
         <Form.Subscribe>
           {(values) => (
             <pre data-testid="partial-schedule-values">{JSON.stringify(values.partialWorkingHours, null, 2)}</pre>

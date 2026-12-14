@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- FM-103. `get_field_props` описывает параметры Chakra Address и Schedule, форматы адреса и область копирования расписания.
+
 - FM-063. Добавлены параметры и пример Form.Document.BankDetails.
 
 ## [3.0.0] - 2026-12-14

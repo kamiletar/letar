@@ -95,6 +95,15 @@ MCP (Model Context Protocol) сервер для [@letar/forms](https://www.npmj
 | **Множ. выбор**  | Checkbox, CheckboxCard, Switch, Tags                                                                          |
 | **Специальные**  | Auto, PinInput, OTPInput, ColorPicker, FileUpload, Phone, MaskedInput, Address                                |
 
+### Параметры Address и Schedule
+
+Вызовите `get_field_props` с `{ "fieldType": "Address" }` или `{ "fieldType": "Schedule" }`, чтобы получить параметры
+и значения по умолчанию для Chakra. У Address описаны приоритет провайдеров, фильтры, результат `string` или
+`AddressValue` и очистка данных подсказки после ручной правки. У Schedule описаны видимые дни и локализованные
+подписи. Копирование затрагивает только видимые дни со вторника по пятницу. Чтобы отправить расписание без правок,
+передайте `initialValue` формы. В ранних версиях Chakra ручная правка могла сохранять данные прежней подсказки,
+а копирование могло менять скрытые будни.
+
 ## Конфигурация
 
 Переменная `FORM_MCP_DOCS_PATH` переопределяет путь к директории с документацией.

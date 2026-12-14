@@ -97,6 +97,15 @@ Documentation available via `form-docs://` URIs:
 | **Multi-select** | Checkbox, CheckboxCard, Switch, Tags                                                                          |
 | **Special**      | Auto, PinInput, OTPInput, ColorPicker, FileUpload, Phone, MaskedInput, Address                                |
 
+### Address and Schedule props
+
+Call `get_field_props` with `{ "fieldType": "Address" }` or `{ "fieldType": "Schedule" }` for the Chakra-specific
+options and defaults. Address documents provider precedence, optional search filters and the `string` or
+`AddressValue` result. Manual edits clear stale suggestion data. Schedule documents visible days and localized
+labels. The current copy action affects visible Tuesday–Friday only. Set the form's `initialValue` to submit an
+unchanged schedule, since the fallback is for display. Older Chakra versions could keep stale suggestion data
+after manual edits or copy hours into hidden weekdays.
+
 ## Configuration
 
 Set `FORM_MCP_DOCS_PATH` environment variable to override the documentation directory path.
