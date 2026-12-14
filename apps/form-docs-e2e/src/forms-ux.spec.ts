@@ -80,3 +80,36 @@ test('Дата и время помещаются на узком экране',
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320)
   }
 })
+
+for (const lang of ['ru', 'en']) {
+  for (const width of [320, 1366]) {
+    test(`DateTimePicker · оба порядка ввода · ${lang} · ${width}`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 900 })
+      await page.goto('/demo/date?lang=' + lang)
+      const date = page.locator('[data-field-name="eventDate-date"]')
+      const time = page.locator('[data-field-name="eventDate-time"]')
+      const ru = lang === 'ru'
+      await expect(date).toHaveAccessibleName(ru ? 'Дата и время события Дата' : 'Event Date & Time Date')
+      await expect(time).toHaveAccessibleName(ru ? 'Дата и время события Время' : 'Event Date & Time Time')
+      for (const value of ['14:30', '00:00']) {
+        await time.fill(value)
+        // В разных движках сегменты нативного поля могут иметь отдельные позиции Tab.
+        for (let i = 0; i < 6 && await time.evaluate((el) => el === document.activeElement); i++) {
+          await page.keyboard.press('Shift+Tab')
+        }
+        await expect(date).toBeFocused()
+        await expect(date).toHaveValue('')
+        await expect(time).toHaveValue(value)
+        await date.fill('2026-12-14')
+        const iso = '2026-12-14T' + value + ':00'
+        await expect(page.getByText(iso, { exact: false }).first()).toBeVisible()
+        await date.fill('')
+        await expect(time).toHaveValue('')
+        await date.fill('2026-12-14')
+        await time.fill(value)
+        await expect(page.getByText(iso, { exact: false }).first()).toBeVisible()
+        await date.fill('')
+      }
+    })
+  }
+}
