@@ -64,9 +64,8 @@ export function PlateNumberForm({ onSave }: { onSave: (plate: string) => void })
 }
 ```
 
-The UI recipe was verified with Chakra in the local workspace at `@letar/forms` 3.1.3.
-The headless validator and normalizer are in the local `@letar/forms-core` 0.32.0.
-These versions describe the checked workspace.
+The Chakra field `Form.Document.PlateNumber` is available in `@letar/forms` 3.2.0 and later.
+For validation and normalization without a UI adapter, use `@letar/forms-core` 0.33.0 or later.
 
 In **Vehicle registration plate**, enter the first example and choose **Check plate**.
 Use the keyboard to replace the two region digits with `799` and check again.

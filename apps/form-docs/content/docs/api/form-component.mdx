@@ -241,7 +241,7 @@ row key from validation and verify it after mounting. Return `false` when the fi
 
 ### Navigate from an error to its field
 
-`resolveFieldNavigation` is available in the Chakra adapter, `@letar/forms`. This recipe uses the local implementation from FM-101, on top of version 3.1.3. Check your installed types for this prop before using it.
+The Chakra adapter supports `resolveFieldNavigation` in `@letar/forms` 3.2.0 and later.
 
 Suppose two recipients, Alpha and Beta, have empty email fields. Validation reports **Email is required** for both `rows[0].email` and `rows[1].email`. Save the mapping from error paths to the stable row IDs at validation time, for example `{ 'rows[0].email': 'alpha', 'rows[1].email': 'beta' }`. Keep that mapping with the displayed errors when the rows are reordered.
 
