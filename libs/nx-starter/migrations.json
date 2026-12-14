@@ -45,6 +45,16 @@
       "description": "Добавить порядок обязательных unit и E2E-тестов в общие инструкции",
       "factory": "./migrations/install-workspace-skills#installSkillsOnUpgrade"
     },
+    "install-transcribe-call": {
+      "version": "0.5.4",
+      "description": "Добавить навык локальной расшифровки звонков",
+      "factory": "./migrations/install-workspace-skills#installSkillsOnUpgrade"
+    },
+    "install-task-handoff": {
+      "version": "0.5.5",
+      "description": "Добавить навык передачи задач для Codex и Claude Code",
+      "factory": "./migrations/install-workspace-skills#installSkillsOnUpgrade"
+    },
     "refresh-update-reminder": {
       "version": "0.5.3",
       "description": "Добавить еженедельную проверку обновлений в общие инструкции агента",

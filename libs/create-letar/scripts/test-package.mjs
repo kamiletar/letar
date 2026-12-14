@@ -338,6 +338,8 @@ async function checkMinimalApp() {
   for (
     const path of [
       'skills/end-session/SKILL.md',
+      'skills/task-handoff/SKILL.md',
+      'skills/transcribe-call/SKILL.md',
       'skills/zenstack/SKILL.md',
       'skills/better-auth/SKILL.md',
       'skills/forms/SKILL.md',

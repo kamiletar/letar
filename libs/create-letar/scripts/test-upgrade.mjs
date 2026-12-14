@@ -103,7 +103,8 @@ export async function checkUpgrade({ workspace, archive, artifacts, dist, env, d
   write('nx.json', previousNx)
   write(agentsPath, previousAgents)
   save(manifestPath, previousManifest())
-  for (const skill of upgradeSkills) { rmSync(join(workspace, skill)) }
+  const handoffSkills = ['.agents/skills/task-handoff/SKILL.md', '.claude/skills/task-handoff/SKILL.md']
+  for (const skill of [...upgradeSkills, ...handoffSkills]) { rmSync(join(workspace, skill)) }
   bun(['install'])
   assert.equal(json('node_modules/@letar/nx/package.json').version, baseline)
   database?.('prepare')
@@ -132,6 +133,8 @@ export async function checkUpgrade({ workspace, archive, artifacts, dist, env, d
         'route-managed-workspace-skills',
         'install-update-starter-skill',
         'refresh-testing-workflow',
+        'install-transcribe-call',
+        'install-task-handoff',
         'refresh-update-reminder',
       ],
     )
@@ -147,6 +150,8 @@ export async function checkUpgrade({ workspace, archive, artifacts, dist, env, d
   assert.equal(read(agentsPath), targetAgents)
   assert.match(read(upgradeSkills[0]), /files-workspace\/update-starter\/SKILL\.md/)
   assert.equal(read(upgradeSkills[0]), read(upgradeSkills[1]))
+  assert.match(read(handoffSkills[0]), /files-workspace\/task-handoff\/SKILL\.md/)
+  assert.equal(read(handoffSkills[0]), read(handoffSkills[1]))
   assert.deepEqual(json(manifestPath).completedMigrations, steps)
   assert.equal(json(manifestPath).starterVersion, baseline)
   assert.ok(json('nx.json').namedInputs.shared.includes(packageInput))
@@ -162,6 +167,7 @@ export async function checkUpgrade({ workspace, archive, artifacts, dist, env, d
     'apps/game-library/prisma/migrations/20261123000000_initial/migration.sql',
     'AGENTS.md',
     'AGENTS.local.md',
+    ...handoffSkills,
     'README.md',
     'docs/learning-path.md',
   ]
