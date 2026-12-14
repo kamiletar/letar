@@ -1,5 +1,7 @@
 'use client'
 
+import { trackDocsAction } from '@/components/docs-analytics'
+
 import { ChakraProvider, createSystem, defaultConfig, Stack } from '@chakra-ui/react'
 import { Form, FormI18nProvider, useDeclarativeForm } from '@letar/forms'
 import { useMemo, useRef, useState, useSyncExternalStore } from 'react'
@@ -23,6 +25,8 @@ export function WorkshopPreview({ lang }: { lang: 'ru' | 'en' }) {
   const hydrated = useSyncExternalStore(subscribe, () => true, () => false)
   const ru = lang === 'ru'
   const [result, setResult] = useState('')
+  const failed = useRef(false)
+  const recovered = useRef(false)
   const root = useRef<HTMLElement>(null)
   const schema = useMemo(() =>
     z.object({
@@ -41,7 +45,13 @@ export function WorkshopPreview({ lang }: { lang: 'ru' | 'en' }) {
       aria-labelledby="workshop-title"
       className="mx-auto w-full min-w-0 max-w-lg scroll-mt-24 rounded-3xl border border-fd-border bg-white p-5 text-left shadow-[0_20px_60px_-32px_rgba(4,86,75,0.3)] sm:p-8 dark:bg-fd-card"
       onSubmitCapture={() =>
-        requestAnimationFrame(() => root.current?.querySelector<HTMLElement>('input[aria-invalid=true]')?.focus())}
+        requestAnimationFrame(() => {
+          const invalid = root.current?.querySelector<HTMLElement>('input[aria-invalid=true]')
+          if (invalid) {
+            failed.current = true
+            invalid.focus()
+          }
+        })}
     >
       <p className="text-sm font-semibold text-fd-primary">React · Chakra UI</p>
       <h2 id="workshop-title" className="my-3 text-2xl font-semibold tracking-tight">
@@ -61,8 +71,13 @@ export function WorkshopPreview({ lang }: { lang: 'ru' | 'en' }) {
                   schema={schema}
                   initialValue={{ name: '', email: '' }}
                   onFieldChange={{ name: clear, email: clear }}
-                  onSubmit={(value) =>
-                    setResult(ru ? value.name + ', вы в списке участников!' : value.name + ', you’re on the list!')}
+                  onSubmit={(value) => {
+                    if (failed.current && !recovered.current) {
+                      recovered.current = true
+                      trackDocsAction('docs-recovered', 'react-chakra')
+                    }
+                    setResult(ru ? value.name + ', вы в списке участников!' : value.name + ', you’re on the list!')
+                  }}
                 >
                   <Stack gap="3">
                     <Form.Field.String name="name" />

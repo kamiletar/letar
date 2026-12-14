@@ -1,5 +1,7 @@
 'use client'
 
+import { trackDocsAction } from '@/components/docs-analytics'
+
 import { ADAPTER_INSTALL } from '@/lib/adapter-install'
 import Link from 'next/link'
 import { InstallCommand } from './install-command'
@@ -20,6 +22,7 @@ export function HomeInstall({ lang }: { lang: 'ru' | 'en' }) {
       </div>
       <div className="flex flex-wrap items-center gap-4 font-medium">
         <Link
+          onClick={() => trackDocsAction('docs-source', adapter)}
           href={'/' + lang + '/docs/quick-start' + query}
           className="rounded-xl bg-fd-primary px-5 py-3 text-fd-primary-foreground"
         >

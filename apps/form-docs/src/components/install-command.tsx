@@ -1,5 +1,7 @@
 'use client'
 
+import { trackDocsAction } from '@/components/docs-analytics'
+
 import { type AdapterKey, DEFAULT_ADAPTER } from '@/lib/adapter-install'
 import { formatInstallCommand, PACKAGE_MANAGERS, type PackageManager } from '@/lib/install-command'
 import { useRef, useState } from 'react'
@@ -36,6 +38,7 @@ export function InstallCommand({ adapter = DEFAULT_ADAPTER, locale }: InstallCom
     setFeedback(null)
     try {
       await navigator.clipboard.writeText(command)
+      trackDocsAction('docs-copy', adapter, manager)
       setFeedback({ command, outcome: 'copied' })
     } catch {
       const code = commandRef.current

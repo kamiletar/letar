@@ -1,5 +1,7 @@
 'use client'
 
+import { trackDocsAction } from '@/components/docs-analytics'
+
 import { getAdapterInstall } from '@/lib/adapter-install'
 import type { ReactNode } from 'react'
 import { InstallCommand } from './install-command'
@@ -17,7 +19,10 @@ export function AdapterInstallation({ locale, children }: { locale: 'ru' | 'en';
       <p>{notes[locale]}</p>
       {adapter === 'react-chakra' ? children : null}
       <p>
-        <a href={`/${locale}/docs/quick-start?variant=${adapter}`}>
+        <a
+          onClick={() => trackDocsAction('docs-source', adapter)}
+          href={`/${locale}/docs/quick-start?variant=${adapter}`}
+        >
           {locale === 'ru' ? 'К быстрому старту' : 'Continue to Quick Start'}
         </a>
       </p>

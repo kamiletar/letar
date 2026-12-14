@@ -1,5 +1,7 @@
 'use client'
 
+import { trackDocsAction } from '@/components/docs-analytics'
+
 import { ADAPTER_INSTALL, type AdapterKey, DEFAULT_ADAPTER } from '@/lib/adapter-install'
 import {
   ADAPTER_STORAGE_KEY,
@@ -59,6 +61,7 @@ export function SkinProvider({ children }: { children: ReactNode }) {
   }, [])
 
   const setAdapter = useCallback((next: AdapterKey) => {
+    trackDocsAction('docs-stack', next)
     setAdapterState(next)
     writeStorage(ADAPTER_STORAGE_KEY, next)
     window.history.replaceState(null, '', adapterUrl(window.location.href, next))

@@ -1,13 +1,35 @@
 'use client'
 
-import { UmamiScript } from '@letar/analytics'
+import { type AdapterKey } from '@/lib/adapter-install'
+import { isAdapterKey } from '@/lib/adapter-selection'
+import { PACKAGE_MANAGERS, type PackageManager } from '@/lib/install-command'
+import { trackEvent, UmamiScript } from '@letar/analytics'
 import { useEffect, useState } from 'react'
+
+const docsOrigin = 'https://forms.letar.best'
+
+// Формируем полезную нагрузку только из разрешённых значений. Данные полей сюда не передаются.
+export function trackDocsAction(
+  event: 'docs-stack' | 'docs-copy' | 'docs-recovered' | 'docs-source',
+  adapter: AdapterKey,
+  manager?: PackageManager,
+) {
+  if (typeof window === 'undefined' || window.location.origin !== docsOrigin || !isAdapterKey(adapter)) { return }
+  const locale = document.documentElement.lang
+  if (locale !== 'ru' && locale !== 'en') { return }
+  if (event === 'docs-copy' && (!manager || !PACKAGE_MANAGERS.includes(manager))) { return }
+  try {
+    trackEvent(event, event === 'docs-copy' ? { adapter, locale, manager } : { adapter, locale })
+  } catch {
+    // Отказ аналитики не должен мешать копированию команды и отправке формы.
+  }
+}
 
 export function DocsAnalytics() {
   const [config, setConfig] = useState<{ websiteId: string; scriptUrl: string }>()
 
   useEffect(() => {
-    if (window.location.origin !== 'https://forms.letar.best') {
+    if (window.location.origin !== docsOrigin) {
       return
     }
 
