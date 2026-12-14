@@ -25,7 +25,7 @@ import { GET as getQuickstart } from './docs/quickstart.md/route'
 import { GET as getIndex } from './llms.txt/route'
 
 test('быстрый старт использует точную версию стабильного выпуска из npm', () => {
-  expect(starterReleases.latest.version).toBe('0.5.0')
+  expect(starterReleases.latest.version).toBe('0.5.5')
   expect(codexPrompt).not.toMatch(/--doctor|--plugin-tarball|\.tgz/)
   expect(createStableApp).toBe(`npx --yes create-letar@${starterReleases.latest.version} my-app`)
   expect(manualQuickstart[0].command).toBe(createStableApp)
