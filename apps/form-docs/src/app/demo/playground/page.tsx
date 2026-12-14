@@ -1,9 +1,10 @@
 'use client'
 
+import { generateForm } from '@/lib/generate-form'
 import { makeSchema, parseFields, type PlaygroundField, schemaCode } from '@/lib/playground'
 import { Box, Button, Heading, SimpleGrid, Stack, Text, Textarea } from '@chakra-ui/react'
 import { Form } from '@letar/forms'
-import { useMemo, useState, useSyncExternalStore } from 'react'
+import { useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import { DemoLocaleProvider, useDemoLocale } from '../_components/demo-locale'
 
 import { FieldBuilder } from './field-builder'
@@ -30,6 +31,68 @@ function Preview({ fields }: { fields: PlaygroundField[] }) {
 }
 
 const subscribe = () => () => {}
+
+function PlaygroundExport({ source, ready }: { source: string | null; ready: boolean }) {
+  const ru = useDemoLocale() === 'ru'
+  const output = useRef<HTMLTextAreaElement>(null)
+  const [feedback, setFeedback] = useState<{ source: string; copied: boolean } | null>(null)
+
+  async function copy() {
+    if (source === null) { return }
+    try {
+      await navigator.clipboard.writeText(source)
+      setFeedback({ source, copied: true })
+    } catch {
+      if (output.current?.value === source) {
+        output.current.focus()
+        output.current.select()
+      }
+      setFeedback({ source, copied: false })
+    }
+  }
+
+  const message = feedback && feedback.source === source
+    ? feedback.copied
+      ? ru ? 'Код скопирован.' : 'Code copied.'
+      : ru
+      ? 'Скопируйте выделенный код вручную.'
+      : 'Copy the selected code manually.'
+    : ''
+
+  return (
+    <Stack gap="3">
+      <Heading size="md">{ru ? 'Исходник React · Chakra UI' : 'React · Chakra UI source'}</Heading>
+      {source === null
+        ? (
+          <Text>
+            {ru ? 'Исправьте конфигурацию, чтобы экспортировать код.' : 'Fix the configuration to export the code.'}
+          </Text>
+        )
+        : (
+          <>
+            <Text>
+              {ru
+                ? 'Сохраните код как PlaygroundForm.tsx и выведите <PlaygroundForm /> на странице.'
+                : 'Save the code as PlaygroundForm.tsx and render <PlaygroundForm /> on your page.'}
+            </Text>
+            <Textarea
+              ref={output}
+              aria-label={ru ? 'Исходник TSX' : 'TSX source'}
+              value={source}
+              readOnly
+              wrap="off"
+              fontFamily="mono"
+              rows={12}
+            />
+          </>
+        )}
+      <Button variant="outline" disabled={!ready || source === null} onClick={copy}>
+        {ru ? 'Копировать TSX' : 'Copy TSX'}
+      </Button>
+      <Text role="status">{message}</Text>
+    </Stack>
+  )
+}
 
 function Playground() {
   const ready = useSyncExternalStore(subscribe, () => true, () => false)
@@ -82,6 +145,11 @@ function Playground() {
           <Box asChild bg="bg.muted" p="4" rounded="lg" whiteSpace="pre-wrap" overflowWrap="anywhere">
             <pre>{schemaCode(fields, lang)}</pre>
           </Box>
+          <PlaygroundExport
+            key={error ? 'unavailable' : JSON.stringify(fields)}
+            source={error ? null : generateForm(fields, lang)}
+            ready={ready}
+          />
         </Stack>
       </SimpleGrid>
     </Stack>

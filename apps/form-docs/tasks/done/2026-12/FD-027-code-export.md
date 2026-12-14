@@ -1,18 +1,19 @@
 ---
 id: FD-027
 title: Скопировать рабочий код из конфигурации песочницы
-status: ready
+status: done
 size: M
 area: forms-ux
 priority: 3
 blocked_by:
   - FD-025
   - FD-009
-owner: ""
+owner: form-docs-dev
 stage: ""
 source: UI/UX-аудит Letar Forms 2026-12-14, маршрут в tasks/README.md
 created: 2026-12-14
 updated: 2026-12-14
+closed: 2026-12-14
 ---
 
 ## Что и зачем
@@ -34,4 +35,8 @@ updated: 2026-12-14
 
 ## Журнал
 
+- 2026-12-14: Red: tests/generate-form.test.ts не находил модуль generate-form. Green: 2/2 Bun, 10 assertions. Chromium на production localhost:3020, RU 320 dark и EN 1366 light: кавычки, перевод строки и угловые скобки в подписи, минимум 4 с ошибкой Ann и успехом Anna, email не попадает в код, совпадение буфера после нормализации системного CRLF. При отказе clipboard textarea получает фокус и полный диапазон выделения. Невалидный JSON скрывает исходник и выключает копирование, рабочий предпросмотр остаётся. Точный TSX сохранён из системного буфера и без ручных правок прошёл tsgo и изолированный Vitest 1/1 на @letar/forms: та же ошибка длины и успешная отправка. Скриншоты .claude/artifacts/forms-ux/install/fd-027-*.png. Целевой dprint и git diff --check прошли.
+
 ## Итог
+
+Самостоятельный TSX React Chakra UI из валидной конфигурации, без введённых значений, с копированием и ручным выделением.
