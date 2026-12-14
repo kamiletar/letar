@@ -64,6 +64,22 @@ forms-core  →  forms-react  →  forms (Chakra) / forms-shadcn
 | `@letar/forms-core/mask`          | Mask-движок + DOM-контроллер (замена `use-mask-input`) — см. ниже                                                                                                                                                                                                                                                            |
 | `@letar/forms-core/field-widgets` | Чистые хелперы дата/число-виджетов (пресеты диапазона дат, парсинг даты-времени, конвертация минут) — общие для `forms-vue`/`forms-vue-shadcn`                                                                                                                                                                               |
 
+## Формат регистрационного номера
+
+Подпуть `@letar/forms-core/validators/ru` экспортирует `normalizePlateNumber`,
+`validatePlateNumber` и `plateNumberSchema`. Схема также доступна как `zRu.plateNumber()`.
+
+```typescript
+import { zRu } from '@letar/forms-core/validators/ru'
+
+zRu.plateNumber().parse('A 123 BC 77') // → 'А123ВС77'
+```
+
+Формат содержит букву, три цифры, две буквы и регион из двух или трёх цифр.
+Нормализация убирает пробелы, поднимает регистр и заменяет разрешённые латинские двойники.
+Ошибочные символы сохраняются для проверки. Схема отклоняет пустую строку и форматы других
+групп, например номера мотоциклов и прицепов. Проверка описывает запись номера.
+
 ## Mask-движок
 
 `@letar/forms-core/mask` — собственный framework-free движок масок ввода, замена
@@ -77,17 +93,17 @@ forms-core  →  forms-react  →  forms (Chakra) / forms-shadcn
 
 ```typescript
 import { applyChange, caretBoundary, format, formatToParts, unformat } from '@letar/forms-core/mask'
+import { normalizePlateNumber } from '@letar/forms-core/validators/ru'
 
 format('770123', '999-999') // → '770-123'
 format('900', '999-999') // → '900' — хвост без введённых цифр не дорисовывается
 
 // Пользовательский алфавит + transform (госномер РФ: буква, 3 цифры, 2 буквы, 2-3 цифры региона)
-// LATIN_TO_CYRILLIC — таблица A→А, B→В и т.д., см. parts.spec.ts
 format('A123BC77', 'л999лл99[9]', {
   customTokens: {
     л: {
       pattern: (c) => 'АВЕКМНОРСТУХ'.includes(c.toUpperCase()) || 'ABEKMHOPCTYX'.includes(c.toUpperCase()),
-      transform: (c) => LATIN_TO_CYRILLIC[c.toUpperCase()] ?? c.toUpperCase(),
+      transform: normalizePlateNumber,
     },
   },
 }) // → 'А123ВС77'

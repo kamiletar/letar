@@ -36,6 +36,7 @@ import { innIndividualSchema, innLegalSchema, innSchema } from './inn'
 import { kppSchema } from './kpp'
 import { ogrnipSchema, ogrnSchema } from './ogrn'
 import { passportSchema } from './passport'
+import { plateNumberSchema } from './plate-number'
 import { snilsSchema } from './snils'
 
 export const zRu = {
@@ -68,6 +69,8 @@ export const zRu = {
   departmentCode: () => departmentCodeSchema(),
   /** Свидетельство о рождении (нормализация гомоглифов + формат `II-МЮ № 123456`) */
   birthCertificate: () => birthCertificateSchema(),
+  /** Регистрационный номер формата А123ВС77 или А123ВС799 */
+  plateNumber: () => plateNumberSchema(),
 }
 
 // Re-export для прямого использования
@@ -80,4 +83,5 @@ export { validateInn10, validateInn12 } from './inn'
 export { validateKpp } from './kpp'
 export { validateOgrn, validateOgrnip } from './ogrn'
 export { validatePassport } from './passport'
+export { normalizePlateNumber, plateNumberSchema, validatePlateNumber } from './plate-number'
 export { validateSnils } from './snils'
