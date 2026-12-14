@@ -187,7 +187,11 @@ for (const path of ['AGENTS.md', 'AGENTS.local.md', 'README.md', 'docs/**']) {
 for (const doc of ['README.md', 'AGENTS.md', 'docs/learning-path.md']) {
   for (const [, target] of read(doc).matchAll(/\]\(([^)]+)\)/g)) {
     if (target.startsWith('http')) { continue }
-    assert.ok(existsSync(resolve(workspace, dirname(doc), decodeURIComponent(target))), `${doc}: ${target}`)
+    const file = target.split('#', 1)[0]
+    assert.ok(
+      file === '' || existsSync(resolve(workspace, dirname(doc), decodeURIComponent(file))),
+      `${doc}: ${target}`,
+    )
   }
 }
 
