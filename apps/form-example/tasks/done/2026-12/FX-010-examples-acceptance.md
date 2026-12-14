@@ -1,7 +1,7 @@
 ---
 id: FX-010
 title: Проверить путь от каталога до восстановления данных
-status: ready
+status: done
 size: S
 area: forms-ux
 priority: 3
@@ -13,11 +13,12 @@ blocked_by:
   - FX-007
   - FX-008
   - FX-009
-owner: ""
+owner: form-example-dev
 stage: ""
 source: UI/UX-аудит Letar Forms 2026-12-14, маршрут в tasks/README.md
 created: 2026-12-14
 updated: 2026-12-14
+closed: 2026-12-14
 ---
 
 ## Что и зачем
@@ -39,4 +40,8 @@ updated: 2026-12-14
 
 ## Журнал
 
+- 2026-12-14: RED: 12 функциональных сценариев прошли, матрица тем 0/4, у витрины отсутствовал ColorModeProvider. GREEN: BASE_URL=http://localhost:3027 nx e2e form-example-e2e --excludeTaskDependencies -- --project=chromium --workers=1 examples-ux.spec.ts — 16/16, матрица 390/1366 px и light/dark, каталог с реальной Tab/Enter навигацией на 320/390 px. Сценарии RU и EN в существующих демо проверены, витрина с общей локалью EN. FX-003: группа оставлена, число рядом и фокус сохранён, секрет скрыт. FX-007: отличие ошибок и повтор с тем же email подтверждены. Маршруты для FD-024: /examples/recipes, /examples/all-fields, /examples/debug-values, /examples/server-errors, /examples/offline, /examples/persistence. БД не открывали. Семь скриншотов в .claude/artifacts/forms-ux/fx. Nx format/lint/typecheck:tsgo прошли с уже сгенерированным Prisma клиентом.
+
 ## Итог
+
+Добавлен сквозной E2E-прогон витрины в обеих системных темах (FX-010).
