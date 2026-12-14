@@ -1,18 +1,27 @@
 'use client'
 
 import { Code, Heading, Text, VStack } from '@chakra-ui/react'
+import { BankDetailsDemo } from '@forms-demo/bank-details-demo'
 import { Form } from '@letar/forms'
-import { useState } from 'react'
+import { useState, useSyncExternalStore } from 'react'
 import { DemoPageLayout } from '../_components'
+
+const subscribeToHydration = () => () => {}
 
 export default function DocumentsDemoPage() {
   const [result, setResult] = useState<Record<string, unknown> | null>(null)
+  const ready = useSyncExternalStore(subscribeToHydration, () => true, () => false)
 
   return (
     <DemoPageLayout
       title="Russian Documents"
       description="Form.Document.* — ИНН, ОГРН, БИК, СНИЛС, Паспорт с масками и контрольными суммами"
     >
+      <VStack gap={4} align="stretch">
+        <Heading size="lg">Вставка банковских реквизитов</Heading>
+        <BankDetailsDemo locale="ru" ready={ready} enablePaste />
+      </VStack>
+
       {/* Реквизиты компании */}
       <VStack gap={4} align="stretch">
         <Heading size="lg">Реквизиты компании</Heading>

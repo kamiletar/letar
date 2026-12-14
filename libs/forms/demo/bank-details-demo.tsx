@@ -1,16 +1,25 @@
 'use client'
 
 import { Button, Stack, Text } from '@chakra-ui/react'
-import { useState } from 'react'
+import { type ChangeEvent, useState } from 'react'
 import { Form } from '../src/lib/declarative'
 import type { getBankDirectory } from '../src/lib/validators/ru'
+import { BankDetailsPaste } from './bank-details-paste'
 
 const demoBanks = [
   { bankName: 'Demo Bank', branch: 'North', bik: '049925225', corrAccount: '30101810400000000225' },
   { bankName: 'Demo Bank', branch: 'South', bik: '049926226', corrAccount: '30101810600000000226' },
 ]
 
-export function BankDetailsDemo({ locale, ready = true }: { locale: 'ru' | 'en'; ready?: boolean }) {
+export function BankDetailsDemo({
+  locale,
+  ready = true,
+  enablePaste = false,
+}: {
+  locale: 'ru' | 'en'
+  ready?: boolean
+  enablePaste?: boolean
+}) {
   const [directory, setDirectory] = useState<Awaited<ReturnType<typeof getBankDirectory>> | null>(null)
   const [loading, setLoading] = useState(false)
   const [failed, setFailed] = useState(false)
@@ -32,7 +41,17 @@ export function BankDetailsDemo({ locale, ready = true }: { locale: 'ru' | 'en';
     }
   }
   const [verified, setVerified] = useState(false)
+  const [edits, setEdits] = useState<Record<string, number>>({})
   const ru = locale === 'ru'
+
+  function recordEdit(event: ChangeEvent<HTMLElement>) {
+    setVerified(false)
+    const { target } = event
+    if (enablePaste && target instanceof HTMLInputElement && target.name.startsWith('details.')) {
+      const { name } = target
+      setEdits((previous) => ({ ...previous, [name]: (previous[name] ?? 0) + 1 }))
+    }
+  }
 
   return (
     <Stack
@@ -41,7 +60,7 @@ export function BankDetailsDemo({ locale, ready = true }: { locale: 'ru' | 'en';
       borderWidth="1px"
       rounded="lg"
       p={{ base: 3, md: 5 }}
-      onChange={() => setVerified(false)}
+      onChange={recordEdit}
       onClickCapture={() => setVerified(false)}
     >
       <Button type="button" variant="outline" loading={loading} onClick={toggleDirectory}>
@@ -72,8 +91,21 @@ export function BankDetailsDemo({ locale, ready = true }: { locale: 'ru' | 'en';
             </>
           )}
       </Text>
-      <Form initialValue={{ payment: {} }} onSubmit={() => setVerified(true)}>
-        <Form.Document.BankDetails name="payment" recipientType="individual" banks={directory?.banks ?? demoBanks} />
+      <Form
+        initialValue={enablePaste ? { details: { payment: {}, kpp: '' } } : { payment: {} }}
+        onSubmit={() => setVerified(true)}
+      >
+        <Form.Document.BankDetails
+          name={enablePaste ? 'details.payment' : 'payment'}
+          recipientType="individual"
+          banks={directory?.banks ?? demoBanks}
+        />
+        {enablePaste && (
+          <>
+            <Form.Document.KPP name="details.kpp" label={ru ? 'КПП получателя' : 'Recipient KPP'} />
+            <BankDetailsPaste locale={locale} edits={edits} />
+          </>
+        )}
         <Form.Button.Submit>{ru ? 'Проверить реквизиты' : 'Check details'}</Form.Button.Submit>
       </Form>
       {verified && (

@@ -26,7 +26,11 @@ const labels = new Map<string, DetailsField>([
   ['к/с', 'corrAccount'],
 ])
 
-function statusFor(field: DetailsField, value: string, bik: string | undefined): SuggestionStatus {
+export function getBankDetailsCandidateStatus(
+  field: DetailsField,
+  value: string,
+  bik: string | undefined,
+): SuggestionStatus {
   switch (field) {
     case 'recipientName':
       return 'valid'
@@ -66,7 +70,7 @@ export function parseBankDetails(text: string): DetailsSuggestions {
 
   const bikValues = candidates.get('bik')
   const firstBik = bikValues?.values().next().value
-  const bik = bikValues?.size === 1 && firstBik && statusFor('bik', firstBik, undefined) === 'valid'
+  const bik = bikValues?.size === 1 && firstBik && getBankDetailsCandidateStatus('bik', firstBik, undefined) === 'valid'
     ? firstBik
     : undefined
   const suggestions: DetailsSuggestions = {}
@@ -74,7 +78,7 @@ export function parseBankDetails(text: string): DetailsSuggestions {
   for (const [field, candidatesForField] of candidates) {
     const [first, ...rest] = candidatesForField
     suggestions[field] = {
-      status: rest.length ? 'conflict' : statusFor(field, first, bik),
+      status: rest.length ? 'conflict' : getBankDetailsCandidateStatus(field, first, bik),
       values: [first, ...rest],
     }
   }
