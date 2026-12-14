@@ -318,6 +318,7 @@ async function checkMinimalApp() {
       'skills/zenstack/SKILL.md',
       'skills/better-auth/SKILL.md',
       'skills/forms/SKILL.md',
+      'skills/task-handoff/SKILL.md',
       'skills/transcribe-call/SKILL.md',
       'skills/transcribe-call/transcribe.py',
       'skills/transcribe-call/references/setup.md',

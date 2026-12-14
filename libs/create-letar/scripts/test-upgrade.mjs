@@ -105,10 +105,15 @@ export async function checkUpgrade({ workspace, archive, artifacts, dist, env, d
   bun(['install'])
   assert.equal(json('node_modules/@letar/nx/package.json').version, baseline)
   database?.('prepare')
-  const skillFiles = ['SKILL.md', 'transcribe.py', 'references/setup.md']
+  const skillFiles = [
+    'task-handoff/SKILL.md',
+    'transcribe-call/SKILL.md',
+    'transcribe-call/transcribe.py',
+    'transcribe-call/references/setup.md',
+  ]
   for (const client of ['.agents', '.claude']) {
     for (const file of skillFiles) {
-      rmSync(join(workspace, client, 'skills/transcribe-call', file))
+      rmSync(join(workspace, client, 'skills', file))
     }
   }
 
@@ -136,6 +141,7 @@ export async function checkUpgrade({ workspace, archive, artifacts, dist, env, d
         'refresh-update-reminder',
         'refresh-project-skill-guidance',
         'install-transcribe-call',
+        'install-task-handoff',
         'refresh-testing-workflow',
       ],
     )
@@ -149,7 +155,7 @@ export async function checkUpgrade({ workspace, archive, artifacts, dist, env, d
   nxReject([...finalize, '--checks-passed'], /Выполни миграции Nx/)
   nx(...runMigrations)
   for (const file of skillFiles) {
-    assert.equal(read('.agents/skills/transcribe-call/' + file), read('.claude/skills/transcribe-call/' + file))
+    assert.equal(read('.agents/skills/' + file), read('.claude/skills/' + file))
   }
   assert.equal(read(agentsPath), targetAgents)
   assert.deepEqual(json(manifestPath).completedMigrations, steps)
@@ -167,6 +173,8 @@ export async function checkUpgrade({ workspace, archive, artifacts, dist, env, d
     'apps/game-library/prisma/migrations/20261123000000_initial/migration.sql',
     'AGENTS.md',
     'AGENTS.local.md',
+    '.agents/skills/task-handoff/SKILL.md',
+    '.claude/skills/task-handoff/SKILL.md',
     'README.md',
     'docs/learning-path.md',
   ]

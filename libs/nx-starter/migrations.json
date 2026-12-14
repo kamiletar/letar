@@ -45,6 +45,11 @@
       "description": "Добавить навык локальной расшифровки звонков и его скрипт",
       "factory": "./migrations/install-workspace-skills#installSkillsOnUpgrade"
     },
+    "install-task-handoff": {
+      "version": "0.5.5",
+      "description": "Добавить навык передачи задач для Codex и Claude Code",
+      "factory": "./migrations/install-workspace-skills#installSkillsOnUpgrade"
+    },
     "refresh-testing-workflow": {
       "version": "0.5.1",
       "description": "Добавить порядок обязательных unit и E2E-тестов в общие инструкции",
