@@ -1,3 +1,4 @@
+import { WorkshopPreview } from '@/components/workshop-preview'
 import type { Metadata } from 'next'
 import Link from 'next/link'
 
@@ -71,6 +72,7 @@ export default async function HomePage({ params }: { params: Promise<{ lang: str
             : 'Multi-step forms, conditional fields, offline mode, i18n, drag & drop.'}
         />
       </div>
+      <WorkshopPreview lang={isRu ? 'ru' : 'en'} />
     </main>
   )
 }
