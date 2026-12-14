@@ -1,17 +1,18 @@
 ---
 id: SD-030
 title: Дать прямые ссылки на разделы длинного руководства VPS
-status: ready
+status: done
 size: S
 area: docs
 priority: 2
 blocked_by:
   - SD-029
-owner: ""
+owner: starter-docs-dev-habr
 stage: Хабр
 source: SD-009
 created: 2026-12-14
 updated: 2026-12-14
+closed: 2026-12-14
 ---
 
 ## Что и зачем
@@ -32,4 +33,8 @@ updated: 2026-12-14
 
 ## Журнал
 
+- 2026-12-14: Chromium 360 px: у восьми ссылок уникальные цели. Прямой #database виден, Enter переходит к #troubleshooting и Back возвращает к видимой базе. Снимок sd030-vps-database.png.
+
 ## Итог
+
+В руководстве VPS есть оглавление и постоянные адреса всех крупных разделов.

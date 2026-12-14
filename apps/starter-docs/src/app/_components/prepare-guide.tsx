@@ -1,3 +1,5 @@
+import { preparePlatforms, toolChecks } from '../_quickstart'
+
 import { CodeBlock } from './code-block'
 
 const nodeDownload = 'https://nodejs.org/en/download'
@@ -15,15 +17,11 @@ export function PrepareGuide() {
         <a href="#create">Node.js и Bun уже установлены? Перейдите к созданию проекта.</a>
       </p>
       <ul>
-        <li>
-          <a href="#windows">Windows</a>
-        </li>
-        <li>
-          <a href="#macos">macOS</a>
-        </li>
-        <li>
-          <a href="#linux">Linux</a>
-        </li>
+        {preparePlatforms.map(({ name, anchor }) => (
+          <li key={anchor}>
+            <a href={`#${anchor}`}>{anchor === 'linux' ? 'Linux (Ubuntu)' : name}</a>
+          </li>
+        ))}
       </ul>
       <h3 id="windows">Windows</h3>
       <p>
@@ -76,15 +74,13 @@ export function PrepareGuide() {
       </p>
       <h3 id="tools-check">Проверьте инструменты</h3>
       <p>Откройте терминал заново и выполните команды по одной.</p>
-      <CodeBlock label="Версия Node.js" code="node -v" />
-      <p>Подойдёт Node.js 24 начиная с v24.22.1.</p>
-      <CodeBlock label="Версия npx" code="npx -v" />
-      <p>Должен появиться номер версии. npx устанавливается вместе с npm.</p>
-      <CodeBlock label="Версия Bun" code="bun --version" />
-      <p>
-        Ожидается 1.4.4 или 1.4.5. Если терминал не нашёл команду, вернитесь к установке для своей ОС и снова откройте
-        терминал.
-      </p>
+      {toolChecks.map(({ label, command, expected }) => (
+        <div key={command}>
+          <CodeBlock label={label} code={command} />
+          <p>{expected}</p>
+        </div>
+      ))}
+      <p>Если терминал не нашёл команду, вернитесь к установке для своей ОС и снова откройте терминал.</p>
       <p>
         Установщик добавит Nx в проект. Для первой страницы достаточно Node.js и Bun. Git пригодится, когда вы будете
         сравнивать правку с исходным кодом.

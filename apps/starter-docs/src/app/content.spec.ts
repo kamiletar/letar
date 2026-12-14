@@ -18,7 +18,7 @@ import {
   updateStarter,
   updateStarterFallback,
 } from './_content'
-import { codexPrompt, manualQuickstart } from './_quickstart'
+import { codexPrompt, firstPagePath, manualQuickstart, ownHeading, preparePlatforms, toolChecks } from './_quickstart'
 import { GET as getLessons } from './docs/codex-lessons.md/route'
 import { GET as getPlanning } from './docs/idea-to-roadmap.md/route'
 import { GET as getQuickstart } from './docs/quickstart.md/route'
@@ -127,4 +127,21 @@ test('цепочки уроков определены по slug и возвра
   for (const { slug } of [...docs].reverse()) {
     expect(getNextGuide(slug).href).toBe(expected.get(slug))
   }
+})
+
+test('текстовый старт сохраняет подготовку, первую правку и переход к библиотеке', async () => {
+  const text = await getQuickstart().text()
+  for (const { anchor } of preparePlatforms) {
+    const help = `${siteOrigin}/docs/quickstart#${anchor}`
+    expect(text).toContain(help)
+    expect(codexPrompt).toContain(help)
+  }
+  for (const { command, expected } of toolChecks) {
+    expect(text).toContain(command)
+    expect(text).toContain(expected)
+  }
+  expect(text).toContain(firstPagePath)
+  expect(text).toContain(ownHeading)
+  expect(text).toContain(runCommand)
+  expect(text).toContain(`${siteOrigin}/docs/game-example#demo`)
 })

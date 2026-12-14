@@ -1,7 +1,7 @@
 ---
 id: SD-033
 title: Сверить ручной маршрут, задания Codex и текстовые версии
-status: ready
+status: done
 size: M
 area: docs
 priority: 2
@@ -13,11 +13,12 @@ blocked_by:
   - SD-020
   - SD-023
   - SD-027
-owner: ""
+owner: starter-docs-dev-habr
 stage: Хабр
 source: SD-009
 created: 2026-12-14
 updated: 2026-12-14
+closed: 2026-12-14
 ---
 
 ## Что и зачем
@@ -38,4 +39,8 @@ HTML-подготовка, текстовый маршрут и промпт м�
 
 ## Журнал
 
+- 2026-12-14: Nx lint, typecheck:tsgo, test и build прошли. Chromium сверил HTML и Markdown: проверки инструментов, установка 0.5.0, ручная правка и повторный запуск совпали; настоящий буфер совпал с промптом в Markdown после нормализации CRLF. В llms.txt есть текстовый старт и библиотека, а в маршруте нет установки глобального Nx.
+
 ## Итог
+
+Команды и ссылки для трёх ОС согласованы в HTML, Markdown и задании Codex.
