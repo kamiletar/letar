@@ -5,6 +5,8 @@ export const starterReleases = {
 export const starterVersion = starterReleases.latest.version
 
 export const updateStarter = `bun run update-starter ${starterVersion}`
+export const updateStarterFallback =
+  `bun x --package @letar/nx@${starterVersion} letar-update-starter ${starterVersion}`
 export const runCommand = 'bun run dev'
 export const setupGames = 'bun run setup:games\nbun run dev'
 

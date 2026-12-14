@@ -13,6 +13,8 @@ import {
   setupGames,
   siteOrigin,
   starterReleases,
+  updateStarter,
+  updateStarterFallback,
 } from './_content'
 import { codexPrompt, manualQuickstart } from './_quickstart'
 import { GET as getLessons } from './docs/codex-lessons.md/route'
@@ -21,6 +23,8 @@ import { GET as getQuickstart } from './docs/quickstart.md/route'
 import { GET as getIndex } from './llms.txt/route'
 
 test('быстрый старт использует точную версию стабильного выпуска из npm', () => {
+  expect(starterReleases.latest.version).toBe('0.5.0')
+  expect(codexPrompt).not.toMatch(/--doctor|--plugin-tarball|\.tgz/)
   expect(createStableApp).toBe(`npx --yes create-letar@${starterReleases.latest.version} my-app`)
   expect(manualQuickstart[0].command).toBe(createStableApp)
   expect(codexPrompt).toContain(createStableApp)
@@ -94,4 +98,10 @@ test('игровой профиль выбирается явно и готов�
 
 test('адреса руководств уникальны', () => {
   expect(new Set(docs.map((doc) => doc.slug)).size).toBe(docs.length)
+})
+
+test('обе команды обновления используют версию стабильного выпуска', () => {
+  const version = starterReleases.latest.version
+  expect(updateStarter).toBe(`bun run update-starter ${version}`)
+  expect(updateStarterFallback).toBe(`bun x --package @letar/nx@${version} letar-update-starter ${version}`)
 })

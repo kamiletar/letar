@@ -19,6 +19,7 @@ import {
   setupGames,
   starterVersion,
   updateStarter,
+  updateStarterFallback,
   verificationCommands,
 } from '@/app/_content'
 import { defaultPreviewUrl, manualQuickstart, previewLifetime } from '@/app/_quickstart'
@@ -266,7 +267,7 @@ function Updates() {
       </p>
       <CodeBlock
         label="Терминал · корень проекта"
-        code={`bun x --package @letar/nx@${starterVersion} letar-update-starter ${starterVersion}`}
+        code={updateStarterFallback}
       />
       <p>
         Команда установит пакеты, выполнит миграции Nx и запустит проверки. После успеха проверьте версию в{' '}
