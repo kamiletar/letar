@@ -6,6 +6,7 @@ import { Form } from '@letar/forms'
 import { useCallback, useEffect, useState } from 'react'
 import { z } from 'zod/v4'
 import { useDemoReady } from '../use-demo-ready'
+import { AutomaticDraftExample } from './automatic-draft-example'
 
 const STORAGE_KEY = 'form-example-persistence'
 const storageFailure = 'Browser storage is unavailable. Your edits are still in the form.'
@@ -110,6 +111,7 @@ export default function PersistencePage() {
           <Form.Button.Submit>Save Draft</Form.Button.Submit>
         </Stack>
       </Form>
+      <AutomaticDraftExample />
     </Stack>
   )
 }
