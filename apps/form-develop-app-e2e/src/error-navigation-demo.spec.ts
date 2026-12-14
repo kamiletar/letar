@@ -35,6 +35,7 @@ test('сохраняет фокус в сводке, если цель удал�
     .getByRole('button', { name: 'Перейти к полю' })
   await second.focus()
   await second.evaluate((button) => {
+    if (!(button instanceof HTMLButtonElement)) { throw new Error('Кнопка перехода к полю отсутствует') }
     const remove = Array.from(document.querySelectorAll('button')).find((candidate) =>
       candidate.textContent?.trim() === 'Удалить Бету'
     )
