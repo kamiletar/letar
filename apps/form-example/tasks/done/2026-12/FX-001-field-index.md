@@ -1,16 +1,17 @@
 ---
 id: FX-001
 title: Добавить переходы к семи группам полей на телефоне
-status: ready
+status: done
 size: S
 area: forms-ux
 priority: 2
 blocked_by: []
-owner: ""
+owner: form-example-dev
 stage: ""
 source: UI/UX-аудит Letar Forms 2026-12-14, маршрут в tasks/README.md
 created: 2026-12-14
 updated: 2026-12-14
+closed: 2026-12-14
 ---
 
 ## Что и зачем
@@ -32,4 +33,8 @@ updated: 2026-12-14
 
 ## Журнал
 
+- 2026-12-14: RED: /examples/all-fields HTTP 200, ожидаемый aria-label Field groups отсутствовал. GREEN: Nx Playwright Chromium 2/2 при BASE_URL=http://localhost:3027 и --excludeTaskDependencies. Проверены 320/390 px, Enter/Tab, фокус заголовка и возврата, прямая ссылка, сохранение имени. Nx format, lint и typecheck:tsgo прошли. Guide и View Source остались в общем layout.
+
 ## Итог
+
+Добавлены семь якорей и клавиатурный возврат к оглавлению в каталоге.

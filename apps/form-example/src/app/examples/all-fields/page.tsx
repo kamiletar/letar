@@ -7,12 +7,33 @@
  */
 
 import { PageH1 } from '@/components/page-h1'
-import { Heading, Separator, Stack, Text } from '@chakra-ui/react'
+import { Flex, Heading, Link, Separator, Stack, Text } from '@chakra-ui/react'
 import { createForm } from '@letar/forms'
 import { FieldRichText } from '@letar/forms/rich-text'
 import { z } from 'zod/v4'
 
 const Form = createForm({ extraFields: { RichText: FieldRichText } })
+
+const fieldGroups = {
+  'text-fields': 'Text Fields',
+  'number-fields': 'Number Fields',
+  'selection-fields': 'Selection Fields',
+  'boolean-multi-select': 'Boolean & Multi-Select',
+  'date-time': 'Date & Time',
+  'auto-field': 'Auto Field',
+  specialized: 'Specialized',
+} as const
+
+function FieldGroupHeading({ group }: { group: keyof typeof fieldGroups }) {
+  return (
+    <Stack gap={1} align="start">
+      <Heading id={group} size="sm" tabIndex={-1} scrollMarginTop="4">
+        {fieldGroups[group]}
+      </Heading>
+      <Link href="#field-groups" colorPalette="blue" fontSize="sm">Back to field groups</Link>
+    </Stack>
+  )
+}
 
 // --- Опции для полей выбора ---
 
@@ -196,6 +217,15 @@ export default function AllFieldsPage() {
         </Text>
       </div>
 
+      <Stack as="nav" aria-label="Field groups" id="field-groups" tabIndex={-1} gap={2}>
+        <Heading size="sm">Field groups</Heading>
+        <Flex gapX={4} gapY={2} wrap="wrap">
+          {Object.entries(fieldGroups).map(([id, title]) => (
+            <Link key={id} href={`#${id}`} colorPalette="blue" fontSize="sm">{title}</Link>
+          ))}
+        </Flex>
+      </Stack>
+
       <Form
         schema={Schema}
         initialValue={{
@@ -255,7 +285,7 @@ export default function AllFieldsPage() {
       >
         <Stack gap={4}>
           {/* === ТЕКСТОВЫЕ (8) === */}
-          <Heading size="sm">Text Fields</Heading>
+          <FieldGroupHeading group="text-fields" />
           <Form.Field.String name="name" />
           <Form.Field.Textarea name="bio" />
           <Form.Field.Password name="password" />
@@ -272,7 +302,7 @@ export default function AllFieldsPage() {
           <Separator />
 
           {/* === ЧИСЛОВЫЕ (6) === */}
-          <Heading size="sm">Number Fields</Heading>
+          <FieldGroupHeading group="number-fields" />
           <Form.Field.Number name="quantity" />
           <Form.Field.NumberInput name="itemCount" min={0} max={999} step={1} />
           <Form.Field.Slider name="volume" />
@@ -285,7 +315,7 @@ export default function AllFieldsPage() {
           <Separator />
 
           {/* === ВЫБОР (10) === */}
-          <Heading size="sm">Selection Fields</Heading>
+          <FieldGroupHeading group="selection-fields" />
           <Form.Field.Select name="framework" options={frameworkOptions} />
           <Form.Field.NativeSelect name="status" options={nativeSelectOptions} placeholder="Choose status" />
           <Form.Field.Combobox name="search" options={searchOptions} />
@@ -304,7 +334,7 @@ export default function AllFieldsPage() {
           <Separator />
 
           {/* === БУЛЕВЫ И МУЛЬТИВЫБОР (4) === */}
-          <Heading size="sm">Boolean &amp; Multi-Select</Heading>
+          <FieldGroupHeading group="boolean-multi-select" />
           <Form.Field.Checkbox name="agree" />
           <Form.Field.Switch name="notifications" />
           <Form.Field.CheckboxCard name="features" options={featureOptions} />
@@ -313,7 +343,7 @@ export default function AllFieldsPage() {
           <Separator />
 
           {/* === ДАТА И ВРЕМЯ (6) === */}
-          <Heading size="sm">Date &amp; Time</Heading>
+          <FieldGroupHeading group="date-time" />
           <Form.Field.Date name="birthday" />
           <Form.Field.Time name="time" />
           <Form.Field.DateRange name="period" />
@@ -324,13 +354,13 @@ export default function AllFieldsPage() {
           <Separator />
 
           {/* === АВТО (1) === */}
-          <Heading size="sm">Auto Field</Heading>
+          <FieldGroupHeading group="auto-field" />
           <Form.Field.Auto name="autoField" />
 
           <Separator />
 
           {/* === СПЕЦИАЛИЗИРОВАННЫЕ (7) === */}
-          <Heading size="sm">Specialized</Heading>
+          <FieldGroupHeading group="specialized" />
           <Form.Field.Phone name="phone" />
           <Form.Field.Address name="address" />
           <Form.Field.City name="city" />
