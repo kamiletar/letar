@@ -1,16 +1,17 @@
 ---
 id: FX-008
 title: Показать судьбу записи из офлайн-очереди
-status: ready
+status: done
 size: M
 area: forms-ux
 priority: 2
 blocked_by: []
-owner: ""
+owner: form-example-dev
 stage: ""
 source: UI/UX-аудит Letar Forms 2026-12-14, маршрут в tasks/README.md
 created: 2026-12-14
 updated: 2026-12-14
+closed: 2026-12-14
 ---
 
 ## Что и зачем
@@ -32,4 +33,8 @@ Simulate Offline уже кладёт запись в IndexedDB. Неясно, к
 
 ## Журнал
 
+- 2026-12-14: RED: /examples/offline без действия Process demo queue. GREEN: Chromium 2/2 в новых контекстах, симуляция и реальное offline через context.setOffline. В обоих случаях одна локальная запись, до восстановления подтверждения нет; одна обработка и одно подтверждение по успешному результату, кнопка после обработки недоступна. Только тип демо и IndexedDB. Nx format/lint/typecheck:tsgo прошли.
+
 ## Итог
+
+Офлайн-демо показывает сохранение, обработку и фактический итог очереди (FX-008).
