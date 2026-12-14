@@ -68,6 +68,11 @@ zRu.inn.individual() // только физическое лицо (12 цифр)
 | `Form.Document.CorrAccount` | 20 цифр        | Начинается с "301"           |
 | `Form.Document.SNILS`       | XXX-XXX-XXX YY | Модуль 101                   |
 | `Form.Document.Passport`    | XX XX XXXXXX   | Проверка формата             |
+| `Form.Document.PlateNumber` | А123ВС77 или А123ВС799 | Проверка формата |
+
+Проверяйте формат через `zRu.plateNumber()`. Поле `Form.Document.PlateNumber` хранит госномер
+кириллицей без пробелов, например `А123ВС77`. Допустимые форматы, пример Chakra и переход
+с собственной маски описаны в разделе [Ввод и проверка госномера](/ru/docs/guides/masks#plate-number).
 
 ## Кастомные документные поля
 

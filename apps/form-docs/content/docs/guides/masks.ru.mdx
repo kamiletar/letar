@@ -3,11 +3,12 @@ title: Движок масок ввода
 description: Модель токенов, режимы форматирования, когда маска не нужна, требования доступности
 ---
 
+import { CodeFile } from '@/components/code-file/code-file'
 import { SkinCodeFile } from '@/components/skin/skin-code-file'
 
 ## Обзор
 
-`Form.Field.Phone`, `Form.Field.MaskedInput` и все `Form.Document.*` работают на собственном
+`Form.Field.Phone`, `Form.Field.MaskedInput` и многие поля `Form.Document.*` работают на собственном
 framework-free движке масок (`@letar/forms-core/mask`) — без сторонних зависимостей вроде
 `use-mask-input`/`imask`. `Form.Field.CreditCard` этот движок не использует вовсе: у него
 своя алгоритмическая группировка (`@letar/forms-core/credit-card`), не маска в смысле этой
@@ -19,9 +20,64 @@ framework-free движке масок (`@letar/forms-core/mask`) — без с�
 ### Полный пример
 
 Полный пример из песочницы `form-develop-app`, прочитан напрямую из исходников на сборке —
-маски телефона для трёх стран плюс маскированные поля паспорта/ИНН.
+маски телефона для трёх стран, маскированные поля паспорта/ИНН и поле госномера.
 
 <SkinCodeFile chakra="apps/form-develop-app/src/app/masked-demo/page.tsx" />
+
+## Ввод и проверка госномера [#plate-number]
+
+`Form.Document.PlateNumber` принимает российские номера легковых автомобилей в формате
+«буква, три цифры, две буквы, две или три цифры региона». Допустимые буквы — `АВЕКМНОРСТУХ`.
+Поле поднимает регистр и заменяет латинские двойники `ABEKMHOPCTYX` на кириллицу.
+Схема проверяет формат записи. Она не подтверждает, что код региона назначен или что
+транспорт зарегистрирован. Номера прицепов, мотоциклов, военных и дипломатических
+транспортных средств, а также иностранные номера выходят за рамки примера.
+
+| Ввод | Отображение | Значение при отправке |
+| --- | --- | --- |
+| `A 123 ВC 77` | `А 123 ВС 77` | `А123ВС77` |
+| `A 123 ВC 799` | `А 123 ВС 799` | `А123ВС799` |
+| `A 123 BZ 7!` | `А 123 ВZ 7!` | Отправка заблокирована |
+
+Добавьте `zRu.plateNumber()` в схему, чтобы проверять значение при отправке. Незавершённый
+ввод и неподдерживаемые символы остаются доступны для редактирования. Исправьте значение
+и повторите отправку. Внутри `Form` замените прежний `Form.Field.MaskedInput` вместе с его
+маской и токенами на поле из примера. Перед сменой формата хранения проверьте уже записанные
+значения. Для отдельного контролируемого поля можно взять `normalizePlateNumber` из
+`@letar/forms-core/validators/ru` и сверить существующие контракты `value` и `onChange`.
+
+```tsx
+import { Form } from '@letar/forms'
+import { zRu } from '@letar/forms/validators/ru'
+import { z } from 'zod/v4'
+
+const schema = z.object({ plate: zRu.plateNumber() })
+
+export function PlateNumberForm({ onSave }: { onSave: (plate: string) => void }) {
+  return (
+    <Form schema={schema} initialValue={{ plate: '' }} onSubmit={({ plate }) => onSave(plate)}>
+      <Form.Document.PlateNumber name="plate" label="Госномер" />
+      <Form.Button.Submit>Проверить госномер</Form.Button.Submit>
+    </Form>
+  )
+}
+```
+
+Пример интерфейса проверен с Chakra в локальном workspace на `@letar/forms` 3.1.3.
+Валидатор и нормализатор без зависимости от UI доступны в локальном `@letar/forms-core` 0.32.0.
+Версии относятся к проверенному workspace.
+
+В разделе **Vehicle registration plate** на витрине введите первый пример в **Plate number**
+и нажмите **Check plate**. С клавиатуры замените две цифры региона на `799` и проверьте
+снова. Третий пример оставит ошибочные символы доступными для исправления, а результат
+новой отправки не появится. **Start over** очистит поле и результат последней отправки.
+
+<a href="https://forms-example.letar.best/examples/documents#roadmap-plate-number" hrefLang="en" target="_blank" rel="noopener noreferrer">Попробовать ввод госномера на витрине (EN)</a>
+
+<details>
+<summary>Исходник поля в песочнице</summary>
+<CodeFile path="apps/form-develop-app/src/app/masked-demo/page.tsx" title="masked-demo/page.tsx" />
+</details>
 
 ## Модель токенов
 
@@ -44,16 +100,16 @@ framework-free движке масок (`@letar/forms-core/mask`) — без с�
 
 ### Пользовательские токены
 
-Встроенных трёх токенов не хватает там, где нужен собственный алфавит символов или
-трансформация введённого символа (например, замена латиницы на кириллицу для госномера РФ).
-`MaskOptions.customTokens` принимает токен с `pattern` (какие символы допустимы) и опциональным
-`transform` (как символ заменить перед записью):
+Собственный алфавит поля можно задать через `MaskOptions.customTokens`. У токена есть
+`pattern` для проверки символа и необязательная функция `transform` для его преобразования
+перед записью. Например, токен для шестнадцатеричных цифр принимает буквы обоих регистров
+и сохраняет их в верхнем регистре.
 
 ```tsx
-const plateNumberTokens = {
-  л: {
-    pattern: (char: string) => 'АВЕКМНОРСТУХABEKMHOPCTYX'.includes(char),
-    transform: (char: string) => LATIN_TO_CYRILLIC[char.toUpperCase()] ?? char.toUpperCase(),
+const hexTokens = {
+  h: {
+    pattern: (char: string) => /^[0-9a-f]$/i.test(char),
+    transform: (char: string) => char.toUpperCase(),
   },
 }
 ```
@@ -69,7 +125,7 @@ mask: string | string[] | ((raw: string) => string | null)
 ```
 
 - **Массив** — движок выбирает вариант, под который сырое значение раскладывается лучше
-  (больше принятых символов). Например госномер: 2 или 3 цифры региона — два шаблона в массиве.
+  (больше принятых символов).
 - **Функция** — маска зависит от самого значения (например, телефон: по первой цифре решить,
   `8` это префикс или ошибка). `null` — «для этого ввода маски нет», поле работает как
   свободный ввод.

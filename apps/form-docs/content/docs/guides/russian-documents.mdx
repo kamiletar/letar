@@ -68,6 +68,11 @@ Ready-to-use fields with input masks, icons, and real-time checksum validation.
 | `Form.Document.CorrAccount` | 20 digits       | Starts with "301"        |
 | `Form.Document.SNILS`       | XXX-XXX-XXX YY  | Module 101               |
 | `Form.Document.Passport`    | XX XX XXXXXX    | Format check             |
+| `Form.Document.PlateNumber` | А123ВС77 or А123ВС799 | Format check |
+
+Pair `Form.Document.PlateNumber` with `zRu.plateNumber()` for format validation. The field stores the
+canonical Cyrillic string, for example `А123ВС77`. See [Vehicle registration plate](/en/docs/guides/masks#plate-number)
+for supported formats, the Chakra example, and migration from a custom mask.
 
 ## Custom Document Fields
 
