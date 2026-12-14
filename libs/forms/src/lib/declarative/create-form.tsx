@@ -8,6 +8,7 @@ import type { CaptchaConfig, CaptchaFieldProps } from '../captcha/types'
 import { type DirtyGuardConfig, resolveDirtyGuardConfig } from './dirty-guard'
 import type { AutoFieldsProps } from './form-auto-fields'
 import type { ResetButtonProps } from './form-buttons'
+import type { FormErrorsProps } from './form-errors'
 import type {
   AutocompleteFieldProps,
   CheckboxCardFieldProps,
@@ -315,7 +316,7 @@ export interface ExtendedForm<
   Select: Record<TSelectKey, AnyComponent>
   Combobox: Record<TComboboxKey, AnyComponent>
   Listbox: Record<TListboxKey, AnyComponent>
-  Errors: (props: { title?: ReactNode }) => ReactElement | null
+  Errors: (props: FormErrorsProps) => ReactElement | null
   DirtyGuard: (props: {
     message?: string
     dialogTitle?: string

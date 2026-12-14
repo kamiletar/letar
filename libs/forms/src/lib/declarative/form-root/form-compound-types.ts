@@ -8,6 +8,7 @@ import type { OfflineIndicatorProps, SyncStatusProps } from '../../offline'
 import type { DirtyGuardProps } from '../dirty-guard'
 import type { AutoFieldsProps } from '../form-auto-fields'
 import type { FormDividerProps } from '../form-divider'
+import type { FormErrorsProps } from '../form-errors'
 import type {
   AutocompleteFieldProps,
   CalculatedFieldProps,
@@ -256,7 +257,7 @@ export interface FormComponent {
   Button: FormButtonComponents
 
   /** Отображение всех ошибок form */
-  Errors: (props: { title?: ReactNode }) => ReactElement | null
+  Errors: (props: FormErrorsProps) => ReactElement | null
 
   /** Интерактивный JSON-инспектор значений form (скрыт в production) */
   DebugValues: (props: { title?: string; collapsed?: number; showInProduction?: boolean }) => ReactElement | null

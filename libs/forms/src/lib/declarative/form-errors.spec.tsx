@@ -1,9 +1,10 @@
 import { ChakraProvider, defaultSystem } from '@chakra-ui/react'
 import { FormI18nProvider } from '@letar/forms-react'
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import type { ReactNode } from 'react'
 import { createElement } from 'react'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { z } from 'zod/v4'
 import { DeclarativeFormContext } from './form-context'
 import { FormErrors } from './form-errors'
@@ -52,6 +53,46 @@ function createContextWrapper(context: DeclarativeFormContextValue) {
 }
 
 describe('FormErrors', () => {
+  it('передаёт разные пути одноимённых ошибок и не создаёт кнопку для общей ошибки', async () => {
+    const user = userEvent.setup()
+    const visited = vi.fn()
+    const context = createMockFormContext([
+      'Общая ошибка',
+      { 'rows[0].email': [{ message: 'Заполните поле' }], 'rows[1].email': [{ message: 'Заполните поле' }] },
+    ])
+    render(
+      <FormErrors
+        resolveFieldNavigation={(path) => () => {
+          visited(path)
+          return true
+        }}
+      />,
+      { wrapper: createContextWrapper(context) },
+    )
+    expect(screen.getByText('Общая ошибка')).toBeVisible()
+    const [first, second] = screen.getAllByRole('button', { name: 'Go to field' })
+    expect(first).toHaveAttribute('type', 'button')
+    first.focus()
+    await user.keyboard('{Enter}')
+    fireEvent.click(second)
+    expect(visited.mock.calls).toEqual([['rows[0].email'], ['rows[1].email']])
+  })
+
+  it('оставляет фокус в сводке и сообщает об исчезнувшем поле', async () => {
+    const wrapper = createContextWrapper(createMockFormContext([{ email: [{ message: 'Required' }] }]))
+    render(
+      <FormI18nProvider locale="ru">
+        <FormErrors resolveFieldNavigation={() => async () => false} />
+      </FormI18nProvider>,
+      { wrapper },
+    )
+    const action = screen.getByRole('button', { name: 'Перейти к полю' })
+    action.focus()
+    fireEvent.click(action)
+    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('Поле больше недоступно'))
+    expect(action).toHaveFocus()
+  })
+
   describe('rendering', () => {
     it('не рендерит ничего когда нет ошибок', () => {
       const context = createMockFormContext([])

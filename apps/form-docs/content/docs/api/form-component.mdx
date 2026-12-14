@@ -232,8 +232,12 @@ See [Calculated Fields](/docs/guides/calculated-fields) for full guide.
 Error summary component:
 
 ```tsx
-<Form.Errors title="Please fix:" showFieldNames />
+<Form.Errors title="Please fix:" resolveFieldNavigation={resolveFieldNavigation} />
 ```
+
+In the Chakra adapter, `resolveFieldNavigation(path)` returns a function for a known field.
+Open its panel, wait for the control to mount, then focus it. For array rows, keep the stable
+row key from validation and verify it after mounting. Return `false` when the field is unavailable.
 
 ## Submit
 

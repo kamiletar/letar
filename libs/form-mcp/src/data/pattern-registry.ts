@@ -281,6 +281,8 @@ export async function createUser(input: UserInput) {
 }
 
 // Client: run() recognises the returned failure, puts it under the field + <Form.Errors />
+// Chakra Form.Errors can use resolveFieldNavigation(path) for known validation paths.
+// Return a handler that waits for the correct stable row/control and focuses it, or returns false.
 const formRef = useFormRef()
 const { run, pending } = useFormServerAction(formRef, { toaster })
 await run(() => createUser(data))`,

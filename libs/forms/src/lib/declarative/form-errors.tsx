@@ -1,47 +1,31 @@
 'use client'
 
-import { Alert, Box, List, Text } from '@chakra-ui/react'
+import { Alert, Box, Button, List, Text } from '@chakra-ui/react'
 import { resolveStaticFormText } from '@letar/forms-core/i18n'
 import { getFieldMeta } from '@letar/forms-core/schema'
 import { useFormI18n } from '@letar/forms-react'
-import type { ReactElement, ReactNode } from 'react'
+import { type ReactElement, type ReactNode, useEffect, useId, useRef, useState } from 'react'
 import { useDeclarativeForm } from './form-context'
 
-interface FormErrorsProps {
+/** Открывает панель и фокусирует нужный контрол. Возвращает false, если контрол недоступен. */
+export type FormErrorFieldNavigation = (signal: AbortSignal) => boolean | Promise<boolean>
+
+export interface FormErrorsProps {
   /** Section title ошибок */
   title?: ReactNode
   /** Show errors before first submit attempt (by default false) */
   showBeforeSubmit?: boolean
+  /**
+   * Получает путь ошибки и возвращает действие для известной цели. Для строк массива замыкайте
+   * стабильный ключ записи, чтобы при перестановке или удалении индексы не указали на другую строку.
+   */
+  resolveFieldNavigation?: (fieldPath: string) => FormErrorFieldNavigation | undefined
 }
 
-const DEFAULT_ERRORS_TITLE = 'Please fix the following errors:'
-const ERRORS_TITLE_KEY = 'formErrors.title'
-
-/**
- * Встроенный словарь заголовка блока ошибок — отдельный от `validation.*`
- * (`builtin-error-translations.ts`), потому что это не сообщение об ошибке валидации,
- * а статичный заголовок секции. Резолвится по `locale` из `FormI18nProvider`, даже
- * если приложение не передало свой `t` — как и `generateConstraintHint`
- * (`constraint-hints.ts`), не только `createFormErrorMap`.
- */
-const BUILTIN_ERRORS_TITLE: Record<string, string> = {
-  en: DEFAULT_ERRORS_TITLE,
-  ru: 'Пожалуйста, исправьте следующие ошибки:',
-}
-
-function resolveErrorsTitleBuiltin(locale: string): string {
-  const lang = locale.split('-')[0] ?? locale
-  return BUILTIN_ERRORS_TITLE[lang] ?? DEFAULT_ERRORS_TITLE
-}
-
-/**
- * Резолвит дефолтный заголовок `Form.Errors` без явного `title`-пропа — общая лестница
- * `resolveStaticFormText` (`@letar/forms-core/i18n`): перевод приложения по ключу
- * `formErrors.title` → встроенный словарь по `locale` (ru/en) → английский текст, если
- * провайдера в дереве нет вовсе.
- */
-function resolveDefaultErrorsTitle(i18n: ReturnType<typeof useFormI18n>): string {
-  return resolveStaticFormText(i18n, ERRORS_TITLE_KEY, resolveErrorsTitleBuiltin)
+const BUILTIN_ERRORS_TEXT = {
+  title: { en: 'Please fix the following errors:', ru: 'Пожалуйста, исправьте следующие ошибки:' },
+  goToField: { en: 'Go to field', ru: 'Перейти к полю' },
+  fieldUnavailable: { en: 'The field is no longer available', ru: 'Поле больше недоступно' },
 }
 
 interface ZodIssue {
@@ -52,6 +36,11 @@ interface ZodIssue {
 }
 
 type FieldErrors = Record<string, ZodIssue[]>
+
+interface FormErrorSummaryEntry {
+  message: string
+  fieldPath?: string
+}
 
 /**
  * Резолвит подпись поля из Zod-схемы (`.meta({ ui: { title } })`) по пути ошибки — та же
@@ -70,8 +59,8 @@ function resolveFieldLabel(schema: unknown, fieldPath: string): string | undefin
  * Extracts all error messages from TanStack Form + Zod structure
  * Format: { "field.path": [{ message: "...", code: "...", path: [...] }] }
  */
-function extractAllErrors(errors: unknown[], schema: unknown): string[] {
-  const messages: string[] = []
+function extractAllErrors(errors: unknown[], schema: unknown): FormErrorSummaryEntry[] {
+  const messages: FormErrorSummaryEntry[] = []
 
   for (const error of errors) {
     if (!error) {
@@ -81,7 +70,7 @@ function extractAllErrors(errors: unknown[], schema: unknown): string[] {
     if (typeof error === 'string') {
       const trimmed = error.trim()
       if (trimmed) {
-        messages.push(trimmed)
+        messages.push({ message: trimmed })
       }
       continue
     }
@@ -92,9 +81,12 @@ function extractAllErrors(errors: unknown[], schema: unknown): string[] {
       for (const [fieldPath, issues] of Object.entries(fieldErrors)) {
         if (Array.isArray(issues)) {
           for (const issue of issues) {
-            if (issue.message) {
+            if (issue?.message) {
               const label = resolveFieldLabel(schema, fieldPath)
-              messages.push(label ? `${label}: ${issue.message}` : issue.message)
+              messages.push({
+                message: label ? `${label}: ${issue.message}` : issue.message,
+                fieldPath: fieldPath || undefined,
+              })
             }
           }
         }
@@ -103,6 +95,94 @@ function extractAllErrors(errors: unknown[], schema: unknown): string[] {
   }
 
   return messages
+}
+
+function FormErrorSummary({
+  title,
+  entries,
+  serverErrorMessage,
+  resolveFieldNavigation,
+  navigateLabel,
+  unavailableLabel,
+}: {
+  title: ReactNode
+  entries: FormErrorSummaryEntry[]
+  serverErrorMessage: string | null
+  resolveFieldNavigation: FormErrorsProps['resolveFieldNavigation']
+  navigateLabel: string
+  unavailableLabel: string
+}): ReactElement {
+  const summaryRef = useRef<HTMLDivElement>(null)
+  const headingId = useId()
+  const request = useRef<AbortController | null>(null)
+  const [unavailable, setUnavailable] = useState(false)
+
+  useEffect(() => () => request.current?.abort(), [])
+
+  const navigate = async (target: FormErrorFieldNavigation, trigger: HTMLButtonElement) => {
+    request.current?.abort()
+    const controller = new AbortController()
+    request.current = controller
+    setUnavailable(false)
+    let succeeded = false
+    try {
+      succeeded = await target(controller.signal)
+    } catch {
+      /* Обработчик приложения также может сообщить об исчезновении цели исключением. */
+    }
+    if (controller.signal.aborted || succeeded) { return }
+    setUnavailable(true)
+    const summary = summaryRef.current
+    if (summary && !summary.contains(document.activeElement)) {
+      const fallback = trigger.isConnected ? trigger : summary
+      fallback.focus()
+    }
+  }
+
+  return (
+    <Alert.Root
+      ref={summaryRef}
+      role={resolveFieldNavigation ? 'region' : undefined}
+      aria-labelledby={resolveFieldNavigation ? headingId : undefined}
+      tabIndex={resolveFieldNavigation ? -1 : undefined}
+      status="error"
+    >
+      <Alert.Indicator />
+      <Box>
+        <Alert.Title id={resolveFieldNavigation ? headingId : undefined}>{title}</Alert.Title>
+        <Alert.Description>
+          <List.Root>
+            {serverErrorMessage && (
+              <List.Item>
+                <Text fontWeight="bold">{serverErrorMessage}</Text>
+              </List.Item>
+            )}
+            {entries.map(({ message, fieldPath }, index) => {
+              const target = fieldPath ? resolveFieldNavigation?.(fieldPath) : undefined
+              return (
+                <List.Item key={`${fieldPath ?? ''}:${index}`}>
+                  <Text>{message}</Text>
+                  {target && (
+                    <Button
+                      type="button"
+                      variant="plain"
+                      size="sm"
+                      onClick={(event) => {
+                        void navigate(target, event.currentTarget)
+                      }}
+                    >
+                      {navigateLabel}
+                    </Button>
+                  )}
+                </List.Item>
+              )
+            })}
+          </List.Root>
+          {resolveFieldNavigation && <Text role="status">{unavailable ? unavailableLabel : ''}</Text>}
+        </Alert.Description>
+      </Box>
+    </Alert.Root>
+  )
 }
 
 /**
@@ -120,10 +200,18 @@ function extractAllErrors(errors: unknown[], schema: unknown): string[] {
  * </Form>
  * ```
  */
-export function FormErrors({ title, showBeforeSubmit = false }: FormErrorsProps): ReactElement | null {
+export function FormErrors(
+  { title, showBeforeSubmit = false, resolveFieldNavigation }: FormErrorsProps,
+): ReactElement | null {
   const { form, apiState, schema } = useDeclarativeForm()
   const i18n = useFormI18n()
-  const resolvedTitle = title ?? resolveDefaultErrorsTitle(i18n)
+  const localize = (key: keyof typeof BUILTIN_ERRORS_TEXT) =>
+    resolveStaticFormText(
+      i18n,
+      `formErrors.${key}`,
+      (locale) => locale.split('-')[0] === 'ru' ? BUILTIN_ERRORS_TEXT[key].ru : BUILTIN_ERRORS_TEXT[key].en,
+    )
+  const resolvedTitle = title ?? localize('title')
 
   // Extract server error message if available
   const serverError = apiState?.mutationError
@@ -149,26 +237,14 @@ export function FormErrors({ title, showBeforeSubmit = false }: FormErrorsProps)
         }
 
         return (
-          <Alert.Root status="error">
-            <Alert.Indicator />
-            <Box>
-              <Alert.Title>{resolvedTitle}</Alert.Title>
-              <Alert.Description>
-                <List.Root>
-                  {serverErrorMessage && (
-                    <List.Item>
-                      <Text fontWeight="bold">{serverErrorMessage}</Text>
-                    </List.Item>
-                  )}
-                  {validErrors.map((error, index) => (
-                    <List.Item key={index}>
-                      <Text>{error}</Text>
-                    </List.Item>
-                  ))}
-                </List.Root>
-              </Alert.Description>
-            </Box>
-          </Alert.Root>
+          <FormErrorSummary
+            title={resolvedTitle}
+            entries={validErrors}
+            serverErrorMessage={serverErrorMessage}
+            resolveFieldNavigation={resolveFieldNavigation}
+            navigateLabel={localize('goToField')}
+            unavailableLabel={localize('fieldUnavailable')}
+          />
         )
       }}
     </form.Subscribe>

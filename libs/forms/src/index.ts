@@ -100,6 +100,7 @@ export {
   type AddressValue,
   createDaDataProvider,
 } from './lib/declarative'
+export type { FormErrorFieldNavigation, FormErrorsProps } from './lib/declarative/form-errors'
 
 // Текст опции для окон приложения: `label` может быть ReactNode, `textValue` и `value` — запасные варианты
 export { getOptionText } from '@letar/forms-core/uikit'
