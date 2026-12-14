@@ -38,6 +38,7 @@ a { color: inherit; }
 .hero-description { margin: 1.5rem 0 2rem; max-width: 35rem; line-height: 1.6; color: #d3ddd0; font-size: 1.125rem; }
 .button { display: inline-flex; align-items: center; gap: 1.7rem; min-height: 48px; padding: .6rem 1.1rem; border-radius: 7px; background: var(--accent); color: var(--night); font-weight: 700; text-decoration: none; }
 .button:hover { background: #e8ffaf; }
+.hero-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 1rem 1.3rem; }
 .project-preview { padding: clamp(1.25rem, 3vw, 2rem); border: 1px solid #435346; border-radius: 10px; background: #1b261e; }
 .project-preview h2 { margin: 0 0 1.25rem; font-size: 1.15rem; }
 .project-preview dl { margin: 0; }
@@ -53,6 +54,15 @@ a { color: inherit; }
 .code-block pre:focus-visible { outline-offset: -3px; }
 code { font-family: Consolas, "Liberation Mono", monospace; }
 .hero .code-block pre { color: var(--accent); }
+
+.codex-start { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 1.25rem 3rem; padding-block: clamp(2rem, 5vw, 4rem); border-bottom: 1px solid var(--line); }
+.codex-start h2 { margin: 0; font-size: clamp(1.9rem, 4vw, 2.6rem); letter-spacing: -.04em; scroll-margin-top: 1.25rem; }
+.codex-start p { color: var(--muted); line-height: 1.6; margin: .65rem 0 0; }
+.codex-start .codex-prompt > p { margin-top: 0; }
+.codex-prompt .prompt-copy { border: 1px solid #718a36; cursor: pointer; font: inherit; font-weight: 700; margin-top: .85rem; text-align: start; }
+.codex-prompt details { margin-top: .85rem; }
+.codex-prompt summary { cursor: pointer; font-weight: 650; width: fit-content; }
+.codex-prompt pre { max-height: 22rem; margin-bottom: 0; padding: 1rem; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; border: 1px solid var(--line); border-radius: 8px; font-size: .85rem; line-height: 1.6; }
 
 .home-guides, .docs-index { padding-block: clamp(2.8rem, 6vw, 5rem); }
 .starter-paths { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.5rem 3rem; padding-block: clamp(2rem, 4vw, 3.5rem); border-bottom: 1px solid var(--line); }
@@ -93,7 +103,7 @@ code { font-family: Consolas, "Liberation Mono", monospace; }
 }
 @media (max-width: 650px) {
   .shell { width: calc(100% - 2rem); }
-  .hero-grid, .article-grid, .starter-paths { grid-template-columns: minmax(0, 1fr); }
+  .hero-grid, .article-grid, .starter-paths, .codex-start { grid-template-columns: minmax(0, 1fr); }
   .doc-sidebar { position: static; border-right: 0; border-bottom: 1px solid var(--line); padding: 0 0 .7rem; }
   .doc-sidebar ul { display: flex; flex-wrap: wrap; }
 }

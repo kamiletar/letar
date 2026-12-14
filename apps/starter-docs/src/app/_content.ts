@@ -1,19 +1,19 @@
-export const starterVersion = '0.3.1'
+export const starterReleases = {
+  latest: { version: '0.5.0' },
+  next: { version: '0.5.3' },
+} as const
+export const starterVersion = starterReleases.latest.version
+
+export const updateStarter = `bun run update-starter ${starterVersion}`
 export const runCommand = 'bun run dev'
 export const setupGames = 'bun run setup:games\nbun run dev'
 
-const createFromArchives =
-  `bun x --package "$PWD/create-letar-${starterVersion}.tgz" create-letar <project> --plugin-tarball "./letar-nx-${starterVersion}.tgz"`
-export const createApp = createFromArchives.replace('<project>', 'my-app')
-export const createGames = createFromArchives.replace('<project>', 'my-games --example games')
+export const createStableApp = `npx --yes create-letar@${starterReleases.latest.version} my-app`
+export const createGames = `npx --yes create-letar@${starterReleases.latest.version} my-games --example games`
 
-export const firstTask = [
-  'Прочитай AGENTS.md в этом проекте.',
-  'В apps/web/src/app/page.tsx добавь под заголовком абзац «Готово к первой задаче».',
-  'Сохрани заголовок. Ожидаю изменение только в page.tsx.',
-  'Выполни bun run check и запусти превью через bun run dev --port=3001.',
-  'Верни название проекта, Git SHA, diff, результат проверки и ссылку на превью.',
-].join('\n')
+export const siteOrigin = 'https://starter.letar.best'
+export const quickstartPath = '/docs/quickstart'
+export const quickstartMarkdownPath = `${quickstartPath}.md`
 
 export const verificationCommands = `bun run generate
 bun run check
@@ -26,9 +26,24 @@ export const docs = [
     description: 'Создайте проект одной командой и дайте агенту первое задание.',
   },
   {
+    slug: 'idea-to-roadmap',
+    label: 'От идеи до первой задачи',
+    description: 'Обсудите идею с Codex и ведите дорожную карту по одной задаче за раз.',
+  },
+  {
+    slug: 'codex-lessons',
+    label: 'Задания для Codex',
+    description: 'После первой правки настройте стиль, добавьте форму или сделайте список записей.',
+  },
+  {
     slug: 'project',
     label: 'Устройство проекта',
     description: 'Разберитесь, как устроен репозиторий и где агент находит команды.',
+  },
+  {
+    slug: 'agents',
+    label: 'Навыки и командная работа',
+    description: 'Создавайте приложения и библиотеки и работайте над общим проектом из разных монорепозиториев.',
   },
   {
     slug: 'vps',

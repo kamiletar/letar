@@ -2,52 +2,63 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 
+import { codexLessonsPath } from '@/app/_codex-lessons'
+import { planningPath } from '@/app/_codex-planning'
+import { AgentsGuide } from '@/app/_components/agents-guide'
 import { CodeBlock } from '@/app/_components/code-block'
+import { CodexLessons } from '@/app/_components/codex-lessons'
+import { CodexPlanning } from '@/app/_components/codex-planning'
+import { CodexPrompt } from '@/app/_components/codex-prompt'
 import { HandoffGuide } from '@/app/_components/handoff-guide'
 import { VpsGuide } from '@/app/_components/vps-guide'
 import {
-  createApp,
   createGames,
   docs,
-  firstTask,
-  runCommand,
+  quickstartMarkdownPath,
+  quickstartPath,
   setupGames,
   starterVersion,
+  updateStarter,
   verificationCommands,
 } from '@/app/_content'
+import { defaultPreviewUrl, manualQuickstart, previewLifetime } from '@/app/_quickstart'
 
 function Quickstart() {
   return (
     <>
-      <h2>Создайте проект</h2>
       <p>
-        Понадобятся Node.js 24 от 24.22.1 и Bun 1.4.4 или 1.4.5. Версия {starterVersion}{' '}
-        доступна из предварительной сборки. Положите оба архива <code>.tgz</code>{' '}
-        в пустую рабочую папку. Как получить архивы, описано в{' '}
-        <a href="https://github.com/kamiletar/letar/tree/main/libs/create-letar">README установщика</a>.
+        <a href={quickstartMarkdownPath}>Открыть инструкцию в Markdown</a>
+      </p>
+      {manualQuickstart.map(({ title, description, command }) => (
+        <section key={title}>
+          <h2>{title}</h2>
+          <p>{description}</p>
+          <CodeBlock label="Терминал" code={command} />
+        </section>
+      ))}
+      <p>
+        Откройте <a href={defaultPreviewUrl}>главную страницу</a> и проверьте заголовок <code>my-app</code>.
+      </p>
+      <h2 id="first-task">Начать с Codex</h2>
+      <CodexPrompt />
+      <h2>Как оставить превью открытым</h2>
+      <p>{previewLifetime}</p>
+      <p>
+        <Link href={planningPath}>Обсудить идею проекта и спланировать работу</Link>
       </p>
       <p>
-        Запустите команду в PowerShell или Bash. Установщик создаст <code>my-app</code> и поставит зависимости.
+        <Link href={codexLessonsPath}>Выбрать следующее задание для Codex</Link>
       </p>
-      <CodeBlock label="Создание проекта" code={createApp} />
-      <h2>Запустите проект</h2>
-      <CodeBlock label="Локальный запуск" code={`cd my-app\n${runCommand}`} />
+      <h2>Настройте вход</h2>
       <p>
-        <a href="http://localhost:3000">Главная страница</a> ответит HTTP 200 и покажет заголовок{' '}
-        <code>my-app</code>. Для этого проекта Docker и PostgreSQL не нужны.
+        В новом проекте можно войти по коду или ссылке из письма. Для отправки писем настройте PostgreSQL и SMTP по{' '}
+        <code>apps/web/AUTH.md</code>. При создании проекта <code>--auth hub</code> подключает Ключницу, а{' '}
+        <code>--auth none</code> создаёт приложение без входа.
       </p>
-      <h2 id="first-task">Дайте агенту первую задачу</h2>
-      <p>
-        Откройте у агента папку{' '}
-        <code>my-app</code>. Если Git ещё не настроен, создайте репозиторий и первый коммит, чтобы сравнить результат с
-        исходной версией.
-      </p>
-      <CodeBlock label="Задание агенту" code={firstTask} />
-      <p>
-        Откройте превью, проверьте абзац и сравните diff. Для двух проектов дайте одному агенту это задание, а другому
-        поручите изменить описание сайта в <code>apps/web/src/app/layout.tsx</code>{' '}
-        второго проекта. Используйте порты 3001 и 3002 и подтвердите каждое изменение отдельно.
-      </p>
+      <Link href="/docs/agents" className="guide-card">
+        <h3>Навыки и командная работа</h3>
+        <p>Выберите проект, добавьте приложение или библиотеку и завершите сессию с проверками и Git SHA.</p>
+      </Link>
       <h2 id="games">Пример с базой данных</h2>
       <p>
         <Link href="/docs/game-example">Учебная библиотека игр</Link> показывает PostgreSQL, авторизацию, формы и роли.
@@ -65,9 +76,8 @@ function Games() {
     <>
       <h2>Создайте учебный проект</h2>
       <p>
-        Запустите Docker с Compose и вернитесь в папку с архивами из{' '}
-        <Link href="/docs/quickstart">быстрого старта</Link>. Учебный проект создаётся с флагом{' '}
-        <code>--example games</code>.
+        Установите Node.js и Bun по <Link href={quickstartPath}>быстрому старту</Link>{' '}
+        и запустите Docker с Compose. Создайте проект из npm с флагом <code>--example games</code>.
       </p>
       <CodeBlock label="Терминал · родительский каталог" code={createGames} />
       <p>
@@ -182,7 +192,7 @@ function Project() {
       <h2>Запускайте проверки из корня</h2>
       <CodeBlock label="Терминал · проект" code={'bun run check\nbun run build'} />
       <p>
-        <Link href="/docs/quickstart#first-task">Возьмите первую задачу для своего проекта</Link> или изучите{' '}
+        <Link href={`${quickstartPath}#first-task`}>Возьмите первую задачу для своего проекта</Link> или изучите{' '}
         <Link href="/docs/game-example">пример связей между приложением, базой и общей библиотекой</Link>.
       </p>
     </>
@@ -243,44 +253,35 @@ function Tutorial() {
 function Updates() {
   return (
     <>
-      <h2>Проверьте путь обновления</h2>
+      <h2>Обновите стартер до {starterVersion}</h2>
       <p>
-        Исходная версия указана в <code>.letar/starter.json</code>. Поддерживаемые переходы перечислены в{' '}
-        <code>@letar/nx/compatibility.json</code> целевой версии. В {starterVersion}{' '}
-        предусмотрен переход с 0.1.8 и 0.2.0 из workspace.
+        Проверьте исходную версию в <code>.letar/starter.json</code>{' '}
+        и сохраните свои изменения в Git. Для проектов на 0.4.4 команда обновления уже есть в корневом{' '}
+        <code>package.json</code>.
       </p>
+      <CodeBlock label="Терминал · корень проекта" code={updateStarter} />
       <p>
-        Миграции обновляют настройки Nx и снимок общих инструкций. Приложения, библиотеки, схема, SQL и ваши правила
-        остаются в вашем репозитории. Сохраните исходное состояние в Git перед запуском.
+        Если скрипта ещё нет, вызовите команду целевого пакета. Поддерживаемые исходные версии перечислены в{' '}
+        <code>@letar/nx/compatibility/compatibility.json</code>.
       </p>
-      <h2>Выполните миграции</h2>
-      <p>
-        Когда точная целевая версия будет доступна в вашем реестре, создайте план и просмотрите изменения{' '}
-        <code>package.json</code> и <code>migrations.json</code>.
-      </p>
-      <CodeBlock label="Терминал · проект" code={`bun run nx migrate @letar/nx@${starterVersion} --no-interactive`} />
       <CodeBlock
-        label="Терминал · my-games"
-        code={'bun install\nbun run nx g @letar/nx:upgrade-plan\nbun run nx migrate --run-migrations --agentic=false --create-commits=false --skip-install'}
+        label="Терминал · корень проекта"
+        code={`bun x --package @letar/nx@${starterVersion} letar-update-starter ${starterVersion}`}
       />
       <p>
-        Если изменён снимок{' '}
-        <code>.letar/AGENTS.base.md</code>, сравните его с версией из пакета. Перенесите собственные дополнения в{' '}
-        <code>AGENTS.md</code> или{' '}
-        <code>AGENTS.local.md</code>, восстановите исходный снимок из Git и повторите миграцию.
+        Команда установит пакеты, выполнит миграции Nx и запустит проверки. После успеха проверьте версию в{' '}
+        <code>.letar/starter.json</code> и сравните изменения в Git. Навык <code>update-starter</code>
+        появится в Codex и Claude Code.
       </p>
-      <h2>Проверьте проект и подтвердите обновление</h2>
+      <h2>Подключите вход к существующему приложению</h2>
+      <p>Подставьте имя своего Next.js-проекта. Сначала просмотрите список изменений.</p>
+      <CodeBlock
+        label="Терминал · корень проекта"
+        code="bun run nx g @letar/nx:auth --project=web --mode=email --dry-run"
+      />
       <p>
-        Если в проекте есть команда <code>generate</code>, выполните её перед проверками.
-      </p>
-      <CodeBlock label="Терминал · проект" code={'bun run check\nbun run build'} />
-      <p>
-        В ранее созданном проекте без команды <code>check</code> выполните проверки по его README.
-      </p>
-      <CodeBlock label="Терминал · проект" code={'bun run nx g @letar/nx:upgrade-finalize --checks-passed'} />
-      <p>
-        Просмотрите итоговые изменения и зафиксируйте их. SQL-миграции приложения применяются отдельно командой{' '}
-        <code>bun run db:migrate</code>.
+        После проверки повторите команду без <code>--dry-run</code> и настройте вход по
+        <code>AUTH.md</code> в каталоге приложения.
       </p>
     </>
   )
@@ -288,9 +289,12 @@ function Updates() {
 
 const articles = {
   quickstart: Quickstart,
+  'idea-to-roadmap': CodexPlanning,
+  'codex-lessons': CodexLessons,
   vps: VpsGuide,
   handoff: HandoffGuide,
   project: Project,
+  agents: AgentsGuide,
   'game-example': Games,
   tutorial: Tutorial,
   updates: Updates,
