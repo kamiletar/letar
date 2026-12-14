@@ -1,4 +1,4 @@
-import { UmamiScript } from '@letar/analytics'
+import { DocsAnalytics } from '@/components/docs-analytics'
 import 'fumadocs-ui/style.css'
 import type { Metadata } from 'next'
 import type { ReactNode } from 'react'
@@ -21,7 +21,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
     <html lang="en" suppressHydrationWarning>
       <body className="flex min-h-screen flex-col">
         {children}
-        <UmamiScript />
+        <DocsAnalytics />
       </body>
     </html>
   )
