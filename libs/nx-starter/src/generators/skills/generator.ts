@@ -9,19 +9,28 @@ function addFile(tree: Tree, path: string, content: string | Buffer) {
   if (!tree.exists(path)) { tree.write(path, content) }
 }
 
-function addSkill(tree: Tree, root: string, name: string, content: Buffer) {
-  const codexPath = joinPathFragments(root, '.agents/skills', name, 'SKILL.md')
-  const claudePath = joinPathFragments(root, '.claude/skills', name, 'SKILL.md')
+function addSkillFile(tree: Tree, root: string, name: string, path: string, content: Buffer) {
+  const codexPath = joinPathFragments(root, '.agents/skills', name, path)
+  const claudePath = joinPathFragments(root, '.claude/skills', name, path)
   const existing = tree.read(codexPath) ?? tree.read(claudePath)
   addFile(tree, codexPath, existing ?? content)
   addFile(tree, claudePath, existing ?? content)
 }
 
+function addWorkspaceSkillFiles(tree: Tree, skill: string, directory: URL, parent = '') {
+  for (const entry of readdirSync(directory, { withFileTypes: true })) {
+    const path = joinPathFragments(parent, entry.name)
+    if (entry.isDirectory()) {
+      addWorkspaceSkillFiles(tree, skill, new URL(entry.name + '/', directory), path)
+    } else if (entry.isFile()) {
+      addSkillFile(tree, '', skill, path, readFileSync(new URL(entry.name, directory)))
+    }
+  }
+}
+
 export function installWorkspaceSkills(tree: Tree) {
   for (const entry of readdirSync(workspaceSkills, { withFileTypes: true })) {
-    if (entry.isDirectory()) {
-      addSkill(tree, '', entry.name, readFileSync(new URL(`${entry.name}/SKILL.md`, workspaceSkills)))
-    }
+    if (entry.isDirectory()) { addWorkspaceSkillFiles(tree, entry.name, new URL(entry.name + '/', workspaceSkills)) }
   }
   if (tree.exists('AGENTS.md')) { addFile(tree, 'CLAUDE.md', '@AGENTS.md\n') }
 }
@@ -57,7 +66,7 @@ export function installProjectSkill(tree: Tree, root: string, project: string, o
   const template = readFileSync(projectTemplate, 'utf8').replaceAll('__SKILL_NAME__', name)
   addFile(tree, source, current ?? template)
   if (current === undefined || (options.link && current !== pointer)) { tree.write(entry, pointer) }
-  addSkill(tree, '', name, Buffer.from(workspaceProjectSkill(root, name)))
+  addSkillFile(tree, '', name, 'SKILL.md', Buffer.from(workspaceProjectSkill(root, name)))
   addFile(
     tree,
     joinPathFragments(root, 'AGENTS.md'),

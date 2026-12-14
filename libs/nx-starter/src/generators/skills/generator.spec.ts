@@ -15,6 +15,7 @@ const workspaceSkills = [
   'zenstack',
   'better-auth',
   'forms',
+  'transcribe-call',
 ]
 const clients = ['.agents', '.claude']
 
@@ -26,6 +27,8 @@ describe('навыки стартера', () => {
       for (const name of workspaceSkills) {
         expect(tree.read(`${client}/skills/${name}/SKILL.md`, 'utf8')).toContain(`name: ${name}\n`)
       }
+      expect(tree.read(client + '/skills/transcribe-call/transcribe.py', 'utf8')).toContain('def transcribe_gigaam')
+      expect(tree.read(client + '/skills/transcribe-call/references/setup.md', 'utf8')).toContain('torchaudio')
       const app = example === 'games' ? 'game-library' : 'web'
       expect(tree.exists(`apps/${app}/${client}/skills/project-${app}/SKILL.md`)).toBe(true)
       expect(tree.read(`${client}/skills/project-${app}/SKILL.md`, 'utf8')).toContain(
@@ -101,6 +104,31 @@ describe('навыки стартера', () => {
 
     expect(tree.read(`.agents/${path}`, 'utf8')).toBe(customSkill)
     expect(tree.read(`.claude/${path}`, 'utf8')).toBe(customSkill)
+  })
+
+  it('сохраняет скрипт команды и добавляет отсутствующие файлы навыка', () => {
+    const tree = createTreeWithEmptyWorkspace()
+    const script = 'skills/transcribe-call/transcribe.py'
+    const customScript = '# Настройки команды\n'
+    tree.write('.agents/' + script, customScript)
+
+    skillsGenerator(tree, {})
+    const changes = tree.listChanges()
+    skillsGenerator(tree, {})
+
+    expect(tree.read('.agents/' + script, 'utf8')).toBe(customScript)
+    expect(tree.read('.claude/' + script, 'utf8')).toBe(customScript)
+    expect(tree.exists('.claude/skills/transcribe-call/references/setup.md')).toBe(true)
+    expect(tree.listChanges()).toEqual(changes)
+  })
+
+  it('упаковывает тот же скрипт, что использует навык Letar', () => {
+    const bundled = readFileSync(new URL('./files-workspace/transcribe-call/transcribe.py', import.meta.url), 'utf8')
+    const local = readFileSync(
+      new URL('../../../../../.agents/skills/transcribe-call/transcribe.py', import.meta.url),
+      'utf8',
+    )
+    expect(bundled.replaceAll('\r\n', '\n')).toBe(local.replaceAll('\r\n', '\n'))
   })
 
   it('дооснащает существующий проект и сохраняет собственные правила и навыки', () => {

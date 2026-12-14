@@ -40,6 +40,11 @@
       "description": "Уточнить правила общей работы с проектным навыком Codex и Claude Code",
       "factory": "./migrations/install-workspace-skills#installSkillsOnUpgrade"
     },
+    "install-transcribe-call": {
+      "version": "0.5.4",
+      "description": "Добавить навык локальной расшифровки звонков и его скрипт",
+      "factory": "./migrations/install-workspace-skills#installSkillsOnUpgrade"
+    },
     "refresh-testing-workflow": {
       "version": "0.5.1",
       "description": "Добавить порядок обязательных unit и E2E-тестов в общие инструкции",

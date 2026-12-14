@@ -8,7 +8,7 @@
 ## Навыки workspace и проекта
 
 В корне есть навыки `repo`, `new-app`, `new-lib`, `project-skill`, `end-session`, `zenstack`,
-`better-auth` и `forms`. Codex читает `.agents/skills/`, Claude Code — `.claude/skills/`.
+`better-auth`, `forms` и `transcribe-call`. Codex читает `.agents/skills/`, Claude Code — `.claude/skills/`.
 Навыки приложения и библиотеки находятся рядом с исходниками. Корневой навык `project-<имя>`
 из чата workspace открывает общие правила и затем инструкции выбранного проекта.
 

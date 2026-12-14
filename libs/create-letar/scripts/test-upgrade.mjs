@@ -105,6 +105,12 @@ export async function checkUpgrade({ workspace, archive, artifacts, dist, env, d
   bun(['install'])
   assert.equal(json('node_modules/@letar/nx/package.json').version, baseline)
   database?.('prepare')
+  const skillFiles = ['SKILL.md', 'transcribe.py', 'references/setup.md']
+  for (const client of ['.agents', '.claude']) {
+    for (const file of skillFiles) {
+      rmSync(join(workspace, client, 'skills/transcribe-call', file))
+    }
+  }
 
   await withRegistry(archive, targetPkg, async (registry) => {
     // Fixture проверяет миграции на Nx из lockfile. Временный реестр раздаёт архив только @letar/nx.
@@ -129,6 +135,7 @@ export async function checkUpgrade({ workspace, archive, artifacts, dist, env, d
         'prepare-workspace-for-end-session',
         'refresh-update-reminder',
         'refresh-project-skill-guidance',
+        'install-transcribe-call',
         'refresh-testing-workflow',
       ],
     )
@@ -141,6 +148,9 @@ export async function checkUpgrade({ workspace, archive, artifacts, dist, env, d
   assert.match(nxOutput(...plan), /upgrade-finalize/)
   nxReject([...finalize, '--checks-passed'], /Выполни миграции Nx/)
   nx(...runMigrations)
+  for (const file of skillFiles) {
+    assert.equal(read('.agents/skills/transcribe-call/' + file), read('.claude/skills/transcribe-call/' + file))
+  }
   assert.equal(read(agentsPath), targetAgents)
   assert.deepEqual(json(manifestPath).completedMigrations, steps)
   assert.equal(json(manifestPath).starterVersion, baseline)

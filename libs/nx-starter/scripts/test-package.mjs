@@ -166,6 +166,12 @@ run(process.execPath, checkSkill)
 assert.equal(readFileSync(codexSkill, 'utf8'), customized)
 run(process.execPath, [nx, 'g', '@letar/nx:skills', '--no-interactive'])
 assert.match(readFileSync(join(workspace, '.agents/skills/end-session/SKILL.md'), 'utf8'), /name: end-session/)
+for (const client of ['.agents', '.claude']) {
+  const skill = join(workspace, client, 'skills/transcribe-call')
+  assert.match(readFileSync(join(skill, 'SKILL.md'), 'utf8'), /name: transcribe-call/)
+  assert.match(readFileSync(join(skill, 'transcribe.py'), 'utf8'), /def transcribe_gigaam/)
+  assert.match(readFileSync(join(skill, 'references/setup.md'), 'utf8'), /torchaudio/)
+}
 // Проверка CLI-схемы: внутренний профиль недоступен, некорректное имя не создаёт файлов.
 for (
   const [args, reason] of [
