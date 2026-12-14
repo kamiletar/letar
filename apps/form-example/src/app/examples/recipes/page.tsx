@@ -1,7 +1,7 @@
 'use client'
 
 import { PageH1 } from '@/components/page-h1'
-import { Card, Heading, Separator, Stack, Text } from '@chakra-ui/react'
+import { Badge, Card, Heading, Link, Separator, SimpleGrid, Stack, Text } from '@chakra-ui/react'
 import { Form } from '@letar/forms'
 import { z } from 'zod/v4'
 
@@ -113,6 +113,23 @@ const FeedbackSchema = z.object({
   wouldRecommend: z.boolean().meta({ ui: { title: 'I would recommend this to a friend' } }),
 })
 
+const recipeGallery = [
+  { title: 'Registration', href: '#registration', summary: 'Name, email, password and consent.' },
+  { title: 'Profile editing', href: '#profile', summary: 'Name, biography, website and a visibility switch.' },
+  { title: 'Checkout', href: '#checkout', summary: 'Shipping address and grouped payment fields.' },
+  { title: 'Product CRUD', href: '/products', summary: 'Create, edit and delete product records.', database: true },
+  { title: 'Survey', href: '/examples/survey-fields', summary: 'Rating scales, matrix, ranking and yes/no questions.' },
+]
+
+function RecipeHeading({ id, title }: { id: string; title: string }) {
+  return (
+    <Stack gap={1} align="start" mb={4}>
+      <Heading id={id} size="sm" tabIndex={-1} scrollMarginTop={4}>{title}</Heading>
+      <Link href="#recipe-gallery" colorPalette="blue" fontSize="sm">Back to recipes</Link>
+    </Stack>
+  )
+}
+
 export default function RecipesPage() {
   return (
     <Stack gap={8}>
@@ -120,6 +137,21 @@ export default function RecipesPage() {
         <PageH1 size="lg">Form Recipes</PageH1>
         <Text color="fg.muted">Ready-to-use form patterns for common use cases.</Text>
       </div>
+
+      <Stack gap={4}>
+        <Heading id="recipe-gallery" size="md" tabIndex={-1} scrollMarginTop={4}>Browse recipes</Heading>
+        <SimpleGrid columns={{ base: 1, md: 2, xl: 3 }} gap={3}>
+          {recipeGallery.map(({ title, href, summary, database }) => (
+            <Card.Root key={href} size="sm" minW={0}>
+              <Card.Body gap={2} alignItems="start">
+                <Link href={href} colorPalette="blue" fontWeight="semibold">{title}</Link>
+                <Text color="fg.muted" fontSize="sm">{summary}</Text>
+                {database && <Badge variant="outline">Uses the database</Badge>}
+              </Card.Body>
+            </Card.Root>
+          ))}
+        </SimpleGrid>
+      </Stack>
 
       {/* Login */}
       <Card.Root>
@@ -151,9 +183,7 @@ export default function RecipesPage() {
       {/* Registration */}
       <Card.Root>
         <Card.Body>
-          <Heading size="sm" mb={4}>
-            Registration Form
-          </Heading>
+          <RecipeHeading id="registration" title="Registration Form" />
           <Form
             schema={RegisterSchema}
             initialValue={{ name: '', email: '', password: '', terms: false as unknown as true }}
@@ -241,9 +271,7 @@ export default function RecipesPage() {
       {/* Profile Edit */}
       <Card.Root>
         <Card.Body>
-          <Heading size="sm" mb={4}>
-            Profile Edit Form
-          </Heading>
+          <RecipeHeading id="profile" title="Profile Edit Form" />
           <Form
             schema={ProfileEditSchema}
             initialValue={{ name: 'John Doe', bio: '', website: '', publicProfile: true }}
@@ -269,9 +297,7 @@ export default function RecipesPage() {
       {/* Checkout */}
       <Card.Root>
         <Card.Body>
-          <Heading size="sm" mb={4}>
-            Checkout Form
-          </Heading>
+          <RecipeHeading id="checkout" title="Checkout Form" />
           <Form
             schema={CheckoutSchema}
             initialValue={{
