@@ -3,6 +3,7 @@ title: Специализированные поля
 description: Phone, PinInput, ColorPicker, FileUpload, Address
 ---
 
+import { CodeFile } from '@/components/code-file/code-file'
 import { DemoContainer } from '@/components/demo-container'
 import { SkinCodeFile } from '@/components/skin/skin-code-file'
 
@@ -150,6 +151,110 @@ const Schema = z.object({
 ```tsx
 <Form.Field.Schedule name="workingHours" />
 ```
+
+## Расписание с перерывами и ночными сменами [#schedule-intervals]
+
+Используйте `ScheduleIntervalsField`, если в одном дне может быть несколько интервалов,
+ночная смена или круглосуточная работа. Зарегистрируйте поле в экземпляре `createForm` для Chakra.
+Пример проверен в локальном `@letar/forms` 3.1.3 с изменениями FM-075 из `95eb1e4e5`. Редактор
+интервалов ещё не выпущен в npm. Интерфейс доступен в Chakra.
+
+Разместите клиентский компонент внутри Chakra-провайдера приложения. Он открывает старое
+значение в формате `WeeklySchedule` и выводит сохранённые часы.
+
+```tsx
+'use client'
+
+import {
+  createForm,
+  FormI18nProvider,
+  ScheduleIntervalsField,
+  type ScheduleIntervalsWeek,
+} from '@letar/forms'
+import { useState } from 'react'
+
+const AppForm = createForm({ extraFields: { ScheduleIntervals: ScheduleIntervalsField } })
+const legacyHours = {
+  monday: { open: '01:00', close: '03:00' },
+  wednesday: { open: '13:00', close: '14:00' },
+  saturday: null,
+  sunday: { open: '22:00', close: '23:00' },
+}
+
+type ScheduleValue = { workingHours: typeof legacyHours | ScheduleIntervalsWeek }
+const initialValue: ScheduleValue = { workingHours: legacyHours }
+
+export function ScheduleExample() {
+  const [saved, setSaved] = useState<ScheduleValue | null>(null)
+
+  return (
+    <FormI18nProvider locale="ru">
+      <AppForm initialValue={initialValue} onSubmit={setSaved}>
+        <AppForm.Field.ScheduleIntervals
+          name="workingHours"
+          label="График"
+          days={['monday', 'tuesday', 'saturday', 'sunday']}
+        />
+        <AppForm.Button.Submit>Сохранить график</AppForm.Button.Submit>
+      </AppForm>
+      {saved && <pre>{JSON.stringify(saved.workingHours, null, 2)}</pre>}
+    </FormI18nProvider>
+  )
+}
+```
+
+1. В воскресенье отметьте **На следующий день** и установите конец смены на **02:00**.
+   Воскресенье 22:00 — понедельник 02:00 пересекается с понедельником 01:00–03:00.
+   Ошибка связана с обоими интервалами, сохранение заблокировано.
+2. Перенесите начало понедельника на 02:00. Новая смена может начаться сразу по окончании предыдущей.
+3. Во вторник выберите **Интервалы** и задайте **09:00–12:00** и **13:00–18:00**. Зазор с 12:00
+   до 13:00 задаёт перерыв. В субботу смените **Выходной** на **Круглосуточно** и сохраните график.
+
+Ниже результат. Границы хранятся в целых минутах от местной полуночи. `endsNextDay: true`
+относит конец к следующему дню, в том числе с воскресенья на понедельник.
+
+```ts
+export const workingHours = {
+  monday: { kind: 'intervals', intervals: [
+    { startMinute: 120, endMinute: 180, endsNextDay: false },
+  ] },
+  tuesday: { kind: 'intervals', intervals: [
+    { startMinute: 540, endMinute: 720, endsNextDay: false },
+    { startMinute: 780, endMinute: 1080, endsNextDay: false },
+  ] },
+  wednesday: { kind: 'intervals', intervals: [
+    { startMinute: 780, endMinute: 840, endsNextDay: false },
+  ] },
+  thursday: { kind: 'off' },
+  friday: { kind: 'off' },
+  saturday: { kind: 'all-day' },
+  sunday: { kind: 'intervals', intervals: [
+    { startMinute: 1320, endMinute: 120, endsNextDay: true },
+  ] },
+}
+```
+
+В режиме **Выходной** в этот день не начинаются свои смены. Ночная смена предыдущего дня может
+продолжаться. **Круглосуточно** занимает полные сутки. Редактор описывает повторяющуюся неделю
+в местных часах, без расчёта дат, часовых поясов и переходов на летнее время.
+
+Кнопка **Скопировать понедельник в видимые будни** здесь меняет только вторник. Скрытая среда
+сохраняет свои часы. Копирование затрагивает видимые дни со вторника по пятницу, а суббота
+и воскресенье сохраняются.
+
+Старое расписание `WeeklySchedule` сохраняет исходный формат до редактирования. Первое изменение
+переводит все семь дней формы в формат `ScheduleIntervalsWeek`. На время перехода принимайте оба
+формата или вызывайте `readWeeklySchedule` при загрузке и обрабатывайте ошибки чтения.
+`writeWeeklySchedule` выполняет обратную запись только для корректной недели с одним интервалом
+внутри суток или выходным для каждого дня. Круглосуточный режим, несколько интервалов и ночные
+смены требуют нового формата хранения.
+
+<a href="https://forms-example.letar.best/examples/schedule#roadmap-schedule-intervals" hrefLang="en" target="_blank" rel="noopener noreferrer">Попробовать расписание с интервалами на витрине (EN)</a>
+
+<details>
+<summary>Исходник редактора в песочнице</summary>
+<CodeFile path="apps/form-develop-app/src/app/schedule-intervals-demo/page.tsx" title="schedule-intervals-demo/page.tsx" />
+</details>
 
 ## OTPInput
 

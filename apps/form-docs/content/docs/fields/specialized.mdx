@@ -3,6 +3,7 @@ title: Specialized Fields
 description: Phone, Address, FileUpload, PinInput, ColorPicker, and more
 ---
 
+import { CodeFile } from '@/components/code-file/code-file'
 import { DemoContainer } from '@/components/demo-container'
 import { SkinCodeFile } from '@/components/skin/skin-code-file'
 
@@ -182,6 +183,108 @@ Weekly schedule picker — select working hours for each day.
 ```tsx
 <Form.Field.Schedule name="workingHours" />
 ```
+
+## Schedules with breaks and overnight shifts [#schedule-intervals]
+
+Use `ScheduleIntervalsField` when any day can have multiple intervals, an overnight shift, or
+24-hour coverage. Register it in a Chakra-backed `createForm` instance. The example uses the
+local `@letar/forms` 3.1.3 workspace with FM-075 changes in `95eb1e4e5`. The intervals editor is
+currently unreleased and its UI is available in Chakra.
+
+Render this client component inside your app's Chakra provider. It starts with a
+`WeeklySchedule`-style value and displays the saved hours.
+
+```tsx
+'use client'
+
+import {
+  createForm,
+  FormI18nProvider,
+  ScheduleIntervalsField,
+  type ScheduleIntervalsWeek,
+} from '@letar/forms'
+import { useState } from 'react'
+
+const AppForm = createForm({ extraFields: { ScheduleIntervals: ScheduleIntervalsField } })
+const legacyHours = {
+  monday: { open: '01:00', close: '03:00' },
+  wednesday: { open: '13:00', close: '14:00' },
+  saturday: null,
+  sunday: { open: '22:00', close: '23:00' },
+}
+
+type ScheduleValue = { workingHours: typeof legacyHours | ScheduleIntervalsWeek }
+const initialValue: ScheduleValue = { workingHours: legacyHours }
+
+export function ScheduleExample() {
+  const [saved, setSaved] = useState<ScheduleValue | null>(null)
+
+  return (
+    <FormI18nProvider locale="en">
+      <AppForm initialValue={initialValue} onSubmit={setSaved}>
+        <AppForm.Field.ScheduleIntervals
+          name="workingHours"
+          label="Working hours"
+          days={['monday', 'tuesday', 'saturday', 'sunday']}
+        />
+        <AppForm.Button.Submit>Save schedule</AppForm.Button.Submit>
+      </AppForm>
+      {saved && <pre>{JSON.stringify(saved.workingHours, null, 2)}</pre>}
+    </FormI18nProvider>
+  )
+}
+```
+
+1. On Sunday, select **Ends next day** and set the end to **02:00**. Sunday 22:00 to Monday 02:00
+   overlaps Monday's 01:00–03:00 interval. Both time ranges expose the error and saving is blocked.
+2. Move Monday’s start to 02:00. A shift can start at the exact minute the previous one ends.
+3. On Tuesday, select **Intervals** and enter **09:00–12:00** and **13:00–18:00**. The gap from
+   12:00 to 13:00 is the break. Switch Saturday from **Day off** to **All day**, then save.
+
+The resulting week looks like this. Time values are whole minutes since local midnight.
+`endsNextDay: true` places the end on the following day, including the Sunday–Monday boundary.
+
+```ts
+export const workingHours = {
+  monday: { kind: 'intervals', intervals: [
+    { startMinute: 120, endMinute: 180, endsNextDay: false },
+  ] },
+  tuesday: { kind: 'intervals', intervals: [
+    { startMinute: 540, endMinute: 720, endsNextDay: false },
+    { startMinute: 780, endMinute: 1080, endsNextDay: false },
+  ] },
+  wednesday: { kind: 'intervals', intervals: [
+    { startMinute: 780, endMinute: 840, endsNextDay: false },
+  ] },
+  thursday: { kind: 'off' },
+  friday: { kind: 'off' },
+  saturday: { kind: 'all-day' },
+  sunday: { kind: 'intervals', intervals: [
+    { startMinute: 1320, endMinute: 120, endsNextDay: true },
+  ] },
+}
+```
+
+**Day off** means this day starts no shift. An overnight shift from the previous day can continue
+into it. **All day** occupies all 24 hours. The editor treats the week as a recurring schedule
+in local time. It does not calculate dates, time-zone offsets, or daylight saving transitions.
+
+If you test **Copy Monday to visible weekdays**, only Tuesday is replaced in this example.
+Wednesday is hidden and keeps its hours. Copying always targets visible Tuesday–Friday.
+Saturday and Sunday keep their values.
+
+Existing `WeeklySchedule` values stay in their original format until you edit the field. The
+first edit writes all seven days to the form as a `ScheduleIntervalsWeek`. Accept both formats during migration
+or use `readWeeklySchedule` on load and handle its errors. `writeWeeklySchedule` converts back only
+when each day is off or has one valid same-day interval. All-day coverage, multiple intervals,
+and overnight shifts require storing the new format.
+
+<a href="https://forms-example.letar.best/examples/schedule#roadmap-schedule-intervals" hrefLang="en" target="_blank" rel="noopener noreferrer">Try schedule intervals in the showcase</a>
+
+<details>
+<summary>Schedule editor sandbox source</summary>
+<CodeFile path="apps/form-develop-app/src/app/schedule-intervals-demo/page.tsx" title="schedule-intervals-demo/page.tsx" />
+</details>
 
 ## PlateNumber
 
