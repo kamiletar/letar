@@ -1,7 +1,7 @@
 ---
 id: FM-035
 title: Выпустить исправление DateTimePicker и обновить form-docs и form-example
-status: doing
+status: done
 size: S
 area: release
 priority: 2
@@ -11,6 +11,7 @@ stage: ""
 source: FM-034
 created: 2026-12-03
 updated: 2026-12-14
+closed: 2026-12-14
 ---
 
 ## Что и зачем
@@ -24,7 +25,7 @@ updated: 2026-12-14
 
 - [x] Владелец согласовал состав push и выпуск исправления.
 - [x] Версия `@letar/forms` и запись о ней в `bun.lock` согласованы, исправление опубликовано.
-- [ ] `deploy-agent-dev` обновил `form-docs` и `form-example`, страницы проверены после выкладки.
+- [x] `deploy-agent-dev` обновил `form-docs` и `form-example`, страницы проверены после выкладки.
 
 ## План
 
@@ -58,6 +59,10 @@ updated: 2026-12-14
 - 2026-12-14: Nx format, lint, typecheck:tsgo, build:npm. Тесты core 725, forms 1236, MCP 84 и отдельный npm smoke. После изменения типа OTP повторены 5 тестов, сборка и 124 TS/TSX из статей. Все 42 JS-файла совпали с ранее проверенной сборкой. В чистой установке один core, повторно пройдены очередь двух типов с перезагрузкой и City с ключом и без него. Выкладка и проверка после публикации остаются открытыми.
 - 2026-12-14: Ками согласовал публикацию. Релизная ветка от origin/main с восемью закреплёнными исправлениями путей. Порядок тегов — forms-core 0.32.0, forms 3.1.2, form-mcp 3.0.0. Адаптеры требуют первой публикации отдельно.
 
-- 2026-12-14. На 6a914b0e3 через publish-npm.yml опубликованы с provenance и тегом next [forms-core 0.32.0](https://github.com/kamiletar/letar/actions/runs/49178236602), [forms 3.1.2](https://github.com/kamiletar/letar/actions/runs/49179468927) и [form-mcp 3.0.0](https://github.com/kamiletar/letar/actions/runs/49180193145). Для ядра настроен Trusted Publisher и повторён шаг публикации. Проверены dist-tags и версии. latest остались 0.31.0, 3.1.1 и 2.7.0. Новые адаптеры описаны в FM-053.
+- 2026-12-14. На 6a914b0e3 через publish-npm.yml опубликованы с provenance и тегом next [forms-core 0.32.0](https://github.com/kamiletar/letar/actions/runs/49178236602), [forms 3.1.2](https://github.com/kamiletar/letar/actions/runs/49179468927) и [form-mcp 3.0.0](https://github.com/kamiletar/letar/actions/runs/49180193145). Для ядра настроен Trusted Publisher и повторён шаг публикации. Проверены dist-tags и версии. Сразу после публикации latest оставались 0.31.0, 3.1.1 и 2.7.0. Новые адаптеры описаны в FM-053.
+- 2026-12-14: Скачаны все семь пакетов npm, SHA-256 совпали с проверенными архивами. На 4f912b614 прошли Nx lint, typecheck:tsgo и обе production-сборки сайтов с NODE_ENV=production. В ответе #3165 на #3161 deploy-agent-dev подтвердил обязательность свежего staging E2E для form-example. Предыдущий staging недоступен, проверки не подменялись. Запрос form-docs #3163 обрабатывается отдельно.
+- 2026-12-14: Ками подтвердил latest для всей тройки. Проверены dist-tags latest=next, скачанные архивы 7/7 совпали по SHA-256, чистая установка без версий успешна. На s2 выложены form-docs 0.6.21 и form-example 0.1.28 из 4f912b614. HTTPS 200 для установки, Select и OTP на RU и EN. На /examples/all-fields есть уникальные подписи двух частей DateTimePicker, общая подсказка и переход Tab. Staging E2E не выполнялся по решению владельца. Отправка sourcemaps в GlitchTip завершилась таймаутом.
 
 ## Итог
+
+Семь пакетов опубликованы. Документация и витрина обновлены и проверены в production. Отдельные патчи инструкций из npm ведутся в FM-057.
