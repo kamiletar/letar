@@ -7,6 +7,7 @@ import { Form, FormI18nProvider } from '@letar/forms'
 import { useState } from 'react'
 
 import { useDemoReady } from '../use-demo-ready'
+import { PlateNumberExample } from './plate-number-example'
 
 export default function DocumentsExamplePage() {
   const ready = useDemoReady()
@@ -70,6 +71,8 @@ export default function DocumentsExamplePage() {
           {result}
         </Code>
       )}
+
+      <PlateNumberExample ready={ready} />
     </Stack>
   )
 }
