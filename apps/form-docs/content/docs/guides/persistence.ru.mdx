@@ -86,6 +86,104 @@ persistence={{
 Тот же параметр доступен и на низкоуровневом хуке `useFormPersistence` напрямую — для форм,
 которые собирают persistence вручную вместо использования `<Form>`.
 
+<h2 id="local-draft-status-and-retry">Состояние локального черновика и повтор записи</h2>
+
+В адаптере Chakra включите `persistence.showStatus`, чтобы показать, записана ли последняя правка в этом браузере. Рецепт использует локальную реализацию FM-102 поверх `@letar/forms` 3.1.3. Перед подключением проверьте наличие этих возможностей в типах установленного пакета.
+
+| Что произошло | Что показать |
+| --- | --- |
+| Идёт задержка автосохранения | Ожидает записи на этом устройстве |
+| Текущий снимок записан в `localStorage` | Черновик сохранён на этом устройстве в 14:32 |
+| Запись последней правки не удалась | Последние изменения не сохранены |
+| Запрос помещён в офлайн-очередь | Ожидает отправки |
+| Сервер принял отправку | Получен успешный ответ сервера |
+
+Первые три строки относятся к черновику. Состояние очереди и ответ отслеживайте отдельно по разделу [Офлайн](/ru/docs/guides/offline). Запись в браузере может пройти и без сети.
+
+```tsx
+import { Form } from '@letar/forms'
+
+export function DraftForm({
+  authorId,
+  recordId,
+  onSubmit,
+}: {
+  authorId: string
+  recordId: string
+  onSubmit: (data: { note: string; password: string }) => Promise<void>
+}) {
+  const draftKey = ['draft-note', authorId, recordId].map(encodeURIComponent).join(':')
+
+  return (
+    <Form
+      key={draftKey}
+      initialValue={{ note: '', password: '' }}
+      onSubmit={onSubmit}
+      persistence={{ key: draftKey, debounceMs: 500, showStatus: true, excludeFields: ['password'] }}
+    >
+      <Form.Field.Textarea name="note" label="Заметка" />
+      <Form.Field.Password name="password" label="Пароль" />
+      <Form.Button.Submit>Отправить</Form.Button.Submit>
+    </Form>
+  )
+}
+```
+
+В собственном редакторе используйте `status` и вызывайте `retry()` при отказе хранилища. Показывайте время `savedAt` как подтверждение только при `status === 'saved'`. Прежняя отметка может сохраниться, пока новая правка ждёт записи или её запись завершилась ошибкой. При сбое сериализации предыдущий отложенный снимок отменяется. Пользователю нужно исправить данные.
+
+```tsx
+import { useFormPersistence } from '@letar/forms'
+
+export function LocalDraftEditor({
+  draftKey,
+  note,
+  onEdit,
+}: {
+  draftKey: string
+  note: string
+  onEdit: (note: string) => void
+}) {
+  const { status, failure, savedAt, saveValues, retry, clearSavedData } =
+    useFormPersistence<{ note: string }>({ key: draftKey, debounceMs: 500 })
+  const canRetry = status === 'error' && failure === 'storage'
+  let message = ''
+  if (status === 'pending') message = 'Ожидает записи на этом устройстве'
+  if (status === 'saved' && savedAt !== null) {
+    const time = new Intl.DateTimeFormat('ru', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(savedAt)
+    message = 'Черновик сохранён на этом устройстве в ' + time
+  }
+  if (status === 'error') {
+    message = failure === 'serialization'
+      ? 'Исправьте данные черновика'
+      : 'Последние изменения не сохранены'
+  }
+
+  return (
+    <section>
+      <label>
+        Заметка
+        <textarea value={note} onChange={(event) => {
+          const value = event.currentTarget.value
+          onEdit(value)
+          saveValues({ note: value })
+        }} />
+      </label>
+      <p role="status">{message}</p>
+      <button type="button" aria-disabled={!canRetry} tabIndex={canRetry ? 0 : -1} onClick={() => {
+        if (canRetry) retry()
+      }}>Повторить запись</button>
+      <button type="button" onClick={clearSavedData}>Удалить локальную копию</button>
+    </section>
+  )
+}
+```
+
+Пример показывает запись. Родительский компонент хранит `note` и передаёт исходный или восстановленный текст. Выделите отдельный ключ для автора и записи. Смена ключа сбрасывает предыдущую ошибку и действие повтора. Последняя успешная копия остаётся под прежним ключом. Обычная отложенная правка может быть дозаписана туда же. Очистка копии и успешная отправка отменяют ожидающий повтор. На `pagehide` возможна дополнительная попытка записи. При восстановлении доступна только последняя успешная копия.
+
+На англоязычной витрине введите первую правку в **Automatic draft text** и дождитесь подтверждения. Выберите **Fail next write**, измените заметку и дождитесь отказа. Нажмите Enter на **Retry**. Последняя разрешённая версия запишется на устройстве без отправки формы. Обновите страницу и выберите **Restore**, чтобы вернуть эту правку. Кнопка **Clear automatic draft** очищает текст и статус и снимает возможность повтора.
+
+<a href="https://forms-example.letar.best/examples/persistence#roadmap-draft-status" hrefLang="en" target="_blank" rel="noopener noreferrer">Попробовать статус черновика на витрине (EN)</a>
+
 ## Кастомное сохранение
 
 Для продвинутых случаев (IndexedDB, серверное хранение) используйте `useOfflineForm` из модуля [Офлайн](/docs/guides/offline).
