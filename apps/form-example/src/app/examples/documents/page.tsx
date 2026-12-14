@@ -1,41 +1,15 @@
 'use client'
 
 import { PageH1 } from '@/components/page-h1'
-import { Button, Code, Heading, Stack, Text } from '@chakra-ui/react'
+import { Code, Heading, Stack, Text } from '@chakra-ui/react'
+import { BankDetailsDemo } from '@forms-demo/bank-details-demo'
 import { Form, FormI18nProvider } from '@letar/forms'
-import type { getBankDirectory } from '@letar/forms/validators/ru'
 import { useState } from 'react'
 
 import { useDemoReady } from '../use-demo-ready'
 
-const demoBanks = [
-  { bankName: 'Demo Bank', branch: 'North', bik: '049925225', corrAccount: '30101810400000000225' },
-  { bankName: 'Demo Bank', branch: 'South', bik: '049926226', corrAccount: '30101810600000000226' },
-]
-
 export default function DocumentsExamplePage() {
   const ready = useDemoReady()
-  const [directory, setDirectory] = useState<Awaited<ReturnType<typeof getBankDirectory>> | null>(null)
-  const [loading, setLoading] = useState(false)
-  const [failed, setFailed] = useState(false)
-  async function toggleDirectory() {
-    if (directory) {
-      setDirectory(null)
-      return
-    }
-    setLoading(true)
-    setFailed(false)
-    try {
-      const response = await fetch('/api/banks')
-      if (!response.ok) { throw new Error() }
-      setDirectory(await response.json())
-    } catch {
-      setFailed(true)
-    } finally {
-      setLoading(false)
-    }
-  }
-  const [verified, setVerified] = useState(false)
   const [result, setResult] = useState<string | null>(null)
 
   return (
@@ -47,43 +21,9 @@ export default function DocumentsExamplePage() {
         </Text>
       </Stack>
 
-      <Stack
-        gap={4}
-        inert={!ready}
-        borderWidth="1px"
-        rounded="lg"
-        p={{ base: 3, md: 5 }}
-        onChange={() => setVerified(false)}
-        onClickCapture={() => setVerified(false)}
-      >
-        <Button type="button" variant="outline" loading={loading} onClick={toggleDirectory}>
-          {directory ? 'Use sample data' : 'Load Bank of Russia directory'}
-        </Button>
-        <Text role="status" fontSize="sm" color="fg.muted">
-          {failed
-            ? 'Directory unavailable. Still using sample data.'
-            : directory
-            ? (
-              <>
-                Bank of Russia · {directory.date} · {directory.banks.length}{' '}
-                entries. Search by name, city, BIK or correspondent account.
-                {directory.stale && ' Refresh failed. Showing a cached copy.'}
-              </>
-            )
-            : 'Sample directory. Find Demo Bank, choose North and enter test account 40817810700000000001. Use fictional details only.'}
-        </Text>
-        <FormI18nProvider locale="en">
-          <Form initialValue={{ payment: {} }} onSubmit={() => setVerified(true)}>
-            <Form.Document.BankDetails
-              name="payment"
-              recipientType="individual"
-              banks={directory?.banks ?? demoBanks}
-            />
-            <Form.Button.Submit>Check details</Form.Button.Submit>
-          </Form>
-        </FormI18nProvider>
-        {verified && <Text role="status">Format and checksums verified.</Text>}
-      </Stack>
+      <FormI18nProvider locale="en">
+        <BankDetailsDemo locale="en" ready={ready} />
+      </FormI18nProvider>
 
       <Form
         initialValue={{

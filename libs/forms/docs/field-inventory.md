@@ -1,11 +1,11 @@
 # Поля форм и применение в проектах
 
-14 декабря 2026 года · FM-065 · локальные исходники после `30da3e40b`. Это срез кода, включая ещё не выпущенные изменения.
+14 декабря 2026 года · FM-065 и уточнение FM-097. Это срез кода, включая ещё не выпущенные изменения.
 
 ## Что уже можно использовать
 
 - В [реестре Chakra](../src/lib/declarative/index.ts) 49 полей и 12 документов. Ещё четыре редактора подключаются через `createForm({ extraFields })`. [Справочник API](fields.md) описывает все 65 позиций.
-- В 17 из 42 прикладных проектов найден прямой JSX для 39 позиций. В 24 есть упоминания `@letar/forms` или соседних пакетов семейства. Обёртки, генерация и другие синтаксисы в статистику прямого JSX не входят. Ноль не доказывает отсутствие потребности.
+- В 18 из 43 прикладных проектов найден прямой JSX для 39 позиций. В 25 есть упоминания `@letar/forms` или соседних пакетов семейства. Обёртки, генерация и другие синтаксисы в статистику прямого JSX не входят. Ноль не доказывает отсутствие потребности.
 - Наиболее частые прямые применения — String, Textarea, Number и Select. У Currency уже есть хранение целых долей, у Signature — рисование, текст, PNG и SVG. Для рабочих часов есть Schedule. Для новых примеров сначала проверять готовую композицию.
 
 ## Как читать таблицу
@@ -19,9 +19,9 @@
 | Поле             | Пр. | Демо                                                                       | Тест                                                                                          | E2E | React shadcn | Vue | Vue shadcn | Angular |
 | ---------------- | --: | -------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- | --- | ------------ | --- | ---------- | ------- |
 | Auto             |   3 | [демо](../../../apps/form-develop-app/src/app/auto-fields-demo/page.tsx)   | [тест](../src/lib/declarative/form-fields/auto/field-auto.spec.tsx)                           | ✓   | ✓            | ✓   | ✓          | ✓       |
-| String           |  17 | [демо](../../../apps/form-docs/src/app/demo/string/page.tsx)               | [тест](../src/lib/declarative/form-fields/text/field-string.spec.tsx)                         | ✓   | ✓            | ✓   | ✓          | ✓       |
-| Textarea         |  12 | [демо](../../../apps/form-docs/src/app/demo/i18n/page.tsx)                 | [тест](../src/lib/declarative/form-fields/text/field-textarea.spec.tsx)                       | ✓   | ✓            | ✓   | ✓          | ✓       |
-| Password         |   8 | [демо](../../../apps/form-docs/src/app/demo/string/page.tsx)               | [тест](../src/lib/declarative/form-fields/text/field-password.spec.tsx)                       | ✓   | ✓            | ✓   | ✓          | ✓       |
+| String           |  18 | [демо](../../../apps/form-docs/src/app/demo/string/page.tsx)               | [тест](../src/lib/declarative/form-fields/text/field-string.spec.tsx)                         | ✓   | ✓            | ✓   | ✓          | ✓       |
+| Textarea         |  13 | [демо](../../../apps/form-docs/src/app/demo/i18n/page.tsx)                 | [тест](../src/lib/declarative/form-fields/text/field-textarea.spec.tsx)                       | ✓   | ✓            | ✓   | ✓          | ✓       |
+| Password         |   9 | [демо](../../../apps/form-docs/src/app/demo/string/page.tsx)               | [тест](../src/lib/declarative/form-fields/text/field-password.spec.tsx)                       | ✓   | ✓            | ✓   | ✓          | ✓       |
 | PasswordStrength |   0 | [демо](../../../apps/form-develop-app/src/app/auth-demo/page.tsx)          | [тест](../src/lib/declarative/form-fields/text/field-password-strength.spec.tsx)              | ✓   | ✓            | ✓   | ✓          | ✓       |
 | MaskedInput      |   0 | [демо](../../../apps/form-develop-app/src/app/masked-demo/page.tsx)        | [тест](../src/lib/declarative/form-fields/text/field-masked-input.spec.tsx)                   | ✓   | ✓            | ✓   | ✓          | ✓       |
 | Editable         |   0 | [демо](../../../apps/form-develop-app/src/app/fields-demo/page.tsx)        | [тест](../src/lib/declarative/form-fields/text/field-editable.spec.tsx)                       | ✓   | ✓            | ✓   | ✓          | ✓       |
@@ -33,16 +33,16 @@
 | Percentage       |   2 | [демо](../../../apps/form-develop-app/src/app/numeric-demo/page.tsx)       | [тест](../src/lib/declarative/form-fields/number/field-percentage.spec.tsx)                   | ✓   | ✓            | ✓   | ✓          | ✓       |
 | Slider           |   3 | [демо](../../../apps/form-develop-app/src/app/slider-demo/page.tsx)        | [тест](../src/lib/declarative/form-fields/number/field-slider.spec.tsx)                       | ✓   | ✓            | ✓   | ✓          | ✓       |
 | Rating           |   4 | [демо](../../../apps/form-develop-app/src/app/rating-demo/page.tsx)        | [тест](../src/lib/declarative/form-fields/number/field-rating.spec.tsx)                       | ✓   | ✓            | ✓   | ✓          | ✓       |
-| Date             |   9 | [демо](../../../apps/form-docs/src/app/demo/date/page.tsx)                 | [тест](../src/lib/declarative/form-fields/datetime/field-date.spec.tsx)                       | ✓   | ✓            | ✓   | ✓          | ✓       |
+| Date             |  10 | [демо](../../../apps/form-docs/src/app/demo/date/page.tsx)                 | [тест](../src/lib/declarative/form-fields/datetime/field-date.spec.tsx)                       | ✓   | ✓            | ✓   | ✓          | ✓       |
 | DateRange        |   0 | [демо](../../../apps/form-develop-app/src/app/date-range-demo/page.tsx)    | [тест](../src/lib/declarative/form-fields/datetime/field-date-range.spec.tsx)                 | ✓   | ✓            | ✓   | ✓          | ✓       |
-| DateTimePicker   |   3 | [демо](../../../apps/form-docs/src/app/demo/date/page.tsx)                 | [тест](../src/lib/declarative/form-fields/datetime/field-datetime-picker.spec.tsx)            | ✓   | ✓            | ✓   | ✓          | ✓       |
+| DateTimePicker   |   4 | [демо](../../../apps/form-docs/src/app/demo/date/page.tsx)                 | [тест](../src/lib/declarative/form-fields/datetime/field-datetime-picker.spec.tsx)            | ✓   | ✓            | ✓   | ✓          | ✓       |
 | Time             |   1 | [демо](../../../apps/form-docs/src/app/demo/date/page.tsx)                 | [тест](../src/lib/declarative/form-fields/datetime/field-time.spec.tsx)                       | ✓   | ✓            | ✓   | ✓          | ✓       |
 | Duration         |   0 | [демо](../../../apps/form-develop-app/src/app/advanced-demo/page.tsx)      | [тест](../src/lib/declarative/form-fields/datetime/field-duration.spec.tsx)                   | ✓   | ✓            | ✓   | ✓          | ✓       |
 | Schedule         |   1 | [демо](../../../apps/form-example/src/app/examples/schedule/page.tsx)      | [тест](../src/lib/declarative/form-fields/datetime/field-schedule.spec.tsx)                   | ✓   | ✓            | ✓   | ✓          | ✓       |
-| Checkbox         |  10 | [демо](../../../apps/form-docs/src/app/demo/basic/page.tsx)                | [тест](../src/lib/declarative/form-fields/boolean/field-checkbox.spec.tsx)                    | ✓   | ✓            | ✓   | ✓          | ✓       |
-| CheckboxCard     |   3 | [демо](../../../apps/form-develop-app/src/app/fields-demo/page.tsx)        | [тест](../src/lib/declarative/form-fields/selection/field-checkbox-card.spec.tsx)             | ✓   | ✓            | ✓   | ✓          | ✓       |
+| Checkbox         |  11 | [демо](../../../apps/form-docs/src/app/demo/basic/page.tsx)                | [тест](../src/lib/declarative/form-fields/boolean/field-checkbox.spec.tsx)                    | ✓   | ✓            | ✓   | ✓          | ✓       |
+| CheckboxCard     |   4 | [демо](../../../apps/form-develop-app/src/app/fields-demo/page.tsx)        | [тест](../src/lib/declarative/form-fields/selection/field-checkbox-card.spec.tsx)             | ✓   | ✓            | ✓   | ✓          | ✓       |
 | Switch           |   7 | [демо](../../../apps/form-docs/src/app/demo/i18n/page.tsx)                 | [тест](../src/lib/declarative/form-fields/boolean/field-switch.spec.tsx)                      | ✓   | ✓            | ✓   | ✓          | ✓       |
-| Select           |  11 | [демо](../../../apps/form-docs/src/app/demo/select/page.tsx)               | [тест](../src/lib/declarative/form-fields/selection/field-select.spec.tsx)                    | ✓   | ✓            | ✓   | ✓          | ✓       |
+| Select           |  12 | [демо](../../../apps/form-docs/src/app/demo/select/page.tsx)               | [тест](../src/lib/declarative/form-fields/selection/field-select.spec.tsx)                    | ✓   | ✓            | ✓   | ✓          | ✓       |
 | NativeSelect     |   1 | [демо](../../../apps/form-example/src/app/examples/watch/page.tsx)         | [тест](../src/lib/declarative/form-fields/selection/field-native-select.spec.tsx)             | ✓   | ✓            | ✓   | ✓          | ✓       |
 | CascadingSelect  |   0 | [демо](../../../apps/form-develop-app/src/app/select-demo/page.tsx)        | [тест](../src/lib/declarative/form-fields/selection/field-cascading-select-loads.spec.tsx)    | ✓   | ✓            | ✓   | ✓          | ✓       |
 | Combobox         |   2 | [демо](../../../apps/form-develop-app/src/app/fields-demo/page.tsx)        | [тест](../src/lib/declarative/form-fields/selection/field-combobox.spec.tsx)                  | ✓   | ✓            | ✓   | ✓          | ✓       |
@@ -72,7 +72,7 @@
 
 | Поле             | Пр. | Демо                                                                   | Тест                                                                         | E2E | React shadcn | Vue | Vue shadcn | Angular |
 | ---------------- | --: | ---------------------------------------------------------------------- | ---------------------------------------------------------------------------- | --- | ------------ | --- | ---------- | ------- |
-| BankDetails      |   0 | [демо](../../../apps/form-docs/src/app/demo/documents/page.tsx)        | [тест](../src/lib/declarative/form-fields/document/bank-details.spec.tsx)    | ✓   | ·            | ·   | ·          | ·       |
+| BankDetails      |   0 | [демо](../demo/bank-details-demo.tsx)                                  | [тест](../src/lib/declarative/form-fields/document/bank-details.spec.tsx)    | ✓   | ·            | ·   | ·          | ·       |
 | INN              |   1 | [демо](../../../apps/form-docs/src/app/demo/documents/page.tsx)        | [тест](../src/lib/declarative/form-fields/document/document-fields.spec.tsx) | ✓   | ✓            | ✓   | ✓          | ✓       |
 | KPP              |   1 | [демо](../../../apps/form-docs/src/app/demo/documents/page.tsx)        | [тест](../src/lib/declarative/form-fields/document/document-fields.spec.tsx) | ✓   | ✓            | ✓   | ✓          | ✓       |
 | OGRN             |   0 | [демо](../../../apps/form-docs/src/app/demo/documents/page.tsx)        | [тест](../src/lib/declarative/form-fields/document/document-fields.spec.tsx) | ✓   | ✓            | ✓   | ✓          | ✓       |
@@ -114,9 +114,10 @@
 
 ## Границы и повторная проверка
 
-1. Получить корни через `nx graph --file=.claude/artifacts/fm-graph.json`, сверить с `git config -f .gitmodules --get-regexp path` и `git submodule status`. Проверены 162 корня Nx (74 под apps, 86 под libs и два прочих), включая исходники из 23 подмодулей. У двух корней нет файлов выбранных форматов.
-2. Обойти файлы Git с учётом неигнорируемых новых файлов во всех репозиториях. Привязать к ближайшему корню. В срез вошли 13 509 файлов JS, TS, JSX, TSX, MJS, MTS, Vue, HTML, Svelte, Astro и MDX без деклараций, generated, dist, coverage и сборок Next. Отделить тесты, истории и MDX от применения.
+1. Получить корни через `nx graph --file=.claude/artifacts/fm-graph.json`, сверить с `git config -f .gitmodules --get-regexp path` и `git submodule status`. Проверены 162 корня Nx (74 под apps, 86 под libs и два прочих), включая 22 развёрнутых подмодуля. Ещё один прикладной проект отсутствовал в графе. Для него в FM-097 отдельно проверены прямые вызовы JSX и импорты в закреплённой ревизии локальной базы Git. У двух корней нет файлов выбранных форматов.
+2. Обойти файлы Git с учётом неигнорируемых новых файлов во всех репозиториях. Привязать к ближайшему корню. В первоначальный срез рабочего дерева вошли 13 509 файлов JS, TS, JSX, TSX, MJS, MTS, Vue, HTML, Svelte, Astro и MDX без деклараций, generated, dist, coverage и сборок Next. Отделить тесты, истории и MDX от применения.
 3. Искать регистрации extraFields, extraSelects и lazySelects, компоненты ввода по именам и базовые контролы. 731 файл-кандидат по именам включает служебный код, редакторы и совпадения вне форм. Для числа проектов считать только открывающие JSX-узлы вида `<Имя.Field.X>` и `<Имя.Document.X>` через TypeScript. Исключить E2E и проекты с префиксом `apps/form-`. Имена сверять с реестром. Динамические имена, алиасы и косвенные вызовы требуют ручной проверки.
-4. Повторно сверить точки входа, примеры, тесты и ссылки. При переносе из приложения согласовать контракт с владельцем. Локальные пути и сведения о закрытых проектах в публичные карточки не переносить.
+4. Для сверки столбца «Пр.» после обновления графа выполнить `node .agents/skills/forms-dev/scripts/count-fields.cjs`. Проверить поля archived и missing. Подробный результат с приватными путями хранить только локально.
+5. Повторно сверить точки входа, примеры, тесты и ссылки. При переносе из приложения согласовать контракт с владельцем. Локальные пути и сведения о закрытых проектах в публичные карточки не переносить.
 
 Очередь по этому срезу — `bun scripts/tasks.mjs list forms --area inventory`. Сложные предложения требуют проработки до реализации. Статус idea не означает принятия публичного API.
