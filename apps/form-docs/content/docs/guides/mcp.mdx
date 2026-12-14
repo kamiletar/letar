@@ -3,13 +3,17 @@ title: MCP Server for AI Assistants
 description: Give Claude Code, Cursor, and VS Code Copilot full context about @letar/forms
 ---
 
-## The Problem
+import { PromptPreview } from '@/components/prompt-preview'
 
-AI assistants don't know your form library. They generate generic React code, miss field types, and ignore your conventions. You end up fixing every generated form manually.
+## Prompt for your assistant
 
-## The Solution
+Choose a stack at the top of the page. The prompt works without MCP. This page only copies the prompt and never includes your form data.
 
-**@letar/form-mcp** is an MCP server that provides AI assistants with complete knowledge of 50+ field components, form patterns, and ZenStack directives — enabling correct form generation in seconds.
+<PromptPreview lang="en" />
+
+## @letar/form-mcp
+
+Use @letar/form-mcp to look up fields, examples and ZenStack directives for @letar/forms. Check the package documentation for other adapters.
 
 ## Installation
 
