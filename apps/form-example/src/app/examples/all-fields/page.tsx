@@ -32,7 +32,7 @@ function FieldGroupHeading({ group }: { group: keyof typeof fieldGroups }) {
       <Heading id={group} size="sm" tabIndex={-1} scrollMarginTop="4">
         {fieldGroups[group]}
       </Heading>
-      <Link href="#field-groups" colorPalette="blue" fontSize="sm">Back to field groups</Link>
+      <Link tabIndex={0} href="#field-groups" colorPalette="blue" fontSize="sm">Back to field groups</Link>
     </Stack>
   )
 }
@@ -358,16 +358,26 @@ function FieldSearch() {
               <li key={id}>
                 <Link
                   colorPalette="blue"
+                  tabIndex={0}
                   href={`#${id}`}
-                  onClick={() => {
-                    requestAnimationFrame(() => {
-                      const wrapper = document.getElementById(id)
-                      const control = wrapper?.querySelector<HTMLElement>(
-                        'input:not([type="hidden"]):not([tabindex="-1"]), textarea, select, [contenteditable="true"], button:not([tabindex="-1"])',
-                      )
-                      const target = control ?? wrapper
-                      target?.focus({ preventScroll: true })
-                    })
+                  onClick={(event) => {
+                    if (
+                      event.defaultPrevented || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey
+                      || event.altKey
+                    ) { return }
+                    const wrapper = document.getElementById(id)
+                    if (!wrapper) { return }
+
+                    // Нативный переход по якорю в Firefox может забрать фокус у поля после focus().
+                    event.preventDefault()
+                    const hash = event.currentTarget.hash
+                    if (window.location.hash !== hash) { window.history.pushState(null, '', hash) }
+                    const control = wrapper.querySelector<HTMLElement>(
+                      'input:not([type="hidden"]):not([tabindex="-1"]), textarea, select, [contenteditable="true"], button:not([tabindex="-1"])',
+                    )
+                    wrapper.scrollIntoView({ block: 'start' })
+                    const target = control ?? wrapper
+                    target.focus({ preventScroll: true })
                   }}
                 >
                   {label}{' '}
@@ -399,7 +409,7 @@ export default function AllFieldsPage() {
           <Heading size="sm">Field groups</Heading>
           <Flex gapX={4} gapY={2} wrap="wrap">
             {Object.entries(fieldGroups).map(([id, title]) => (
-              <Link key={id} href={`#${id}`} colorPalette="blue" fontSize="sm">{title}</Link>
+              <Link key={id} tabIndex={0} href={`#${id}`} colorPalette="blue" fontSize="sm">{title}</Link>
             ))}
           </Flex>
         </nav>

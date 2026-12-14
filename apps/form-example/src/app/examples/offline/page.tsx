@@ -15,6 +15,7 @@ import { Form } from '@letar/forms'
 import { FormOfflineIndicator, FormSyncStatus, useOfflineForm, useSyncQueue } from '@letar/forms/offline'
 import { useRef, useState } from 'react'
 import { z } from 'zod/v4'
+import { useDemoReady } from '../use-demo-ready'
 
 const Schema = z.object({
   title: z
@@ -44,6 +45,7 @@ async function acceptDemoReport(data: unknown) {
 }
 
 export default function OfflinePage() {
+  const ready = useDemoReady()
   const [simulateOffline, setSimulateOffline] = useState(false)
   const [lastResult, setLastResult] = useState('')
   const processing = useRef(false)
@@ -82,7 +84,7 @@ export default function OfflinePage() {
   }
 
   return (
-    <Stack gap={6}>
+    <Stack inert={!ready} gap={6}>
       <div>
         <PageH1 size="lg">Offline-First Forms</PageH1>
         <Text color="fg.muted">

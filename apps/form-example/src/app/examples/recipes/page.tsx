@@ -3,7 +3,9 @@
 import { PageH1 } from '@/components/page-h1'
 import { Badge, Card, Heading, Link, Separator, SimpleGrid, Stack, Text } from '@chakra-ui/react'
 import { Form, useDeclarativeForm } from '@letar/forms'
+import { useEffect } from 'react'
 import { z } from 'zod/v4'
+import { useDemoReady } from '../use-demo-ready'
 
 // ─── Login ──────────────────────────────────────────────
 const LoginSchema = z.object({
@@ -149,8 +151,17 @@ function RecipeStatus() {
 }
 
 export default function RecipesPage() {
+  const ready = useDemoReady()
+  useEffect(() => {
+    // При перезагрузке WebKit может оставить страницу наверху, несмотря на якорь в URL.
+    if (!ready || window.scrollY !== 0) { return }
+    const hash = window.location.hash
+    if (hash === '#recipe-gallery' || recipeGallery.some(({ href }) => href === hash)) {
+      document.getElementById(hash.slice(1))?.scrollIntoView()
+    }
+  }, [ready])
   return (
-    <Stack gap={8}>
+    <Stack inert={!ready} gap={8}>
       <div>
         <PageH1 size="lg">Form Recipes</PageH1>
         <Text color="fg.muted">Try common form patterns. Each submission is simulated in this browser.</Text>

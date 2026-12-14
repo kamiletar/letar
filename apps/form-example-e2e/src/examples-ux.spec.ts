@@ -35,9 +35,22 @@ test('каталог: поиск и фокус поля с клавиатуры'
   await expect(page.getByText('2 matching fields', { exact: true })).toBeVisible()
   await page.keyboard.press('Tab')
   await page.keyboard.press('Tab')
-  await expect(page.getByRole('link', { name: 'Currency (RUB) · Number Fields', exact: true })).toBeFocused()
-  await page.keyboard.press('Enter')
-  await expect(page.locator('#field-price input')).toBeFocused()
+  const result = page.getByRole('link', { name: 'Currency (RUB) · Number Fields', exact: true })
+  const price = page.locator('#field-price input')
+  await expect(result).toBeFocused()
+  for (const amount of ['42', '73']) {
+    await result.press('Enter')
+    await expect(page).toHaveURL(/all-fields#field-price$/)
+    await expect(price).toBeInViewport()
+    await expect(price).toBeFocused()
+    // Проверяем, что после перехода ввод действительно попадает в поле.
+    await page.keyboard.press('ControlOrMeta+a')
+    await page.keyboard.type(amount)
+    await expect(price).toHaveValue(new RegExp(amount))
+  }
+  await page.goBack()
+  await expect(page).toHaveURL(/examples\/all-fields$/)
+  await expect(search).toHaveValue('CuRrEnCy')
   await search.fill('qqqzzz')
   await expect(page.getByText('No matching fields', { exact: true })).toBeVisible()
   await page.keyboard.press('Tab')
@@ -231,6 +244,7 @@ test('регистрация подтверждает только валидн�
   await registration.locator('input[type="password"]').fill(password)
   await registration.getByRole('checkbox', { name: 'I accept the Terms of Service' }).press('Space')
   await submit.evaluate((button) => {
+    if (!(button instanceof HTMLButtonElement)) { throw new Error('Ожидалась кнопка отправки формы') }
     button.click()
     button.click()
   })

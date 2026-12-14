@@ -844,7 +844,7 @@
     },
     "apps/form-example": {
       "name": "form-example",
-      "version": "0.1.38",
+      "version": "0.1.39",
       "dependencies": {
         "@letar/chakra-provider": "workspace:*",
         "@letar/demo-protection": "workspace:*",

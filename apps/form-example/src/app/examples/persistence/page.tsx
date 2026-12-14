@@ -5,6 +5,7 @@ import { Badge, Button, Code, HStack, Stack, Text } from '@chakra-ui/react'
 import { Form } from '@letar/forms'
 import { useCallback, useEffect, useState } from 'react'
 import { z } from 'zod/v4'
+import { useDemoReady } from '../use-demo-ready'
 
 const STORAGE_KEY = 'form-example-persistence'
 const storageFailure = 'Browser storage is unavailable. Your edits are still in the form.'
@@ -27,6 +28,7 @@ const categoryOptions = [
 ]
 
 export default function PersistencePage() {
+  const ready = useDemoReady()
   const [initialValue, setInitialValue] = useState<FormData>(defaultValues)
   const [hasSaved, setHasSaved] = useState(false)
   const [status, setStatus] = useState('')
@@ -64,7 +66,7 @@ export default function PersistencePage() {
   }, [])
 
   return (
-    <Stack gap={6}>
+    <Stack inert={!ready} gap={6}>
       <div>
         <PageH1 size="lg">Form Persistence</PageH1>
         <Text color="fg.muted">

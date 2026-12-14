@@ -5,6 +5,7 @@ import { Box, Code, HStack, Text, VStack } from '@chakra-ui/react'
 import { actionFailure, Form, mapServerErrors, useFormRef, useFormServerAction } from '@letar/forms'
 import { useRef, useState } from 'react'
 import { z } from 'zod/v4'
+import { useDemoReady } from '../use-demo-ready'
 
 const ERRORS: Record<string, unknown> = {
   'Prisma P2002': { code: 'P2002', message: 'Unique', meta: { target: ['email'] } },
@@ -120,6 +121,7 @@ function ActionFailureExample() {
 }
 
 export default function ServerErrorsExamplePage() {
+  const ready = useDemoReady()
   const [selected, setSelected] = useState('Prisma P2002')
   const error = ERRORS[selected]
   const mapped = mapServerErrors(error, {
@@ -127,7 +129,7 @@ export default function ServerErrorsExamplePage() {
   })
 
   return (
-    <VStack gap={8} align="stretch" maxW="600px" mx="auto" py={8}>
+    <VStack inert={!ready} gap={8} align="stretch" maxW="600px" mx="auto" py={8}>
       <Box>
         <PageH1 size="lg">Server Error Mapping</PageH1>
         <Text color="fg.muted" mt={2}>
