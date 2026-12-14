@@ -1,16 +1,17 @@
 ---
 id: FD-012
 title: Указать язык русских и английских страниц в исходном HTML
-status: ready
+status: done
 size: M
 area: forms-ux
 priority: 2
 blocked_by: []
-owner: ""
+owner: form-docs-dev
 stage: ""
 source: UI/UX-аудит Letar Forms 2026-12-14, маршрут в tasks/README.md
 created: 2026-12-14
 updated: 2026-12-14
+closed: 2026-12-14
 ---
 
 ## Что и зачем
@@ -21,8 +22,8 @@ updated: 2026-12-14
 
 ## Приёмка
 
-- [ ] Проверить ответ сервера до JS для /ru, /ru/docs/installation, /en и /en/docs/installation. Один html и правильный lang, смена языка в обе стороны, /demo/fields-all и sitemap.xml доступны. Выполнить локальную сборку без запуска зависимых DB-задач.
-- [ ] В журнале есть фактическая проверка и результат по правилам [маршрута](README.md#forms-ux).
+- [x] Проверить ответ сервера до JS для /ru, /ru/docs/installation, /en и /en/docs/installation. Один html и правильный lang, смена языка в обе стороны, /demo/fields-all и sitemap.xml доступны. Выполнить локальную сборку без запуска зависимых DB-задач.
+- [x] В журнале есть фактическая проверка и результат по правилам [маршрута](README.md#forms-ux).
 
 ## План
 
@@ -32,4 +33,8 @@ updated: 2026-12-14
 
 ## Журнал
 
+- 2026-12-14: Red: /ru содержал lang=en. Playwright document-language.spec.ts прошёл для четырёх RU/EN URL до JS, редиректа, демо и sitemap. nx run form-docs:build --excludeTaskDependencies собрал 167/167 страниц. В Chromium на локальной сборке prodlocale.cjs переключил RU → EN → RU и проверил lang. Nx format, lint и typecheck:tsgo прошли.
+
 ## Итог
+
+Одна оболочка документа с проверкой языка и независимыми корневыми макетами.

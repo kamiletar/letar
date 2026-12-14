@@ -16,9 +16,9 @@ export const metadata: Metadata = {
     '40+ declarative form field components for React, powered by TanStack Form and Chakra UI v3. Schema-driven validation with Zod.',
 }
 
-export default function RootLayout({ children }: { children: ReactNode }) {
+export function DocumentShell({ children, lang }: { children: ReactNode; lang: string }) {
   return (
-    <html lang="en" suppressHydrationWarning>
+    <html lang={lang} suppressHydrationWarning>
       <body className="flex min-h-screen flex-col">
         {children}
         <DocsAnalytics />
