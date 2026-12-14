@@ -6,10 +6,39 @@
  * useDeclarativeForm() (доступен только внутри <Form>), поэтому вынесен отдельным компонентом.
  */
 
+import { ArticleLink } from '@/components/article-link'
 import { PageH1 } from '@/components/page-h1'
-import { Box, Text, VStack } from '@chakra-ui/react'
+import { Box, Code, Text, VStack } from '@chakra-ui/react'
+import { HistoryCompareExample } from '@forms-demo/history-restore-demo'
 import { Form, HistoryControls, useDeclarativeForm, useFormHistory } from '@letar/forms'
 import { z } from 'zod/v4'
+import { useDemoReady } from '../use-demo-ready'
+
+const restoreSource = `import { useDeclarativeForm, useFormHistory } from '@letar/forms'
+
+type Draft = { rows: { id: string; name: string; note: string }[]; privateNote?: string }
+const target = { arrayPath: 'rows', keyField: 'id', key: 'a', path: 'name' }
+
+export function RestoreName({ saved, recordKey }: { saved: Draft; recordKey: string }) {
+  const { form } = useDeclarativeForm()
+  const history = useFormHistory<Draft>(form, {
+    persistKey: recordKey,
+    sensitivePaths: ['privateNote'],
+  })
+  const comparison = history.comparePath(target, saved)
+  const selectedVersion = history.history[0]
+
+  return (
+    <>
+      <output>{comparison.status}</output>
+      <button type="button" disabled={!selectedVersion} onClick={() => {
+        if (selectedVersion) void history.restorePath(target, selectedVersion)
+      }}>
+        Restore field
+      </button>
+    </>
+  )
+}`
 
 const ArticleSchema = z.object({
   title: z
@@ -42,6 +71,8 @@ function FormHistoryPanel() {
 }
 
 export default function UndoRedoExamplePage() {
+  const ready = useDemoReady()
+
   return (
     <VStack gap={8} align="stretch" maxW="600px" mx="auto" py={8}>
       <Box>
@@ -67,6 +98,16 @@ export default function UndoRedoExamplePage() {
         <Form.DebugValues showInProduction />
         <Form.Button.Submit>Сохранить</Form.Button.Submit>
       </Form>
+
+      <HistoryCompareExample id="roadmap-history-restore" locale="en" ready={ready}>
+        <ArticleLink guidePath="guides/undo-redo#compare-and-restore" label="Read the history restore guide" />
+        <details>
+          <summary>View history restore source</summary>
+          <Code asChild display="block" whiteSpace="pre-wrap" overflowWrap="anywhere" p={3}>
+            <pre>{restoreSource}</pre>
+          </Code>
+        </details>
+      </HistoryCompareExample>
     </VStack>
   )
 }
