@@ -6,6 +6,8 @@ import { Form } from '@letar/forms'
 import { useMemo, useState, useSyncExternalStore } from 'react'
 import { DemoLocaleProvider, useDemoLocale } from '../_components/demo-locale'
 
+import { FieldBuilder } from './field-builder'
+
 function Preview({ fields }: { fields: PlaygroundField[] }) {
   const lang = useDemoLocale()
   const [saved, setSaved] = useState(false)
@@ -57,6 +59,7 @@ function Playground() {
       </Text>
       <SimpleGrid columns={{ base: 1, md: 2 }} gap="6">
         <Stack minW="0">
+          <FieldBuilder fields={fields} key={JSON.stringify(fields)} update={update} disabled={!ready || !!error} />
           <label htmlFor="draft">JSON</label>
           <Textarea
             id="draft"
