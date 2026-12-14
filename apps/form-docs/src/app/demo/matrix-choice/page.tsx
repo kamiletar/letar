@@ -1,65 +1,108 @@
 'use client'
 
-import { Box, ChakraProvider, Code, defaultSystem, Heading, Stack, Text } from '@chakra-ui/react'
+import { Box, Heading, Stack, Text } from '@chakra-ui/react'
 import { Form } from '@letar/forms'
 import { useState } from 'react'
 import { z } from 'zod/v4'
+import { SubmittedDataPreview } from '../_components'
+import { DemoLocaleProvider, useDemoLocale } from '../_components/demo-locale'
 
-const Schema = z
-  .object({
-    feedback: z.record(z.string(), z.string()).meta({ ui: { title: 'Customer Feedback' } }),
-  })
-  .strip()
+const labels = {
+  en: {
+    heading: 'MatrixChoice Demo',
+    description:
+      'Survey-style matrix with rows (questions) and columns (answers). Supports radio, checkbox, and rating variants.',
+    feedback: 'Customer Feedback',
+    matrix: 'Rate our service',
+    speed: 'Delivery Speed',
+    quality: 'Product Quality',
+    support: 'Customer Support',
+    price: 'Price / Value',
+    poor: 'Poor',
+    fair: 'Fair',
+    good: 'Good',
+    veryGood: 'Very Good',
+    excellent: 'Excellent',
+    submit: 'Submit Feedback',
+  },
+  ru: {
+    heading: 'Опрос MatrixChoice',
+    description:
+      'Строки обозначают вопросы, столбцы — варианты ответов. MatrixChoice поддерживает одиночный выбор, флажки и рейтинг.',
+    feedback: 'Отзывы клиентов',
+    matrix: 'Оцените сервис',
+    speed: 'Скорость доставки',
+    quality: 'Качество товара',
+    support: 'Поддержка',
+    price: 'Соотношение цены и качества',
+    poor: 'Плохо',
+    fair: 'Приемлемо',
+    good: 'Хорошо',
+    veryGood: 'Очень хорошо',
+    excellent: 'Отлично',
+    submit: 'Отправить отзыв',
+  },
+}
 
-export default function MatrixChoiceDemoPage() {
+function makeSchema(copy: typeof labels.en) {
+  return z
+    .object({
+      feedback: z.record(z.string(), z.string()).meta({ ui: { title: copy.feedback } }),
+    })
+    .strip()
+}
+
+const schemas = { en: makeSchema(labels.en), ru: makeSchema(labels.ru) }
+
+function MatrixChoiceDemo() {
+  const locale = useDemoLocale()
+  const copy = labels[locale]
   const [result, setResult] = useState<Record<string, unknown> | null>(null)
 
   return (
-    <ChakraProvider value={defaultSystem}>
-      <Box maxW="800px" mx="auto" py={8} px={4}>
-        <Stack gap={6}>
-          <Heading size="xl">MatrixChoice Demo</Heading>
-          <Text color="fg.muted">
-            Survey-style matrix with rows (questions) and columns (answers). Supports radio, checkbox, and rating
-            variants.
-          </Text>
+    <Box maxW="800px" mx="auto" py={8} px={4}>
+      <Stack gap={6}>
+        <Heading size="xl">{copy.heading}</Heading>
+        <Text color="fg.muted">
+          {copy.description}
+        </Text>
 
-          <Form
-            schema={Schema}
-            initialValue={{ feedback: {} }}
-            onSubmit={(data) => setResult(data as Record<string, unknown>)}
-          >
-            <Form.Field.MatrixChoice
-              name="feedback"
-              label="Rate our service"
-              rows={[
-                { value: 'speed', label: 'Delivery Speed' },
-                { value: 'quality', label: 'Product Quality' },
-                { value: 'support', label: 'Customer Support' },
-                { value: 'price', label: 'Price / Value' },
-              ]}
-              columns={[
-                { value: '1', label: 'Poor' },
-                { value: '2', label: 'Fair' },
-                { value: '3', label: 'Good' },
-                { value: '4', label: 'Very Good' },
-                { value: '5', label: 'Excellent' },
-              ]}
-              variant="radio"
-            />
-            <Form.Button.Submit>Submit Feedback</Form.Button.Submit>
-          </Form>
+        <Form
+          schema={schemas[locale]}
+          initialValue={{ feedback: {} }}
+          onSubmit={(data) => setResult(data as Record<string, unknown>)}
+        >
+          <Form.Field.MatrixChoice
+            name="feedback"
+            label={copy.matrix}
+            rows={[
+              { value: 'speed', label: copy.speed },
+              { value: 'quality', label: copy.quality },
+              { value: 'support', label: copy.support },
+              { value: 'price', label: copy.price },
+            ]}
+            columns={[
+              { value: '1', label: copy.poor },
+              { value: '2', label: copy.fair },
+              { value: '3', label: copy.good },
+              { value: '4', label: copy.veryGood },
+              { value: '5', label: copy.excellent },
+            ]}
+            variant="radio"
+          />
+          <Form.Button.Submit>{copy.submit}</Form.Button.Submit>
+        </Form>
 
-          {result && (
-            <Box p={4} bg="green.subtle" borderRadius="md">
-              <Text fontWeight="bold" mb={2}>
-                Submitted:
-              </Text>
-              <Code whiteSpace="pre-wrap">{JSON.stringify(result, null, 2)}</Code>
-            </Box>
-          )}
-        </Stack>
-      </Box>
-    </ChakraProvider>
+        <SubmittedDataPreview data={result} />
+      </Stack>
+    </Box>
+  )
+}
+
+export default function MatrixChoiceDemoPage() {
+  return (
+    <DemoLocaleProvider>
+      <MatrixChoiceDemo />
+    </DemoLocaleProvider>
   )
 }
