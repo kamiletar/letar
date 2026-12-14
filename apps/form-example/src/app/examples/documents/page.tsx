@@ -7,6 +7,7 @@ import { Form, FormI18nProvider } from '@letar/forms'
 import { useState } from 'react'
 
 import { useDemoReady } from '../use-demo-ready'
+import { BankDetailsPasteExample } from './bank-details-paste-example'
 import { PlateNumberExample } from './plate-number-example'
 
 export default function DocumentsExamplePage() {
@@ -73,6 +74,7 @@ export default function DocumentsExamplePage() {
       )}
 
       <PlateNumberExample ready={ready} />
+      <BankDetailsPasteExample ready={ready} />
     </Stack>
   )
 }

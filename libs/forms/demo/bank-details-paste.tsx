@@ -54,6 +54,7 @@ export function BankDetailsPaste({ locale, edits }: { locale: 'ru' | 'en'; edits
   const id = useId()
   const details = useStore(form.store, () => form.getFieldValue('details') as FormDetails)
   const [input, setInput] = useState<string>()
+  const [applied, setApplied] = useState(false)
   const [review, setReview] = useState<{ request: AutofillRequest; suggestions: PastedDetails }>()
   const [choices, setChoices] = useState(new Map<string, string | false>())
   const t = (ru: string, en: string) => locale === 'ru' ? ru : en
@@ -129,16 +130,22 @@ export function BankDetailsPaste({ locale, edits }: { locale: 'ru' | 'en'; edits
     const updates = prepareAutofillChanges(review.request, plan, snapshot(latest, edits), selected).changes
     const next = { ...latest, payment: { ...latest.payment } }
     const finalBik = updates.find(({ path }) => path === bikPath)?.nextValue ?? latest.payment.bik
+    let wrote = false
     for (const key of keys) {
       const change = updates.find(({ path }) => path === pathFor(key))
       if (typeof change?.nextValue !== 'string') { continue }
       if (key === 'kpp') {
         next.kpp = change.nextValue
+        wrote = true
       } else if (getBankDetailsCandidateStatus(key, change.nextValue, String(finalBik ?? '')) === 'valid') {
         next.payment[key] = change.nextValue
+        wrote = true
       }
     }
-    form.setFieldValue('details', next)
+    if (wrote) {
+      form.setFieldValue('details', next)
+      setApplied(true)
+    }
     close()
   }
 
@@ -160,9 +167,20 @@ export function BankDetailsPaste({ locale, edits }: { locale: 'ru' | 'en'; edits
   }
   if (!review) {
     return (
-      <Button type="button" variant="outline" onClick={() => setInput('')}>
-        {t('Вставить реквизиты', 'Paste bank details')}
-      </Button>
+      <Stack>
+        <Button
+          type="button"
+          variant="outline"
+          alignSelf="start"
+          onClick={() => {
+            setApplied(false)
+            setInput('')
+          }}
+        >
+          {t('Вставить реквизиты', 'Paste bank details')}
+        </Button>
+        {applied && <Text role="status">{t('Выбранные реквизиты применены.', 'Selected bank details applied.')}</Text>}
+      </Stack>
     )
   }
 
