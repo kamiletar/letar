@@ -1,18 +1,18 @@
 # create-letar
 
-CLI для самостоятельного workspace Nx и Bun. Версия 0.5.5. Требуются Node.js 24 от 24.22.1,
+CLI для самостоятельного workspace Nx и Bun. Версия 0.5.6. Требуются Node.js 24 от 24.22.1,
 Bun 1.4.4 или 1.4.5 и доступ к npm registry и plugins.dprint.dev. Глобальный Nx не требуется.
 
 ## Создание workspace из npm
 
 ```sh
-npx create-letar@next my-app
+npx create-letar@latest my-app
 ```
 
 Установщик сразу ставит зависимости. Затем открой созданный каталог, выполни
 `bun run dev` и перейди на [localhost:3000](http://localhost:3000).
 
-Для игрового примера выполни `npx create-letar@next my-games --example games`. Запусти Docker с Compose,
+Для игрового примера выполни `npx create-letar@latest my-games --example games`. Запусти Docker с Compose,
 выполни `bun run setup:games` в созданном проекте, затем `bun run dev`. Подробности
 запуска и входа есть в README созданного проекта. При подключении к npm CLI
 выбирает точную версию плагина, совпадающую с собственной.
@@ -24,8 +24,8 @@ npx create-letar@next my-app
 ## Диагностика установки
 
 ```sh
-npx create-letar@next my-app --doctor
-npx create-letar@next my-games --doctor --example games --json
+npx create-letar@latest my-app --doctor
+npx create-letar@latest my-games --doctor --example games --json
 ```
 
 Перед установкой укажи новый путь, после сбоя или для проверки укажи корень проекта.
@@ -52,7 +52,7 @@ npm pack ./libs/create-letar/dist --pack-destination .claude/artifacts/starter
 npm pack ./libs/nx-starter/dist --pack-destination .claude/artifacts/starter
 $artifacts = (Resolve-Path .claude/artifacts/starter).Path
 Set-Location $env:TEMP
-bunx --package "$artifacts/create-letar-0.5.5.tgz" create-letar my-app --plugin-tarball "$artifacts/letar-nx-0.5.5.tgz"
+bunx --package "$artifacts/create-letar-0.5.6.tgz" create-letar my-app --plugin-tarball "$artifacts/letar-nx-0.5.6.tgz"
 Set-Location my-app
 bun run dev
 ```

@@ -34,11 +34,11 @@ function workspacePackage() {
   return readJson<{ scripts?: Record<string, string>; devDependencies?: Record<string, string> }>('package.json')
 }
 
-function nextVersion() {
-  const raw = execFileSync('bun', ['info', `${plugin}@next`, 'version', '--json'], { encoding: 'utf8' })
+function latestVersion() {
+  const raw = execFileSync('bun', ['info', `${plugin}@latest`, 'version', '--json'], { encoding: 'utf8' })
   const version: unknown = JSON.parse(raw)
   if (typeof version !== 'string' || !versionPattern.test(version)) {
-    throw new Error('Не удалось определить версию Starter в канале next.')
+    throw new Error('Не удалось определить версию Starter в канале latest.')
   }
   return version
 }
@@ -103,7 +103,7 @@ function updateStarter(requested?: string) {
 
   const declared = workspacePackage().devDependencies?.[plugin]
   const pending = declared && versionPattern.test(declared) && compare(declared, from) > 0 ? declared : undefined
-  const target = requested ?? pending ?? nextVersion()
+  const target = requested ?? pending ?? latestVersion()
   if (pending && pending !== target) {
     throw new Error(
       `В package.json уже начато обновление до ${pending}. Заверши его командой \`bun run update-starter ${pending}\`.`,

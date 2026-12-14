@@ -78,6 +78,16 @@ function makeDist({ pkg = {}, files = {} } = {}) {
 
 const check = (dist, extra = {}) => checkDist({ dist, srcVersion: '1.0.0', privateNames: ['aboi', 'studio'], ...extra })
 
+test('latest разрешён только пакетам, для которых объявлен стабильный канал', () => {
+  const dist = makeDist({ pkg: { publishConfig: { access: 'public', tag: 'latest' } } })
+  expect(check(dist, { distTag: 'latest' })).toEqual([])
+  expect(check(dist)).toContain('publishConfig.tag = latest, ожидается next')
+  expect(loadRegistry().packages.filter((pkg) => pkg.distTag === 'latest').map((pkg) => pkg.name)).toEqual([
+    '@letar/nx',
+    'create-letar',
+  ])
+})
+
 describe('extractExternalImports', () => {
   test('импорт в JSDoc-комментарии не считается', () => {
     const src = "/**\n * @example\n * import { x } from 'fake-in-jsdoc'\n */\nimport { y } from 'real-one'\n"
