@@ -1,4 +1,9 @@
+import type { Page } from '@playwright/test'
 import { expect, test } from '@playwright/test'
+
+function getNextStepButton(page: Page) {
+  return page.locator('form').getByRole('button', { name: /^(Next|Далее)$/i })
+}
 
 test.describe('Multi-Step Form', () => {
   test('загружает страницу multi-step', async ({ page }) => {
@@ -14,8 +19,21 @@ test.describe('Multi-Step Form', () => {
 
   test('навигация между шагами', async ({ page }) => {
     await page.goto('/examples/multi-step')
-    // Кнопка Next/Далее должна быть видима
-    const nextButton = page.getByRole('button', { name: /next|далее/i })
+    const nextButton = getNextStepButton(page)
     await expect(nextButton).toBeVisible()
+    await expect(nextButton).toHaveAttribute('data-assist-id', 'multi-step.next')
+  })
+
+  test('находит кнопку формы на обоих языках при наличии Dev Tools', async ({ page }) => {
+    for (const label of ['Next', 'Далее']) {
+      await page.setContent(`
+        <form><button type="button" data-assist-id="multi-step.next">${label}</button></form>
+        <button type="button">${label}</button>
+        <button type="button" aria-label="Open Next.js Dev Tools">N</button>
+      `)
+      const nextButton = getNextStepButton(page)
+      await expect(nextButton).toHaveCount(1)
+      await expect(nextButton).toHaveAttribute('data-assist-id', 'multi-step.next')
+    }
   })
 })
