@@ -827,15 +827,21 @@ const { undo, redo, canUndo, canRedo } = useFormHistory(form)
 
 ---
 
-## Form.ReadOnlyView — Режим просмотра (v0.80.0+)
+## FormReadOnlyView — режим просмотра (v0.80.0+)
 
 Отображение данных формы в режиме только чтение:
 
 ```tsx
-<Form.ReadOnlyView data={user} schema={UserSchema} compact />
+import { FormReadOnlyView } from '@letar/forms'
+
+<FormReadOnlyView data={publicFields} labels={displayLabels} compact />
 ```
 
-Автоматически выбирает правильное отображение для каждого типа поля (даты форматируются, boolean → чекбоксы, enum → labels).
+Для живой визитки используйте `Form.Subscribe` и передавайте `FormReadOnlyView` плоский объект
+из разрешённых полей одной строки. Преобразуйте код варианта в подпись при построении объекта.
+Сохраните числовой ноль. Пустую строку можно показать как «Не указано». Ключи скрытых полей
+исключайте до передачи данных компоненту, чтобы их значения остались вне форматтеров и разметки.
+Рабочий пример есть в песочнице на `/steps-demo`.
 
 ---
 

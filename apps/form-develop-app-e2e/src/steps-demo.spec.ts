@@ -20,6 +20,24 @@ test.describe('Form.Steps Demo', () => {
     await expect(page.getByText('Multi-step form with validation on each step')).toBeVisible()
   })
 
+  test('живая визитка показывает только разрешённые поля получателя', async ({ page }) => {
+    const preview = page.getByRole('region', { name: 'Визитка получателя' })
+    const name = page.getByRole('textbox', { name: 'Имя получателя' })
+    await expect(preview.getByText('Самовывоз')).toBeVisible()
+    await expect(preview.getByText('0', { exact: true })).toBeVisible()
+    await expect(preview.getByText('Не указано')).toBeVisible()
+    await expect(async () => {
+      await name.fill('Ирина')
+      await name.fill('Анна')
+      await expect(preview.getByText('Анна', { exact: true })).toBeVisible({ timeout: 1000 })
+    }).toPass({ timeout: 10000 })
+    await expect(preview).not.toContainText('private-preview-marker')
+    await expect(preview).not.toContainText('Другой получатель')
+    await page.getByRole('checkbox', { name: 'Показывать комментарий' }).press('Space')
+    await expect(preview.getByText('Комментарий', { exact: true })).toHaveCount(0)
+    await expect(preview.getByText('Не указано')).toHaveCount(0)
+  })
+
   test.describe('Linear Steps Form', () => {
     test('should display step indicator', async ({ page }) => {
       // Step indicator should show all three steps
