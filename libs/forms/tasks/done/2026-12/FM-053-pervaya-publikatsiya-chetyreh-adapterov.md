@@ -41,4 +41,4 @@ closed: 2026-12-14
 
 ## Итог
 
-14 декабря 2026 года выполнена первая публикация четырёх пакетов через npm с явным тегом next. Для новых пакетов npm также установил latest. Проверены обе метки у forms-vue 0.26.0, forms-vue-shadcn 0.26.0, forms-angular 0.6.0 и forms-shadcn 0.59.0. Vue shadcn собран с @lucide/vue и обновлённым README из FM-055. Первые архивы опубликованы без provenance. До следующего выпуска через OIDC нужны Trusted Publisher для каждого адаптера.
+14 декабря 2026 года выполнена первая публикация четырёх пакетов через npm с явным тегом next. Для новых пакетов npm также установил latest. Проверены обе метки у forms-vue 0.26.0, forms-vue-shadcn 0.26.0, forms-angular 0.6.0 и forms-shadcn 0.59.0. Vue shadcn собран с @lucide/vue и обновлённым README из FM-055. Первые архивы опубликованы без provenance. Затем для всех четырёх адаптеров настроен Trusted Publisher. Через GitHub Actions с подтверждением происхождения выпущены forms-vue 0.26.1, forms-vue-shadcn 0.26.1, forms-angular 0.6.1 и forms-shadcn 0.59.1. У всех четырёх версий совпадают latest и next.
