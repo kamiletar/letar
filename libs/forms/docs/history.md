@@ -5,18 +5,26 @@
 ## Быстрый старт
 
 ```tsx
-import { HistoryControls, useFormHistory } from '@letar/forms'
+import { Form, HistoryControls, useDeclarativeForm, useFormHistory } from '@letar/forms'
 
-function ProductForm() {
-  const form = useDeclarativeForm()
+function ProductFields() {
+  const { form } = useDeclarativeForm()
   const history = useFormHistory(form)
 
   return (
-    <Form schema={ProductSchema} onSubmit={save}>
+    <>
       <HistoryControls history={history} />
       <Form.Field.String name="title" />
       <Form.Field.RichText name="description" />
       <Form.Button.Submit>Сохранить</Form.Button.Submit>
+    </>
+  )
+}
+
+function ProductForm() {
+  return (
+    <Form schema={ProductSchema} onSubmit={save}>
+      <ProductFields />
     </Form>
   )
 }
@@ -35,6 +43,7 @@ const history = useFormHistory(form, {
   keyboard: true, // Ctrl+Z / Ctrl+Y (по умолчанию true)
   persist: false, // sessionStorage (по умолчанию false)
   persistKey: 'form-history', // Ключ для sessionStorage
+  sensitivePaths: ['rows[0].password'], // Дополнительные исключения
 })
 ```
 
@@ -89,3 +98,11 @@ const history = useFormHistory(form, {
 ```
 
 История сохраняется в `sessionStorage` и восстанавливается при перезагрузке страницы (в рамках сессии браузера).
+
+Внутри `Form` хук учитывает поля, зарегистрированные как чувствительные. Для автономного хука
+и отдельно размонтируемых полей заранее передайте `sensitivePaths`. Начальная история становится
+доступна в браузере после регистрации полей. Например, путь `rows[0].password` исключает весь
+`rows`. Это сохраняет текущие данные группы при отмене изменений в соседних полях, в том числе
+после перестановки строк или размонтирования поля. Исключения действуют до смены записи.
+Старые снимки очищаются при чтении, а из `sessionStorage` при следующей успешной записи.
+При использовании одной формы для разных записей задайте отдельный `persistKey` каждой записи.

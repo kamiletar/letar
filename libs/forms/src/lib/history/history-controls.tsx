@@ -47,7 +47,7 @@ export function HistoryControls({ history, showCounter = true, size = 'sm' }: Hi
       </IconButton>
       {showCounter && (
         <Text fontSize="xs" color="fg.muted" minW="40px" textAlign="center">
-          {history.currentIndex + 1}/{history.historyLength}
+          {history.historyLength === 0 ? 0 : history.currentIndex + 1}/{history.historyLength}
         </Text>
       )}
     </HStack>

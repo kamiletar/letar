@@ -51,8 +51,14 @@ const history = useFormHistory(form, {
   keyboard: true, // Горячие клавиши Ctrl+Z/Y (по умолчанию: true)
   persist: false, // sessionStorage (по умолчанию: false)
   persistKey: 'form-history',
+  sensitivePaths: ['rows[0].password'],
 })
 ```
+
+Чувствительные поля внутри `Form` исключаются автоматически. Укажите `sensitivePaths` для
+автономного вызова или когда поле может отсутствовать при загрузке. Вложенный путь исключает
+верхнюю группу из снимков и отмены. Например, `rows[0].password` сохраняет весь текущий `rows`
+при отмене изменения заголовка.
 
 **Возвращает:**
 

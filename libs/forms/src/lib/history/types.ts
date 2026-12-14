@@ -8,6 +8,8 @@ export interface FormHistoryConfig {
   persist?: boolean
   /** Ключ для sessionStorage (по умолчанию 'form-history') */
   persistKey?: string
+  /** Пути, чьи верхние поля исключаются из истории и отмены. Поддерживаются пути элементов массивов. */
+  sensitivePaths?: readonly string[]
   /** Включить keyboard shortcuts Ctrl+Z/Ctrl+Y (по умолчанию true) */
   keyboard?: boolean
 }

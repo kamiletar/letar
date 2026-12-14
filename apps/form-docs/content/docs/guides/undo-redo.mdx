@@ -51,8 +51,14 @@ const history = useFormHistory(form, {
   keyboard: true, // Ctrl+Z/Y shortcuts (default: true)
   persist: false, // sessionStorage (default: false)
   persistKey: 'form-history',
+  sensitivePaths: ['rows[0].password'],
 })
 ```
+
+Sensitive fields registered within `Form` are excluded automatically. Use `sensitivePaths`
+outside the form context or when a field may be absent on load. A nested path excludes its
+whole top-level group from snapshots and undo. For example, `rows[0].password` preserves
+the current `rows` when you undo a change to the title.
 
 **Returns:**
 

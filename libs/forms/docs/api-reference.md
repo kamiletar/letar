@@ -302,11 +302,14 @@ Undo/Redo для форм с keyboard shortcuts:
 import { useFormHistory } from '@letar/forms'
 
 const { undo, redo, canUndo, canRedo, historyLength } = useFormHistory(form, {
-  maxHistory?: number       // Макс. записей (default: 50)
-  debounceMs?: number       // Debounce сохранения (default: 300)
-  persistence?: boolean     // Сохранять в sessionStorage (default: false)
+  maxHistory: 50,
+  debounceMs: 500,
+  persist: false,
+  sensitivePaths: ['rows[0].password'],
 })
 ```
+
+Верхняя группа чувствительного пути целиком исключается из снимков и отмены. Подробнее в [описании истории](./history.md).
 
 ### useFormAnalytics
 

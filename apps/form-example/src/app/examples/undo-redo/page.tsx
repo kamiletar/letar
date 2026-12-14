@@ -34,6 +34,9 @@ function FormHistoryPanel() {
       <Text fontSize="xs" color="fg.muted" mt={2}>
         Ctrl+Z / Ctrl+Y работают в любом месте страницы — useFormHistory вешает глобальный keydown-листенер.
       </Text>
+      <Text fontSize="xs" color="fg.muted" mt={2}>
+        Чувствительные поля формы исключаются из истории. Отмена сохраняет их текущее значение.
+      </Text>
     </Box>
   )
 }

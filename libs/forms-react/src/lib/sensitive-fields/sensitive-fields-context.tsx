@@ -94,3 +94,8 @@ export function useSensitiveFieldPaths(): readonly string[] {
     registry ? registry.getSnapshot : getEmptySnapshot,
   )
 }
+
+/** Чтение реестра в момент записи снимка, включая регистрации до следующего рендера. */
+export function useSensitiveFieldRegistry(): Pick<SensitiveFieldsRegistry, 'getSnapshot' | 'subscribe'> | null {
+  return useContext(SensitiveFieldsRegistryContext)
+}
