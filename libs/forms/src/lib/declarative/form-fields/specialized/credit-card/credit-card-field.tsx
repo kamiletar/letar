@@ -11,7 +11,9 @@ import {
   maxFormattedLength,
   stripCardNumber,
 } from '@letar/forms-core/credit-card'
-import { useCallback, useMemo, useRef, useState } from 'react'
+import { interpolate, resolveStaticFormText } from '@letar/forms-core/i18n'
+import { useFormI18n } from '@letar/forms-react'
+import { useCallback, useId, useMemo, useRef, useState } from 'react'
 import { useDeclarativeFormOptional } from '../../../form-context'
 import { CardBrandIcon } from './card-brand-icon'
 
@@ -42,6 +44,24 @@ export interface CreditCardFieldProps {
   cvcPlaceholder?: string
 }
 
+const creditCardCopy = {
+  groupLabel: { en: 'Card details', ru: 'Данные карты' },
+  numberLabel: { en: 'Card number', ru: 'Номер карты' },
+  expiryLabel: { en: 'Expiration date', ru: 'Срок действия' },
+  expiryPlaceholder: { en: 'MM / YY', ru: 'ММ / ГГ' },
+  cvcLabel: { en: 'CVC ({count} digits)', ru: 'CVC ({count} цифры)' },
+  cvcFront: { en: '4 digits on the front of the card', ru: '4 цифры на лицевой стороне карты' },
+  cvcBack: { en: '3 digits on the back of the card', ru: '3 цифры на обратной стороне карты' },
+  numberShort: { en: 'Card number is too short', ru: 'Номер слишком короткий' },
+  numberInvalid: { en: 'Invalid card number', ru: 'Некорректный номер карты' },
+  brandUnsupported: { en: 'This card type is not supported', ru: 'Этот тип карты не поддерживается' },
+  expiryIncomplete: { en: 'Enter MM/YY', ru: 'Введите MM/YY' },
+  expiryInvalid: { en: 'The card has expired', ru: 'Карта просрочена' },
+}
+
+type NumberError = 'numberShort' | 'numberInvalid' | 'brandUnsupported'
+type ExpiryError = 'expiryIncomplete' | 'expiryInvalid'
+
 /** Статус валидации поля */
 type FieldStatus = 'idle' | 'valid' | 'error'
 
@@ -67,17 +87,31 @@ type FieldStatus = 'idle' | 'valid' | 'error'
  */
 export function CreditCardField({
   name = 'card',
-  label = 'Данные карты',
+  label,
   brands,
   showBrandIcon = true,
   layout = 'inline',
   disabled,
   readOnly,
   numberPlaceholder = '0000 0000 0000 0000',
-  expiryPlaceholder = 'MM / YY',
+  expiryPlaceholder,
   cvcPlaceholder = 'CVC',
 }: CreditCardFieldProps) {
   const formCtx = useDeclarativeFormOptional()
+  const i18n = useFormI18n()
+  const id = useId()
+  const numberErrorId = `${id}-number-error`
+  const expiryErrorId = `${id}-expiry-error`
+  const labelText = label ?? text('groupLabel')
+
+  function text(key: keyof typeof creditCardCopy, params?: { count: number }) {
+    return resolveStaticFormText(i18n, `formCreditCard.${key}`, (locale) => {
+      const lang = !i18n || locale.split('-')[0] === 'ru' ? 'ru' : 'en'
+      // Без провайдера сохраняем прежний placeholder, который отличался от языка подписей.
+      const value = !i18n && key === 'expiryPlaceholder' ? creditCardCopy[key].en : creditCardCopy[key][lang]
+      return params ? interpolate(value, params) : value
+    }, params)
+  }
 
   // Refs для автоматического перехода между полями
   const expiryRef = useRef<HTMLInputElement>(null)
@@ -92,8 +126,8 @@ export function CreditCardField({
   const [numberStatus, setNumberStatus] = useState<FieldStatus>('idle')
   const [expiryStatus, setExpiryStatus] = useState<FieldStatus>('idle')
   const [cvcStatus, setCvcStatus] = useState<FieldStatus>('idle')
-  const [numberError, setNumberError] = useState<string>()
-  const [expiryError, setExpiryError] = useState<string>()
+  const [numberError, setNumberError] = useState<NumberError>()
+  const [expiryError, setExpiryError] = useState<ExpiryError>()
 
   // Определяем бренд по номеру
   const brandInfo = useMemo(() => detectBrand(numberDisplay), [numberDisplay])
@@ -137,13 +171,13 @@ export function CreditCardField({
 
     if (raw.length < 12) {
       setNumberStatus('error')
-      setNumberError('Номер слишком короткий')
+      setNumberError('numberShort')
     } else if (!luhn(raw)) {
       setNumberStatus('error')
-      setNumberError('Некорректный номер карты')
+      setNumberError('numberInvalid')
     } else if (!isBrandAllowed) {
       setNumberStatus('error')
-      setNumberError('Этот тип карты не поддерживается')
+      setNumberError('brandUnsupported')
     } else {
       setNumberStatus('valid')
       setNumberError(undefined)
@@ -185,10 +219,10 @@ export function CreditCardField({
 
     if (expiryDisplay.length < 5) {
       setExpiryStatus('error')
-      setExpiryError('Введите MM/YY')
+      setExpiryError('expiryIncomplete')
     } else if (!isExpiryValid(expiryDisplay)) {
       setExpiryStatus('error')
-      setExpiryError('Карта просрочена')
+      setExpiryError('expiryInvalid')
     } else {
       setExpiryStatus('valid')
       setExpiryError(undefined)
@@ -244,11 +278,11 @@ export function CreditCardField({
 
   return (
     <Field.Root invalid={numberStatus === 'error' || expiryStatus === 'error'}>
-      {label && <Field.Label>{label}</Field.Label>}
+      {labelText && <Field.Label htmlFor={`${id}-number`}>{labelText}</Field.Label>}
 
       <Flex
         role="group"
-        aria-label={label}
+        aria-label={labelText}
         direction={isInline ? 'row' : 'column'}
         gap={isInline ? 0 : 3}
         align={isInline ? 'center' : 'stretch'}
@@ -279,7 +313,9 @@ export function CreditCardField({
               maxLength={maxFormattedLength(numberDisplay)}
               disabled={disabled}
               readOnly={readOnly}
-              aria-label="Номер карты"
+              id={`${id}-number`}
+              aria-label={text('numberLabel')}
+              aria-describedby={numberError ? numberErrorId : undefined}
               fontSize="16px"
               border={isInline ? 'none' : undefined}
               borderColor={!isInline ? (statusBorder(numberStatus) ? undefined : 'border') : undefined}
@@ -311,14 +347,16 @@ export function CreditCardField({
               value={expiryDisplay}
               onChange={handleExpiryChange}
               onBlur={handleExpiryBlur}
-              placeholder={expiryPlaceholder}
+              placeholder={expiryPlaceholder ?? text('expiryPlaceholder')}
               inputMode="numeric"
               autoComplete="cc-exp"
               name="cc-exp"
               maxLength={5}
               disabled={disabled}
               readOnly={readOnly}
-              aria-label="Срок действия"
+              id={`${id}-expiry`}
+              aria-label={text('expiryLabel')}
+              aria-describedby={expiryError ? expiryErrorId : undefined}
               width={isInline ? '100px' : undefined}
               fontSize="16px"
               border={isInline ? 'none' : undefined}
@@ -359,7 +397,8 @@ export function CreditCardField({
                   maxLength={brandInfo.cvcLength}
                   disabled={disabled}
                   readOnly={readOnly}
-                  aria-label={`CVC (${brandInfo.cvcLength} цифры)`}
+                  id={`${id}-cvc`}
+                  aria-label={text('cvcLabel', { count: brandInfo.cvcLength })}
                   width={isInline ? '80px' : undefined}
                   fontSize="16px"
                   border={isInline ? 'none' : undefined}
@@ -373,9 +412,7 @@ export function CreditCardField({
               <Tooltip.Positioner>
                 <Tooltip.Content>
                   <Text fontSize="xs">
-                    {brandInfo.brand === 'amex'
-                      ? '4 цифры на лицевой стороне карты'
-                      : '3 цифры на обратной стороне карты'}
+                    {text(brandInfo.brand === 'amex' ? 'cvcFront' : 'cvcBack')}
                   </Text>
                 </Tooltip.Content>
               </Tooltip.Positioner>
@@ -398,8 +435,8 @@ export function CreditCardField({
       </Flex>
 
       {/* Ошибки (inline под полями — никогда не очищаем данные!) */}
-      {numberError && <Field.ErrorText>{numberError}</Field.ErrorText>}
-      {expiryError && <Field.ErrorText>{expiryError}</Field.ErrorText>}
+      {numberError && <Field.ErrorText id={numberErrorId}>{text(numberError)}</Field.ErrorText>}
+      {expiryError && <Field.ErrorText id={expiryErrorId}>{text(expiryError)}</Field.ErrorText>}
     </Field.Root>
   )
 }

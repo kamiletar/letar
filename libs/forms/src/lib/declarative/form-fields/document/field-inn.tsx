@@ -2,7 +2,7 @@
 
 import { validateInn10, validateInn12 } from '@letar/forms-core/validators/ru'
 import { LuFileText } from 'react-icons/lu'
-import { createDocumentField } from './document-field-base'
+import { createLocalizedDocumentField } from './document-field-base'
 
 /**
  * Form.Document.INN — поле ввода ИНН (10 или 12 цифр).
@@ -12,24 +12,24 @@ import { createDocumentField } from './document-field-base'
  * `formatMode: 'off'` + `mask: '9'` — только фильтрация «оставить цифры», без группировки;
  * `maxLength` ограничивает дальнейший ввод после 12 цифр.
  */
-export const FieldINN = createDocumentField({
+export const FieldINN = createLocalizedDocumentField({
   displayName: 'FieldINN',
   mask: '9',
   formatMode: 'off',
   maxLength: 12,
   placeholder: '7707083893',
   icon: LuFileText,
-  validate: (value) => {
+  validateKey: (value) => {
     const digits = value.replace(/\D/g, '')
     if (!digits) {
       return undefined // Пустое — пропускаем (required проверит Zod)
     }
     if (digits.length === 10) {
-      return validateInn10(digits) ? undefined : 'Неверная контрольная сумма ИНН'
+      return validateInn10(digits) ? undefined : 'innChecksum'
     }
     if (digits.length === 12) {
-      return validateInn12(digits) ? undefined : 'Неверная контрольная сумма ИНН'
+      return validateInn12(digits) ? undefined : 'innChecksum'
     }
-    return 'ИНН должен содержать 10 или 12 цифр'
+    return 'innLength'
   },
 })

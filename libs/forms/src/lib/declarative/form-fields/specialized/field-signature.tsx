@@ -1,6 +1,7 @@
 'use client'
 
 import { Box, Button, Field, HStack, Input, SegmentGroup } from '@chakra-ui/react'
+import { useSelectionString, useSignatureString } from '@letar/forms-react'
 import type * as React from 'react'
 import { type ReactElement, type RefObject, useCallback, useEffect, useRef, useState } from 'react'
 import { LuEraser, LuPen, LuType } from 'react-icons/lu'
@@ -59,6 +60,11 @@ interface SignatureState {
   clearCanvas: () => void
   renderTypedSignature: (text: string) => string
   defaultPlaceholder: string
+  drawLabel: string
+  typedLabel: string
+  typedPlaceholder: string
+  padLabel: string
+  defaultClearLabel: string
 }
 
 /** Точка штриха подписи */
@@ -190,6 +196,11 @@ export const FieldSignature = createField<SignatureFieldProps, string, Signature
     const [typedText, setTypedText] = useState('')
     const [isEmpty, setIsEmpty] = useState(true)
     const defaultPlaceholder = useFieldDefaultString('formField.signature.placeholder')
+    const drawLabel = useSignatureString('formSignature.drawTab')
+    const typedLabel = useSignatureString('formSignature.typedTab')
+    const typedPlaceholder = useSignatureString('formSignature.typedPlaceholder')
+    const padLabel = useSignatureString('formSignature.ariaLabel')
+    const defaultClearLabel = useSelectionString('formSelection.clear')
 
     // SVG export: запись штрихов (refs — без ре-рендеров при рисовании)
     const strokesRef = useRef<SignatureStroke[]>([])
@@ -368,11 +379,16 @@ export const FieldSignature = createField<SignatureFieldProps, string, Signature
       clearCanvas,
       renderTypedSignature,
       defaultPlaceholder,
+      drawLabel,
+      typedLabel,
+      typedPlaceholder,
+      padLabel,
+      defaultClearLabel,
     }
   },
 
   render: ({ field, resolved, hasError, errorMessage, componentProps, fieldState }): ReactElement => {
-    const { width = 400, height = 150, clearLabel = 'Clear', allowTyped = true } = componentProps
+    const { width = 400, height = 150, clearLabel = fieldState.defaultClearLabel, allowTyped = true } = componentProps
     const placeholder = resolved.placeholder ?? fieldState.defaultPlaceholder
 
     const {
@@ -423,13 +439,13 @@ export const FieldSignature = createField<SignatureFieldProps, string, Signature
               >
                 <SegmentGroup.Item value="draw">
                   <SegmentGroup.ItemText>
-                    <LuPen /> Draw
+                    <LuPen /> {fieldState.drawLabel}
                   </SegmentGroup.ItemText>
                   <SegmentGroup.ItemHiddenInput />
                 </SegmentGroup.Item>
                 <SegmentGroup.Item value="typed">
                   <SegmentGroup.ItemText>
-                    <LuType /> Type
+                    <LuType /> {fieldState.typedLabel}
                   </SegmentGroup.ItemText>
                   <SegmentGroup.ItemHiddenInput />
                 </SegmentGroup.Item>
@@ -441,7 +457,7 @@ export const FieldSignature = createField<SignatureFieldProps, string, Signature
           {mode === 'typed' && (
             <Box p={2} borderBottomWidth="1px" borderColor="border">
               <Input
-                placeholder="Type your name..."
+                placeholder={fieldState.typedPlaceholder}
                 value={typedText}
                 onChange={(e) => {
                   const text = e.target.value
@@ -468,7 +484,7 @@ export const FieldSignature = createField<SignatureFieldProps, string, Signature
                 touchAction: 'none', // Отключить scroll при рисовании
               }}
               role="img"
-              aria-label="Signature pad"
+              aria-label={fieldState.padLabel}
               tabIndex={0}
               onMouseDown={mode === 'draw' ? startDrawing : undefined}
               onMouseMove={mode === 'draw' ? draw : undefined}

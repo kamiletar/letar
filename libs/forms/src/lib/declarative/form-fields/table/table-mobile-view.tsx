@@ -1,6 +1,7 @@
 'use client'
 
 import { Box, Button, HStack, IconButton, Text, VStack } from '@chakra-ui/react'
+import { useTableEditorText } from './table-copy'
 import { useTableEditorContext } from './table-editor-context'
 import { formatCellValue } from './table-utils'
 
@@ -8,15 +9,16 @@ import { formatCellValue } from './table-utils'
  * Мобильный вид TableEditor — карточки вместо таблицы.
  * Отображается на base/sm breakpoints.
  */
-export function TableMobileView() {
+export function TableMobileView({ addLabel, emptyText }: { addLabel?: string; emptyText?: string }) {
   const { columns, rows, addRow, removeRow, canAdd, canRemove, readOnly, disabled } = useTableEditorContext()
+  const { text } = useTableEditorText()
 
   return (
     <VStack gap={3} align="stretch">
       {rows.length === 0
         ? (
           <Text color="fg.muted" textAlign="center" py={6}>
-            Нет данных
+            {emptyText ?? text('emptyMobile')}
           </Text>
         )
         : (
@@ -29,7 +31,7 @@ export function TableMobileView() {
                 </Text>
                 {!readOnly && (
                   <IconButton
-                    aria-label="Удалить"
+                    aria-label={text('deleteMobile')}
                     size="xs"
                     variant="ghost"
                     colorPalette="red"
@@ -61,7 +63,7 @@ export function TableMobileView() {
 
       {!readOnly && (
         <Button size="sm" variant="outline" onClick={addRow} disabled={!canAdd || disabled}>
-          + Добавить
+          + {addLabel ?? text('addMobile')}
         </Button>
       )}
     </VStack>

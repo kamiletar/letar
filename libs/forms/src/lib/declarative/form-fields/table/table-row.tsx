@@ -3,6 +3,7 @@
 import { IconButton, Table } from '@chakra-ui/react'
 import { DragHandle, SortableItemContext, useSortableRow } from '../../form-group/form-group-list-sortable'
 import { TableCell } from './table-cell'
+import { useTableEditorText } from './table-copy'
 import { useTableEditorContext } from './table-editor-context'
 
 interface TableRowProps {
@@ -29,6 +30,7 @@ interface TableRowProps {
 export function TableEditorRow({ rowIndex, rowData, selectable, sortable, sortId }: TableRowProps) {
   const { columns, removeRow, canRemove, selectedRows, toggleRowSelection, readOnly, disabled } =
     useTableEditorContext()
+  const { text } = useTableEditorText()
 
   const isSelected = selectedRows.has(rowIndex)
 
@@ -73,7 +75,7 @@ export function TableEditorRow({ rowIndex, rowData, selectable, sortable, sortId
       {!readOnly && (
         <Table.Cell w="40px" textAlign="center">
           <IconButton
-            aria-label="Удалить строку"
+            aria-label={text('deleteRow')}
             size="xs"
             variant="ghost"
             colorPalette="red"

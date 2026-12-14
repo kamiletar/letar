@@ -6,6 +6,7 @@ import { useFormGroup } from '../../../form-group'
 import { useDeclarativeForm } from '../../form-context'
 import { SortableWrapper } from '../../form-group/form-group-list-sortable'
 import { getZodConstraints } from '../../schema-constraints'
+import { useTableEditorText } from './table-copy'
 import { TableEditorContext } from './table-editor-context'
 import { TableEditorFooter } from './table-footer'
 import { TableEditorHeader } from './table-header'
@@ -55,7 +56,7 @@ export function FieldTableEditor({
   maxRows: maxRowsProp,
   minRows: minRowsProp,
   clipboard = true,
-  emptyText = 'Нет данных. Нажмите "Добавить строку"',
+  emptyText,
   size = 'sm',
   striped = false,
   toolbarActions,
@@ -64,6 +65,7 @@ export function FieldTableEditor({
   readOnly = false,
 }: TableEditorFieldProps): ReactElement {
   const { form, schema } = useDeclarativeForm()
+  const { text } = useTableEditorText()
   const parentGroup = useFormGroup()
 
   // Полный путь к array-полю
@@ -221,7 +223,7 @@ export function FieldTableEditor({
 
               {/* Мобильный вид — карточки */}
               <Box display={{ base: 'block', md: 'none' }}>
-                <TableMobileView />
+                <TableMobileView addLabel={addLabel} emptyText={emptyText} />
               </Box>
 
               {/* Десктопный вид — таблица */}
@@ -282,7 +284,7 @@ export function FieldTableEditor({
                             textAlign="center"
                             py="8"
                           >
-                            <Text color="fg.muted">{emptyText}</Text>
+                            <Text color="fg.muted">{emptyText ?? text('empty')}</Text>
                           </Table.Cell>
                         </Table.Row>
                       )
