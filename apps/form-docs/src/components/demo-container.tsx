@@ -11,7 +11,7 @@ export function DemoContainer({ demo, height = 400 }: { demo: string; height?: n
   return (
     <div style={{ margin: '24px 0' }}>
       <iframe
-        src={`/demo/${demo}?lang=${lang}`}
+        src={`/demo/${demo}?lang=${lang}&embed=1`}
         loading="lazy"
         style={{
           width: '100%',

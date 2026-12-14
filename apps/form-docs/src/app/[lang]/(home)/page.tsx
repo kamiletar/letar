@@ -38,7 +38,7 @@ export default async function HomePage({ params }: { params: Promise<{ lang: str
           {isRu ? 'Установка' : 'Installation'}
         </Link>
         <Link
-          href="/demo/fields-all"
+          href={`/demo/fields-all?lang=${lang}`}
           data-umami-event="docs-demo"
           className="rounded-lg border border-fd-border px-6 py-3 font-medium transition-colors hover:bg-fd-accent"
         >
