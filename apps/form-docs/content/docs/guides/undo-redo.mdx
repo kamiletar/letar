@@ -3,11 +3,12 @@ title: Undo / Redo
 description: Ctrl+Z/Ctrl+Y history for forms with useFormHistory
 ---
 
+import { CodeFile } from '@/components/code-file/code-file'
 import { SkinCodeFile } from '@/components/skin/skin-code-file'
 
 ## Overview
 
-No form library offers built-in undo/redo. `useFormHistory()` fills that gap with debounced snapshots, keyboard shortcuts, and an optional visual controls component.
+`useFormHistory()` adds debounced snapshots, keyboard shortcuts, and optional visual controls.
 
 ```tsx
 import { HistoryControls, useFormHistory } from '@letar/forms'
@@ -97,3 +98,148 @@ Disable: `keyboard: false`.
 - Product configurators
 - Forms with RichText (users expect Ctrl+Z)
 - Long forms (10+ fields) where mistakes are costly
+
+## Compare and restore a field [#compare-and-restore]
+
+**Undo** moves the form to its previous recorded snapshot. **Restore field** takes one value
+from a selected snapshot and creates a history action. Use `form.reset()` to return to the
+form defaults. Use `history.clear()` to remove the undo stack.
+
+Keep a comparison baseline in your application and update it after a successful save.
+`comparePath(target, savedValues)` gives the `current` and `saved` values for `changed` and
+`unchanged`. `restorePath(target, entry, { revalidate })` takes the selected history entry.
+
+To restore a field in a row, specify the array path, the key field, the stable key, and the path
+inside the row. The key must identify exactly one row in each version. A missing or duplicate
+key, a protected path, or a discarded snapshot gives `unavailable`. Choose an available version.
+For arrays without stable row keys, you can restore the entire array by path.
+
+Mount this example inside your Chakra provider. **Save record** updates the baseline locally.
+In an application, wait for the save request to succeed before updating it.
+
+```tsx
+'use client'
+
+import { Form, type FormHistoryTarget, type HistoryEntry, useDeclarativeForm, useFormHistory } from '@letar/forms'
+import { useState } from 'react'
+import { z } from 'zod/v4'
+
+const schema = z.object({
+  rows: z.array(z.object({ id: z.string(), name: z.string(), note: z.string() })),
+  country: z.enum(['RU', 'DE']),
+  city: z.string(),
+  passphrase: z.string().optional(),
+}).superRefine(({ country, city }, context) => {
+  if (city !== (country === 'RU' ? 'msk' : 'ber')) {
+    context.addIssue({ code: 'custom', path: ['city'], message: 'The city does not match the country.' })
+  }
+})
+type Draft = z.infer<typeof schema>
+const initialValue: Draft = {
+  country: 'RU',
+  city: 'msk',
+  rows: [{ id: 'a', name: 'Original A', note: '' }, { id: 'b', name: 'Original B', note: '' }],
+}
+const rowName: FormHistoryTarget = { arrayPath: 'rows', keyField: 'id', key: 'a', path: 'name' }
+
+function RestoreFields({ saved }: { saved: Draft }) {
+  const { form } = useDeclarativeForm()
+  const history = useFormHistory<Draft>(form, {
+    debounceMs: 160,
+    keyboard: false,
+    persist: false,
+    persistKey: 'history-training-record',
+    sensitivePaths: ['passphrase'],
+  })
+  const [pick, setPick] = useState<HistoryEntry<Draft>>()
+  const [field, setField] = useState<'rowName' | 'country'>('rowName')
+  const target = field === 'rowName' ? rowName : 'country'
+  const version = pick ?? history.history[0]
+  const versionIndex = history.history.indexOf(version)
+
+  return (
+    <form.Subscribe selector={(state: { values: Draft }) => state.values}>
+      {(values: Draft) => {
+        const comparison = history.comparePath(target, saved)
+        return (
+          <>
+            <label>
+              Field to restore
+              <select value={field} onChange={(event) => setField(event.target.value === 'country' ? 'country' : 'rowName')}>
+                <option value="rowName">Row A name</option>
+                <option value="country">Country</option>
+              </select>
+            </label>
+            <label>
+              History version
+              <select value={versionIndex} onChange={(event) => setPick(history.history[Number(event.target.value)])}>
+                {versionIndex < 0 && <option value={-1}>Unavailable</option>}
+                {history.history.map((entry, index) => (
+                  <option key={entry.timestamp + '-' + index} value={index}>{index + 1}</option>
+                ))}
+              </select>
+            </label>
+            <output>{comparison.status === 'unavailable' ? 'Unavailable' : `${comparison.saved} → ${comparison.current}`}</output>
+            <button type="button" disabled={versionIndex < 0} onClick={() => {
+              void history.restorePath(target, version, { revalidate: field === 'country' ? ['city'] : [] })
+            }}>Restore field</button>
+            <button type="button" onClick={() => form.moveFieldValues('rows', 1, 0)}>Swap rows</button>
+            {values.rows.map((row, index) => (
+              <fieldset key={row.id}>
+                <legend>{'Row ' + row.id.toUpperCase()}</legend>
+                <Form.Field.String name={`rows[${index}].name`} label="Name" />
+                <Form.Field.String name={`rows[${index}].note`} label="Note" />
+              </fieldset>
+            ))}
+            <Form.Field.String name="country" label="Country" />
+            <Form.Field.String name="city" label="City" />
+            <Form.Field.Password name="passphrase" label="Passphrase" />
+            <Form.Button.Submit>Save record</Form.Button.Submit>
+          </>
+        )
+      }}
+    </form.Subscribe>
+  )
+}
+
+export function HistoryRestoreExample() {
+  const [saved, setSaved] = useState<Draft>(initialValue)
+  return (
+    <Form initialValue={initialValue} schema={schema} onSubmit={({ rows, country, city }) => setSaved({ rows, country, city })}>
+      <RestoreFields saved={saved} />
+    </Form>
+  )
+}
+```
+
+Change the name in **Row A** and write `Keep this note` in **Note** for **Row B**.
+Choose **Swap rows**. Select history version 1 and choose **Restore field** for Row A's name.
+It returns to `Original A`. The rows keep their new order and the note remains present:
+
+```text
+{
+  restored: { key: 'a', name: 'Original A' },
+  order: ['b', 'a'],
+  kept: { key: 'b', note: 'Keep this note' },
+}
+```
+
+Change country to `DE` and city to `ber`, then restore **Country** from version 1.
+The city stays `ber` and `revalidate: ['city']` reports that it no longer matches
+the country. Correct it to `msk` before saving. Pass the current paths of dependent fields.
+
+Use `sensitivePaths` for secrets, file references and attachment metadata. A nested sensitive
+path protects its entire top-level group. Keep secrets out of the comparison baseline as well.
+`persist: false` keeps history in memory. `persist: true` uses `sessionStorage`.
+Use a separate `persistKey` for each record even with persistence disabled, since the key
+also scopes the form's history.
+
+This API was verified in Chakra in the local `@letar/forms` 3.1.3 workspace with FM-092
+changes from `595a83e54`. Selective restore is unreleased.
+
+<a href="https://forms-example.letar.best/examples/undo-redo#roadmap-history-restore" hrefLang="en" target="_blank" rel="noopener noreferrer">Try restoring a field in the showcase</a>
+
+<details>
+<summary>Field restore sandbox source</summary>
+<CodeFile path="libs/forms/demo/history-restore-demo.tsx" title="history-restore-demo.tsx" />
+</details>

@@ -186,3 +186,9 @@ Enter a first edit in **Automatic draft text** and wait for confirmation. Select
 ## Custom Persistence
 
 For advanced cases (e.g., IndexedDB, server-side), use `useOfflineForm` from the [Offline](/docs/guides/offline) module instead.
+
+## History and saved drafts
+
+For a single field, see [Compare and restore a field](/en/docs/guides/undo-redo#compare-and-restore).
+`persist: true` in `useFormHistory` stores undo snapshots in `sessionStorage`. The draft
+persistence discussed here saves a separate form draft.

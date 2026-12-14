@@ -187,3 +187,9 @@ export function LocalDraftEditor({
 ## Кастомное сохранение
 
 Для продвинутых случаев (IndexedDB, серверное хранение) используйте `useOfflineForm` из модуля [Офлайн](/docs/guides/offline).
+
+## История и сохранённый черновик
+
+Для одного поля см. [Сравнение и восстановление поля](/ru/docs/guides/undo-redo#compare-and-restore).
+Параметр `persist: true` в `useFormHistory` сохраняет снимки отмены в `sessionStorage`.
+Настройки из этого руководства относятся к отдельному черновику формы.
