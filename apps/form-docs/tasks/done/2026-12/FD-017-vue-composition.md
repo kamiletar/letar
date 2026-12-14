@@ -1,17 +1,18 @@
 ---
 id: FD-017
 title: Показать Vue-форму из родителя и дочернего поля
-status: ready
+status: done
 size: M
 area: forms-ux
 priority: 2
 blocked_by:
   - FD-009
-owner: ""
+owner: form-docs-dev
 stage: ""
 source: UI/UX-аудит Letar Forms 2026-12-14, маршрут в tasks/README.md
 created: 2026-12-14
 updated: 2026-12-14
+closed: 2026-12-14
 ---
 
 ## Что и зачем
@@ -33,4 +34,8 @@ updated: 2026-12-14
 
 ## Журнал
 
+- 2026-12-14: Red: изолированный Vitest с настройками Vue-стенда не разрешал отсутствующий ParentForm.vue. Green: 1/1 тест точных двух SFC, пустая отправка, A, Anna, одна форма, aria-describedby исчезает после исправления, итог Anna. vue/compiler-sfc собрал оба шаблона, tsgo прошёл для скомпилированных TypeScript-модулей. Chromium localhost:3020, RU 320 dark и EN 1366 light: переход из Начала работы, оба варианта Vue, Enter раскрывает рецепт, два блока копируются отдельно и точно, React исключает оба исходника, ширина экрана без прокрутки. Скриншоты .claude/artifacts/forms-ux/install/fd-017-*.png. Целевой dprint и git diff --check прошли.
+
 ## Итог
+
+Рецепт Vue из ParentForm.vue и NameField.vue с одной формой, типизированными событиями и доступной ошибкой.

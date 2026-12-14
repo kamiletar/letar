@@ -2,6 +2,7 @@ import { type AdapterKey, DEFAULT_ADAPTER } from '@/lib/adapter-install'
 import type { ReactNode } from 'react'
 import { CodeFile } from './code-file/code-file'
 import { QuickStartVariant } from './quick-start-variant'
+import { VueCompositionExample } from './vue-composition-example'
 
 type Locale = 'ru' | 'en'
 type AlternativeAdapter = Exclude<AdapterKey, typeof DEFAULT_ADAPTER>
@@ -87,6 +88,7 @@ export function QuickStartExamples({ locale, children }: { locale: Locale; child
             ? 'Введите Anna и нажмите Register. Под кнопкой появится имя участника.'
             : 'Enter Anna and select Register. The participant’s name appears below the button.'}
         </p>
+        {adapter === 'vue-headless' || adapter === 'vue-shadcn' ? <VueCompositionExample locale={locale} /> : null}
       </>
     )
   }
