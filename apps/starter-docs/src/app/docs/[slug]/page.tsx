@@ -10,6 +10,7 @@ import { CodexLessons } from '@/app/_components/codex-lessons'
 import { CodexPlanning } from '@/app/_components/codex-planning'
 import { CodexPrompt } from '@/app/_components/codex-prompt'
 import { HandoffGuide } from '@/app/_components/handoff-guide'
+import { PrepareGuide } from '@/app/_components/prepare-guide'
 import { VpsGuide } from '@/app/_components/vps-guide'
 import {
   createGames,
@@ -30,8 +31,9 @@ function Quickstart() {
       <p>
         <a href={quickstartMarkdownPath}>Открыть инструкцию в Markdown</a>
       </p>
-      {manualQuickstart.map(({ title, description, command }) => (
-        <section key={title}>
+      <PrepareGuide />
+      {manualQuickstart.map(({ title, description, command }, index) => (
+        <section key={title} id={index === 0 ? 'create' : undefined}>
           <h2>{title}</h2>
           <p>{description}</p>
           <CodeBlock label="Терминал" code={command} />

@@ -1,17 +1,18 @@
 ---
 id: SD-010
 title: Добавить нулевой шаг с выбором ОС и проверкой окружения
-status: ready
+status: done
 size: S
 area: docs
 priority: 1
 blocked_by:
   - SD-015
-owner: ""
+owner: starter-docs-dev-habr
 stage: Хабр
 source: SD-009
 created: 2026-12-14
 updated: 2026-12-14
+closed: 2026-12-14
 ---
 
 ## Что и зачем
@@ -32,4 +33,8 @@ updated: 2026-12-14
 
 ## Журнал
 
+- 2026-12-14: 14.12.2026. В снимке до правки нет id=prepare. Chromium 360×800: Enter на ссылках ведёт к Windows, macOS, Linux и #create; проверены команды, версии, возврат при недостающей утилите и сохранённый якорь Codex. Снимок sd010-quickstart.png, Nx format/lint/typecheck:tsgo/test прошли.
+
 ## Итог
+
+Нулевой шаг описывает терминал, выбор ОС, проверку инструментов и переход к созданию проекта.
