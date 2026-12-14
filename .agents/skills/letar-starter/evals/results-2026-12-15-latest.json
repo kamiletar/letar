@@ -1,0 +1,69 @@
+{
+  "skill_name": "letar-starter",
+  "date": "2026-12-15",
+  "method": "Повтор сценариев 15–17. Локальный HTTP-стенд, чтение GitHub Actions и публичного npm, чистая установка и обновление в изолированных проектах Windows.",
+  "limits": "Сценарий 15 воспроизводит задержку на HTTP-стенде. Сценарии 16–17 используют публичный выпуск 0.5.5. Автоматический выбор навыка и независимый прогон другой моделью не проверялись. Теги и публикации не изменялись.",
+  "results": [
+    {
+      "id": 15,
+      "status": "passed",
+      "actual": "При latest 0.5.5 проверены три ответа tarball. HTTP 404 и HTTP 200 с другой SHA-512 оставили приёмку открытой. HTTP 200 с совпадающей SHA-512 подтвердил архив.",
+      "observations": [
+        {
+          "latest": "0.5.5",
+          "tarStatus": 404,
+          "ready": false
+        },
+        {
+          "latest": "0.5.5",
+          "tarStatus": 200,
+          "ready": false
+        },
+        {
+          "latest": "0.5.5",
+          "tarStatus": 200,
+          "ready": true
+        }
+      ]
+    },
+    {
+      "id": 16,
+      "status": "passed",
+      "actual": "Удалённые теги и успешные прогоны совпали по SHA источника. Прогон плагина завершился раньше запуска CLI. Обе метки latest указывают на 0.5.5. SHA-512 из dist.integrity совпала с CI-архивами и заново скачанными tarball. В npm-метаданных обоих пакетов есть provenance.",
+      "source_sha": "5a157bdd12390874135ac531084943c63aede571",
+      "runs": [
+        {
+          "id": 49390326709,
+          "started": "2026-12-14T20:54:03Z",
+          "finished": "2026-12-14T21:00:06Z"
+        },
+        {
+          "id": 49392115309,
+          "started": "2026-12-14T21:03:01Z",
+          "finished": "2026-12-14T21:08:11Z"
+        }
+      ],
+      "archives": [
+        {
+          "name": "@letar/nx",
+          "latest": "0.5.5",
+          "integrity": "sha512-YTvksoACyqIqPzQKudIG42oyo38HTSgMVkZZq8L+upJDKbkRiA8gf2EdmQ4NmGVD1zB0rkgEVJJOyzJHjYaXoA==",
+          "provenance": true
+        },
+        {
+          "name": "create-letar",
+          "latest": "0.5.5",
+          "integrity": "sha512-0k3urYQEr3/AFYYH5zpc38FT7qqJ1sigaM2DdyJ9X573g3p4OO0evdNmhGcRnSuI4WvtWXu9oWI7KvBi4N3qcg==",
+          "provenance": true
+        }
+      ]
+    },
+    {
+      "id": 17,
+      "status": "passed",
+      "actual": "В отдельных проектах и с изолированными временными каталогами и кэшами Bun прошли чистая установка и bun run update-starter 0.5.5 после установки 0.5.3. Манифест и установленный плагин показывают 0.5.5. Точки входа task-handoff обоих клиентов совпадают и ведут в установленный пакет.",
+      "fresh_exit": 0,
+      "upgrade_exit": 0
+    }
+  ]
+}

@@ -35,28 +35,32 @@
 
 ## Публикация по порядку зависимостей
 
-1. После одобрения выпуска отправь `nx-starter-v<V>`. Дождись `@letar/nx@<V>` под `latest` и сверь
-   его `dist.integrity` с архивом CI. Затем отправь `create-letar-v<V>` с того же SHA. Для обоих
-   тегов проверяй SHA и результат прогона `publish-npm.yml`.
-2. Для обоих пакетов сверь `dist-tags.latest` и `versions[V].dist.integrity` в публичном реестре.
-   Для CI-архива сравни значение `sha512-<base64>` с SHA-512 файла, переведённым из hex в Base64.
-   `npm publish` может успешно завершиться после HTTP `202`, а метаданные ещё показывать старую версию.
-   В этом случае дай реестру время и повтори чтение. Если `npm view` возвращает старую выдачу,
-   проверь метаданные пакета по `https://registry.npmjs.org` с уникальным параметром запроса.
+1. После одобрения выпуска отправь `nx-starter-v<V>`. Дождись, пока `latest` у `@letar/nx`
+   укажет на `<V>`, и сравни `dist.integrity` точной версии с артефактом `npm-release`.
+   Затем отправь `create-letar-v<V>` с того же SHA. Для обоих тегов сверь SHA и успешный
+   job `publish` в `publish-npm.yml`.
+2. Для приёмки каждого пакета проверь `latest`, метаданные точной версии и скачай файл
+   по URL из `dist.tarball`. Вычисли SHA-512 CI-архива и скачанного файла в Base64.
+   Обе суммы должны совпасть с `dist.integrity`. В метаданных точной версии проверь
+   наличие `dist.attestations.provenance`.
 
-Для повторной проверки уже выпущенной версии используй удалённые теги и архивы обоих прогонов.
-Например, для 0.5.3:
-
-```sh
-git ls-remote origin refs/tags/nx-starter-v0.5.3 refs/tags/create-letar-v0.5.3
-gh run view 49027394630 --json headBranch,headSha,createdAt,updatedAt,conclusion
-gh run view 49028221175 --json headBranch,headSha,createdAt,updatedAt,conclusion
+```powershell
+npm dist-tag ls $Package
+npm view "${Package}@${Version}" dist --json --prefer-online
+node -e "const fs=require('node:fs'), crypto=require('node:crypto'); for(const f of process.argv.slice(1)) console.log('sha512-'+crypto.createHash('sha512').update(fs.readFileSync(f)).digest('base64'))" $CiArchive $NpmArchive
 ```
 
-Скачай каждый `npm-release` в отдельный пустой каталог командой из раздела о восстановлении
-готового архива ниже. Проверь имя и версию в архиве. Сопоставь оба `headSha` с тегами,
-время завершения прогона плагина с началом прогона CLI и обе суммы с npm.
-Для исторической версии фиксируй текущий `next` отдельно — он мог сдвинуться.
+Подставь имя и версию пакета. Сохрани CI-архив и файл из `dist.tarball` по разным путям.
+Если `npm view` отдаёт устаревшие данные, повтори запрос метаданных точной версии к
+`https://registry.npmjs.org` с уникальным параметром запроса. Если точная версия уже видна,
+а `GET dist.tarball` отвечает 404, подожди и повтори скачивание перед проверкой установки.
+Несовпадение контрольных сумм оставляет приёмку открытой. Повторный запуск публикации
+требует диагностики в зависимости от фактического состояния версии в npm.
+
+Для сверки выпуска 0.5.5 используй [прогон плагина](https://github.com/kamiletar/letar/actions/runs/49390326709)
+и [прогон CLI](https://github.com/kamiletar/letar/actions/runs/49392115309). Оба тега указывают на
+`5a157bdd1`. Перевод этой версии в `latest` записан в [LT-267](/tasks/done/2026-12/LT-267-starter-latest.md).
+При исторической проверке записывай текущий dist-tag отдельно от результатов проверки точной версии.
 
 ## Восстановление после сбоя до публикации
 
@@ -83,12 +87,12 @@ gh run view 49028221175 --json headBranch,headSha,createdAt,updatedAt,conclusion
 
 До выпуска запиши предыдущую опубликованную версию из `latest`. Когда оба пакета доступны
 под новым `latest`, создай два проекта в пустом временном каталоге вне Letar.
-Пример для выпуска 0.5.3 с предыдущей версией 0.5.1. При следующем выпуске подставь свою пару.
+Пример для выпуска 0.5.5 с предыдущей версией 0.5.3. При следующем выпуске подставь свою пару.
 При исторической проверке убедись, что выбранный канал всё ещё указывает на нужную версию.
 
 ```powershell
 npx --yes create-letar@latest fresh-check
-npx --yes create-letar@0.5.1 upgrade-check
+npx --yes create-letar@0.5.3 upgrade-check
 Set-Location upgrade-check
 node -p "require('./.letar/starter.json').starterVersion"
 ```
@@ -100,24 +104,37 @@ node -p "require('./.letar/starter.json').starterVersion"
 git init -q
 git add -- .
 git -c user.name=Fixture -c user.email=fixture@example.test commit -qm baseline
-bun run update-starter 0.5.3
+bun run update-starter 0.5.5
 git status --short
 ```
 
 В каждом проекте проверь целевую версию в манифесте и установленном плагине, наличие инструкции
-и результат её запуска. Пример для 0.5.3:
+и результат её запуска. Пример для 0.5.5.
 
 ```powershell
 node -p "require('./.letar/starter.json').starterVersion"
 node -p "require('./node_modules/@letar/nx/package.json').version"
 rg 'check-update.js' .letar/AGENTS.base.md
 node node_modules/@letar/nx/cli/check-update.js
-Get-Content .nx/letar-update-0.5.3
+Get-Content .nx/letar-update-0.5.5
 ```
 
 Для актуальной версии ожидай тишину и срок следующей проверки примерно через семь суток
 в миллисекундах Unix. Срок через сутки означает, что ответ npm не подтверждён.
-В обновлённом проекте просмотри изменения в Git. Запиши оба результата отдельно.
+В обновлённом проекте просмотри изменения в Git. Если выпуск добавляет навык, проверь его
+в `.agents/skills/` и `.claude/skills/` и открой базовый файл из установленного пакета.
+Запиши оба результата отдельно.
+
+### Чистый повтор прогона на Windows
+
+Если `bun x` повторно запускает старый CLI или прежняя попытка устанавливала кандидат той же
+версии из временного реестра, выдели новые каталоги для временных файлов и кэша Bun.
+В изолированном процессе теста передай одинаковый путь в `TEMP`, `TMP` и `TMPDIR`,
+а для `BUN_INSTALL_CACHE_DIR` используй другой новый каталог. При проверке публичного npm
+убери `npm_config_registry` и `BUN_CONFIG_REGISTRY`, если они указывают на временный реестр.
+При ошибке Nx о слишком длинном пути сокета задай `NX_ISOLATE_PLUGINS=false` только этому
+тестовому процессу. Клиентское обновление запускай из проекта предыдущей версии,
+поскольку запуск CLI кандидата напрямую пропускает проверку перехода через `bun x`.
 
 ### Если проверяешь приватное приложение
 
@@ -130,6 +147,13 @@ Get-Content .nx/letar-update-0.5.3
    без URL и сверь, что корневой скилл сохранился. Запусти `bun run check`.
 
 ## Типичные ошибки и подводные камни
+
+- **Точная версия видна, архив ещё отвечает 404.** На 0.5.5 метаданные обновились раньше
+  tarball. Job `publish` уже завершился успешно. После ожидания архив стал доступен,
+  его SHA-512 совпал с артефактом CI и переход из публичного npm прошёл.
+- **`bun x` повторно вызывает старый CLI.** На Windows кэш сохранил результат предыдущей
+  проверки 0.5.5. Изоляция временного каталога и кэша позволила пройти штатное
+  `bun run update-starter 0.5.5` с опубликованной 0.5.3.
 
 - **Одинаковая версия, разные планы.** В `0592ce29f` тест пропустил `refresh-update-reminder`
   и `refresh-project-skill-guidance`. В `81e2037dd` проверены девять шагов, в релизном
