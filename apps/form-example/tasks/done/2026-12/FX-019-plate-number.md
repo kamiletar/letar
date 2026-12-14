@@ -41,7 +41,7 @@ closed: 2026-12-14
 
 ## Итог
 
-- [Пример в витрине](/examples/documents#roadmap-plate-number) и [руководство](https://forms.letar.best/en/docs/guides/masks#plate-number). Контракт FM-069 — `ca3cb16c1`. Сохранены вход Russian Documents из каталога, прежний пример Register Company и поиск банковских реквизитов.
+- Маршрут `/examples/documents#roadmap-plate-number` и [руководство](https://forms.letar.best/en/docs/guides/masks#plate-number). Контракт FM-069 — `ca3cb16c1`. Сохранены вход Russian Documents из каталога, прежний пример Register Company и поиск банковских реквизитов.
 - Синтетический `A 123 ВC 77` отображается как `А 123 ВС 77` и возвращает `А123ВС77`. После замены региона возвращается `А123ВС799`. Каретка остаётся около правки при замене цифры внутри региона. `A 123 BZ 7!` остаётся доступен для исправления, результат сбрасывается. Ввод не отправляется по сети.
 - Playwright `roadmap-plate-number.spec.ts`, Chromium, Firefox и WebKit, 320/390/1366 px, светлая и тёмная темы, 18/18. Артефакты в `.claude/artifacts/fx019-playwright`.
 - Nx `format` и `lint` для `form-example` и `form-example-e2e`, `typecheck:tsgo` для `form-example` — успешно.

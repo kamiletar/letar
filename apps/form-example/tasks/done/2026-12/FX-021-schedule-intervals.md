@@ -41,7 +41,7 @@ closed: 2026-12-14
 
 ## Итог
 
-- [Пример в витрине](/examples/schedule#roadmap-schedule-intervals) и [руководство](https://forms.letar.best/en/docs/fields/specialized#schedule-intervals). Сохранены вход Schedule из каталога и оба примера прежнего редактора. Контракт FM-075 — `95eb1e4e5`.
+- Маршрут `/examples/schedule#roadmap-schedule-intervals` и [руководство](https://forms.letar.best/en/docs/fields/specialized#schedule-intervals). Сохранены вход Schedule из каталога и оба примера прежнего редактора. Контракт FM-075 — `95eb1e4e5`.
 - Первое сохранение отдаёт исходную неделю. В режиме интервалов воскресенье 22:00–понедельник 02:00 конфликтует с понедельником 01:00–03:00. Перенос начала понедельника на 02:00 разблокирует сохранение. Копирование меняет видимый вторник и сохраняет скрытую среду 13:00–14:00. После правок итог содержит вторник 09:00–12:00 и 13:00–18:00, полные сутки в субботу, ночную смену и скрытые дни. Start over восстанавливает исходную неделю без перезагрузки. Отправка выполняется локально.
 - Playwright `roadmap-schedule-intervals.spec.ts`, Chromium, Firefox, WebKit, 320/390/1366 px, светлая и тёмная темы, 18/18. Артефакты в `.claude/artifacts/fx021-playwright`.
 - Nx `format` и `lint` для `form-example` и `form-example-e2e`, `typecheck:tsgo` для `form-example` — успешно.

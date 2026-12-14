@@ -17,7 +17,7 @@ closed: 2026-12-14
 
 ## Что и зачем
 
-Уже есть useFormHistory и HistoryControls. Сопоставить с исходными значениями и признаком dirty. См. [матрицу](../docs/field-inventory.md).
+Уже есть useFormHistory и HistoryControls. Сопоставить с исходными значениями и признаком dirty. См. [матрицу](../../../docs/field-inventory.md).
 
 ## Приёмка
 

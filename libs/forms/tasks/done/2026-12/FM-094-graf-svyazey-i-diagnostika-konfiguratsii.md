@@ -17,7 +17,7 @@ closed: 2026-12-14
 
 ## Что и зачем
 
-Объединить задачи Inspector и Diagnostics на общем описании зависимостей. Проверить When, Calculated и зависимые списки. См. [матрицу](../docs/field-inventory.md).
+Объединить задачи Inspector и Diagnostics на общем описании зависимостей. Проверить When, Calculated и зависимые списки. См. [матрицу](../../../docs/field-inventory.md).
 
 ## Приёмка
 
