@@ -5,6 +5,7 @@ import { Form } from '@letar/forms'
 import { useState } from 'react'
 import { z } from 'zod/v4'
 import { DemoPageLayout, SubmittedDataPreview } from '../_components'
+import { DependencyInspectorDemo } from './dependency-inspector-demo'
 
 /**
  * Demo schema with all field types
@@ -398,6 +399,7 @@ export default function FieldsDemoPage() {
         </VStack>
       </Form>
 
+      <DependencyInspectorDemo />
       <SubmittedDataPreview data={submittedData} />
       <Form initialValue={partialSchedule} onSubmit={() => {}}>
         <Form.Field.Schedule name="partialWorkingHours" label="Partial schedule" days={['monday', 'tuesday']} />

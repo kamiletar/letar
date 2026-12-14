@@ -657,3 +657,53 @@ test.describe('Fields Demo', () => {
     })
   })
 })
+
+test('dependency inspector lists explicit links, focuses the source, and reports a hidden required field', async ({ page }) => {
+  await page.goto('/fields-demo')
+  const example = page.getByRole('region', { name: 'Dependency inspector example' })
+  const toggle = example.getByRole('button', { name: 'Show dependencies' })
+  await expect(example.getByRole('list', { name: 'Dependency links' })).toHaveCount(0)
+  await toggle.press('Enter')
+
+  const list = example.getByRole('list', { name: 'Dependency links' })
+  const graph = example.getByRole('img', { name: 'Dependency graph' })
+  await expect(list).toBeVisible()
+  await expect(graph).toBeVisible()
+  const listedEdges = list.getByTestId('dependency-edge')
+  const drawnEdges = graph.getByTestId('dependency-graph-edge')
+  await expect(listedEdges).toHaveCount(5)
+  await expect(drawnEdges).toHaveCount(5)
+  for (const [index, listedEdge] of (await listedEdges.all()).entries()) {
+    for (const attribute of ['data-source', 'data-target', 'data-kind']) {
+      await expect(drawnEdges.nth(index)).toHaveAttribute(attribute, (await listedEdge.getAttribute(attribute)) ?? '')
+    }
+  }
+  await expect(listedEdges.filter({ hasText: 'routeDestination' })).toHaveAttribute('data-kind', 'dependsOn')
+  await expect(listedEdges.filter({ hasText: 'routeLabel' })).toHaveAttribute('data-kind', 'calculated')
+
+  const cycles = example.getByRole('list', { name: 'Cycles' })
+  await expect(cycles).toContainText('loopA → loopB → loopA')
+  await expect(cycles).not.toContainText('routeMode')
+  const unknown = example.getByRole('list', { name: 'Unknown dependencies' })
+  await expect(unknown).toContainText('dynamicScore')
+  await expect(unknown).toContainText('Dynamic source')
+  await expect(unknown).toContainText('missingFlag')
+  await expect(unknown).toContainText('Source not described')
+  await expect(graph).not.toContainText('missingFlag')
+
+  await list.getByRole('button', { name: 'Focus routeMode for routeLabel' }).press('Enter')
+  await expect(example.getByRole('combobox', { name: 'Routing mode' })).toBeFocused()
+  await list.getByRole('button', { name: 'Focus loopA for loopB' }).press('Enter')
+  await expect(example.getByRole('status').filter({ hasText: 'Source loopA is unavailable' })).toBeVisible()
+
+  const submit = example.getByRole('button', { name: 'Check configuration' })
+  await submit.press('Enter')
+  await expect(example.getByText('A required field is hidden', { exact: true })).toBeVisible()
+  await expect(example.getByText('Enter the inspection code.', { exact: true })).toBeVisible()
+  await expect(example.getByText('Configuration accepted.', { exact: true })).toHaveCount(0)
+  await example.getByText('Show inspection code', { exact: true }).click()
+  await expect(example.getByRole('checkbox', { name: 'Show inspection code' })).toBeChecked()
+  await example.getByRole('textbox', { name: 'Inspection code' }).fill('DEMO')
+  await submit.press('Enter')
+  await expect(example.getByText('Configuration accepted.', { exact: true })).toBeVisible()
+})
