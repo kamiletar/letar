@@ -103,6 +103,20 @@ export {
 export { ProviderAutofillReview, type ProviderAutofillReviewProps } from './lib/declarative/autofill-review'
 export type { FormErrorFieldNavigation, FormErrorsProps } from './lib/declarative/form-errors'
 export {
+  readWeeklySchedule,
+  type ScheduleInterval,
+  type ScheduleIntervalIssue,
+  type ScheduleIntervalsDay,
+  type ScheduleIntervalsWeek,
+  type ScheduleIntervalTarget,
+  validateScheduleIntervals,
+  writeWeeklySchedule,
+} from './lib/declarative/form-fields/datetime/schedule-intervals'
+export {
+  ScheduleIntervalsField,
+  type ScheduleIntervalsFieldProps,
+} from './lib/declarative/form-fields/datetime/schedule-intervals-field'
+export {
   type FormPersistenceConfig,
   type FormPersistenceFailure,
   type FormPersistenceResult,

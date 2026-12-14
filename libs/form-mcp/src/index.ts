@@ -59,7 +59,7 @@ export function createFormMcpServer(options: FormMcpServerOptions): McpServer {
 
   server.registerTool('get_field_props', {
     description:
-      'Get props, description, and documentation for a specific form field. RichText, DataGrid and TableEditor (not in the core since @letar/forms 3.0.0) also return `registration`: the subpath, import line, `extraFields` entry and optional peers. Select and Combobox also return `props`: the dependent-field props (dependsOn, depsReady, clearOnParentChange, disableWhenParentEmpty, placeholderWhenDisabled) and `deps` in loaders and onCreate/onUpdate context.',
+      'Get props, description, and documentation for a specific form field. Fields registered through createForm extraFields also return `registration`: the subpath, import line, `extraFields` entry and optional peers. Select and Combobox also return `props`: the dependent-field props (dependsOn, depsReady, clearOnParentChange, disableWhenParentEmpty, placeholderWhenDisabled) and `deps` in loaders and onCreate/onUpdate context.',
     inputSchema: z.object({ fieldType: z.string().describe('Field type, e.g.: String, Date, Select, Combobox') }),
   }, async ({ fieldType }) => {
     const field = fieldRegistry.get(fieldType.toLowerCase())
@@ -285,26 +285,29 @@ export function UploadForm({ onSubmit }: { onSubmit: (data: UploadValues) => Pro
 `
   }
 
+  const formName = field.registration ? 'AppForm' : 'Form'
+  const fieldName = field.registration ? `${formName}.Field.${field.name}` : field.fullName
+  const optionalPeers = field.registration?.peers ?? []
   const lines = [
-    `// Usage example for ${field.fullName}`,
+    `// Usage example for ${fieldName}`,
     '',
     ...(field.registration
       ? [
-        `// Since @letar/forms 3.0.0 the field is not in the core: register it once in createForm`,
+        "import { createForm } from '@letar/forms'",
         field.registration.importLine,
         `export const AppForm = createForm({ extraFields: { ${field.registration.extraFieldsEntry} } })`,
-        `// then use <AppForm.Field.${field.name} />; needs: ${field.registration.peers.join(', ')}`,
+        ...(optionalPeers.length ? [`// Optional peers: ${optionalPeers.join(', ')}`] : []),
         '',
       ]
       : []),
     `// Declarative API:`,
-    `<${field.fullName} name="myField" label="My Field" />`,
+    `<${fieldName} name="myField" label="My Field" />`,
     '',
     `// In a form:`,
-    `<Form form={form}>`,
-    `  <${field.fullName} name="myField" label="My Field"${field.category === 'select' ? ' options={options}' : ''} />`,
-    `  <Form.Button.Submit>Submit</Form.Button.Submit>`,
-    `</Form>`,
+    `<${formName} form={form}>`,
+    `  <${fieldName} name="myField" label="My Field"${field.category === 'select' ? ' options={options}' : ''} />`,
+    `  <${formName}.Button.Submit>Submit</${formName}.Button.Submit>`,
+    `</${formName}>`,
   ]
 
   if (field.details) {

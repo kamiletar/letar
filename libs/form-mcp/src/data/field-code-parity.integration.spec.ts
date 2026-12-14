@@ -38,7 +38,7 @@ function parseObjectKeys(source: string, name: string): string[] {
     throw new Error(`объект ${name} не найден в ${declarativeIndex} — обнови разбор в field-code-parity`)
   }
   const body = source.slice(source.indexOf('{', start) + 1, source.indexOf('\n}', start))
-  return [...body.matchAll(/^\s{2}(\w+):/gm)].map((m) => m[1])
+  return [...body.matchAll(/^ {2}(\w+)(?::|,)/gm)].map((m) => m[1])
 }
 
 const source = readFileSync(declarativeIndex, 'utf-8')

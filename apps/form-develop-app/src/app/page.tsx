@@ -31,6 +31,9 @@ export default function HomePage() {
         <Button asChild colorPalette="cyan" size="lg" width="fit-content">
           <Link href="/provider-autofill-demo">Автозаполнение с подтверждением</Link>
         </Button>
+        <Button asChild colorPalette="blue" size="lg" width="fit-content">
+          <Link href="/schedule-intervals-demo">Интервалы расписания</Link>
+        </Button>
         <Button asChild colorPalette="teal" size="lg" width="fit-content">
           <Link href="/error-navigation-demo">Переход к полю из сводки ошибок</Link>
         </Button>

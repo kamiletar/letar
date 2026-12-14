@@ -98,6 +98,17 @@ describe('createFormMcpServer', () => {
       expect(result.isError).toBeFalsy()
       expect(textOf(result)).toContain('Form.Field.String')
     })
+
+    it('регистрирует ScheduleIntervals из корневого пакета и использует AppForm в примере', async () => {
+      const { client } = await connectedClient()
+      const result = await client.callTool({ name: 'get_field_example', arguments: { fieldType: 'ScheduleIntervals' } })
+
+      expect(result.isError).toBeFalsy()
+      const example = textOf(result)
+      expect(example).toContain("import { ScheduleIntervalsField } from '@letar/forms'")
+      expect(example).toContain('extraFields: { ScheduleIntervals: ScheduleIntervalsField }')
+      expect(example).toContain('<AppForm.Field.ScheduleIntervals name=')
+    })
   })
 
   describe('get_directives', () => {

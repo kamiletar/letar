@@ -35,6 +35,13 @@ export interface FieldRegistration {
  * Ключ — имя поля в нижнем регистре (как в реестре). Ключ в `extraFields` обязан совпадать с именем поля.
  */
 export const PLUGGABLE_FIELDS: Record<string, FieldRegistration> = {
+  scheduleintervals: {
+    subpath: '@letar/forms',
+    component: 'ScheduleIntervalsField',
+    importLine: "import { ScheduleIntervalsField } from '@letar/forms'",
+    extraFieldsEntry: 'ScheduleIntervals: ScheduleIntervalsField',
+    peers: [],
+  },
   plaintext: {
     subpath: '@letar/forms/plain-text',
     component: 'FieldPlainText',

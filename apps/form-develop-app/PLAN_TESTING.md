@@ -2,6 +2,10 @@
 
 ## Статистика
 
+FM-075: [браузерный сценарий](../form-develop-app-e2e/src/schedule-intervals-demo.spec.ts)
+проверяет чтение старого расписания, конфликт воскресенья и понедельника, удаление интервала
+с клавиатуры, сохранение скрытой среды и отсутствие горизонтальной прокрутки при ширине 375 px.
+
 FM-032: `plain-text-controller.spec.ts` и `field-plain-text.spec.tsx` проверяют текст,
 выделение, историю, clipboard/IME, baseline, перенос сессии, интеграцию с формой
 и запрет внешней клавиатурной отмены при readOnly/disabled.
@@ -34,6 +38,7 @@ nx e2e form-develop-app-e2e -- --grep="Schedule"     # По названию
 | `example.spec.ts`                     | Навигация, заголовки страниц                                                            |
 | `form-submit.spec.ts`                 | CRUD операции с рецептами                                                               |
 | `fields-demo.spec.ts`                 | Поля формы, в том числе копирование расписания, предупреждение и фокус переключателя    |
+| `schedule-intervals-demo.spec.ts`     | Интервалы расписания, ночная смена, фокус и копирование видимых будней                  |
 | `persistence-demo.spec.ts`            | Локальные черновики, сбой и повтор записи, RU/EN, перезагрузка и исключённое поле       |
 | `pin-input-demo.spec.ts`              | PinInput компонент                                                                      |
 | `slider-demo.spec.ts`                 | Slider компонент                                                                        |

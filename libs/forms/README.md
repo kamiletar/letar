@@ -664,8 +664,11 @@ import { FieldString, FieldTextarea } from '@letar/forms/fields/text'
 @letar/forms-react   React + TanStack Form, ноль UI-библиотек — сборка поля (createField,
                      FieldWrapper, error boundary), контекст формы, хуки поля
         ↑
-@letar/forms         Chakra-скин — chakraUIKit + 66 полей
+@letar/forms         Chakra-скин — chakraUIKit + 67 полей
 ```
+
+Для недель с перерывами и ночными сменами подключите [ScheduleIntervalsField](./docs/schedule-intervals.md)
+через `createForm({ extraFields })`.
 
 Зависимость идёт внутрь (Clean Architecture / DIP): не ядро зависит от React, а скин — от
 абстракций нижних слоёв.
