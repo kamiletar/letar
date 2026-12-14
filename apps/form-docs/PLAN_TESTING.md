@@ -17,6 +17,8 @@ nx run form-docs:dev &
 cd apps/form-docs-e2e && BASE_URL=http://localhost:3020 bunx playwright test --project=chromium
 ```
 
+Набор `skin-code-file.spec.ts` проверяет ссылки на исходники песочниц, переключение стеков и содержимое примеров в RU/EN. Для FD-041 проверяются настройка кнопок Multi-step, выбор строк в TableEditor и NativeSelect.
+
 ## Известные проблемы
 
 - 5 demo-страниц удалены из-за ChakraProvider SSR issue (prerender)

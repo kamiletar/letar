@@ -833,7 +833,7 @@
     },
     "apps/form-docs": {
       "name": "form-docs",
-      "version": "0.6.49",
+      "version": "0.6.51",
       "dependencies": {
         "@letar/forms-core": "workspace:*",
         "@letar/glitchtip": "workspace:*",

@@ -86,15 +86,8 @@ React · Chakra UI · RU.
 
 `prevProps`, `nextProps`, `submitProps` и `skipProps` передают дополнительные атрибуты каждой
 кнопке — `data-*` (якоря подсказок наставника, `data-testid`, аналитика), `aria-*` и другие
-атрибуты нативной кнопки. Литералы `data-*` пишутся без `as`:
-
-```tsx
-<Form.Steps.Navigation
-  prevProps={{ 'data-assist-id': 'wizard.prev' }}
-  nextProps={{ 'data-assist-id': 'wizard.next' }}
-  submitProps={{ 'data-assist-id': 'wizard.submit' }}
-/>
-```
+атрибуты нативной кнопки. Литералы `data-*` пишутся без `as`. В [полном примере](#полный-пример)
+показано, как задать `data-assist-id` кнопкам «Назад», «Далее» и «Отправить» в Chakra и shadcn.
 
 - **«Далее» и «Отправить» — две разные кнопки.** На последнем шаге вместо `nextProps` действует
   `submitProps`; атрибуты с одной кнопки на другую не переезжают.

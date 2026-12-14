@@ -86,15 +86,8 @@ from multiple steps. Programmatic jumps with `goToStep` bypass the Next check.
 
 `prevProps`, `nextProps`, `submitProps` and `skipProps` pass extra attributes to each button —
 `data-*` (assistant anchors, `data-testid`, analytics), `aria-*` and other native button attributes.
-`data-*` literals need no `as`:
-
-```tsx
-<Form.Steps.Navigation
-  prevProps={{ 'data-assist-id': 'wizard.prev' }}
-  nextProps={{ 'data-assist-id': 'wizard.next' }}
-  submitProps={{ 'data-assist-id': 'wizard.submit' }}
-/>
-```
+`data-*` literals need no `as`. The [full example](#full-example) shows how to set
+`data-assist-id` on the Previous, Next and Submit buttons in Chakra and shadcn.
 
 - **Next and Submit are two different buttons.** On the last step `submitProps` applies instead of
   `nextProps`; attributes never move from one to the other.

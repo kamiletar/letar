@@ -74,15 +74,8 @@ Add SUM, AVG, COUNT, MIN, or MAX calculations in the footer:
 
 ## Row Selection
 
-Enable checkbox selection for bulk operations:
-
-```tsx
-<Form.Field.TableEditor
-  name="items"
-  columns={[...]}
-  selectable={true}
-/>
-```
+Set `selectable` to show row checkboxes for bulk operations. The [full example](#full-example)
+shows this setting in the Chakra and shadcn variants.
 
 Selected rows can be deleted in bulk via the toolbar.
 
