@@ -619,6 +619,7 @@ function CategoryCombobox({ name, ...rest }: CategoryComboboxProps) {
 | `Form.Document.KPP`              | КПП (9 символов)                                           | `*********`      |
 | `Form.Document.Passport`         | Паспорт РФ (серия + номер)                                 | `99 99 999999`   |
 | `Form.Document.BankDetails`      | Реквизиты получателя с проверкой счетов по БИК             | Объект           |
+| `Form.Document.PlateNumber`      | Регистрационный номер с нормализацией похожих букв         | `А 123 ВС 77`    |
 | `Form.Document.BankAccount`      | Расчётный счёт (20 цифр)                                   | 20 цифр          |
 | `Form.Document.CorrAccount`      | Корр. счёт (20 цифр, начинается с "301")                   | 20 цифр          |
 | `Form.Document.ForeignPassport`  | Загранпаспорт (серия 2 + номер 7)                          | `99 9999999`     |
@@ -1082,6 +1083,34 @@ redaction-слоя на всю форму пока нет), `children` (обяз
 ---
 
 **Последнее обновление:** 2026-04-04
+
+## Form.Document.PlateNumber
+
+Поле Chakra хранит номер без пробелов. Ввод `A 123 BC 77` сохраняется как `А123ВС77`,
+а в поле отображается `А 123 ВС 77`. Регион состоит из двух или трёх цифр.
+Неподдерживаемые символы остаются видимыми с предупреждением формата.
+
+```tsx
+import { Form } from '@letar/forms'
+import { zRu } from '@letar/forms/validators/ru'
+import { z } from 'zod/v4'
+
+const schema = z.object({ plate: zRu.plateNumber() })
+
+<Form schema={schema} initialValue={{ plate: '' }} onSubmit={save}>
+  <Form.Document.PlateNumber name="plate" label="Госномер" />
+  <Form.Button.Submit>Сохранить</Form.Button.Submit>
+</Form>
+```
+
+Для запрета отправки некорректного номера используйте схему `zRu.plateNumber()`.
+Она проверяет форму записи. Другие адаптеры могут использовать валидатор и нормализатор из ядра.
+
+При замене отдельного контролируемого ввода сверяйте контракты `value` и `onChange`.
+Для самостоятельного ввода используйте нормализатор ядра, а для поля внутри `Form` —
+`Form.Document.PlateNumber`. Если локальная обёртка удаляла лишние знаки, обновите обработку
+ошибок на время редактирования. Существующие сохранённые значения требуют отдельной проверки
+перед миграцией.
 
 ## Form.Document.BankDetails
 

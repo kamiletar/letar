@@ -167,6 +167,12 @@ const Schema = z.object({
 <Form.Field.OTPInput name="otp" type="alphanumeric" length={4} />
 ```
 
+## PlateNumber
+
+`Form.Document.PlateNumber` доступен в Chakra-адаптере. Поле показывает
+`А 123 ВС 77` и сохраняет `А123ВС77`. Схема `zRu.plateNumber()` отклоняет
+неполный и некорректный ввод. Регион содержит две или три цифры.
+
 ## EditIntent
 
 **API:** `Form.Field.EditIntent`

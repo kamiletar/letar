@@ -183,6 +183,12 @@ Weekly schedule picker — select working hours for each day.
 <Form.Field.Schedule name="workingHours" />
 ```
 
+## PlateNumber
+
+`Form.Document.PlateNumber` is available in the Chakra adapter. The field displays
+`А 123 ВС 77` while the form stores `А123ВС77`. Use `zRu.plateNumber()` in the form
+schema to reject incomplete or invalid input. The region contains two or three digits.
+
 ## EditIntent
 
 **API:** `Form.Field.EditIntent`

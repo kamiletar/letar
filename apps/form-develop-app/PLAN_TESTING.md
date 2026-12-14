@@ -46,7 +46,7 @@ nx e2e form-develop-app-e2e -- --grep="Schedule"     # По названию
 | `tags-demo.spec.ts`                   | Tags ввод тегов                                                                         |
 | `autocomplete-demo.spec.ts`           | Autocomplete с подсказками                                                              |
 | `numeric-demo.spec.ts`                | NumberInput, Currency, Percentage                                                       |
-| `masked-demo.spec.ts`                 | Phone, MaskedInput с масками                                                            |
+| `masked-demo.spec.ts`                 | Phone, MaskedInput и ввод госномера с проверкой каретки                                 |
 | `advanced-demo.spec.ts`               | Address (выбор, ручная правка, отправка), Duration, DateTimePicker                      |
 | `undo-redo-demo.spec.ts`              | Undo и redo заголовка с сохранением текущего пароля                                     |
 | `provider-autofill-demo.spec.ts`      | Подтверждение банковских и адресных подсказок, конфликты, отмена и ручной режим         |

@@ -40,6 +40,10 @@ const documentErrors = {
     en: 'Passport: 4-digit series followed by a 6-digit number',
     ru: 'Паспорт: серия (4 цифры) + номер (6 цифр)',
   },
+  plateNumberFormat: {
+    en: 'Enter a plate number in the format А123ВС77',
+    ru: 'Введите номер в формате А123ВС77',
+  },
   snilsLength: { en: 'SNILS must contain 11 digits', ru: 'СНИЛС должен содержать 11 цифр' },
   snilsChecksum: { en: 'Invalid SNILS checksum', ru: 'Неверная контрольная сумма СНИЛС' },
 }

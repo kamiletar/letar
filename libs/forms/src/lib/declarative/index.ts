@@ -73,6 +73,7 @@ import {
   FieldSNILS,
 } from './form-fields/document'
 import { BankDetails as FieldBankDetails } from './form-fields/document/bank-details'
+import { PlateNumber } from './form-fields/document/plate-number'
 import { CreditCardField } from './form-fields/specialized/credit-card'
 import { FormFromSchema } from './form-from-schema'
 import { FormGroupDeclarative } from './form-group/form-group-declarative'
@@ -173,6 +174,7 @@ const FormField = {
 
 const FormDocument = {
   BankDetails: FieldBankDetails,
+  PlateNumber,
   INN: FieldINN,
   KPP: FieldKPP,
   OGRN: FieldOGRN,
