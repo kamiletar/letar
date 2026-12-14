@@ -22,7 +22,7 @@
 
 Для работы только над витриной сначала `bun scripts/tasks.mjs show FX-013`. Далее FX-015–024 по порядку доступности после соответствующих FM. Завершив доступное, показать оставшиеся FX и остановиться.
 
-Перед E2E сверить локальный BASE_URL с конфигурацией соответствующего проекта. Примеры ссылок — `apps/form-docs/src/components/scenario-navigation.tsx` и `apps/form-example/src/components/article-link.tsx`. Проверять путь без запроса к внешнему сайту. Синтетические данные, локальная сборка, без публикации.
+Для dev перед E2E в отдельном окне PowerShell задать `$env:BASE_URL='http://localhost:3027'`. В .env витрины PORT=3027, в Playwright по умолчанию 3022. Для локальной production-сборки указать её фактический адрес. Примеры ссылок — `apps/form-docs/src/components/scenario-navigation.tsx` и `apps/form-example/src/components/article-link.tsx`. Проверять путь без запроса к внешнему сайту. Синтетические данные, локальная сборка, без публикации.
 
 ## Forms UX
 
@@ -54,7 +54,7 @@
 
 - Для правок кода начни с падающей проверки. Перед коммитом из корня — `nx run-many -t format --projects=form-example`,
   `nx lint form-example`, `nx typecheck:tsgo form-example`. Карточки текущего раздела относятся к `form-example`.
-- Локальный адрес — `http://localhost:3022`. Перед E2E сверь BASE_URL, setup и `apps/form-example-e2e/playwright.config.ts`.
+- Локальный адрес для E2E задай по [инструкции витрины](#передача-десяти-улучшений). Сверь BASE_URL и `apps/form-example-e2e/playwright.config.ts`.
   Только изолированные данные. Образец — [basic.spec.ts](../../form-example-e2e/src/basic.spec.ts).
   Проверь RU/EN там, где есть локали, ширины 320/390/1366 px, Tab, обе темы и сохранность ввода.
 - Гипотезы проверяй локально. Запиши наблюдение и решение по критерию пробы, включая отрицательный результат.

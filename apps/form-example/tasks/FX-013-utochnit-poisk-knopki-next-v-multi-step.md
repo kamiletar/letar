@@ -24,8 +24,9 @@ updated: 2026-12-14
 ## План
 
 1. В apps/form-example-e2e/src/multi-step.spec.ts воспроизвести strict mode violation с открытой dev-сборкой. Проверить имя кнопки внутри формы.
-2. Ограничить getByRole кнопкой формы с полным именем по выражению /^(Next|Далее)$/i. Не выбирать первую из нескольких кнопок и не отключать Dev Tools.
-3. Выполнить `nx e2e form-example-e2e -- multi-step.spec.ts --project=chromium` в dev и на локальной production-сборке. Повторить в firefox и webkit. В каждом случае найдена одна кнопка формы. Сохранить результат для сопровождения многошаговой формы.
+2. В `apps/form-example/src/app/examples/multi-step/page.tsx` у Form.Steps.Navigation задан `data-assist-id="multi-step.next"`. По умолчанию компонент показывает Next. Сверить совпадение найденной кнопки с этим атрибутом. Второе имя проверить на отдельной локальной фикстуре с кнопками «Далее» и «Open Next.js Dev Tools», без изменения языка сайта.
+3. Ограничить getByRole кнопкой формы с полным именем по выражению /^(Next|Далее)$/i. Не выбирать первую из нескольких кнопок и не отключать Dev Tools.
+4. Для dev в отдельном PowerShell задать `$env:BASE_URL='http://localhost:3027'`, для локальной production-сборки подставить её фактический URL. Выполнить `nx e2e form-example-e2e -- multi-step.spec.ts --project=chromium` в dev и на локальной production-сборке. Повторить в firefox и webkit. В каждом случае найдена одна кнопка формы. Сохранить результат для сопровождения многошаговой формы.
 
 ## Журнал
 

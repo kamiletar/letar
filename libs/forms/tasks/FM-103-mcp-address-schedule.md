@@ -25,7 +25,9 @@ updated: 2026-12-14
 
 ## План
 
-Воспроизвести на сервере из рабочего дерева, сравнить с AddressFieldProps и ScheduleFieldProps. Сначала описать действующий контракт. Новые директивы и реализация полей не требуются.
+1. В `libs/form-mcp/src/server.spec.ts` рядом с тестом Select и Combobox вызвать `get_field_props` через connectedClient для Address и Schedule. Сначала зафиксировать отсутствие ожидаемых имён в props.
+2. Сверить AddressFieldProps из `libs/forms/src/lib/declarative/types/field-types.ts` и ScheduleFieldProps из `form-fields/datetime/field-schedule.tsx` того же каталога declarative. В `libs/form-mcp/src/data/field-props.ts` описать действующие типы и значения по умолчанию. Сверить актуальные результаты FM-066, FM-099 и FM-067 перед описанием ограничений. Новые директивы и изменение полей не входят.
+3. Выполнить `nx test @letar/form-mcp -- server.spec.ts field-code-parity.integration.spec.ts`. В ответе каждого поля проверить свой набор параметров без смешения. Примеры собрать на страницах advanced-demo и fields-demo через `nx run form-develop-app:typecheck:tsgo`.
 
 ## Журнал
 
