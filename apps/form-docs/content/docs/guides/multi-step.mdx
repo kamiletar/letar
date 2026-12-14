@@ -55,10 +55,15 @@ form-level, not a `Field`) with a smaller two-step schema — same mechanics, di
 ## Features
 
 - **`animated`** — smooth transitions between steps
-- **`validateOnNext`** — validates current step before allowing navigation
+- **`validateOnNext`** — blocks Next when a visible field registered on the active step has an error
 - **`Form.Steps.Navigation`** — renders Previous / Next / Submit buttons
 - **Step indicator** — shows progress through steps
 - **Keyboard navigation** — supports arrow keys
+
+Next uses change validation for the registered fields on the active step. Define required input in the schema, for
+example `z.string().trim().min(1)` for names and addresses. Fields from later steps do not block navigation.
+Back preserves the current form values. Submit validates the full schema, including any rules that depend on values
+from multiple steps. Programmatic jumps with `goToStep` bypass the Next check.
 
 ## Navigation button props
 
