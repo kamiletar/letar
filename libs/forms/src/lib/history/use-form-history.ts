@@ -1,8 +1,9 @@
 'use client'
 
 import { deepEqual } from '@letar/forms-core/utils'
-import { useSensitiveFieldRegistry } from '@letar/forms-react'
+import { useDeclarativeFormOptional, useSensitiveFieldRegistry } from '@letar/forms-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { getFileHistoryRoots, resolveHistoryTarget } from './history-target'
 import type { FormHistoryConfig, HistoryEntry, UseFormHistoryResult } from './types'
 
 function addProtectedKeys(keys: Set<string>, paths: readonly string[]): boolean {
@@ -16,7 +17,9 @@ function addProtectedKeys(keys: Set<string>, paths: readonly string[]): boolean 
 
 function withoutProtectedKeys<T>(values: T, keys: ReadonlySet<string>): T {
   if (!values || typeof values !== 'object' || keys.size === 0) { return values }
-  return Object.fromEntries(Object.entries(values).filter(([key]) => !keys.has(key))) as T
+  const entries = Object.entries(values)
+  if (!entries.some(([key]) => keys.has(key))) { return values }
+  return Object.fromEntries(entries.filter(([key]) => !keys.has(key))) as T
 }
 
 function readHistory<T>(key: string, keys: ReadonlySet<string>) {
@@ -90,6 +93,7 @@ export function useFormHistory<T>(
     store: { subscribe: (cb: () => void) => (() => void) | { unsubscribe: () => void } }
     setFieldValue: (field: string, value: unknown) => void
     reset: () => void
+    validateField?: (field: string, cause: 'change') => unknown
   },
   config?: FormHistoryConfig,
 ): UseFormHistoryResult<T> {
@@ -101,6 +105,8 @@ export function useFormHistory<T>(
     keyboard = true,
   } = config ?? {}
   const registry = useSensitiveFieldRegistry()
+  const context = useDeclarativeFormOptional()
+  const dependents = context?.form === form ? context.dependents : undefined
   const store = form.store
   const session = useMemo(() => ({
     store,
@@ -117,10 +123,20 @@ export function useFormHistory<T>(
     // Учитываем новое исключение с первого рендера, до очистки сохранённых снимков.
     const keys = new Set<string>()
     addProtectedKeys(keys, explicitPaths)
-    return active.entries.map((entry) => ({ ...entry, values: withoutProtectedKeys(entry.values, keys) }))
+    return active.entries.map((entry) => {
+      const values = withoutProtectedKeys(entry.values, keys)
+      return values === entry.values ? entry : { ...entry, values }
+    })
   }, [active, explicitPaths])
   const currentIndex = active?.index ?? 0
   const formRef = useRef(form)
+  const committed = useRef<{ session: typeof session; history: HistoryEntry<T>[] } | null>(null)
+  useEffect(() => {
+    committed.current = { session, history }
+    return () => {
+      committed.current = null
+    }
+  }, [session, history])
   useEffect(() => {
     formRef.current = form
   }, [form])
@@ -151,6 +167,11 @@ export function useFormHistory<T>(
     if (explicitPaths) { protect(explicitPaths) }
   }, [explicitPaths, protect])
 
+  const syncProtection = useCallback(() => {
+    if (registry) { protect(registry.getSnapshot()) }
+    protect(getFileHistoryRoots(formRef.current.state.values))
+  }, [protect, registry])
+
   useEffect(() => {
     const updateRegisteredPaths = () => {
       if (registry) { protect(registry.getSnapshot()) }
@@ -159,7 +180,7 @@ export function useFormHistory<T>(
     // Дочерние поля регистрируют защищённые пути в эффектах. Читаем хранилище
     // и создаём первый снимок после их регистрации и после гидратации.
     const initialize = setTimeout(() => {
-      updateRegisteredPaths()
+      syncProtection()
       const restored = session.persist ? readHistory<T>(session.persistKey, session.protectedKeys) : undefined
       setState({ session, ...(restored ?? { entries: [snapshot()], index: 0 }) })
     }, 0)
@@ -167,7 +188,7 @@ export function useFormHistory<T>(
       clearTimeout(initialize)
       unsubscribe?.()
     }
-  }, [protect, registry, session, snapshot])
+  }, [protect, registry, session, snapshot, syncProtection])
 
   useEffect(() => {
     if (!state || state.session !== session || !session.persist) { return }
@@ -190,7 +211,7 @@ export function useFormHistory<T>(
     if (!ready) { return }
     const subscription = session.store.subscribe(() => {
       session.schedule(() => {
-        if (registry) { protect(registry.getSnapshot()) }
+        syncProtection()
         const entry = snapshot()
         setState((previous) => {
           if (previous?.session !== session) { return previous }
@@ -205,29 +226,83 @@ export function useFormHistory<T>(
       if (typeof subscription === 'function') { subscription() }
       else { subscription.unsubscribe() }
     }
-  }, [ready, session, debounceMs, maxHistory, registry, protect, snapshot])
+  }, [ready, session, debounceMs, maxHistory, snapshot, syncProtection])
 
   const moveTo = useCallback((index: number) => {
     const entry = history[index]
     if (!entry) { return }
-    if (registry) { protect(registry.getSnapshot()) }
+    syncProtection()
     session.apply(() => {
-      const values = withoutProtectedKeys(entry.values, session.protectedKeys) as Record<string, unknown>
-      for (const [key, value] of Object.entries(values)) {
-        form.setFieldValue(key, value)
+      const write = () => {
+        const values = withoutProtectedKeys(entry.values, session.protectedKeys) as Record<string, unknown>
+        for (const [key, value] of Object.entries(values)) {
+          form.setFieldValue(key, structuredClone(value))
+        }
       }
+      if (dependents) { dependents.suppress(write) }
+      else { write() }
     })
     setState((previous) => previous?.session === session ? { ...previous, index } : previous)
-  }, [form, history, protect, registry, session])
+  }, [dependents, form, history, session, syncProtection])
 
   const undo = useCallback(() => moveTo(currentIndex - 1), [currentIndex, moveTo])
   const redo = useCallback(() => moveTo(currentIndex + 1), [currentIndex, moveTo])
   const clear = useCallback(() => {
     if (!ready) { return }
-    if (registry) { protect(registry.getSnapshot()) }
+    syncProtection()
     session.cancel()
     setState({ session, entries: [snapshot()], index: 0 })
-  }, [protect, ready, registry, session, snapshot])
+  }, [ready, session, snapshot, syncProtection])
+
+  const protectedForComparison = useCallback(() => {
+    const excluded = new Set(session.protectedKeys)
+    if (explicitPaths) { addProtectedKeys(excluded, explicitPaths) }
+    if (registry) { addProtectedKeys(excluded, registry.getSnapshot()) }
+    return excluded
+  }, [explicitPaths, registry, session])
+
+  const comparePath: UseFormHistoryResult<T>['comparePath'] = useCallback((target, baseline) => {
+    if (!ready) { return { status: 'unavailable' } }
+    const excluded = protectedForComparison()
+    const current = resolveHistoryTarget(form.state.values, target, excluded)
+    const saved = resolveHistoryTarget(baseline, target, excluded)
+    if (!current || !saved) { return { status: 'unavailable' } }
+    return {
+      status: deepEqual(current.value, saved.value) ? 'unchanged' : 'changed',
+      current: structuredClone(current.value),
+      saved: structuredClone(saved.value),
+    }
+  }, [form, protectedForComparison, ready])
+
+  const restorePath: UseFormHistoryResult<T>['restorePath'] = useCallback(async (target, entry, options) => {
+    const latest = committed.current
+    if (latest?.session !== session || !latest.history.includes(entry)) { return { status: 'unavailable' } }
+    const currentForm = formRef.current
+    const excluded = protectedForComparison()
+    const current = resolveHistoryTarget(currentForm.state.values, target, excluded)
+    const saved = resolveHistoryTarget(entry.values, target, excluded)
+    if (!current || !saved) { return { status: 'unavailable' } }
+    if (deepEqual(current.value, saved.value)) { return { status: 'unchanged' } }
+
+    syncProtection()
+    const before = snapshot()
+    session.apply(() => {
+      const write = () => currentForm.setFieldValue(current.path, structuredClone(saved.value))
+      if (dependents) { dependents.suppress(write) }
+      else { write() }
+    })
+    const after = snapshot()
+    setState((previous) => {
+      if (previous?.session !== session) { return previous }
+      const entries = previous.entries.slice(0, previous.index + 1)
+      if (!deepEqual(entries.at(-1)?.values, before.values)) { entries.push(before) }
+      entries.push(after)
+      const retained = entries.slice(-Math.max(1, maxHistory))
+      return { session, entries: retained, index: retained.length - 1 }
+    })
+    await Promise.all(options?.revalidate?.map((field) => currentForm.validateField?.(field, 'change')) ?? [])
+    return { status: 'restored' }
+  }, [dependents, maxHistory, protectedForComparison, session, snapshot, syncProtection])
 
   // Keyboard shortcuts
   useEffect(() => {
@@ -263,5 +338,7 @@ export function useFormHistory<T>(
     historyLength: history.length,
     clear,
     history,
+    comparePath,
+    restorePath,
   }
 }

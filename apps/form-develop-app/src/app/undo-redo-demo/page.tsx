@@ -1,6 +1,7 @@
 'use client'
 
 import { Box, Code, Heading, Text, VStack } from '@chakra-ui/react'
+import { HistoryCompareExample } from '@forms-demo/history-restore-demo'
 import { Form, HistoryControls, useDeclarativeForm, useFormHistory } from '@letar/forms'
 import { DemoPageLayout } from '../_components'
 
@@ -32,6 +33,8 @@ export default function UndoRedoDemoPage() {
             <HistoryFields />
           </Form>
         </Box>
+
+        <HistoryCompareExample />
 
         <Box>
           <Heading size="md" mb={3}>

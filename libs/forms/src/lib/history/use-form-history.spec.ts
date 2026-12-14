@@ -19,9 +19,16 @@ function createMockForm<T>(initialValues: T) {
         return () => listeners.delete(cb)
       },
     },
-    setFieldValue: (field: string, value: unknown) => {
-      ;(values as Record<string, unknown>)[field] = value
-    },
+    setFieldValue: vi.fn((field: string, value: unknown) => {
+      const parts = field.replace(/\[(\d+)\]/g, '.$1').split('.')
+      const key = parts.pop()!
+      let parent = values as Record<string, unknown>
+      for (const part of parts) {
+        parent = parent[part] as Record<string, unknown>
+      }
+      parent[key] = value
+    }),
+    validateField: vi.fn(),
     reset: () => {
       values = { ...initialValues } as T
     },
@@ -180,5 +187,113 @@ describe('useFormHistory types', () => {
     const form = createMockForm({ name: '', email: '' })
     form.setFieldValue('name', 'John')
     expect(form.state.values.name).toBe('John')
+  })
+})
+
+describe('выборочное восстановление истории формы', () => {
+  it('сравнивает с сохранённым значением и восстанавливает только выбранный путь по ключу после сортировки', async () => {
+    vi.useFakeTimers()
+    const saved = {
+      title: 'Сохранённая запись',
+      rows: [{ id: 'a', name: 'А', note: 'a' }, { id: 'b', name: 'Б', note: 'b' }],
+    }
+    const form = createMockForm(saved)
+    const { result, unmount } = renderHook(() => useFormHistory(form, { debounceMs: 20 }))
+    try {
+      await act(async () => vi.advanceTimersByTimeAsync(1))
+      const version = result.current.history[0]
+      const target = { arrayPath: 'rows', keyField: 'id', key: 'a', path: 'name' }
+      act(() => {
+        form._setValues({
+          title: 'Правка заголовка',
+          rows: [saved.rows[1], { id: 'a', name: 'Правка А', note: 'Соседняя правка' }],
+        })
+        form._notify()
+      })
+      expect(result.current.comparePath(target, saved)).toEqual({
+        status: 'changed',
+        current: 'Правка А',
+        saved: 'А',
+      })
+
+      await act(async () => {
+        await expect(result.current.restorePath(target, version, { revalidate: ['rows[1].note'] }))
+          .resolves.toEqual({ status: 'restored' })
+      })
+      expect(form.setFieldValue).toHaveBeenCalledExactlyOnceWith('rows[1].name', 'А')
+      expect(form.validateField).toHaveBeenCalledExactlyOnceWith('rows[1].note', 'change')
+      expect(form.state.values).toEqual({
+        title: 'Правка заголовка',
+        rows: [saved.rows[1], { id: 'a', name: 'А', note: 'Соседняя правка' }],
+      })
+      expect(result.current.comparePath(target, saved)).toEqual({ status: 'unchanged', current: 'А', saved: 'А' })
+      expect(result.current.comparePath('title', saved).status).toBe('changed')
+
+      act(() => result.current.undo())
+      expect(form.state.values.rows[1]).toEqual({ id: 'a', name: 'Правка А', note: 'Соседняя правка' })
+      act(() => result.current.redo())
+      expect(form.state.values.rows[1]).toEqual({ id: 'a', name: 'А', note: 'Соседняя правка' })
+    } finally {
+      unmount()
+      vi.useRealTimers()
+    }
+  })
+
+  it('отклоняет числовой индекс, пропавший или повторяющийся ключ и снимок другой записи', async () => {
+    vi.useFakeTimers()
+    const saved = { rows: [{ id: 'a', name: 'Первая запись' }] }
+    const form = createMockForm(saved)
+    const { result, rerender, unmount } = renderHook(
+      ({ key }) => useFormHistory(form, { persistKey: key }),
+      { initialProps: { key: 'record-one' } },
+    )
+    try {
+      await act(async () => vi.advanceTimersByTimeAsync(1))
+      const first = result.current.history[0]
+      const beforeSwitch = result.current.restorePath
+      const target = { arrayPath: 'rows', keyField: 'id', key: 'a', path: 'name' }
+      expect(result.current.comparePath('rows.0.name', saved)).toEqual({ status: 'unavailable' })
+      form._setValues({ rows: [{ id: 'b', name: 'Другая строка' }] })
+      await expect(beforeSwitch(target, first)).resolves.toEqual({ status: 'unavailable' })
+      form._setValues({ rows: [{ id: 'a', name: 'А' }, { id: 'a', name: 'А2' }] })
+      await expect(beforeSwitch(target, first)).resolves.toEqual({ status: 'unavailable' })
+      expect(result.current.comparePath(target, saved)).toEqual({ status: 'unavailable' })
+
+      form._setValues({ rows: [{ id: 'a', name: 'Вторая запись' }] })
+      rerender({ key: 'record-two' })
+      await act(async () => vi.advanceTimersByTimeAsync(1))
+      await expect(beforeSwitch(target, first)).resolves.toEqual({ status: 'unavailable' })
+      await expect(result.current.restorePath(target, first)).resolves.toEqual({ status: 'unavailable' })
+      expect(form.setFieldValue).not.toHaveBeenCalled()
+      expect(form.state.values.rows[0].name).toBe('Вторая запись')
+    } finally {
+      unmount()
+      vi.useRealTimers()
+    }
+  })
+
+  it('отказывает для защищённых групп и значений с файлами до сравнения и восстановления', async () => {
+    vi.useFakeTimers()
+    const saved = {
+      title: 'Черновик',
+      access: { note: 'Закрытая группа', secret: 'synthetic-secret' },
+      upload: { label: 'Файл', file: new File(['synthetic-file'], 'example.txt') },
+    }
+    const form = createMockForm(saved)
+    const { result, unmount } = renderHook(() => useFormHistory(form, { sensitivePaths: ['access.secret'] }))
+    try {
+      await act(async () => vi.advanceTimersByTimeAsync(1))
+      const version = result.current.history[0]
+      expect(result.current.comparePath('access.note', saved)).toEqual({ status: 'unavailable' })
+      expect(result.current.comparePath('upload', saved)).toEqual({ status: 'unavailable' })
+      expect(result.current.comparePath('__proto__', saved)).toEqual({ status: 'unavailable' })
+      await expect(result.current.restorePath('access', version)).resolves.toEqual({ status: 'unavailable' })
+      await expect(result.current.restorePath('upload', version)).resolves.toEqual({ status: 'unavailable' })
+      expect(JSON.stringify(result.current.history)).not.toContain('synthetic-secret')
+      expect(form.setFieldValue).not.toHaveBeenCalled()
+    } finally {
+      unmount()
+      vi.useRealTimers()
+    }
   })
 })

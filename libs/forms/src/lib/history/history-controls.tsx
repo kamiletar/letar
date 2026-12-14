@@ -6,7 +6,7 @@ import type { UseFormHistoryResult } from './types'
 
 export interface HistoryControlsProps {
   /** Результат useFormHistory */
-  history: UseFormHistoryResult
+  history: Pick<UseFormHistoryResult, 'undo' | 'redo' | 'canUndo' | 'canRedo' | 'currentIndex' | 'historyLength'>
   /** Показать счётчик (N/M) */
   showCounter?: boolean
   /** Размер кнопок */

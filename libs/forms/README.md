@@ -467,6 +467,9 @@ applyServerErrors(form, mapped)
 <FormDependsOn field="type" cases={{ person: <PersonFields />, company: <CompanyFields /> }} />
 ```
 
+Для сравнения с последним сохранением и восстановления одного поля по стабильному ключу
+используйте `comparePath` и `restorePath`. Описание и ограничения приведены в [истории формы](./docs/history.md).
+
 ---
 
 ## Установка

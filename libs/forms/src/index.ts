@@ -346,7 +346,16 @@ export type {
 
 // Form History (Undo/Redo)
 export { HistoryControls, useFormHistory } from './lib/history'
-export type { FormHistoryConfig, HistoryControlsProps, HistoryEntry, UseFormHistoryResult } from './lib/history'
+export type {
+  FormHistoryComparison,
+  FormHistoryConfig,
+  FormHistoryRestoreOptions,
+  FormHistoryRestoreResult,
+  FormHistoryTarget,
+  HistoryControlsProps,
+  HistoryEntry,
+  UseFormHistoryResult,
+} from './lib/history'
 
 export { useFormStoreSubscribe } from './lib/utils'
 

@@ -295,25 +295,31 @@ await run(() => createUser(data))`,
     name: 'undo-redo' as FormPattern,
     title: 'Undo/Redo Form',
     description:
-      'Ctrl+Z/Ctrl+Y history for forms. Debounced snapshots, keyboard shortcuts, optional sessionStorage persistence.',
-    example: `import { HistoryControls, useFormHistory } from '@letar/forms'
+      'Debounced form history, keyboard shortcuts and optional sessionStorage persistence. Use comparePath to compare '
+      + 'one field with the last saved record and restorePath to restore it from a snapshot. Match array rows by a '
+      + 'unique stable key. Protected groups and files are excluded.',
+    example: `import { Form, HistoryControls, useDeclarativeForm, useFormHistory } from '@letar/forms'
 
-function ProductEditor() {
-  const form = useDeclarativeForm()
-  const history = useFormHistory(form, {
-    maxHistory: 50,
-    debounceMs: 500,
-    keyboard: true,
-  })
+type Product = { title: string }
+
+function ProductFields({ saved }: { saved: Product }) {
+  const { form } = useDeclarativeForm()
+  const history = useFormHistory<Product>(form)
+  const comparison = history.comparePath('title', saved)
+  const firstVersion = history.history[0]
 
   return (
-    <Form schema={ProductSchema} onSubmit={save}>
+    <>
       <HistoryControls history={history} showCounter />
       <Form.Field.String name="title" />
-      <Form.Field.Textarea name="description" />
-      <Form.Field.Currency name="price" />
+      {comparison.status === 'changed' && <p>The title has changed.</p>}
+      <button type="button" disabled={!firstVersion} onClick={() => {
+        if (firstVersion) void history.restorePath('title', firstVersion)
+      }}>
+        Restore first title
+      </button>
       <Form.Button.Submit>Save</Form.Button.Submit>
-    </Form>
+    </>
   )
 }`,
   },
