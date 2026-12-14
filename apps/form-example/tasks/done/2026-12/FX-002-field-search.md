@@ -1,17 +1,18 @@
 ---
 id: FX-002
 title: Найти поле по названию или имени компонента
-status: ready
+status: done
 size: M
 area: forms-ux
 priority: 2
 blocked_by:
   - FX-001
-owner: ""
+owner: form-example-dev
 stage: ""
 source: UI/UX-аудит Letar Forms 2026-12-14, маршрут в tasks/README.md
 created: 2026-12-14
 updated: 2026-12-14
+closed: 2026-12-14
 ---
 
 ## Что и зачем
@@ -33,4 +34,8 @@ updated: 2026-12-14
 
 ## Журнал
 
+- 2026-12-14: RED: /examples/all-fields HTTP 200 без Search fields. GREEN: Nx Playwright Chromium 3/3, в 390 px поиск CuRrEnCy даёт два результата, Tab/Enter ставят фокус на нужный input, qqqzzz даёт пустой результат, сброс сохраняет имя. Nx format/lint прошли, typecheck прошёл с --excludeTaskDependencies на уже сгенерированных типах; повторная генерация Prisma конкурировала за общий файл EBUSY.
+
 ## Итог
+
+Добавлены поиск по полям и переход к найденному элементу (FX-002).

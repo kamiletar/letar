@@ -7,9 +7,11 @@
  */
 
 import { PageH1 } from '@/components/page-h1'
-import { Flex, Heading, Link, Separator, Stack, Text } from '@chakra-ui/react'
+import { Box, Button, Flex, Heading, Input, Link, Separator, Stack, Text } from '@chakra-ui/react'
 import { createForm } from '@letar/forms'
+import { getFieldMeta } from '@letar/forms-core/schema'
 import { FieldRichText } from '@letar/forms/rich-text'
+import { type ReactNode, useState } from 'react'
 import { z } from 'zod/v4'
 
 const Form = createForm({ extraFields: { RichText: FieldRichText } })
@@ -207,6 +209,141 @@ const cityByCountry: Record<string, Array<{ value: string; label: string }>> = {
   ],
 }
 
+type FieldName = keyof z.infer<typeof Schema>
+type FieldGroup = keyof typeof fieldGroups
+
+const fieldsByGroup = {
+  'text-fields': {
+    name: 'String',
+    bio: 'Textarea',
+    password: 'Password',
+    securePassword: 'PasswordStrength',
+    nickname: 'Editable',
+    passport: 'MaskedInput',
+    content: 'RichText',
+    slug: 'Slug',
+  },
+  'number-fields': {
+    quantity: 'Number',
+    itemCount: 'NumberInput',
+    volume: 'Slider',
+    price: 'Currency',
+    priceKopecks: 'Currency',
+    discount: 'Percentage',
+    annualRateBps: 'Percentage',
+    rating: 'Rating',
+  },
+  'selection-fields': {
+    framework: 'Select',
+    status: 'NativeSelect',
+    search: 'Combobox',
+    cityAutocomplete: 'Autocomplete',
+    listboxChoice: 'Listbox',
+    plan: 'RadioGroup',
+    tier: 'RadioCard',
+    size: 'SegmentedGroup',
+    country: 'Select',
+    cascadeCity: 'Select',
+  },
+  'boolean-multi-select': { agree: 'Checkbox', notifications: 'Switch', features: 'CheckboxCard', tags: 'Tags' },
+  'date-time': {
+    birthday: 'Date',
+    time: 'Time',
+    period: 'DateRange',
+    appointmentAt: 'DateTimePicker',
+    workDuration: 'Duration',
+    schedule: 'Schedule',
+  },
+  'auto-field': { autoField: 'Auto' },
+  specialized: {
+    phone: 'Phone',
+    address: 'Address',
+    city: 'City',
+    pin: 'PinInput',
+    otp: 'OTPInput',
+    color: 'ColorPicker',
+    files: 'FileUpload',
+  },
+} satisfies Record<FieldGroup, Partial<Record<FieldName, keyof typeof Form.Field>>>
+
+const fieldIndex = Object.entries(fieldsByGroup).flatMap(([group, fields]) =>
+  Object.entries(fields).map(([field, api]) => ({
+    id: `field-${field}`,
+    label: getFieldMeta(Schema, field).ui?.title ?? api,
+    api,
+    group: fieldGroups[group as FieldGroup],
+  }))
+)
+
+function FieldExample({ name, children }: { name: FieldName; children: ReactNode }) {
+  return <Box id={`field-${name}`} tabIndex={-1} scrollMarginTop="4">{children}</Box>
+}
+
+function FieldSearch() {
+  const [query, setQuery] = useState('')
+  const term = query.trim().toLowerCase()
+  const results = term ? fieldIndex.filter(({ label, api }) => `${label} ${api}`.toLowerCase().includes(term)) : []
+
+  return (
+    <Stack gap={2}>
+      <label htmlFor="field-search">Search fields</label>
+      <Flex gap={2}>
+        <Input
+          id="field-search"
+          value={query}
+          onChange={(event) => setQuery(event.target.value)}
+          placeholder="Currency, Slider…"
+        />
+        <Button
+          type="button"
+          variant="outline"
+          disabled={!query}
+          onClick={() => {
+            setQuery('')
+            document.getElementById('field-search')?.focus()
+          }}
+        >
+          Clear search
+        </Button>
+      </Flex>
+      {term && (
+        <Text role="status" color="fg.muted">
+          {results.length === 0 ? 'No matching fields' : `${results.length} matching fields`}
+        </Text>
+      )}
+      {results.length > 0 && (
+        <Stack asChild gap={1} pl={5}>
+          <ul>
+            {results.map(({ id, label, group }) => (
+              <li key={id}>
+                <Link
+                  colorPalette="blue"
+                  href={`#${id}`}
+                  onClick={() => {
+                    requestAnimationFrame(() => {
+                      const wrapper = document.getElementById(id)
+                      const control = wrapper?.querySelector<HTMLElement>(
+                        'input:not([type="hidden"]):not([tabindex="-1"]), textarea, select, [contenteditable="true"], button:not([tabindex="-1"])',
+                      )
+                      const target = control ?? wrapper
+                      target?.focus({ preventScroll: true })
+                    })
+                  }}
+                >
+                  {label}{' '}
+                  <Text asChild color="fg.muted" fontSize="sm">
+                    <span>· {group}</span>
+                  </Text>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </Stack>
+      )}
+    </Stack>
+  )
+}
+
 export default function AllFieldsPage() {
   return (
     <Stack gap={6}>
@@ -217,14 +354,18 @@ export default function AllFieldsPage() {
         </Text>
       </div>
 
-      <Stack as="nav" aria-label="Field groups" id="field-groups" tabIndex={-1} gap={2}>
-        <Heading size="sm">Field groups</Heading>
-        <Flex gapX={4} gapY={2} wrap="wrap">
-          {Object.entries(fieldGroups).map(([id, title]) => (
-            <Link key={id} href={`#${id}`} colorPalette="blue" fontSize="sm">{title}</Link>
-          ))}
-        </Flex>
+      <Stack asChild gap={2}>
+        <nav aria-label="Field groups" id="field-groups" tabIndex={-1}>
+          <Heading size="sm">Field groups</Heading>
+          <Flex gapX={4} gapY={2} wrap="wrap">
+            {Object.entries(fieldGroups).map(([id, title]) => (
+              <Link key={id} href={`#${id}`} colorPalette="blue" fontSize="sm">{title}</Link>
+            ))}
+          </Flex>
+        </nav>
       </Stack>
+
+      <FieldSearch />
 
       <Form
         schema={Schema}
@@ -286,88 +427,176 @@ export default function AllFieldsPage() {
         <Stack gap={4}>
           {/* === ТЕКСТОВЫЕ (8) === */}
           <FieldGroupHeading group="text-fields" />
-          <Form.Field.String name="name" />
-          <Form.Field.Textarea name="bio" />
-          <Form.Field.Password name="password" />
-          <Form.Field.PasswordStrength name="securePassword" />
-          <Form.Field.Editable name="nickname" />
-          <Form.Field.MaskedInput
-            name="passport"
-            mask="99 99 999999"
-            formatDescription="10 digits, e.g. 12 34 567890"
-          />
-          <Form.Field.RichText name="content" minHeight="120px" />
-          <Form.Field.Slug name="slug" source="name" />
+          <FieldExample name="name">
+            <Form.Field.String name="name" />
+          </FieldExample>
+          <FieldExample name="bio">
+            <Form.Field.Textarea name="bio" />
+          </FieldExample>
+          <FieldExample name="password">
+            <Form.Field.Password name="password" />
+          </FieldExample>
+          <FieldExample name="securePassword">
+            <Form.Field.PasswordStrength name="securePassword" />
+          </FieldExample>
+          <FieldExample name="nickname">
+            <Form.Field.Editable name="nickname" />
+          </FieldExample>
+          <FieldExample name="passport">
+            <Form.Field.MaskedInput
+              name="passport"
+              mask="99 99 999999"
+              formatDescription="10 digits, e.g. 12 34 567890"
+            />
+          </FieldExample>
+          <FieldExample name="content">
+            <Form.Field.RichText name="content" minHeight="120px" />
+          </FieldExample>
+          <FieldExample name="slug">
+            <Form.Field.Slug name="slug" source="name" />
+          </FieldExample>
 
           <Separator />
 
           {/* === ЧИСЛОВЫЕ (6) === */}
           <FieldGroupHeading group="number-fields" />
-          <Form.Field.Number name="quantity" />
-          <Form.Field.NumberInput name="itemCount" min={0} max={999} step={1} />
-          <Form.Field.Slider name="volume" />
-          <Form.Field.Currency name="price" />
-          <Form.Field.Currency name="priceKopecks" minorUnitScale={100} />
-          <Form.Field.Percentage name="discount" />
-          <Form.Field.Percentage name="annualRateBps" min={0} max={10000} decimalScale={1} minorUnitScale={100} />
-          <Form.Field.Rating name="rating" />
+          <FieldExample name="quantity">
+            <Form.Field.Number name="quantity" />
+          </FieldExample>
+          <FieldExample name="itemCount">
+            <Form.Field.NumberInput name="itemCount" min={0} max={999} step={1} />
+          </FieldExample>
+          <FieldExample name="volume">
+            <Form.Field.Slider name="volume" />
+          </FieldExample>
+          <FieldExample name="price">
+            <Form.Field.Currency name="price" />
+          </FieldExample>
+          <FieldExample name="priceKopecks">
+            <Form.Field.Currency name="priceKopecks" minorUnitScale={100} />
+          </FieldExample>
+          <FieldExample name="discount">
+            <Form.Field.Percentage name="discount" />
+          </FieldExample>
+          <FieldExample name="annualRateBps">
+            <Form.Field.Percentage name="annualRateBps" min={0} max={10000} decimalScale={1} minorUnitScale={100} />
+          </FieldExample>
+          <FieldExample name="rating">
+            <Form.Field.Rating name="rating" />
+          </FieldExample>
 
           <Separator />
 
           {/* === ВЫБОР (10) === */}
           <FieldGroupHeading group="selection-fields" />
-          <Form.Field.Select name="framework" options={frameworkOptions} />
-          <Form.Field.NativeSelect name="status" options={nativeSelectOptions} placeholder="Choose status" />
-          <Form.Field.Combobox name="search" options={searchOptions} />
-          <Form.Field.Autocomplete name="cityAutocomplete" suggestions={citySuggestions} />
-          <Form.Field.Listbox name="listboxChoice" options={listboxOptions} />
-          <Form.Field.RadioGroup name="plan" options={planOptions} orientation="horizontal" />
-          <Form.Field.RadioCard name="tier" options={tierOptions} />
-          <Form.Field.SegmentedGroup name="size" options={sizeOptions} />
-          <Form.Field.Select name="country" options={countryOptions} />
-          <Form.Field.Select
-            name="cascadeCity"
-            dependsOn="country"
-            options={(deps) => cityByCountry[String(deps.country)] ?? []}
-          />
+          <FieldExample name="framework">
+            <Form.Field.Select name="framework" options={frameworkOptions} />
+          </FieldExample>
+          <FieldExample name="status">
+            <Form.Field.NativeSelect name="status" options={nativeSelectOptions} placeholder="Choose status" />
+          </FieldExample>
+          <FieldExample name="search">
+            <Form.Field.Combobox name="search" options={searchOptions} />
+          </FieldExample>
+          <FieldExample name="cityAutocomplete">
+            <Form.Field.Autocomplete name="cityAutocomplete" suggestions={citySuggestions} />
+          </FieldExample>
+          <FieldExample name="listboxChoice">
+            <Form.Field.Listbox name="listboxChoice" options={listboxOptions} />
+          </FieldExample>
+          <FieldExample name="plan">
+            <Form.Field.RadioGroup name="plan" options={planOptions} orientation="horizontal" />
+          </FieldExample>
+          <FieldExample name="tier">
+            <Form.Field.RadioCard name="tier" options={tierOptions} />
+          </FieldExample>
+          <FieldExample name="size">
+            <Form.Field.SegmentedGroup name="size" options={sizeOptions} />
+          </FieldExample>
+          <FieldExample name="country">
+            <Form.Field.Select name="country" options={countryOptions} />
+          </FieldExample>
+          <FieldExample name="cascadeCity">
+            <Form.Field.Select
+              name="cascadeCity"
+              dependsOn="country"
+              options={(deps) => cityByCountry[String(deps.country)] ?? []}
+            />
+          </FieldExample>
 
           <Separator />
 
           {/* === БУЛЕВЫ И МУЛЬТИВЫБОР (4) === */}
           <FieldGroupHeading group="boolean-multi-select" />
-          <Form.Field.Checkbox name="agree" />
-          <Form.Field.Switch name="notifications" />
-          <Form.Field.CheckboxCard name="features" options={featureOptions} />
-          <Form.Field.Tags name="tags" />
+          <FieldExample name="agree">
+            <Form.Field.Checkbox name="agree" />
+          </FieldExample>
+          <FieldExample name="notifications">
+            <Form.Field.Switch name="notifications" />
+          </FieldExample>
+          <FieldExample name="features">
+            <Form.Field.CheckboxCard name="features" options={featureOptions} />
+          </FieldExample>
+          <FieldExample name="tags">
+            <Form.Field.Tags name="tags" />
+          </FieldExample>
 
           <Separator />
 
           {/* === ДАТА И ВРЕМЯ (6) === */}
           <FieldGroupHeading group="date-time" />
-          <Form.Field.Date name="birthday" />
-          <Form.Field.Time name="time" />
-          <Form.Field.DateRange name="period" />
-          <Form.Field.DateTimePicker name="appointmentAt" />
-          <Form.Field.Duration name="workDuration" />
-          <Form.Field.Schedule name="schedule" />
+          <FieldExample name="birthday">
+            <Form.Field.Date name="birthday" />
+          </FieldExample>
+          <FieldExample name="time">
+            <Form.Field.Time name="time" />
+          </FieldExample>
+          <FieldExample name="period">
+            <Form.Field.DateRange name="period" />
+          </FieldExample>
+          <FieldExample name="appointmentAt">
+            <Form.Field.DateTimePicker name="appointmentAt" />
+          </FieldExample>
+          <FieldExample name="workDuration">
+            <Form.Field.Duration name="workDuration" />
+          </FieldExample>
+          <FieldExample name="schedule">
+            <Form.Field.Schedule name="schedule" />
+          </FieldExample>
 
           <Separator />
 
           {/* === АВТО (1) === */}
           <FieldGroupHeading group="auto-field" />
-          <Form.Field.Auto name="autoField" />
+          <FieldExample name="autoField">
+            <Form.Field.Auto name="autoField" />
+          </FieldExample>
 
           <Separator />
 
           {/* === СПЕЦИАЛИЗИРОВАННЫЕ (7) === */}
           <FieldGroupHeading group="specialized" />
-          <Form.Field.Phone name="phone" />
-          <Form.Field.Address name="address" />
-          <Form.Field.City name="city" />
-          <Form.Field.PinInput name="pin" />
-          <Form.Field.OTPInput name="otp" length={6} />
-          <Form.Field.ColorPicker name="color" />
-          <Form.Field.FileUpload name="files" accept="image/*" maxFiles={3} variant="dropzone" />
+          <FieldExample name="phone">
+            <Form.Field.Phone name="phone" />
+          </FieldExample>
+          <FieldExample name="address">
+            <Form.Field.Address name="address" />
+          </FieldExample>
+          <FieldExample name="city">
+            <Form.Field.City name="city" />
+          </FieldExample>
+          <FieldExample name="pin">
+            <Form.Field.PinInput name="pin" />
+          </FieldExample>
+          <FieldExample name="otp">
+            <Form.Field.OTPInput name="otp" length={6} />
+          </FieldExample>
+          <FieldExample name="color">
+            <Form.Field.ColorPicker name="color" />
+          </FieldExample>
+          <FieldExample name="files">
+            <Form.Field.FileUpload name="files" accept="image/*" maxFiles={3} variant="dropzone" />
+          </FieldExample>
 
           <Form.DebugValues showInProduction />
           <Form.Button.Submit>Submit all fields</Form.Button.Submit>
