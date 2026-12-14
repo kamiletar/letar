@@ -1,18 +1,19 @@
 ---
 id: FD-008
 title: Согласовать всю страницу установки с выбранным адаптером
-status: ready
+status: done
 size: S
 area: forms-ux
 priority: 1
 blocked_by:
   - FD-006
   - FD-007
-owner: ""
+owner: form-docs-dev
 stage: ""
 source: UI/UX-аудит Letar Forms 2026-12-14, маршрут в tasks/README.md
 created: 2026-12-14
 updated: 2026-12-14
+closed: 2026-12-14
 ---
 
 ## Что и зачем
@@ -34,4 +35,8 @@ updated: 2026-12-14
 
 ## Журнал
 
+- 2026-12-14: Исходная проверка FD-006 показала одну команду React Chakra при отсутствии передачи ключа стека. Chromium localhost:3020, RU 320 dark и EN 1366 light: переход от Angular на поле Number к установке, все шесть пакетов, соответствующие требования и ссылки, Chakra только в её ветке, 18/18 сочетаний менеджера и адаптера на каждую локаль. Quick Start переносит выбранный ключ, назад и reload сохраняют его. Скриншоты .claude/artifacts/forms-ux/install/fd-008-*.png. Целевой dprint и git diff --check прошли.
+
 ## Итог
+
+Установка согласована с ключом адаптера, копирование и переход в Quick Start проверены для обеих локалей.
