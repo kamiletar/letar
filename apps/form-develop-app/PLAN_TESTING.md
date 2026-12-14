@@ -41,7 +41,7 @@ nx e2e form-develop-app-e2e -- --grep="Schedule"     # По названию
 | `file-upload-demo.spec.ts`            | FileUpload (button, dropzone, input)                                                    |
 | `rich-text-demo.spec.ts`              | RichText (Tiptap) редактор                                                              |
 | `when-demo.spec.ts`                   | Form.When условный рендеринг                                                            |
-| `steps-demo.spec.ts`                  | Form.Steps мультистеп формы                                                             |
+| `steps-demo.spec.ts`                  | Form.Steps, живая визитка, возврат из сводки и одно подтверждение                       |
 | `date-range-demo.spec.ts`             | DateRange с пресетами                                                                   |
 | `tags-demo.spec.ts`                   | Tags ввод тегов                                                                         |
 | `autocomplete-demo.spec.ts`           | Autocomplete с подсказками                                                              |

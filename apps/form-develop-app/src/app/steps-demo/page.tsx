@@ -3,6 +3,8 @@
 import { Box, Card, Container, Heading, Stack, Text, VStack } from '@chakra-ui/react'
 import { Form, FormReadOnlyView } from '@letar/forms'
 import { z } from 'zod/v4'
+import { projectRecipient, recipientLabels } from './recipient-projection'
+import { RecipientReview } from './recipient-review'
 
 // Schema for multi-step form
 const RegistrationSchema = z.object({
@@ -58,21 +60,10 @@ function RecipientPreview() {
                   const recipient = recipients[0]
                   if (!recipient) { return null }
 
-                  const publicFields = {
-                    name: recipient.name,
-                    method: recipient.method === 'pickup' ? 'Самовывоз' : 'Доставка',
-                    amount: recipient.amount,
-                    ...(showComment ? { comment: recipient.comment.trim() || 'Не указано' } : {}),
-                  }
                   return (
                     <FormReadOnlyView
-                      data={publicFields}
-                      labels={{
-                        name: 'Получатель',
-                        method: 'Способ получения',
-                        amount: 'Количество',
-                        comment: 'Комментарий',
-                      }}
+                      data={projectRecipient(recipient, showComment)}
+                      labels={recipientLabels}
                     />
                   )
                 }}
@@ -199,6 +190,7 @@ export default function StepsDemoPage() {
           </Card.Body>
         </Card.Root>
         <RecipientPreview />
+        <RecipientReview />
       </VStack>
     </Container>
   )
