@@ -1,17 +1,18 @@
 ---
 id: FX-003
 title: Показать значения рядом с выбранной группой полей
-status: ready
+status: done
 size: M
 area: forms-ux
 priority: 2
 blocked_by:
   - FX-001
-owner: ""
+owner: form-example-dev
 stage: ""
 source: UI/UX-аудит Letar Forms 2026-12-14, маршрут в tasks/README.md
 created: 2026-12-14
 updated: 2026-12-14
+closed: 2026-12-14
 ---
 
 ## Что и зачем
@@ -33,4 +34,8 @@ updated: 2026-12-14
 
 ## Журнал
 
+- 2026-12-14: RED: /examples/all-fields HTTP 200 без Group values. GREEN: Chromium 390 px: Number=23 виден в соседней панели в текущем viewport, фокус остаётся в input; сворачивание и повторное открытие сохраняют результат, общий JSON совпадает, password замаскирован в обоих выводах. Панель оставлена. Nx format/lint/typecheck:tsgo прошли с уже сгенерированным Prisma клиентом.
+
 ## Итог
+
+В каталоге появился сворачиваемый предпросмотр группы и маскирование чувствительных полей (FX-003).

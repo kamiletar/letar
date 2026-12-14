@@ -266,6 +266,46 @@ const fieldsByGroup = {
   },
 } satisfies Record<FieldGroup, Partial<Record<FieldName, keyof typeof Form.Field>>>
 
+const redactedFields = new Set<string>([
+  'password',
+  'securePassword',
+  'passport',
+  'pin',
+  'otp',
+  'files',
+  'phone',
+  'address',
+])
+const catalogFields = Object.values(fieldsByGroup).flatMap(Object.keys)
+
+function previewValues(values: Record<string, unknown>, fields: string[]) {
+  return JSON.stringify(
+    Object.fromEntries(fields.map((field) => [field, redactedFields.has(field) ? '[hidden]' : values[field]])),
+    null,
+    2,
+  )
+}
+
+function ValuesPreview({ group }: { group?: FieldGroup }) {
+  const fields = group ? Object.keys(fieldsByGroup[group]) : catalogFields
+  return (
+    <Box asChild borderWidth="1px" borderColor="border.muted" borderRadius="md" bg="bg.subtle" p={3}>
+      <details>
+        <Box asChild cursor="pointer" fontWeight="medium">
+          <summary>{group ? `Group values · ${fieldGroups[group]}` : 'All form values'}</summary>
+        </Box>
+        <Form.Subscribe>
+          {(values) => (
+            <Box asChild fontSize="sm" mt={2} maxH="40" overflow="auto" whiteSpace="pre-wrap" wordBreak="break-word">
+              <pre>{previewValues(values, fields)}</pre>
+            </Box>
+          )}
+        </Form.Subscribe>
+      </details>
+    </Box>
+  )
+}
+
 const fieldIndex = Object.entries(fieldsByGroup).flatMap(([group, fields]) =>
   Object.entries(fields).map(([field, api]) => ({
     id: `field-${field}`,
@@ -422,11 +462,12 @@ export default function AllFieldsPage() {
           color: '#059669',
           files: null,
         }}
-        onSubmit={async (data) => alert(JSON.stringify(data, null, 2))}
+        onSubmit={async (data) => alert(previewValues(data, catalogFields))}
       >
         <Stack gap={4}>
           {/* === ТЕКСТОВЫЕ (8) === */}
           <FieldGroupHeading group="text-fields" />
+          <ValuesPreview group="text-fields" />
           <FieldExample name="name">
             <Form.Field.String name="name" />
           </FieldExample>
@@ -463,6 +504,7 @@ export default function AllFieldsPage() {
           <FieldExample name="quantity">
             <Form.Field.Number name="quantity" />
           </FieldExample>
+          <ValuesPreview group="number-fields" />
           <FieldExample name="itemCount">
             <Form.Field.NumberInput name="itemCount" min={0} max={999} step={1} />
           </FieldExample>
@@ -489,6 +531,7 @@ export default function AllFieldsPage() {
 
           {/* === ВЫБОР (10) === */}
           <FieldGroupHeading group="selection-fields" />
+          <ValuesPreview group="selection-fields" />
           <FieldExample name="framework">
             <Form.Field.Select name="framework" options={frameworkOptions} />
           </FieldExample>
@@ -528,6 +571,7 @@ export default function AllFieldsPage() {
 
           {/* === БУЛЕВЫ И МУЛЬТИВЫБОР (4) === */}
           <FieldGroupHeading group="boolean-multi-select" />
+          <ValuesPreview group="boolean-multi-select" />
           <FieldExample name="agree">
             <Form.Field.Checkbox name="agree" />
           </FieldExample>
@@ -545,6 +589,7 @@ export default function AllFieldsPage() {
 
           {/* === ДАТА И ВРЕМЯ (6) === */}
           <FieldGroupHeading group="date-time" />
+          <ValuesPreview group="date-time" />
           <FieldExample name="birthday">
             <Form.Field.Date name="birthday" />
           </FieldExample>
@@ -568,6 +613,7 @@ export default function AllFieldsPage() {
 
           {/* === АВТО (1) === */}
           <FieldGroupHeading group="auto-field" />
+          <ValuesPreview group="auto-field" />
           <FieldExample name="autoField">
             <Form.Field.Auto name="autoField" />
           </FieldExample>
@@ -576,6 +622,7 @@ export default function AllFieldsPage() {
 
           {/* === СПЕЦИАЛИЗИРОВАННЫЕ (7) === */}
           <FieldGroupHeading group="specialized" />
+          <ValuesPreview group="specialized" />
           <FieldExample name="phone">
             <Form.Field.Phone name="phone" />
           </FieldExample>
@@ -598,7 +645,7 @@ export default function AllFieldsPage() {
             <Form.Field.FileUpload name="files" accept="image/*" maxFiles={3} variant="dropzone" />
           </FieldExample>
 
-          <Form.DebugValues showInProduction />
+          <ValuesPreview />
           <Form.Button.Submit>Submit all fields</Form.Button.Submit>
         </Stack>
       </Form>
