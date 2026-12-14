@@ -31,6 +31,9 @@ const workspace = join(sandbox, 'my-games')
 const env = {
   ...process.env,
   NX_DAEMON: 'false',
+  // На Windows отдельные воркеры Nx могут не подключиться к именованному каналу за 30 секунд.
+  ...(process.platform === 'win32' && { NX_ISOLATE_PLUGINS: 'false' }),
+  NX_TUI: 'false',
   NX_SKIP_NX_CACHE: 'true',
   NX_NO_CLOUD: 'true',
   NEXT_TELEMETRY_DISABLED: '1',
@@ -175,10 +178,32 @@ assert.equal(
   manifest.managedFiles.find(({ path }) => path === '.letar/AGENTS.base.md')?.strategy,
   'replace-if-unmodified',
 )
-assert.match(read('.letar/AGENTS.base.md'), /`starterVersion`.*`\.letar\/starter\.json`/)
+assert.match(read('.letar/AGENTS.base.md'), /`starterVersion`.+\.letar\/starter\.json/)
+assert.match(
+  read('.agents/skills/project-game-library/SKILL.md'),
+  /apps\/game-library\/\.agents\/skills\/project-game-library\/SKILL\.md/,
+)
+assert.match(read('AGENTS.md'), /\]\(\.letar\/AGENTS\.base\.md\)/)
 assert.match(read('.letar/AGENTS.base.md'), /^## Обязательные тесты$/m)
 assert.match(read('README.md'), /\.letar\/AGENTS\.base\.md#обязательные-тесты/)
-assert.match(read('AGENTS.md'), /\]\(\.letar\/AGENTS\.base\.md\)/)
+assert.match(read('AGENTS.md'), /\]\(\.agents\/skills\/idea-to-roadmap\/SKILL\.md\)/)
+assert.match(read('.letar/AGENTS.base.md'), /\]\(\.\.\/\.agents\/skills\/idea-to-roadmap\/SKILL\.md\)/)
+assert.equal(rootPackage.scripts['update-starter'], 'letar-update-starter')
+const updateSkill = read('.agents/skills/update-starter/SKILL.md')
+assert.ok(updateSkill.includes('node_modules/@letar/nx/generators/skills/files-workspace/update-starter/SKILL.md'))
+assert.equal(read('.claude/skills/update-starter/SKILL.md'), updateSkill)
+assert.match(rootPackage.scripts.check, /letar-tasks.* check/)
+assert.match(read('CHANGELOG.md'), /## \[Unreleased\]/)
+assert.match(read('tasks/README.md'), /bun run tasks:check/)
+const planningSkill = read('.agents/skills/idea-to-roadmap/SKILL.md')
+assert.match(planningSkill, /^---\r?\nname: idea-to-roadmap\r?\n/)
+const coreSkill = 'node_modules/@letar/nx/generators/skills/files-workspace/idea-to-roadmap/SKILL.md'
+assert.ok(planningSkill.includes(coreSkill))
+assert.match(read(coreSkill), /«Продолжим»/)
+const endSessionCore = 'node_modules/@letar/nx/generators/skills/files-workspace/end-session/SKILL.md'
+assert.ok(read('.agents/skills/end-session/SKILL.md').includes(endSessionCore))
+assert.match(read(endSessionCore), /DRY, декомпозиция/)
+assert.equal(read('.claude/skills/idea-to-roadmap/SKILL.md'), planningSkill)
 assert.ok(read('AGENTS.md').includes('AGENTS.local.md'))
 assert.ok(read('.gitignore').split(/\r?\n/).includes('AGENTS.local.md'))
 for (const path of ['AGENTS.md', 'AGENTS.local.md', 'README.md', 'docs/**']) {
@@ -187,11 +212,9 @@ for (const path of ['AGENTS.md', 'AGENTS.local.md', 'README.md', 'docs/**']) {
 for (const doc of ['README.md', 'AGENTS.md', 'docs/learning-path.md']) {
   for (const [, target] of read(doc).matchAll(/\]\(([^)]+)\)/g)) {
     if (target.startsWith('http')) { continue }
-    const file = target.split('#', 1)[0]
-    assert.ok(
-      file === '' || existsSync(resolve(workspace, dirname(doc), decodeURIComponent(file))),
-      `${doc}: ${target}`,
-    )
+    const [path] = target.split('#', 1)
+    const file = path ? resolve(workspace, dirname(doc), decodeURIComponent(path)) : join(workspace, doc)
+    assert.ok(existsSync(file), `${doc}: ${target}`)
   }
 }
 
@@ -315,13 +338,11 @@ async function checkMinimalApp() {
   for (
     const path of [
       'skills/end-session/SKILL.md',
+      'skills/task-handoff/SKILL.md',
+      'skills/transcribe-call/SKILL.md',
       'skills/zenstack/SKILL.md',
       'skills/better-auth/SKILL.md',
       'skills/forms/SKILL.md',
-      'skills/task-handoff/SKILL.md',
-      'skills/transcribe-call/SKILL.md',
-      'skills/transcribe-call/transcribe.py',
-      'skills/transcribe-call/references/setup.md',
     ]
   ) {
     assert.equal(
@@ -337,7 +358,8 @@ async function checkMinimalApp() {
   if (doctorOnly) { return }
   const devPort = await availablePort()
   const origin = `http://127.0.0.1:${devPort}`
-  const child = spawn('bun', ['run', 'dev', `--port=${devPort}`], {
+  const devStartupTimeoutMs = 120_000
+  const child = spawn('bun', ['run', 'dev', `--port=${devPort}`, '--output-style=stream'], {
     cwd: project,
     env,
     detached: process.platform !== 'win32',
@@ -345,20 +367,31 @@ async function checkMinimalApp() {
   })
   const closed = once(child, 'close')
   try {
-    const deadline = Date.now() + 60_000
+    // Первый ответ включает построение графа Nx и холодную компиляцию Next.js.
+    const deadline = performance.now() + devStartupTimeoutMs
     let response
     let html
-    while (Date.now() < deadline && child.exitCode === null) {
+    let lastError
+    while (child.exitCode === null && child.signalCode === null) {
+      const remaining = Math.ceil(deadline - performance.now())
+      if (remaining <= 0) { break }
       try {
-        response = await fetch(origin, { signal: AbortSignal.timeout(10_000) })
+        response = await fetch(origin, { signal: AbortSignal.timeout(Math.min(30_000, remaining)) })
         html = await response.text()
         break
-      } catch {
+      } catch (error) {
+        lastError = error.cause?.code ?? error.name
         response = undefined
       }
       await delay(250)
     }
-    assert.equal(response?.status, 200, 'dev-сервер остановился или не запустился вовремя')
+    assert.equal(
+      response?.status,
+      200,
+      `bun run dev не вернул HTTP 200 за ${devStartupTimeoutMs} мс (${origin}, код процесса: ${
+        child.exitCode ?? child.signalCode ?? 'работает'
+      }, последняя ошибка: ${lastError ?? 'нет'})`,
+    )
     assert.match(html, /<h1[^>]*>my-app<\/h1>/)
     const seconds = ((performance.now() - started) / 1000).toFixed(1)
     report(`Нейтральное приложение: bun run dev вернул HTTP 200 · ${seconds} с, 2 команды`)

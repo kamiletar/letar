@@ -1,4 +1,5 @@
 import { redirect } from 'next/navigation'
+import { cache } from 'react'
 import { getCurrentUser } from './auth'
 
 /**
@@ -12,15 +13,15 @@ export function isOwnerEmail(email: string | null | undefined): boolean {
 
 /** Возвращает владельца или отправляет на страницу входа */
 export async function requireOwner() {
-  const user = await getCurrentUser()
-  if (!user || !isOwnerEmail(user.email)) {
+  const user = await getOwner()
+  if (!user) {
     redirect('/login')
   }
   return user
 }
 
 /** Владелец для server actions: без редиректа, чтобы вернуть ошибку клиенту */
-export async function getOwner() {
+export const getOwner = cache(async () => {
   const user = await getCurrentUser()
   return user && isOwnerEmail(user.email) ? user : null
-}
+})

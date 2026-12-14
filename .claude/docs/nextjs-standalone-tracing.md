@@ -355,4 +355,4 @@ Switchyard. В проверенном npm-пакете Next.js 16.5.0 для Lin
 `switchyard-linux-amd64` не оказалось. Проверка на Windows возвращает прямой отказ
 поддержки Switchyard. Для локального запуска на Linux бинарник можно собрать из
 исходников того же тега и указать через `__NEXT_EXPERIMENTAL_SWITCHYARD_BINARY`.
-Webpack останавливает сборку `route.go` с ошибкой. [Документация Next.js](https://nextjs.org/docs/app/api-reference/file-conventions/route-go), [стенд LT-110](/scripts/research/lt-110/README.md).
+Webpack останавливает сборку `route.go` с ошибкой. [Документация Next.js](https://nextjs.org/docs/app/api-reference/file-conventions/route-go), [результаты LT-110](/tasks/done/2026-12/LT-110-next-go-route-research.md).

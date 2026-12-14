@@ -10,7 +10,7 @@ blocked_by:
   - "среда: нужна одноразовая чистая Windows с PowerShell"
 owner: ""
 stage: Хабр
-source: SD-009
+source: SD-042
 created: 2026-12-14
 updated: 2026-12-14
 ---

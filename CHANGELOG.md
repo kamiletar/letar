@@ -1,5 +1,9 @@
 # Changelog
 
+## Синхронизация выпусков из origin/main
+
+Из версии 0.0.8 учтена синхронизация Electron 44.12.2, из 0.0.7 — исправления цепочек Chakra CLI, Jimp, Babel, Electron Builder и ZenStack CLI.
+
 ## [0.0.21] — 2026-12-13
 
 ### Added

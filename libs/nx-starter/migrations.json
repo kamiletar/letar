@@ -15,9 +15,49 @@
       "description": "Обновить снимок инструкций и добавить отсутствующие навыки workspace",
       "factory": "./migrations/install-workspace-skills#installSkillsOnUpgrade"
     },
-    "refresh-project-skill-workflow": {
+    "install-idea-to-roadmap-skill": {
       "version": "0.4.1",
+      "description": "Добавить навык idea-to-roadmap и обновить снимок общих инструкций",
+      "factory": "./migrations/install-workspace-skills#installSkillsOnUpgrade"
+    },
+    "refresh-agent-task-workflow": {
+      "version": "0.4.2",
+      "description": "Обновить общие инструкции по продолжению работы и приёмке задач",
+      "factory": "./migrations/install-workspace-skills#installSkillsOnUpgrade"
+    },
+    "refresh-project-skill-workflow": {
+      "version": "0.4.3",
       "description": "Обновить общие инструкции для корневых навыков проектов",
+      "factory": "./migrations/install-workspace-skills#installSkillsOnUpgrade"
+    },
+    "route-managed-workspace-skills": {
+      "version": "0.4.4",
+      "description": "Подключить обновляемые навыки, очередь задач и шаблон CHANGELOG с сохранением файлов команды",
+      "factory": "./migrations/install-workspace-skills#routeManagedSkillsOnUpgrade"
+    },
+    "install-update-starter-skill": {
+      "version": "0.5.0",
+      "description": "Добавить навык обновления стартера и сохранить локальные инструкции",
+      "factory": "./migrations/install-workspace-skills#routeManagedSkillsOnUpgrade"
+    },
+    "refresh-testing-workflow": {
+      "version": "0.5.1",
+      "description": "Добавить порядок обязательных unit и E2E-тестов в общие инструкции",
+      "factory": "./migrations/install-workspace-skills#installSkillsOnUpgrade"
+    },
+    "install-transcribe-call": {
+      "version": "0.5.4",
+      "description": "Добавить навык локальной расшифровки звонков",
+      "factory": "./migrations/install-workspace-skills#installSkillsOnUpgrade"
+    },
+    "install-task-handoff": {
+      "version": "0.5.5",
+      "description": "Добавить навык передачи задач для Codex и Claude Code",
+      "factory": "./migrations/install-workspace-skills#installSkillsOnUpgrade"
+    },
+    "refresh-update-reminder": {
+      "version": "0.5.3",
+      "description": "Добавить еженедельную проверку обновлений в общие инструкции агента",
       "factory": "./migrations/install-workspace-skills#installSkillsOnUpgrade"
     },
     "prepare-workspace-for-starter-doctor": {
@@ -30,29 +70,9 @@
       "description": "Сверить базовые инструкции и добавить отсутствующие навыки завершения сессии",
       "factory": "./migrations/install-workspace-skills#installSkillsOnUpgrade"
     },
-    "refresh-update-reminder": {
-      "version": "0.5.3",
-      "description": "Добавить еженедельную проверку обновлений в общие инструкции агента",
-      "factory": "./migrations/install-workspace-skills#installSkillsOnUpgrade"
-    },
     "refresh-project-skill-guidance": {
       "version": "0.5.2",
       "description": "Уточнить правила общей работы с проектным навыком Codex и Claude Code",
-      "factory": "./migrations/install-workspace-skills#installSkillsOnUpgrade"
-    },
-    "install-transcribe-call": {
-      "version": "0.5.4",
-      "description": "Добавить навык локальной расшифровки звонков и его скрипт",
-      "factory": "./migrations/install-workspace-skills#installSkillsOnUpgrade"
-    },
-    "install-task-handoff": {
-      "version": "0.5.5",
-      "description": "Добавить навык передачи задач для Codex и Claude Code",
-      "factory": "./migrations/install-workspace-skills#installSkillsOnUpgrade"
-    },
-    "refresh-testing-workflow": {
-      "version": "0.5.1",
-      "description": "Добавить порядок обязательных unit и E2E-тестов в общие инструкции",
       "factory": "./migrations/install-workspace-skills#installSkillsOnUpgrade"
     }
   },

@@ -163,12 +163,37 @@ smoke и `npm publish --dry-run --offline`. Проверку реестра мо
    [Создание публичного пакета в scope](https://docs.npmjs.com/creating-and-publishing-scoped-public-packages),
    [параметры npm publish](https://docs.npmjs.com/cli/v11/commands/npm-publish/).
 3. Настрой Trusted Publisher для обоих пакетов на `kamiletar/letar`, workflow `publish-npm.yml`,
-   поле environment оставь пустым. npm даёт два дня на первую успешную публикацию через новую
+   поле environment оставь пустым. В Allowed actions включи прямую публикацию `npm publish`,
+   которую вызывает наш workflow. npm даёт два дня на первую успешную публикацию через новую
    настройку. Для уже опубликованной первой версии повторный тег выпуска не нужен.
    [Trusted Publishing в npm](https://docs.npmjs.com/trusted-publishers/).
 4. Проверь внешнюю установку с каналом `next` и только после приёмки перенеси обе версии в `latest`
    через `npm dist-tag add`, начиная с `@letar/nx`. Для последующих версий используй теги
    `nx-starter-v<V>` и `create-letar-v<V>` в том же порядке.
+
+### Приёмка обновлений стартера
+
+- Сверь SHA и версии `@letar/nx`, `create-letar`, `bun.lock` и `pluginVersion` в
+  `libs/nx-starter/src/compatibility/compatibility.json`. Для обоих пакетов используй один SHA.
+  Перед тегами нужен успешный dry-run `publish-npm.yml` с совпадающим `headSha`.
+- Если прогон упал до job `publish`, сначала сверь удалённый тег и наличие точной версии в npm.
+  В 0.4.4 dry-run поймал необъявленную функцию в smoke и изменение порядка генераторов Nx:
+  новый шаг добавили в конец списка, чтобы оставить порядок исторических миграций.
+  [Прогон smoke](https://github.com/kamiletar/letar/actions/runs/48832866369) ·
+  [Прогон миграций](https://github.com/kamiletar/letar/actions/runs/48833477228) ·
+  [Успешный dry-run](https://github.com/kamiletar/letar/actions/runs/48834463726).
+- Скачай артефакт `npm-release` каждого прогона и сравни Base64 SHA-512 архива с
+  `dist.integrity` точной версии в публичном реестре. У обоих пакетов проверь `next` и
+  соответствие репозитория, исходного SHA и архива в provenance. Если после успешного `publish`
+  точная версия ещё не видна, повтори чтение метаданных после обновления реестра.
+- В разных пустых каталогах проверь установку из публичного `next` и переход с предыдущей
+  опубликованной версии. В обновляемом проекте сохрани контрольные локальное правило и правку
+  навыка, затем сверь их и версию приложения после обновления. В обоих проектах должны пройти
+  `bun run check` и `bun install --frozen-lockfile`. При повторном обновлении проверь,
+  что команда видит уже установленную версию.
+
+Подтверждения выпусков записаны в [LT-153](/tasks/done/2026-12/LT-153-podklyuchat-proektnye-skilly-privatnyh-p.md) и
+[LT-156](/tasks/done/2026-12/LT-156-komandy-ocheredi-zadach-i-changelog-v-st.md).
 
 ## Что проверяют `check-npm-package-integrity` и smoke
 

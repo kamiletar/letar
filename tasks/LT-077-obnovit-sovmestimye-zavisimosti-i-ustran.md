@@ -6,6 +6,7 @@ size: M
 area: deps
 priority: 3
 blocked_by:
+  - LT-079
   - LT-161
 owner: letar-dev-deps-oct24
 stage: ""

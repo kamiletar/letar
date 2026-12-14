@@ -1,6 +1,6 @@
 'use client'
 
-import { AuthSessionSync, notifyAuthSessionChanged } from '@letar/auth/client'
+import { AuthSessionSync, notifyAuthSessionChanged } from '@letar/email-auth/next'
 import { authClient } from './auth-client'
 
 const HUB_SESSION_SCOPE = 'auth-hub'

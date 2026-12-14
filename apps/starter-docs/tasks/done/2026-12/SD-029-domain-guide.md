@@ -6,10 +6,10 @@ size: S
 area: docs
 priority: 2
 blocked_by:
-  - SD-012
+  - SD-045
 owner: starter-docs-dev-habr
 stage: Хабр
-source: SD-009
+source: SD-042
 created: 2026-12-14
 updated: 2026-12-14
 closed: 2026-12-14
@@ -19,7 +19,7 @@ closed: 2026-12-14
 
 Читатель с Хабра ещё не выбирал сервер и домен. Страница VPS уже ожидает готовые SSH и хост.
 
-Точка входа — _components/vps-guide.tsx, существующие #preview, #database, #production. Отдельная инструкция игры из SD-012.
+Точка входа — _components/vps-guide.tsx, существующие #preview, #database, #production. Отдельная инструкция игры из SD-045.
 
 ## Приёмка
 

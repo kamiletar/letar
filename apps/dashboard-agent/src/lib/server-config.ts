@@ -47,6 +47,7 @@ const APP_REGISTRY: Record<string, AppRegistryEntry> = {
   archetest: { server: 's2' },
   mugcup: { server: 's2' },
   mera: { server: 's2' },
+  notebook: { server: 's2' },
   // Rollout-профиль (§18.6): нет фиксированного порта/имени контейнера, внутренний порт
   // приложения всегда 3010 (см. docker-compose.production.yml traefik.loadbalancer.server.port),
   // network alias — статический (сохраняет NPM/Traefik forward host независимо от scale).
@@ -66,6 +67,7 @@ const APP_REGISTRY: Record<string, AppRegistryEntry> = {
   aprel8008: { server: 's2' },
   'kami-key-the-landing': { server: 's2' },
   'letar-landing': { server: 's2' },
+  'starter-docs': { server: 's2', port: 3130, host: 'starter-docs-app' },
   domwellbes: { server: 's2', port: 3025, host: process.env.DOMWELLBES_HOST ?? 'domwellbes-app' },
 }
 

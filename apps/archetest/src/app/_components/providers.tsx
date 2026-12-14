@@ -2,9 +2,9 @@
 
 import { authClient } from '@/lib/auth-client'
 import { ARCHETEST_SESSION_SCOPE } from '@/lib/session-return'
-import { AuthSessionSync } from '@letar/auth/client'
 import { ColorModeProvider, RootChakraProvider } from '@letar/chakra-provider'
 import { EmotionRegistry } from '@letar/chakra-provider/next'
+import { AuthSessionSync } from '@letar/email-auth/next'
 import { FormI18nProvider } from '@letar/forms'
 import type { PropsWithChildren } from 'react'
 

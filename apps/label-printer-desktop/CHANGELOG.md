@@ -2,6 +2,10 @@
 
 Формат основан на [Keep a Changelog](https://keepachangelog.com/ru/1.0.0/).
 
+## 0.5.26 — 2026-12-12
+
+- Сборка использует локальные инструменты workspace и Electron 44.12.2.
+
 ## [Unreleased]
 
 ## [0.5.26] — 2026-12-11

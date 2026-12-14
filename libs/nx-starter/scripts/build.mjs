@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process'
-import { cpSync, mkdirSync, readdirSync, readFileSync, rmSync } from 'node:fs'
+import { cpSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -39,6 +39,19 @@ function copyAssets(source, target) {
   }
 }
 copyAssets(join(root, 'src'), dist)
+
+const taskSources = resolve(root, '../../scripts')
+const taskTarget = join(dist, 'tasks')
+mkdirSync(join(taskTarget, 'lib'), { recursive: true })
+cpSync(join(taskSources, 'lib/repo-root.mjs'), join(taskTarget, 'lib/repo-root.mjs'))
+const taskScript = readFileSync(join(taskSources, 'tasks.mjs'), 'utf8')
+writeFileSync(
+  join(taskTarget, 'tasks.mjs'),
+  taskScript.replace(/^#![^\r\n]*/, '#!/usr/bin/env node')
+    .replaceAll('bun scripts/tasks.mjs', 'bun run tasks')
+    .replace('.claude/docs/tasks-per-file.md', 'tasks/README.md'),
+  { mode: 0o755 },
+)
 for (const file of ['generators.json', 'migrations.json', 'README.md', 'CHANGELOG.md', 'LICENSE']) {
   cpSync(join(root, file), join(dist, file))
 }

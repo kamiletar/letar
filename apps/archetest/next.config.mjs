@@ -21,6 +21,7 @@ const nextConfig = {
     '@letar/auth',
     '@letar/chakra-provider',
     '@letar/consent',
+    '@letar/email-auth',
     '@letar/env-load',
     '@letar/forms',
     '@letar/forms-core',

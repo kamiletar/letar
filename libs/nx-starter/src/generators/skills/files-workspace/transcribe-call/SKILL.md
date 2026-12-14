@@ -11,7 +11,7 @@ description: Используй этот скилл, когда пользова
 Из корня проекта запусти:
 
 ```sh
-python .agents/skills/transcribe-call/transcribe.py "<путь к записи>"
+python node_modules/@letar/nx/generators/skills/files-workspace/transcribe-call/transcribe.py "<путь к записи>"
 ```
 
 Команда запускает GigaAM-v4 RNN-T на CPU. Рядом с записью появятся `<имя>.txt` и

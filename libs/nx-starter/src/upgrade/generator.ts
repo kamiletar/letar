@@ -42,10 +42,12 @@ export function upgradePlan(tree: Tree) {
       ...steps.map(([step, description]) =>
         `${manifest.completedMigrations.includes(step) ? 'Готово' : 'Ожидает'}: ${step} — ${description}`
       ),
-      'install-workspace-skills добавляет отсутствующие навыки и сохраняет существующие правила команды.',
+      'Проектные настройки form-mcp добавляются без замены существующего сервера с этим именем.',
+      'Навыки Starter читают базу из пакета и дополнения из docs/skills/. Изменённые SKILL.md и AGENTS.md сохраняются.',
       'Сохрани рабочий checkpoint. Проверь изменения package.json и порядок в migrations.json.',
       'Выполни bun run nx migrate --run-migrations --agentic=false --create-commits=false --skip-install.',
       'При конфликте сохрани локальные правки, выполни указанный ручной шаг и повтори ту же команду.',
+      'Отформатируй сгенерированный migrations.json: bun run format migrations.json.',
       'Выполни команды проверки из README. Если в package.json есть generate, выполни bun run generate перед проверками.',
       'После успешных проверок: bun run nx g @letar/nx:upgrade-finalize --checks-passed.',
       'Проверь diff и зафиксируй его. Для БД используй отдельный план с резервной копией и db:migrate.',

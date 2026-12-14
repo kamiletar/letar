@@ -3,7 +3,9 @@
 import { resendVerificationPinAction } from '@/app/[locale]/(auth)/_actions/resend-pin.action'
 import { verifyAndLoginUser } from '@/app/[locale]/(auth)/_actions/verify-login.action'
 import { verifyPinAction } from '@/app/[locale]/(auth)/_actions/verify-pin.action'
+import { AUTH_SESSION_SCOPE } from '@/lib/auth-client'
 import { Box, Button, Heading, Icon, PinInput, Spinner, Text, VStack } from '@chakra-ui/react'
+import { notifyAuthSessionChanged } from '@letar/email-auth/next'
 import { useTranslations } from 'next-intl'
 import { useRouter } from 'next/navigation'
 import { useCallback, useEffect, useState } from 'react'
@@ -91,6 +93,7 @@ export function VerifyPinForm({ email }: VerifyPinFormProps) {
           // Авто-логин после верификации через server action
           const loginResult = await verifyAndLoginUser(email, result.token)
           if (loginResult.success) {
+            notifyAuthSessionChanged(AUTH_SESSION_SCOPE)
             router.push('/account')
             router.refresh()
           } else {

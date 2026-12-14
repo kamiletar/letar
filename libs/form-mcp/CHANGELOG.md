@@ -1,6 +1,8 @@
 # Changelog — @letar/form-mcp
 
-## Unreleased
+## [Unreleased]
+
+## [3.1.0] - 2026-12-14
 
 - FM-103. `get_field_props` описывает параметры Chakra Address и Schedule, форматы адреса и область копирования расписания.
 

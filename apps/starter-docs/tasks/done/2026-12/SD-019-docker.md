@@ -6,10 +6,10 @@ size: S
 area: docs
 priority: 1
 blocked_by:
-  - SD-010
+  - SD-043
 owner: starter-docs-dev-habr
 stage: Хабр
-source: SD-009
+source: SD-042
 created: 2026-12-14
 updated: 2026-12-14
 closed: 2026-12-14
@@ -27,7 +27,7 @@ closed: 2026-12-14
 
 ## План
 
-1. Добавь #docker и ссылку к #prepare быстрого старта. Для Windows укажи Docker Desktop и требования WSL 2, для Mac выбор чипа, для Linux Docker Engine по дистрибутиву и Compose plugin. Ссылки на официальные инструкции есть в отчёте SD-009.
+1. Добавь #docker и ссылку к #prepare быстрого старта. Для Windows укажи Docker Desktop и требования WSL 2, для Mac выбор чипа, для Linux Docker Engine по дистрибутиву и Compose plugin. Ссылки на официальные инструкции есть в отчёте SD-042.
 2. Покажи docker compose version и docker info раздельно. Если первая проверка проходит, а вторая нет, проверить запуск и права пользователя. Не предлагай открывать сокет всем или публиковать вывод целиком.
 3. Объясни, что PostgreSQL стартует в контейнере и интернет нужен для первого образа. Дай возврат к простому проекту при отсутствии прав.
 

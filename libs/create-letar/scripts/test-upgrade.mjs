@@ -52,6 +52,7 @@ export async function checkUpgrade({ workspace, archive, artifacts, dist, env, d
   const previousAssets = join(import.meta.dirname, 'fixtures/upgrade')
   const previousAgents = readFileSync(join(previousAssets, 'agents.base.md'))
   const previousNx = readFileSync(join(previousAssets, 'nx.json'))
+  const upgradeSkills = ['.agents', '.claude'].map((root) => root + '/skills/update-starter/SKILL.md')
   const targetManifest = json(manifestPath)
   const targetPkg = JSON.parse(readFileSync(join(dist, 'package.json')))
   const targetVersion = targetPkg.version
@@ -102,20 +103,11 @@ export async function checkUpgrade({ workspace, archive, artifacts, dist, env, d
   write('nx.json', previousNx)
   write(agentsPath, previousAgents)
   save(manifestPath, previousManifest())
+  const handoffSkills = ['.agents/skills/task-handoff/SKILL.md', '.claude/skills/task-handoff/SKILL.md']
+  for (const skill of [...upgradeSkills, ...handoffSkills]) { rmSync(join(workspace, skill)) }
   bun(['install'])
   assert.equal(json('node_modules/@letar/nx/package.json').version, baseline)
   database?.('prepare')
-  const skillFiles = [
-    'task-handoff/SKILL.md',
-    'transcribe-call/SKILL.md',
-    'transcribe-call/transcribe.py',
-    'transcribe-call/references/setup.md',
-  ]
-  for (const client of ['.agents', '.claude']) {
-    for (const file of skillFiles) {
-      rmSync(join(workspace, client, 'skills', file))
-    }
-  }
 
   await withRegistry(archive, targetPkg, async (registry) => {
     // Fixture проверяет миграции на Nx из lockfile. Временный реестр раздаёт архив только @letar/nx.
@@ -135,14 +127,18 @@ export async function checkUpgrade({ workspace, archive, artifacts, dist, env, d
       [
         ...steps,
         'install-workspace-skills',
+        'install-idea-to-roadmap-skill',
+        'refresh-agent-task-workflow',
         'refresh-project-skill-workflow',
-        'prepare-workspace-for-starter-doctor',
-        'prepare-workspace-for-end-session',
-        'refresh-update-reminder',
-        'refresh-project-skill-guidance',
+        'route-managed-workspace-skills',
+        'install-update-starter-skill',
+        'refresh-testing-workflow',
         'install-transcribe-call',
         'install-task-handoff',
-        'refresh-testing-workflow',
+        'refresh-update-reminder',
+        'prepare-workspace-for-starter-doctor',
+        'prepare-workspace-for-end-session',
+        'refresh-project-skill-guidance',
       ],
     )
     await run(['install', '--registry', registry + '/'])
@@ -154,10 +150,11 @@ export async function checkUpgrade({ workspace, archive, artifacts, dist, env, d
   assert.match(nxOutput(...plan), /upgrade-finalize/)
   nxReject([...finalize, '--checks-passed'], /Выполни миграции Nx/)
   nx(...runMigrations)
-  for (const file of skillFiles) {
-    assert.equal(read('.agents/skills/' + file), read('.claude/skills/' + file))
-  }
   assert.equal(read(agentsPath), targetAgents)
+  assert.match(read(upgradeSkills[0]), /files-workspace\/update-starter\/SKILL\.md/)
+  assert.equal(read(upgradeSkills[0]), read(upgradeSkills[1]))
+  assert.match(read(handoffSkills[0]), /files-workspace\/task-handoff\/SKILL\.md/)
+  assert.equal(read(handoffSkills[0]), read(handoffSkills[1]))
   assert.deepEqual(json(manifestPath).completedMigrations, steps)
   assert.equal(json(manifestPath).starterVersion, baseline)
   assert.ok(json('nx.json').namedInputs.shared.includes(packageInput))
@@ -173,8 +170,7 @@ export async function checkUpgrade({ workspace, archive, artifacts, dist, env, d
     'apps/game-library/prisma/migrations/20261123000000_initial/migration.sql',
     'AGENTS.md',
     'AGENTS.local.md',
-    '.agents/skills/task-handoff/SKILL.md',
-    '.claude/skills/task-handoff/SKILL.md',
+    ...handoffSkills,
     'README.md',
     'docs/learning-path.md',
   ]

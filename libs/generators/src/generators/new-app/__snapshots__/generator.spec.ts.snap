@@ -44,7 +44,7 @@ exports[`эталон вывода new-app Letar > auto-port 1`] = `
   ],
   [
     "apps/golden-app/src/app/favicon.ico",
-    "d0b79138401f8c9b7446968e7a165e5ce0b0bf043937534e9c1b6de3822da918",
+    "ICO: 16, 32, 48",
   ],
   [
     "apps/golden-app/src/app/icon.tsx",
@@ -153,7 +153,7 @@ exports[`эталон вывода new-app Letar > default 1`] = `
   ],
   [
     "apps/golden-app/src/app/favicon.ico",
-    "d0b79138401f8c9b7446968e7a165e5ce0b0bf043937534e9c1b6de3822da918",
+    "ICO: 16, 32, 48",
   ],
   [
     "apps/golden-app/src/app/icon.tsx",
@@ -262,7 +262,7 @@ exports[`эталон вывода new-app Letar > explicit-port 1`] = `
   ],
   [
     "apps/golden-app/src/app/favicon.ico",
-    "d0b79138401f8c9b7446968e7a165e5ce0b0bf043937534e9c1b6de3822da918",
+    "ICO: 16, 32, 48",
   ],
   [
     "apps/golden-app/src/app/icon.tsx",
@@ -383,7 +383,7 @@ exports[`эталон вывода new-app Letar > private-db 1`] = `
   ],
   [
     "apps/golden-app/src/app/favicon.ico",
-    "d0b79138401f8c9b7446968e7a165e5ce0b0bf043937534e9c1b6de3822da918",
+    "ICO: 16, 32, 48",
   ],
   [
     "apps/golden-app/src/app/icon.tsx",

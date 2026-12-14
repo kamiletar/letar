@@ -31,6 +31,7 @@ const nextConfig: NextConfig = {
     '@letar/chakra-provider',
     '@letar/consent',
     '@letar/email',
+    '@letar/email-auth',
     '@letar/forms',
     '@letar/glitchtip',
     '@letar/pin-auth',

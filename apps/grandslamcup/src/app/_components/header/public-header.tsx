@@ -5,8 +5,7 @@
  * Оркестратор: собирает DesktopNav, MobileDrawer, UserMenu.
  */
 
-import { logoutAction } from '@/app/_actions/auth.actions'
-import { signInWithLetarAuth, useSession } from '@/lib/auth-client'
+import { signInWithLetarAuth, signOutThroughLetarAuth, useSession } from '@/lib/auth-client'
 import { isUserAdmin } from '@/lib/session-utils'
 import { Box, Container, Flex, Image, Spinner, Text } from '@chakra-ui/react'
 import { UserMenu } from '@letar/ui'
@@ -97,7 +96,7 @@ export function PublicHeader() {
                 <UserMenu
                   session={session?.user ?? null}
                   onSignIn={() => signInWithLetarAuth()}
-                  onSignOut={logoutAction}
+                  onSignOut={signOutThroughLetarAuth}
                   profileHref="/profile"
                   extraItems={[
                     ...(showAdmin ? [{ value: 'admin', label: 'Админ-панель', href: '/admin', icon: LuShield }] : []),

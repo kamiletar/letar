@@ -398,10 +398,23 @@ describe('эталон вывода new-app Letar', () => {
       const files = tree.listChanges().filter(({ path }) => path.startsWith('apps/golden-app/'))
         .sort((a, b) => a.path.localeCompare(b.path, 'en'))
         .map(({ path, content }) => {
-          const hash = createHash('sha256')
-          if (path.endsWith('.ico')) { hash.update(content!) }
-          else { hash.update(content!.toString('utf8').replace(/\r\n/g, '\n')) }
-          return [path, hash.digest('hex')]
+          const bytes = content!
+          if (path.endsWith('.ico')) {
+            // Системный шрифт влияет на пиксели PNG, но не на формат и размеры кадров.
+            expect([bytes.readUInt16LE(0), bytes.readUInt16LE(2), bytes.readUInt16LE(4)]).toEqual([0, 1, 3])
+            let offset = 6 + 3 * 16
+            for (const [index, size] of [16, 32, 48].entries()) {
+              const entry = 6 + index * 16
+              expect([bytes[entry], bytes[entry + 1]]).toEqual([size, size])
+              expect(bytes.readUInt32LE(entry + 12)).toBe(offset)
+              expect(bytes.subarray(offset, offset + 8).toString('hex')).toBe('89504e470d0a1a0a')
+              expect([bytes.readUInt32BE(offset + 16), bytes.readUInt32BE(offset + 20)]).toEqual([size, size])
+              offset += bytes.readUInt32LE(entry + 8)
+            }
+            expect(offset).toBe(bytes.length)
+            return [path, 'ICO: 16, 32, 48']
+          }
+          return [path, createHash('sha256').update(bytes.toString('utf8').replace(/\r\n/g, '\n')).digest('hex')]
         })
       expect(files).toMatchSnapshot()
     } finally {

@@ -32,31 +32,27 @@ async function readQueue(): Promise<OutboxItem[]> {
   }
 }
 
-async function writeQueue(queue: OutboxItem[]): Promise<void> {
+/** Чтение и запись в одной транзакции, даже когда правки приходят из разных вкладок. */
+async function updateQueue(update: (queue: OutboxItem[]) => OutboxItem[]): Promise<void> {
   const db = await openDb()
+  let pending = 0
   try {
     await new Promise<void>((resolve, reject) => {
       const tx = db.transaction(STORE, 'readwrite')
-      tx.objectStore(STORE).put(queue, QUEUE_KEY)
+      const store = tx.objectStore(STORE)
+      const request = store.get(QUEUE_KEY)
+      request.onsuccess = () => {
+        const queue = update((request.result as OutboxItem[] | undefined) ?? [])
+        pending = queue.length
+        store.put(queue, QUEUE_KEY)
+      }
       tx.oncomplete = () => resolve()
-      tx.onerror = () => reject(tx.error)
+      tx.onabort = () => reject(tx.error)
     })
   } finally {
     db.close()
   }
-  window.dispatchEvent(new CustomEvent(OUTBOX_EVENT, { detail: queue.length }))
-}
-
-// Чтение–изменение–запись очереди идёт строго по одному: редактор и отправка не затирают друг друга
-let chain: Promise<unknown> = Promise.resolve()
-function updateQueue<T>(fn: (queue: OutboxItem[]) => { queue: OutboxItem[]; value: T }): Promise<T> {
-  const run = chain.then(async () => {
-    const { queue, value } = fn(await readQueue())
-    await writeQueue(queue)
-    return value
-  })
-  chain = run.catch(() => undefined)
-  return run
+  window.dispatchEvent(new CustomEvent(OUTBOX_EVENT, { detail: pending }))
 }
 
 /** Очередь на устройстве. Если IndexedDB недоступна (приватный режим) — пустой список */
@@ -71,7 +67,7 @@ export async function getOutbox(): Promise<OutboxItem[]> {
 /** Кладёт правку в очередь. `false` — хранилище недоступно, надо отправлять напрямую */
 export async function queueEdit(item: OutboxItem): Promise<boolean> {
   try {
-    await updateQueue((queue) => ({ queue: enqueue(queue, item), value: null }))
+    await updateQueue((queue) => enqueue(queue, item))
     return true
   } catch {
     return false
@@ -89,8 +85,12 @@ export interface FlushReport {
 
 let running: Promise<FlushReport> | null = null
 
-/** Отправляет очередь на сервер по порядку. Параллельные вызовы ждут текущий прогон */
+/** Отправляет очередь по порядку. Вкладки одного браузера делят блокировку отправки. */
 export async function flushOutbox(): Promise<FlushReport> {
+  if (navigator.locks) {
+    return navigator.locks.request('notebook:flush-outbox', doFlush)
+  }
+
   while (running) {
     await running.catch(() => undefined)
   }
@@ -129,7 +129,7 @@ async function doFlush(): Promise<FlushReport> {
       continue
     }
     const { noteId, versionId } = response.data
-    await updateQueue((current) => ({ queue: markSynced(current, item, { noteId, versionId }), value: null }))
+    await updateQueue((current) => markSynced(current, item, { noteId, versionId }))
     report.synced.set(item.localId, response.data)
   }
   return report

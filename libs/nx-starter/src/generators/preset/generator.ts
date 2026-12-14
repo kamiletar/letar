@@ -8,6 +8,7 @@ import { type AuthMode, installAuth } from '../auth/generator.js'
 import { generateApplication } from '../new-app/generator.js'
 import { generateLibrary } from '../new-lib/generator.js'
 import { installWorkspaceSkills } from '../skills/generator.js'
+import { installWorkspaceWorkflow } from './workspace-workflow.js'
 
 interface PresetOptions {
   workspaceName: string
@@ -108,6 +109,7 @@ export async function presetGenerator(
     workspaces: ['apps/*', 'libs/*'],
     scripts: {
       nx: 'nx',
+      'update-starter': 'letar-update-starter',
       ...(games
         ? {
           setup: 'node scripts/setup.mjs',
@@ -133,6 +135,7 @@ export async function presetGenerator(
     },
     devDependencies: { [plugin]: pluginSpec, ...Object.fromEntries(tooling.map((name) => [name, versions[name]])) },
   })
+  installWorkspaceWorkflow(tree)
   tree.write(agentsPath, readFileSync(new URL('../../agents/base.md', import.meta.url)))
   const managedFiles = compatibility.upgrade.managedFiles.map((file) => ({
     ...file,
@@ -151,8 +154,12 @@ export async function presetGenerator(
       'apps/**',
       'libs/**',
       'docs/**',
+      'tasks/**',
+      'CHANGELOG.md',
       '.agents/skills/**',
       '.claude/skills/**',
+      '.codex/config.toml',
+      '.mcp.json',
       ...(games ? ['scripts/setup.mjs', 'scripts/setup-games.mjs', 'compose.yaml', '.env.example'] : []),
       '.gitignore',
       'AGENTS.md',

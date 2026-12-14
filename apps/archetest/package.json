@@ -21,6 +21,7 @@
     ]
   },
   "dependencies": {
+    "@letar/email-auth": "0.1.0",
     "@letar/env-load": "workspace:*",
     "@letar/forms": "workspace:*",
     "@letar/glitchtip": "workspace:*",

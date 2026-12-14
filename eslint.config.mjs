@@ -48,6 +48,9 @@ export default [
       // приложение с Serwist, отдельная запись в его eslint.config.mjs больше не нужна.
       '**/public/sw.js',
       '**/public/swe-worker-*.js',
+      // Готовые браузерные файлы SubtitlesOctopus из пакета libass-wasm.
+      '**/renderer/public/libassjs-worker.js',
+      '**/renderer/public/subtitles-octopus.js',
       '**/dist',
       '**/build',
       '**/.next',

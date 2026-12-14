@@ -23,6 +23,12 @@
 
 ## Документация
 
+- [Гонки генерации типов Chakra](/.claude/docs/chakra-typegen-shared-node-modules-race.md) — общие декларации, жёсткие ссылки Bun и последовательные проверки приложений.
+- [Сборка standalone](/.claude/docs/nextjs-standalone-tracing.md) — зависимости сервера и экспериментальные маршруты Go.
+- [Диагностика сборки Domwellbes](/.claude/docs/serwist-domwellbes-webpack-build-blocked.md) — Webpack, Serwist и пререндеринг страниц ошибок.
+- [Vite и tsconfig для Vitest](/.claude/docs/vitest-setup-file-tsconfig-graph-gap.md) — setup-файлы, `references` и публичный CI без приватных submodule.
+- [Авторизация](/.claude/docs/auth.md) — подключение к Ключнице и синхронизация вкладок OIDC-клиента.
+
 - [Архитектура стартера Letar](/.claude/docs/starter-architecture.md) — пакеты, публичные зависимости, игровой домен, права и обновления без замены пользовательского кода.
 
 - Личный сайт Kami (`apps/kami`) — приватный submodule: его доки и справка навыка лежат внутри (`apps/kami/docs/`, `apps/kami/.claude-skill/`).

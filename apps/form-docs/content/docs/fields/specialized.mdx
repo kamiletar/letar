@@ -187,9 +187,9 @@ Weekly schedule picker — select working hours for each day.
 ## Schedules with breaks and overnight shifts [#schedule-intervals]
 
 Use `ScheduleIntervalsField` when any day can have multiple intervals, an overnight shift, or
-24-hour coverage. Register it in a Chakra-backed `createForm` instance. The example uses the
-local `@letar/forms` 3.1.3 workspace with FM-075 changes in `95eb1e4e5`. The intervals editor is
-currently unreleased and its UI is available in Chakra.
+24-hour coverage. Register it in a Chakra-backed `createForm` instance.
+`ScheduleIntervalsField` is available in the Chakra adapter starting with `@letar/forms` 3.2.0.
+The example was verified in the local 3.1.3 workspace with FM-075 changes from `95eb1e4e5`.
 
 Render this client component inside your app's Chakra provider. It starts with a
 `WeeklySchedule`-style value and displays the saved hours.

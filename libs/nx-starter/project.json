@@ -128,6 +128,8 @@
         "{projectRoot}/scripts/build.mjs",
         "{projectRoot}/tsconfig.build.json",
         "{projectRoot}/package.publish.json",
+        "{workspaceRoot}/scripts/tasks.mjs",
+        "{workspaceRoot}/scripts/lib/repo-root.mjs",
         "{workspaceRoot}/scripts/write-publish-package-json.mjs"
       ],
       "outputs": [

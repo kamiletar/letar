@@ -1,5 +1,5 @@
-import { createPostgresEmailSignInStore, type EmailSignInOptions } from '@letar/auth/server'
 import { sendGenericEmail } from '@letar/email'
+import { createPostgresEmailSignInStore, type EmailSignInOptions } from '@letar/email-auth/server'
 import { rawOrm } from './db'
 import { bindEmailSignInContinuation, readEmailSignInOidcQuery } from './email-sign-in-continuation'
 import { EMAIL_SIGN_IN_OIDC_PATH, isLocalEmailSignInPage } from './email-sign-in-paths'

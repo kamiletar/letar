@@ -6,10 +6,10 @@ size: S
 area: docs
 priority: 1
 blocked_by:
-  - SD-010
+  - SD-043
 owner: starter-docs-dev-habr
 stage: Хабр
-source: SD-009
+source: SD-042
 created: 2026-12-14
 updated: 2026-12-14
 closed: 2026-12-14

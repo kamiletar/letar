@@ -4,14 +4,14 @@
 // 3. Показать страницу «нет сети», если нужной страницы в кэше нет.
 // Серверные действия (POST) и API не кэшируем. Правки офлайн хранит сам редактор в IndexedDB.
 
-const VERSION = 'v1'
+const VERSION = 'v2'
 const PAGES = `notebook-pages-${VERSION}`
 const STATIC = `notebook-static-${VERSION}`
 const OFFLINE_URL = '/offline.html'
 const NETWORK_TIMEOUT_MS = 4000
 
 self.addEventListener('install', (event) => {
-  event.waitUntil(caches.open(PAGES).then((cache) => cache.add(OFFLINE_URL)).then(() => self.skipWaiting()))
+  event.waitUntil(caches.open(STATIC).then((cache) => cache.add(OFFLINE_URL)).then(() => self.skipWaiting()))
 })
 
 self.addEventListener('activate', (event) => {
@@ -19,7 +19,11 @@ self.addEventListener('activate', (event) => {
     caches
       .keys()
       .then((keys) =>
-        Promise.all(keys.filter((key) => ![PAGES, STATIC].includes(key)).map((key) => caches.delete(key)))
+        Promise.all(
+          keys
+            .filter((key) => /^notebook-(pages|static)-/.test(key) && ![PAGES, STATIC].includes(key))
+            .map((key) => caches.delete(key)),
+        )
       )
       .then(() => self.clients.claim()),
   )
@@ -47,12 +51,13 @@ async function handleNavigation(request) {
   try {
     const response = await fetchWithTimeout(request)
     // Редиректы (например, на /login) не сохраняем: иначе страница заметки подменится формой входа
-    if (response.ok && !response.redirected) {
+    const { pathname } = new URL(request.url)
+    if (response.ok && !response.redirected && !pathname.startsWith('/login')) {
       cache.put(request, response.clone())
     }
     return response
   } catch {
-    return (await cache.match(request)) ?? (await cache.match(OFFLINE_URL)) ?? Response.error()
+    return (await cache.match(request)) ?? (await caches.match(OFFLINE_URL, { cacheName: STATIC })) ?? Response.error()
   }
 }
 

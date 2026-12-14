@@ -63,6 +63,7 @@ const nextConfig = {
     '@letar/auth',
     '@letar/chakra-provider',
     '@letar/consent',
+    '@letar/email-auth',
     '@letar/env-load',
     '@letar/forms',
     '@letar/forms-core',
@@ -117,7 +118,7 @@ const nextConfig = {
             try {
               await copyFile(hbWasmSrc, dest)
             } catch (err) {
-              if (err.code !== 'ENOENT') throw err
+              if (err.code !== 'ENOENT') { throw err }
             }
           })
         },

@@ -27,7 +27,7 @@ nx dev mandala
 
 # База данных
 nx zenstack:generate mandala  # Генерация Prisma + Zod схем
-nx db:push mandala            # Синхронизация БД (dev)
+nx db:migrate:deploy mandala  # Применение миграций, включая таблицы общего почтового входа
 nx db:migrate mandala         # Создание миграции (prod)
 nx db:studio mandala          # Prisma Studio
 
@@ -39,6 +39,11 @@ nx format mandala             # Форматирование
 ```
 
 ### Деплой
+
+Перед запуском кода с общим почтовым входом примените миграции `nx db:migrate:deploy mandala`.
+Почтовые запросы хранятся в отдельных таблицах. При откате приложения оставьте эти таблицы и
+верните предыдущую сборку. Вход по паролю, Google и Яндексу, регистрация и её PIN продолжают
+работать по прежним маршрутам.
 
 ```bash
 # Деплой приложения

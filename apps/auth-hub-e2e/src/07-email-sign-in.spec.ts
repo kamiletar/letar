@@ -267,6 +267,8 @@ test.describe('Общий вход по письму в Ключнице', () =>
       data: { name: 'Auth regression', email, password },
     })
     expect(signup.ok()).toBe(true)
+    // Проверяем действующий пароль подтверждённого аккаунта и в production-сборке.
+    await pool.query('UPDATE "User" SET "emailVerified" = true WHERE email = $1', [email])
     expect((await page.request.post(`${hub}/api/auth/sign-out`, options)).ok()).toBe(true)
     const passwordSession = await page.request.post(`${hub}/api/auth/sign-in/email`, {
       ...options,

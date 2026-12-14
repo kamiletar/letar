@@ -1,20 +1,20 @@
 'use server'
 
 import { auth } from '@/lib/auth'
-import { createLogoutAction } from '@letar/auth/server'
+import { headers } from 'next/headers'
 
-/**
- * Server Action для выхода из системы.
- *
- * Выполняет RP-Initiated Logout:
- * 1. Очищает локальную Better Auth сессию
- * 2. Редиректит на end_session_endpoint Ключницы
- * 3. Ключница очищает OIDC сессию и возвращает на /sign-in
- */
-export const logoutAction = createLogoutAction(auth, {
-  oidcLogout: {
-    issuer: process.env.BETTER_AUTH_OIDC_ISSUER!,
-    clientId: process.env.OIDC_CLIENT_ID!,
-    postLogoutRedirectUri: `${process.env.BETTER_AUTH_URL}/sign-in`,
-  },
-})
+export async function logoutAction() {
+  const issuer = process.env.BETTER_AUTH_OIDC_ISSUER
+  const clientId = process.env.OIDC_CLIENT_ID
+  const origin = new URL((await auth.$context).baseURL).origin
+  const returnTo = new URL('/sign-in', origin)
+  const destination = issuer && clientId ? new URL('/api/auth/oauth2/end-session', issuer) : returnTo
+
+  if (issuer && clientId) {
+    destination.searchParams.set('client_id', clientId)
+    destination.searchParams.set('post_logout_redirect_uri', returnTo.href)
+  }
+
+  await auth.api.signOut({ headers: await headers() })
+  return destination.href
+}

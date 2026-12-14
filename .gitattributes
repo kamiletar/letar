@@ -1,0 +1,3 @@
+# Сохраняем LF для dprint и npm-архивов стартера на Windows.
+/libs/create-letar/** text=auto eol=lf
+/libs/nx-starter/** text=auto eol=lf

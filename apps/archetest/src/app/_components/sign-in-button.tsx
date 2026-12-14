@@ -5,7 +5,7 @@ import { LuLogOut, LuUser } from 'react-icons/lu'
 
 import { signInWithLetarAuth, signOut, useSession } from '@/lib/auth-client'
 import { ARCHETEST_SESSION_SCOPE } from '@/lib/session-return'
-import { notifyAuthSessionChanged } from '@letar/auth/client'
+import { notifyAuthSessionChanged } from '@letar/email-auth/next'
 
 /**
  * Кнопка входа / информация о пользователе

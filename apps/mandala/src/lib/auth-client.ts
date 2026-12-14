@@ -6,6 +6,7 @@ import {
   createOAuthButtons,
   createTypedUseSession,
 } from '@letar/auth/client'
+import { notifyAuthSessionChanged } from '@letar/email-auth/next'
 import type { SessionWithRole } from './types/auth.types'
 
 /**
@@ -20,7 +21,16 @@ import type { SessionWithRole } from './types/auth.types'
 export const authClient: AuthClientWithOAuth = createAuthClientWithOAuth()
 
 // Экспортируем хуки и методы
-export const { signIn, signOut, signUp } = authClient
+export const { signIn, signUp } = authClient
+export const AUTH_SESSION_SCOPE = 'mandala'
+
+export async function signOut() {
+  const result = await authClient.signOut()
+  if (!result.error) {
+    notifyAuthSessionChanged(AUTH_SESSION_SCOPE)
+  }
+  return result
+}
 
 // Реэкспорт общих типов из единого источника
 export type { SessionWithRole, UserWithRole } from './types/auth.types'

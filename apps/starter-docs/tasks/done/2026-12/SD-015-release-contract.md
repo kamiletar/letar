@@ -6,10 +6,10 @@ size: S
 area: docs
 priority: 1
 blocked_by:
-  - SD-013
+  - SD-046
 owner: starter-docs-dev-habr
 stage: Хабр
-source: SD-009
+source: SD-042
 created: 2026-12-14
 updated: 2026-12-14
 closed: 2026-12-14
@@ -19,7 +19,7 @@ closed: 2026-12-14
 
 Проверки main ранее требовали .tgz. В стабильной 0.5.0 опция --doctor завершалась ошибкой, в 0.5.3 next работала. Нужна защита стабильной команды.
 
-Точка входа — _content.ts (starterReleases, createStableApp, createGames, updateStarter), _quickstart.ts, content.spec.ts после SD-013.
+Точка входа — _content.ts (starterReleases, createStableApp, createGames, updateStarter), _quickstart.ts, content.spec.ts после SD-046.
 
 ## Приёмка
 

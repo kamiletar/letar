@@ -2,7 +2,7 @@
 
 import { Box, Button, Checkbox, HStack, Spinner, Text, VStack } from '@chakra-ui/react'
 import { useLocale, useTranslations } from 'next-intl'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { LuCheck, LuSave } from 'react-icons/lu'
 
 import {
@@ -26,8 +26,9 @@ type SubscriptionSettings = {
 export default function ProfilePage() {
   const t = useTranslations('profile')
   const locale = useLocale()
-  const { data: session } = useSession()
+  const { data: session, isPending } = useSession()
   const router = useRouter()
+  const hadSession = useRef(false)
 
   const [settings, setSettings] = useState<SubscriptionSettings>({
     notifyMonth: true,
@@ -41,10 +42,13 @@ export default function ProfilePage() {
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
+    if (isPending) { return }
     if (!session) {
-      router.push('/sign-in')
+      // Выход в соседней вкладке не должен автоматически запускать новый вход в Ключницу.
+      router.replace(hadSession.current ? '/' : '/sign-in')
       return
     }
+    hadSession.current = true
 
     getSubscription().then((result) => {
       if (result.data) {
@@ -59,7 +63,7 @@ export default function ProfilePage() {
       }
       setLoading(false)
     })
-  }, [session, router])
+  }, [session, isPending, router])
 
   if (!session || loading) {
     return (

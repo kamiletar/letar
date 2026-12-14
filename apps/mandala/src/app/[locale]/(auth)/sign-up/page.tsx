@@ -1,13 +1,15 @@
 import { LogoWithText } from '@/app/_components/logo-with-text'
 import { Link } from '@/i18n/navigation'
+import type { Locale } from '@/i18n/routing'
 import { OAuthButtons } from '@/lib/auth-client'
+import { oauthReturnPath } from '@/lib/auth-return-path'
 import { Box, Container, Flex, Separator, Text, VStack } from '@chakra-ui/react'
 import type { Metadata } from 'next'
 import { getTranslations } from 'next-intl/server'
 import { RegisterForm } from './_components/register-form'
 
 type Props = {
-  params: Promise<{ locale: string }>
+  params: Promise<{ locale: Locale }>
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
@@ -20,7 +22,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   }
 }
 
-export default async function SignUpPage() {
+export default async function SignUpPage({ params }: Props) {
+  const { locale } = await params
   const t = await getTranslations('auth')
   const tPage = await getTranslations('auth.signUpPage')
   const tCommon = await getTranslations('common')
@@ -50,7 +53,7 @@ export default async function SignUpPage() {
                 {t('continueWith', { provider: 'OAuth' }).replace(' OAuth', '')}
               </Text>
               <Flex flex={1} align="center" justify="center">
-                <OAuthButtons callbackUrl="/account" />
+                <OAuthButtons callbackUrl={oauthReturnPath(locale === 'en' ? '/en/account' : '/account', locale)} />
               </Flex>
             </VStack>
 

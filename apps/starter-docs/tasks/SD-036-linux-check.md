@@ -10,7 +10,7 @@ blocked_by:
   - "среда: нужна чистая Ubuntu с достаточной памятью для первой сборки Next.js, в Docker зафиксирован OOM"
 owner: starter-docs-dev-habr
 stage: Хабр
-source: SD-009
+source: SD-042
 created: 2026-12-14
 updated: 2026-12-14
 ---

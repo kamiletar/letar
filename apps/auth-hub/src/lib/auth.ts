@@ -5,10 +5,10 @@ import {
   createRedisStorage,
   createVkGetUserInfo,
   EMAIL_CODE_DISABLED_PATHS,
-  emailSignIn,
   verificationStreamCookie,
 } from '@letar/auth/server'
 import { reportEmailFailure, sendPasswordResetEmail, sendVerificationEmail } from '@letar/email'
+import { emailSignIn } from '@letar/email-auth/server'
 import { prismaAdapter } from 'better-auth/adapters/prisma'
 import { emailOTP, genericOAuth, magicLink } from 'better-auth/plugins'
 import { sendVerificationEmailWithCode } from './auth-email'

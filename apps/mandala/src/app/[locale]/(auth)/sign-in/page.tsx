@@ -1,14 +1,17 @@
 import { LogoWithText } from '@/app/_components/logo-with-text'
 import { Link } from '@/i18n/navigation'
+import type { Locale } from '@/i18n/routing'
 import { OAuthButtons } from '@/lib/auth-client'
+import { localAuthReturnPath, oauthReturnPath } from '@/lib/auth-return-path'
 import { Box, Container, Flex, Separator, Text, VStack } from '@chakra-ui/react'
 import type { Metadata } from 'next'
 import { getTranslations } from 'next-intl/server'
+import { MandalaEmailSignInForm } from './_components/email-sign-in'
 import { LoginForm } from './_components/login-form'
 
 type Props = {
-  params: Promise<{ locale: string }>
-  searchParams: Promise<{ callbackUrl?: string }>
+  params: Promise<{ locale: Locale }>
+  searchParams: Promise<{ callbackUrl?: string | string[] }>
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
@@ -21,14 +24,16 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   }
 }
 
-export default async function SignInPage({ searchParams }: Props) {
+export default async function SignInPage({ params, searchParams }: Props) {
+  const { locale } = await params
   const { callbackUrl } = await searchParams
   const t = await getTranslations('auth')
   const tPage = await getTranslations('auth.signInPage')
+  const tEmail = await getTranslations('auth.emailSignIn')
   const tCommon = await getTranslations('common')
 
   // Определяем URL для редиректа после входа
-  const redirectTo = callbackUrl || '/'
+  const redirectTo = localAuthReturnPath(callbackUrl, locale)
 
   return (
     <Container maxW={{ base: 'md', lg: '4xl' }} py={12}>
@@ -55,7 +60,7 @@ export default async function SignInPage({ searchParams }: Props) {
                 {t('continueWith', { provider: 'OAuth' }).replace(' OAuth', '')}
               </Text>
               <Flex flex={1} align="center" justify="center">
-                <OAuthButtons callbackUrl={redirectTo} />
+                <OAuthButtons callbackUrl={oauthReturnPath(redirectTo, locale)} />
               </Flex>
             </VStack>
 
@@ -69,10 +74,15 @@ export default async function SignInPage({ searchParams }: Props) {
             </Flex>
             <Separator orientation="vertical" display={{ base: 'none', lg: 'block' }} />
 
-            {/* Форма входа по email/паролю */}
+            {/* Почтовый вход и вход по паролю */}
             <VStack flex={1} gap={4} align="stretch">
               <Text fontWeight="medium" textAlign="center">
-                {t('email')}
+                {tEmail('title')}
+              </Text>
+              <MandalaEmailSignInForm callbackURL={redirectTo} />
+              <Separator />
+              <Text fontWeight="medium" textAlign="center">
+                {tEmail('password')}
               </Text>
               <LoginForm callbackUrl={redirectTo} />
             </VStack>

@@ -74,6 +74,7 @@
     },
     {
       "plugin": "@nx/playwright/plugin",
+      "exclude": ["apps/domain-auction/playwright.config.ts"],
       "options": {
         "targetName": "e2e"
       }
@@ -240,8 +241,5 @@
       "tagMessage": "{version}",
       "push": false
     }
-  },
-  "affected": {
-    "legacy": true
   }
 }

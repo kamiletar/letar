@@ -5,6 +5,8 @@ import { defineConfig } from 'vitest/config'
 
 export default defineConfig({
   plugins: [react()],
+  // Vitest должен загружать конфиг приложения даже для файлов, исключённых из проверки Next.js.
+  tsconfig: './tsconfig.json',
   cacheDir: '../../node_modules/.vitest/notebook',
   test: {
     name: 'notebook',

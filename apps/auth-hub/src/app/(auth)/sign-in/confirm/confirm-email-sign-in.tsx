@@ -1,7 +1,7 @@
 'use client'
 
 import { finishHubSignIn } from '@/lib/session-sync'
-import { createEmailSignInActions, EmailSignInLinkConfirmation } from '@letar/pin-auth/client'
+import { createEmailSignInActions, EmailSignInLinkConfirmation } from '@letar/email-auth/client'
 
 const { confirmLink } = createEmailSignInActions()
 

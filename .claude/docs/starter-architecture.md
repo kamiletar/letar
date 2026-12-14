@@ -347,8 +347,11 @@ unique keys; повторный запуск не меняет пользова�
 `AGENTS.md` — пользовательская точка входа с указанием прочитать `.letar/AGENTS.base.md` и
 `AGENTS.local.md` (локальные дополнения, gitignored). С 0.4.0 `CLAUDE.md` подключает `AGENTS.md`,
 а навыки workspace в `.agents/skills/` и `.claude/skills/` принадлежат команде после генерации.
-Пресет и миграции добавляют отсутствующие файлы навыков, включая скрипты и справку.
-Миграция добавляет отсутствующие файлы. Общий файл указывает версию стартера.
+С 0.4.4 точки входа встроенных навыков направляют к базовым инструкциям в установленном
+`@letar/nx`. Команда добавляет свои инструкции для обоих клиентов в `docs/skills/<имя>.md`.
+При переходе с публичной 0.4.3 миграция заменяет точку входа только при совпадении с хешем
+опубликованного текста после нормализации CRLF. Существующие правки и проектные навыки остаются
+в workspace. Новые версии базы доставляются самим пакетом.
 В LT-099 проверен Codex на сгенерированном проекте. Корневой `AGENTS.md` направляет его к общей
 части и локальным дополнениям. Пакетная проверка сверяет версию правил, хеш управляемого файла,
 ссылки в документации и принадлежность пользовательских файлов. Для других клиентов
@@ -363,7 +366,7 @@ Manifest schemaVersion=1: `starterVersion`, `templateVersion`, `pluginPackage`, 
 Обновление: пользовательский checkpoint → `nx migrate @letar/nx@<target> --no-interactive` →
 ревью package.json/migrations.json → bun install → `nx g @letar/nx:upgrade-plan` →
 `nx migrate --run-migrations --agentic=false --create-commits=false --skip-install` →
-generate + lint/typecheck/test/build → `nx g @letar/nx:upgrade-finalize --checks-passed`.
+форматирование migrations.json + generate + lint/typecheck/test/build → `nx g @letar/nx:upgrade-finalize --checks-passed`.
 Флаг финализации — подтверждение разработчика, что проверки прошли. Финализация дополнительно
 сверяет состояние шагов, целевой снимок и вход кэша. `upgrade` в compatibility manifest
 перечисляет допустимые исходные версии, Node/Nx, шаги и стратегии управляемых файлов.
@@ -414,6 +417,11 @@ nullable-значения, вложенные записи, сочетание �
 ```bash
 bun run nx run create-letar:test:package --output-style=stream
 ```
+
+На Windows пакетный тест загружает плагины Nx в основном процессе дочерних команд
+(`NX_ISOLATE_PLUGINS=false`). В Nx 24.0.6 воркеры `package-json` и `project-json` успевали
+открыть именованные каналы, но выходили через 30 секунд без подключения, до запуска команды
+миграции. Настройка действует в окружении пакетного теста.
 
 Без переменных выполняется smoke установки и HTTP, как в Windows CI. Чтобы получить отчёт,
 задайте `LETAR_STARTER_TEST_REPORT_DIR` с путём в отдельный каталог. CI сохраняет `progress.log`
