@@ -836,6 +836,7 @@
       "dependencies": {
         "@letar/forms-core": "workspace:*",
         "@letar/glitchtip": "workspace:*",
+        "@letar/theme-check": "workspace:*",
       },
     },
     "apps/form-docs-e2e": {
