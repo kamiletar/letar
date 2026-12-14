@@ -64,7 +64,8 @@ export default function SchedulePage() {
             1. Instructor Schedule
           </Heading>
           <Text color="fg.muted" mb={4}>
-            Toggle a day off/on, set open/close time, or copy Monday&apos;s hours to the rest of the working week.
+            Toggle a day off/on, set open/close time, or copy Monday&apos;s hours to the rest of the working week. When
+            closing time is earlier than opening time, both inputs describe the warning.
           </Text>
 
           <Form

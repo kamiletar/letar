@@ -173,6 +173,10 @@ const Schema = z.object({
 Copying Monday's hours updates only visible weekdays from `days`. With
 `days={['monday', 'tuesday']}`, the action updates Tuesday and preserves all other days.
 
+Day labels, the day off state and the invalid range warning follow the form locale.
+Both time inputs for an invalid day expose the warning to assistive technology.
+`dayNames`, `offLabel` and `copyToWeekdaysLabel` override the default text.
+
 Weekly schedule picker — select working hours for each day.
 
 ```tsx

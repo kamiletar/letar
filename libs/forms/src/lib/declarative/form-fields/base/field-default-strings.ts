@@ -22,6 +22,11 @@ export type FieldDefaultStringKey =
   | 'formField.duration.minutesPlaceholder'
   | 'formField.schedule.copyOne'
   | 'formField.schedule.copyVisible'
+  | 'formField.schedule.off'
+  | 'formField.schedule.quickActions'
+  | 'formField.schedule.invalidRange'
+  | 'formField.schedule.start'
+  | 'formField.schedule.end'
   | `formField.schedule.${'monday' | 'tuesday' | 'wednesday' | 'thursday' | 'friday' | 'saturday' | 'sunday'}`
 
 /**
@@ -43,6 +48,14 @@ const BUILTIN_FIELD_DEFAULT_STRINGS: Record<FieldDefaultStringKey, Record<string
     en: 'Copy Monday to visible weekdays',
     ru: 'Копировать часы понедельника в видимые будни',
   },
+  'formField.schedule.off': { en: 'Day off', ru: 'Выходной' },
+  'formField.schedule.quickActions': { en: 'Quick actions', ru: 'Быстрые действия' },
+  'formField.schedule.invalidRange': {
+    en: 'End time must be after start time ({days})',
+    ru: 'Время окончания должно быть позже времени начала ({days})',
+  },
+  'formField.schedule.start': { en: 'start', ru: 'начало' },
+  'formField.schedule.end': { en: 'end', ru: 'конец' },
   'formField.schedule.monday': { en: 'Monday', ru: 'Понедельник' },
   'formField.schedule.tuesday': { en: 'Tuesday', ru: 'Вторник' },
   'formField.schedule.wednesday': { en: 'Wednesday', ru: 'Среда' },

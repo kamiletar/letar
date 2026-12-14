@@ -516,6 +516,31 @@ test.describe('Fields Demo', () => {
   })
 
   test.describe('Schedule Field', () => {
+    test('показывает локализованное предупреждение и фокус переключателя', async ({ page }) => {
+      const field = page.locator('[data-field-name="partialWorkingHours"]')
+      const copy = field.getByRole('button', { name: /Copy Monday to Tuesday|Копировать часы понедельника → Вторник/ })
+      await expect.poll(async () => {
+        await copy.press('Enter')
+        return JSON.parse(await page.getByTestId('partial-schedule-values').innerText()).tuesday?.open
+      }).toBe('09:00')
+      await copy.focus()
+      await page.keyboard.press('Tab')
+      const toggle = field.getByRole('checkbox', { name: /^(Понедельник|Monday)$/ })
+      await expect(toggle).toBeFocused()
+      const track = field.locator('[data-day="monday"] [data-schedule-track]')
+      await expect(track).toHaveCSS('outline-style', 'solid')
+      const start = field.getByRole('textbox', { name: /^(Понедельник, начало|Monday, start)$/ })
+      const end = field.getByRole('textbox', { name: /^(Понедельник, конец|Monday, end)$/ })
+      await end.fill('08:00')
+      const message = /Время окончания должно быть позже времени начала|End time must be after start time/
+      await expect(field.getByRole('status')).toHaveText(message)
+      await expect(start).toHaveAccessibleDescription(message)
+      await expect(end).toHaveAccessibleDescription(message)
+      await end.fill('19:00')
+      await expect(field.getByRole('status')).toBeEmpty()
+      await expect(start).not.toHaveAttribute('aria-invalid', 'true')
+    })
+
     test('копирование в видимый вторник сохраняет скрытую среду', async ({ page }) => {
       const field = page.locator('[data-field-name="partialWorkingHours"]')
       const copy = field.getByRole('button', { name: /Copy Monday to Tuesday|Копировать часы понедельника → Вторник/ })
@@ -557,16 +582,16 @@ test.describe('Fields Demo', () => {
 
       // Find the switch for Saturday and click it (use the Switch.Root, not hidden input)
       const saturdaySwitch = scheduleField.locator('[data-switch="saturday"]')
-      await saturdaySwitch.click()
+      await saturdaySwitch.press('Space')
 
       // After clicking, time inputs should appear
       await expect(saturdayRow.locator('input[type="time"]').first()).toBeVisible()
 
       // Click again to turn off
-      await saturdaySwitch.click()
+      await saturdaySwitch.press('Space')
 
       // Should show "Day off" again
-      await expect(page.getByText('Day off').first()).toBeVisible()
+      await expect(saturdayRow.getByText(/^(Day off|Выходной)$/)).toBeVisible()
     })
 
     test('should change time values', async ({ page }) => {
@@ -606,7 +631,11 @@ test.describe('Fields Demo', () => {
       const mondayRow = scheduleField.locator('[data-day="monday"]')
       await mondayRow.scrollIntoViewIfNeeded()
       const mondayTimeInputs = mondayRow.locator('input[type="time"]')
-      await mondayTimeInputs.first().fill('08:00')
+      await expect(async () => {
+        await mondayTimeInputs.first().fill('07:00')
+        await mondayTimeInputs.first().fill('08:00')
+        await expect(mondayTimeInputs.first()).toHaveAttribute('value', '08:00', { timeout: 1000 })
+      }).toPass({ timeout: 10000 })
       await mondayTimeInputs.nth(1).fill('17:00')
 
       // Click copy to weekdays
