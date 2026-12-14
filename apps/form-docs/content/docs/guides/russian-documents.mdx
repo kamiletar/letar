@@ -117,3 +117,31 @@ returning `{ bankName, corrAccount }` or `null`, synchronously or in a Promise. 
 takes precedence for a complete BIK. Manual input remains available if lookup fails.
 Use an up-to-date Bank of Russia directory and repeat validation on the server.
 Checksums cannot prove account ownership.
+
+### Bank of Russia directory
+
+For Next.js on Node.js 24, add this server handler to `app/api/banks/route.ts`.
+It downloads the [Bank of Russia BIK directory](https://www.cbr.ru/psystem/payment_system/) in ED807 format.
+
+```ts
+import { getBankDirectory } from '@letar/forms/validators/ru'
+
+export const dynamic = 'force-dynamic'
+
+export async function GET() {
+  try {
+    return Response.json(await getBankDirectory(), { headers: { 'Cache-Control': 'no-store' } })
+  } catch {
+    return new Response(null, { status: 503, headers: { 'Retry-After': '60' } })
+  }
+}
+```
+
+Fetch `/api/banks` once when opening the form. On success, pass the JSON response's
+`banks` array to `Form.Document.BankDetails` and display its `date`. Search by bank name,
+city, BIK and correspondent account runs locally. Combine terms, for example «Сбербанк Москва». Results cover active credit institutions and branches (types 20 and 30) with
+a BIK starting with 04 and active CRSA accounts starting with 301 that pass the checksum.
+
+The first request after an hour refreshes the process-local cache. If a refresh fails,
+show a warning when `stale: true` indicates a cached copy. It expires 24 hours after
+the last successful download. Keep manual entry available on HTTP 503.

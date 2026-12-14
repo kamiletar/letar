@@ -26,3 +26,4 @@
  */
 
 export * from '@letar/forms-core/validators/ru'
+export { getBankDirectory } from '../../../server/banks'

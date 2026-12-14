@@ -58,6 +58,18 @@ describe('Банковские реквизиты', () => {
     await waitFor(() => expect(screen.getAllByText('Заполните поле')).toHaveLength(5))
     expect(submit).not.toHaveBeenCalled()
   })
+  it('показывает точное название перед филиалами и ищет по названию вместе с городом', () => {
+    const branches = Array.from(
+      { length: 10 },
+      (_, i) => ({ ...bank, bik, bankName: 'Филиал ' + i + ' Тестовый банк', branch: 'Самара' }),
+    )
+    setup(undefined, 'individual', [...branches, { ...bank, bik, branch: 'Москва' }])
+    const search = screen.getByRole('searchbox')
+    fireEvent.change(search, { target: { value: 'Тестовый банк' } })
+    expect(screen.getAllByRole('button', { name: /Тестовый банк/ })[0]).toHaveTextContent('Москва')
+    fireEvent.change(search, { target: { value: 'МОСКВА тестовый' } })
+    expect(screen.getByRole('button', { name: /Тестовый банк/ })).toHaveTextContent('Москва')
+  })
   it.each(['тестовый', 'Север', '04452', '00000225'])(
     'находит банк по запросу %s только после выбора',
     async (query) => {

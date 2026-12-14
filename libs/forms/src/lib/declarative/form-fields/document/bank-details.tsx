@@ -75,10 +75,19 @@ export function BankDetails({ name, recipientType, resolveBank, banks, disabled 
   const bik = useStore(form.store, () => String(form.getFieldValue(path('bik')) ?? ''))
   const [query, setQuery] = useState('')
   const term = query.trim().toLowerCase()
+  const words = term.split(/\s+/)
   const matches = term && banks
-    ? banks.filter((entry) =>
-      [entry.bankName, entry.branch, entry.bik, entry.corrAccount].some((part) => part?.toLowerCase().includes(term))
-    ).slice(0, 8)
+    ? banks.flatMap((entry) => {
+      const title = entry.bankName.toLowerCase()
+      const parts = [title, entry.branch?.toLowerCase(), entry.bik, entry.corrAccount]
+      if (!words.every((word) => parts.some((part) => part?.includes(word)))) { return [] }
+      const rank = title === term || entry.bik === term || entry.corrAccount === term
+        ? 0
+        : title.startsWith(term)
+        ? 1
+        : 2
+      return [{ entry, rank }]
+    }).sort((a, b) => a.rank - b.rank).slice(0, 8).map((match) => match.entry)
     : []
   const active = useRef<AbortController | null>(null)
   const [status, setStatus] = useState<'pending' | 'found' | 'manual' | null>(null)

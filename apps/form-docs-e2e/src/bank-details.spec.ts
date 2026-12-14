@@ -29,3 +29,49 @@ for (const locale of ['ru', 'en']) {
     await expect(field('corrAccount')).toHaveValue('30101810400000000225')
   })
 }
+
+test('Справочник ЦБ — повтор после сбоя, локальный поиск и сохранение ввода', async ({ page }) => {
+  let calls = 0
+  await page.route('**/api/banks', async (route) => {
+    calls++
+    expect(route.request().method()).toBe('GET')
+    if (calls === 1) {
+      await route.fulfill({ status: 503 })
+      return
+    }
+    await route.fulfill({
+      json: {
+        date: '2026-12-14',
+        stale: true,
+        banks: [{
+          bik: '044525225',
+          bankName: 'ПАО Сбербанк',
+          branch: 'Москва',
+          corrAccount: '30101810400000000225',
+        }],
+      },
+    })
+  })
+  await page.setViewportSize({ width: 320, height: 900 })
+  await page.goto('/demo/documents?lang=ru')
+  const search = page.getByRole('searchbox')
+  await search.fill('north')
+  await expect(page.getByRole('button', { name: /North/ })).toBeVisible()
+  const recipient = page.locator('input[name="payment.recipientName"]')
+  await recipient.fill('Тест')
+  const load = page.getByRole('button', { name: 'Загрузить справочник ЦБ' })
+  await load.click()
+  await expect(page.getByText(/ЦБ недоступен/)).toBeVisible()
+  await load.click()
+  await expect(page.getByText(/сохранённая копия/)).toBeVisible()
+  for (const query of ['МОСКВА', 'сбербанк', '30101810400000000225', '044525225']) {
+    await search.fill(query)
+    await expect(page.getByRole('button', { name: /ПАО Сбербанк/ })).toBeVisible()
+  }
+  await page.getByRole('button', { name: /ПАО Сбербанк/ }).click()
+  await expect(page.locator('input[name="payment.bik"]')).toHaveValue('044525225')
+  await expect(page.locator('input[name="payment.corrAccount"]')).toHaveValue('30101810400000000225')
+  await expect(recipient).toHaveValue('Тест')
+  expect(calls).toBe(2)
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320)
+})

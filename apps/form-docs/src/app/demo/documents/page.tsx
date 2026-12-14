@@ -1,7 +1,8 @@
 'use client'
 
-import { Code, Heading, Stack, Text } from '@chakra-ui/react'
+import { Button, Code, Heading, Stack, Text } from '@chakra-ui/react'
 import { Form } from '@letar/forms'
+import type { getBankDirectory } from '@letar/forms/validators/ru'
 import { useState } from 'react'
 
 import { DemoLocaleProvider, useDemoLocale } from '../_components/demo-locale'
@@ -41,6 +42,26 @@ const copyByLocale = {
 function DemoContent() {
   const locale = useDemoLocale()
   const copy = copyByLocale[locale]
+  const [directory, setDirectory] = useState<Awaited<ReturnType<typeof getBankDirectory>> | null>(null)
+  const [loading, setLoading] = useState(false)
+  const [failed, setFailed] = useState(false)
+  async function toggleDirectory() {
+    if (directory) {
+      setDirectory(null)
+      return
+    }
+    setLoading(true)
+    setFailed(false)
+    try {
+      const response = await fetch('/api/banks')
+      if (!response.ok) { throw new Error() }
+      setDirectory(await response.json())
+    } catch {
+      setFailed(true)
+    } finally {
+      setLoading(false)
+    }
+  }
   const [verified, setVerified] = useState(false)
   const ru = locale === 'ru'
   const [result, setResult] = useState<string | null>(null)
@@ -58,13 +79,36 @@ function DemoContent() {
         onChange={() => setVerified(false)}
         onClickCapture={() => setVerified(false)}
       >
-        <Text fontSize="sm" color="fg.muted">
-          {ru
-            ? 'Учебный справочник. Найдите Demo Bank, выберите North и введите тестовый счёт 40817810700000000001. Используйте вымышленные данные.'
-            : 'Sample directory. Find Demo Bank, choose North and enter test account 40817810700000000001. Use fictional details only.'}
+        <Button type="button" variant="outline" loading={loading} onClick={toggleDirectory}>
+          {directory
+            ? (ru ? 'Вернуться к учебным данным' : 'Use sample data')
+            : (ru ? 'Загрузить справочник ЦБ' : 'Load Bank of Russia directory')}
+        </Button>
+        <Text role="status" fontSize="sm" color="fg.muted">
+          {failed
+            ? (ru ? 'ЦБ недоступен. Оставили учебные данные.' : 'Directory unavailable. Still using sample data.')
+            : directory
+            ? (
+              <>
+                {ru ? 'Банк России · ' : 'Bank of Russia · '}
+                {directory.date} · {directory.banks.length} {ru
+                  ? 'записей. Ищите по названию, городу, БИК или корсчёту.'
+                  : 'entries. Search by name, city, BIK or correspondent account.'}
+                {directory.stale && (ru
+                  ? ' Не удалось обновить, показана сохранённая копия.'
+                  : ' Refresh failed. Showing a cached copy.')}
+              </>
+            )
+            : (
+              <>
+                {ru
+                  ? 'Учебный справочник. Найдите Demo Bank, выберите North и введите тестовый счёт 40817810700000000001. Используйте вымышленные данные.'
+                  : 'Sample directory. Find Demo Bank, choose North and enter test account 40817810700000000001. Use fictional details only.'}
+              </>
+            )}
         </Text>
         <Form initialValue={{ payment: {} }} onSubmit={() => setVerified(true)}>
-          <Form.Document.BankDetails name="payment" recipientType="individual" banks={demoBanks} />
+          <Form.Document.BankDetails name="payment" recipientType="individual" banks={directory?.banks ?? demoBanks} />
           <Form.Button.Submit>{ru ? 'Проверить реквизиты' : 'Check details'}</Form.Button.Submit>
         </Form>
         {verified && (
