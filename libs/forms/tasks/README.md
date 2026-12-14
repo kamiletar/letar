@@ -4,6 +4,8 @@
 `forms-shadcn`, `forms-vue`, `forms-vue-shadcn`, `forms-angular`, `forms-query`, плагин
 `zenstack-form-plugin` и `form-mcp`. Координатор — `forms-coordinator-dev`, исполнитель — `forms-dev`.
 
+[Матрица полей и применений](../docs/field-inventory.md) · FM-065–096 · `bun scripts/tasks.mjs list forms --area inventory`.
+
 ## Как пользоваться
 
 Задача — один файл `tasks/FM-NNN-slug.md` со статусом в шапке; закрытые лежат в
