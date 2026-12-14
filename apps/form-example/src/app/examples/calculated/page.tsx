@@ -4,8 +4,11 @@ import { PageH1 } from '@/components/page-h1'
 import { Box, Code, Stack, Text } from '@chakra-ui/react'
 import { Form } from '@letar/forms'
 import { useState } from 'react'
+import { useDemoReady } from '../use-demo-ready'
+import { QuantityExample } from './quantity-example'
 
 export default function CalculatedExamplePage() {
+  const ready = useDemoReady()
   const [result, setResult] = useState<Record<string, unknown> | null>(null)
 
   return (
@@ -60,6 +63,8 @@ export default function CalculatedExamplePage() {
           <Code whiteSpace="pre-wrap">{JSON.stringify(result, null, 2)}</Code>
         </Box>
       )}
+
+      <QuantityExample ready={ready} />
     </Stack>
   )
 }
