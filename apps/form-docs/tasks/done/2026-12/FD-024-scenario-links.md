@@ -1,7 +1,7 @@
 ---
 id: FD-024
 title: Связать главную с практическими сценариями и исходниками
-status: ready
+status: done
 size: S
 area: forms-ux
 priority: 2
@@ -10,11 +10,12 @@ blocked_by:
   - FD-016
   - FD-017
   - FX-010
-owner: ""
+owner: form-docs-dev
 stage: ""
 source: UI/UX-аудит Letar Forms 2026-12-14, маршрут в tasks/README.md
 created: 2026-12-14
 updated: 2026-12-14
+closed: 2026-12-14
 ---
 
 ## Что и зачем
@@ -36,4 +37,8 @@ updated: 2026-12-14
 
 ## Журнал
 
+- 2026-12-14: Red: Chromium на старой сборке 0/9 ссылок в секции сценариев. Green: production localhost:3020, Chromium RU 320/390 dark и EN 1366 light. Девять ссылок, Tab/Enter, три рецепта и три источника, отдельное демо шага 200, возврат по ссылке и кнопкой браузера сохраняет Angular, Vue shadcn или React shadcn, включая вход с восстановлением из storage. Popup проверен с перехватом внешнего запроса, исходная вкладка остаётся. Все шесть фактических путей FX-010 проверены через HTTP на локальной витрине 127.0.0.1:3027 — 200; её временная ошибка, сохранение email и повтор проверены отдельным Chromium, без БД. Локальный dev-процесс остановлен. Повтор FD-017 прошёл RU и EN. Production next build прошёл с NODE_ENV=production. Скриншоты .claude/artifacts/forms-ux/install/fd-024-*.png. Целевой dprint и git diff --check прошли; публикацию не проверяли.
+
 ## Итог
+
+Главная связана с тремя рецептами и шестью страницами витрины, исходники доступны, возврат сохраняет выбранный стек.

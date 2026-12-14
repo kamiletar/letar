@@ -1,4 +1,5 @@
 import { HomeInstall } from '@/components/home-install'
+import { HomeScenarioNavigation } from '@/components/scenario-navigation'
 import { WorkshopPreview } from '@/components/workshop-preview'
 import type { Metadata } from 'next'
 import Link from 'next/link'
@@ -53,6 +54,7 @@ export default async function HomePage({ params }: { params: Promise<{ lang: str
         </Link>
         <a data-umami-event="docs-github" href="https://github.com/kamiletar/letar/tree/main/libs/forms">GitHub ↗</a>
       </nav>
+      <HomeScenarioNavigation locale={isRu ? 'ru' : 'en'} />
     </main>
   )
 }

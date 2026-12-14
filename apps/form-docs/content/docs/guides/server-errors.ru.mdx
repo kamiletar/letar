@@ -3,7 +3,22 @@ title: Маппинг серверных ошибок
 description: Автоматический маппинг ошибок Prisma, ZenStack и Zod на поля формы
 ---
 
+import { CodeFile } from '@/components/code-file/code-file'
+import { ScenarioBackLink } from '@/components/scenario-navigation'
 import { SkinCodeFile } from '@/components/skin/skin-code-file'
+
+<h2 id="retry-after-failure">Повторить после сбоя</h2>
+
+React · Chakra UI · витрина EN, форма RU.
+
+На витрине введите `retry@example.com` и нажмите **Создать**. Демо покажет общую ошибку и сохранит адрес в форме. Нажмите **Повторить отправку**, чтобы успешно отправить тот же адрес.
+
+<a href="https://forms-example.letar.best/examples/server-errors" hrefLang="en" target="_blank" rel="noopener noreferrer">Открыть демо на внешней витрине (EN, новая вкладка)</a> · [Смотреть исходник демо](#retry-example-source) · <ScenarioBackLink locale="ru" />
+
+<details id="retry-example-source">
+<summary>Исходник демо повторной отправки</summary>
+<CodeFile path="apps/form-example/src/app/examples/server-errors/page.tsx" title="server-errors/page.tsx" />
+</details>
 
 ## Обзор
 
