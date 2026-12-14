@@ -3,6 +3,7 @@ title: Российские документы
 description: Поля ИНН, ОГРН, БИК, СНИЛС, паспорт с проверкой контрольных сумм
 ---
 
+import { CodeFile } from '@/components/code-file/code-file'
 import { SkinCodeFile } from '@/components/skin/skin-code-file'
 
 ## Обзор
@@ -100,7 +101,9 @@ const FieldCustomDoc = createDocumentField({
 
 Попробуйте интерактивный пример на [forms-example.letar.best](https://forms-example.letar.best/examples/documents).
 
-## Form.Document.BankDetails
+## Банковские реквизиты [#formdocumentbankdetails]
+
+`Form.Document.BankDetails`
 
 Варианты `recipientType` — `individual`, `entrepreneur` и `company`. [Открыть демо](/demo/documents?lang=ru).
 
@@ -150,3 +153,172 @@ export async function GET() {
 Кэш хранится в памяти процесса. Первый запрос через час обновляет данные.
 При сбое до 24 часов с последней загрузки возвращается копия с `stale: true`.
 Покажите предупреждение. При ответе 503 оставьте ручной ввод.
+
+### Разбор реквизитов из вставленного текста [#bank-details-paste]
+
+Принимайте текст в отдельное поле и запускайте разбор по кнопке **Разобрать реквизиты**.
+Храните исходный текст в локальном состоянии интерфейса и очищайте его при открытии сравнения.
+Приём текста, разбор и сравнение выполняются локально. Поиск по справочнику и запись в журналы
+остаются отдельными операциями.
+
+В каждой строке укажите метку, двоеточие и значение. Полное демо распознаёт `Получатель`,
+`ИНН`, `КПП`, `БИК банка`, `Расчётный счёт` и `Корреспондентский счёт`, в том числе
+сокращения `р/с` и `к/с`. Оно пропускает неизвестные метки, сохраняет ведущие нули и
+группирует разные значения одного реквизита. Метка отличает расчётный счёт получателя от
+корреспондентского счёта банка. Для них проверяются свой формат и контрольный ключ с выбранным БИК.
+Контрольная сумма проверяет согласованность номеров. Владельца счёта проверяют отдельно.
+
+Клиентский компонент использует публичные поля и валидаторы Chakra. Локальный разбор поддерживает
+`БИК`, `р/с`, `к/с` и `КПП`. Разместите пример внутри Chakra-провайдера приложения.
+Изначально у каждого предложения выбран вариант **Сохранить текущее значение**. Ручные поля
+заблокированы на время сравнения. КПП хранится в `details.kpp` рядом с `details.payment`.
+
+```tsx
+'use client'
+
+import { Form, FormI18nProvider, type BankDetailsValue, useDeclarativeForm } from '@letar/forms'
+import { validateBankAccountWithBik, validateBik, validateKpp } from '@letar/forms/validators/ru'
+import { useState } from 'react'
+
+const labels = {
+  bik: 'Выбор БИК',
+  account: 'Выбор расчётного счёта',
+  corrAccount: 'Выбор корреспондентского счёта',
+  kpp: 'Выбор КПП',
+}
+type Key = keyof typeof labels
+type Details = { payment: Partial<BankDetailsValue>; kpp: string }
+const keys = Object.keys(labels) as Key[]
+const aliases = new Map<string, Key>([['бик', 'bik'], ['р/с', 'account'], ['к/с', 'corrAccount'], ['кпп', 'kpp']])
+
+function collectCandidates(text: string): Record<Key, string[]> {
+  const candidates: Record<Key, string[]> = { bik: [], account: [], corrAccount: [], kpp: [] }
+  for (const line of text.split(/\r?\n/)) {
+    const match = /^([^:]+):\s*(.+)$/.exec(line)
+    const key = match && aliases.get(match[1].trim().toLowerCase())
+    const value = match?.[2].replace(/\s/g, '').toUpperCase()
+    if (key && value && !candidates[key].includes(value)) candidates[key].push(value)
+  }
+  return candidates
+}
+
+function PasteReview({ onReview }: { onReview: (open: boolean) => void }) {
+  const { form } = useDeclarativeForm()
+  const [text, setText] = useState('')
+  const [candidates, setCandidates] = useState<Record<Key, string[]> | null>(null)
+  const [selected, setSelected] = useState<Partial<Record<Key, string>>>({})
+
+  function close() {
+    setCandidates(null)
+    setSelected({})
+    onReview(false)
+  }
+
+  if (!candidates) {
+    return (
+      <>
+        <label>Текст реквизитов<textarea value={text} onChange={(event) => setText(event.target.value)} /></label>
+        <button type="button" disabled={!text.trim()} onClick={() => {
+          setCandidates(collectCandidates(text))
+          setText('')
+          onReview(true)
+        }}>Разобрать реквизиты</button>
+      </>
+    )
+  }
+
+  const current = form.getFieldValue('details') as Details
+  const bik = selected.bik || current.payment.bik || ''
+  const options: Record<Key, string[]> = {
+    bik: candidates.bik.filter(validateBik),
+    account: candidates.account.filter((value) =>
+      /^\d{20}$/.test(value) && validateBik(bik) && validateBankAccountWithBik(value, bik)
+    ),
+    corrAccount: candidates.corrAccount.filter((value) =>
+      /^301\d{17}$/.test(value) && validateBik(bik) && validateBankAccountWithBik(value, bik, true)
+    ),
+    kpp: candidates.kpp.filter(validateKpp),
+  }
+  const chosen = keys.filter((key) => options[key].includes(selected[key] ?? ''))
+
+  return (
+    <fieldset>
+      <legend>Сравнение реквизитов</legend>
+      {keys.map((key) => (
+        <label key={key}>
+          {labels[key]}
+          <select value={chosen.includes(key) ? selected[key] : ''} onChange={(event) => {
+            setSelected({ ...selected, [key]: event.target.value })
+          }}>
+            <option value="">Сохранить текущее значение</option>
+            {options[key].map((value) => <option key={value}>{value}</option>)}
+          </select>
+        </label>
+      ))}
+      <button type="button" disabled={!chosen.length} onClick={() => {
+        const next = { ...current, payment: { ...current.payment } }
+        for (const key of chosen) {
+          const value = selected[key]
+          if (value === undefined) continue
+          if (key === 'kpp') next.kpp = value
+          else next.payment[key] = value
+        }
+        form.setFieldValue('details', next)
+        close()
+      }}>Применить выбранное</button>
+      <button type="button" onClick={close}>Отменить вставку</button>
+    </fieldset>
+  )
+}
+
+export function BankDetailsPasteExample() {
+  const [reviewing, setReviewing] = useState(false)
+  const initialValue = { details: { payment: { recipientName: 'Учебный получатель' }, kpp: '' } }
+
+  return (
+    <FormI18nProvider locale="ru">
+      <Form initialValue={initialValue}>
+        <fieldset disabled={reviewing}>
+          <Form.Document.BankDetails name="details.payment" recipientType="individual" />
+          <Form.Document.KPP name="details.kpp" label="КПП получателя" />
+        </fieldset>
+        <PasteReview onReview={setReviewing} />
+      </Form>
+    </FormI18nProvider>
+  )
+}
+```
+
+Используйте учебные данные:
+
+```text
+Получатель: Учебный получатель
+БИК: 040000000
+БИК: 040000001
+р/с: 00000000000000000000
+к/с: 30100000000000000006
+```
+
+1. Нажмите **Разобрать реквизиты**. Среди двух вариантов БИК пока ни один не выбран.
+   Пока вы сравниваете данные, значения формы сохраняются.
+2. Выберите `040000001`. Контрольный ключ расчётного счёта для этого БИК не сходится.
+   Смените выбор на `040000000`. Оба счёта станут доступны для отдельного выбора.
+3. Выберите оба счёта и нажмите **Применить выбранное**. БИК и оба счёта обновятся одной записью,
+   а имя получателя и КПП сохранятся. Кнопка **Отменить вставку** закрывает сравнение и оставляет
+   значения формы прежними.
+
+На витрине показан полный сценарий подтверждения. Введите имя получателя вручную перед вставкой.
+Заполненные поля требуют явного выбора. Поле, которое вы правите на экране сравнения, сохраняет
+ручной ввод, даже если вы вернёте прежнее значение перед применением. Когда предложение не
+проходит проверку, отмените вставку и вставьте исправленный текст или заполните поле вручную.
+
+Полное демо проверено в Chakra на локальном `@letar/forms` 3.1.3 с изменениями FM-072 из
+`85f611477`. Разбор и сравнение в демо используют внутренние модули репозитория. Пример выше
+собран из существующих публичных API и функции разбора приложения.
+
+<a href="https://forms-example.letar.best/examples/documents#roadmap-paste-details" hrefLang="en" target="_blank" rel="noopener noreferrer">Попробовать вставку реквизитов на витрине (EN)</a>
+
+<details>
+<summary>Исходник сравнения в песочнице</summary>
+<CodeFile path="libs/forms/demo/bank-details-paste.tsx" title="bank-details-paste.tsx" />
+</details>
