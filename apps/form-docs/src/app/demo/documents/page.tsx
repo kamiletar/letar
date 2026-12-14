@@ -1,37 +1,75 @@
 'use client'
 
-import { ChakraProvider, Code, defaultSystem, Heading, Stack, Text } from '@chakra-ui/react'
+import { Code, Heading, Stack, Text } from '@chakra-ui/react'
 import { Form } from '@letar/forms'
 import { useState } from 'react'
 
-export default function DocumentsDemoPage() {
+import { DemoLocaleProvider, useDemoLocale } from '../_components/demo-locale'
+
+const copyByLocale = {
+  en: {
+    title: 'Russian Documents Demo',
+    description: 'Fields with input masks and checksum validation for Russian documents.',
+    inn: 'INN',
+    kpp: 'KPP',
+    ogrn: 'OGRN',
+    bik: 'BIK',
+    snils: 'SNILS',
+    passport: 'Passport',
+    verify: 'Verify',
+    empty: 'Enter a sample document number to see the result.',
+  },
+  ru: {
+    title: 'Демо российских документов',
+    description: 'Поля российских документов с масками ввода и проверкой контрольных сумм.',
+    inn: 'ИНН',
+    kpp: 'КПП',
+    ogrn: 'ОГРН',
+    bik: 'БИК',
+    snils: 'СНИЛС',
+    passport: 'Паспорт',
+    verify: 'Проверить',
+    empty: 'Введите тестовый номер документа, чтобы увидеть результат.',
+  },
+}
+
+function DemoContent() {
+  const locale = useDemoLocale()
+  const copy = copyByLocale[locale]
   const [result, setResult] = useState<string | null>(null)
 
   return (
-    <ChakraProvider value={defaultSystem}>
-      <Stack gap={8} p={8} maxW="3xl" mx="auto">
-        <Heading size="2xl">Russian Documents Demo</Heading>
-        <Text color="fg.muted">Fields with input masks and checksum validation for Russian documents.</Text>
+    <Stack gap={8} p={8} maxW="3xl" mx="auto">
+      <Heading size="2xl">{copy.title}</Heading>
+      <Text color="fg.muted">{copy.description}</Text>
 
-        <Form
-          initialValue={{ inn: '', kpp: '', ogrn: '', bik: '', snils: '', passport: '' }}
-          onSubmit={(data) => setResult(JSON.stringify(data, null, 2))}
-        >
-          <Form.Document.INN name="inn" label="INN" />
-          <Form.Document.KPP name="kpp" label="KPP" />
-          <Form.Document.OGRN name="ogrn" label="OGRN" />
-          <Form.Document.BIK name="bik" label="BIK" />
-          <Form.Document.SNILS name="snils" label="SNILS" />
-          <Form.Document.Passport name="passport" label="Passport" />
-          <Form.Button.Submit>Verify</Form.Button.Submit>
-        </Form>
+      <Form
+        initialValue={{ inn: '', kpp: '', ogrn: '', bik: '', snils: '', passport: '' }}
+        onSubmit={(data) => setResult(Object.values(data).some(Boolean) ? JSON.stringify(data, null, 2) : null)}
+      >
+        <Form.Document.INN name="inn" label={copy.inn} />
+        <Form.Document.KPP name="kpp" label={copy.kpp} />
+        <Form.Document.OGRN name="ogrn" label={copy.ogrn} />
+        <Form.Document.BIK name="bik" label={copy.bik} />
+        <Form.Document.SNILS name="snils" label={copy.snils} />
+        <Form.Document.Passport name="passport" label={copy.passport} />
+        <Form.Button.Submit>{copy.verify}</Form.Button.Submit>
+      </Form>
 
-        {result && (
-          <Code whiteSpace="pre" p={4}>
-            {result}
-          </Code>
-        )}
-      </Stack>
-    </ChakraProvider>
+      {!result && <Text color="fg.muted">{copy.empty}</Text>}
+      {result && (
+        <Code whiteSpace="pre" p={4}>
+          {result}
+        </Code>
+      )}
+    </Stack>
+  )
+}
+
+export default function DocumentsDemoPage() {
+  return (
+    <DemoLocaleProvider>
+      <DemoContent />
+    </DemoLocaleProvider>
   )
 }

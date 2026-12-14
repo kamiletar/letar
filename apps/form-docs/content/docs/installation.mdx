@@ -1,21 +1,18 @@
 ---
 title: Installation
-description: Install @letar/forms and its peer dependencies
+description: Install the Letar Forms adapter and dependencies for your stack
 ---
+
+import { AdapterInstallation } from '@/components/adapter-installation'
 
 ## Install
 
-```bash
-npm install @letar/forms@3 @tanstack/react-form@1 @chakra-ui/react@3 @emotion/react zod@4 framer-motion react-icons
-# or with bun
-bun add @letar/forms@3 @tanstack/react-form@1 @chakra-ui/react@3 @emotion/react zod@4 framer-motion react-icons
-# or with pnpm
-pnpm add @letar/forms@3 @tanstack/react-form@1 @chakra-ui/react@3 @emotion/react zod@4 framer-motion react-icons
-```
+<AdapterInstallation locale="en">
 
-## Optional Dependencies
+<details>
+<summary>Optional Chakra UI dependencies</summary>
 
-Six peer dependencies are required (`react`, `@chakra-ui/react`, `@tanstack/react-form`, `framer-motion`, `react-icons`, `zod`). Heavy fields need their own packages only when you use them.
+Install these packages only for the fields and features you use.
 
 For drag & drop reordering (`@letar/forms/sortable`, `@letar/forms/table-editor`):
 
@@ -49,7 +46,9 @@ npm install idb-keyval
 
 Input masks (phone, card, etc.) are built in and need no extra package.
 
-## Peer Dependencies
+</details>
+
+**Peer dependencies**
 
 | Package                                                       | Version          | Required                                |
 | ------------------------------------------------------------- | ---------------- | --------------------------------------- |
@@ -68,7 +67,7 @@ Input masks (phone, card, etc.) are built in and need no extra package.
 | `@uiw/react-json-view`                                        | >= 2.0.0-alpha.0 | Optional (`/debug`)                     |
 | `idb-keyval`                                                  | >= 6.0.0         | Optional (`/offline`)                   |
 
-## Setup
+**Setup**
 
 Ensure your app has Chakra UI's `ChakraProvider` configured:
 
@@ -84,4 +83,4 @@ export function Providers({ children }: { children: ReactNode }) {
 }
 ```
 
-That's it! You're ready to use `@letar/forms`.
+</AdapterInstallation>

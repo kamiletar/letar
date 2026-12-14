@@ -829,7 +829,7 @@
     },
     "apps/form-docs": {
       "name": "form-docs",
-      "version": "0.6.23",
+      "version": "0.6.49",
       "dependencies": {
         "@letar/forms-core": "workspace:*",
         "@letar/glitchtip": "workspace:*",
@@ -841,7 +841,7 @@
     },
     "apps/form-example": {
       "name": "form-example",
-      "version": "0.1.28",
+      "version": "0.1.39",
       "dependencies": {
         "@letar/chakra-provider": "workspace:*",
         "@letar/demo-protection": "workspace:*",
@@ -1424,7 +1424,7 @@
     },
     "libs/forms": {
       "name": "@letar/forms",
-      "version": "3.1.2",
+      "version": "3.1.3",
       "dependencies": {
         "@tanstack/react-table": "^9.2.4",
         "@tanstack/react-virtual": "^3.13.23",

@@ -1,8 +1,15 @@
 'use client'
 
 import { Box, HStack, Separator, Text, VStack } from '@chakra-ui/react'
+import { resolveTranslation } from '@letar/forms-core/i18n'
 import { deepEqual, safeStringify } from '@letar/forms-core/utils'
+import { useFormI18n } from '@letar/forms-react'
 import type { ReactElement } from 'react'
+
+const comparisonCopy = {
+  en: { empty: 'No changes', before: 'Before:', after: 'After:' },
+  ru: { empty: 'Нет изменений', before: 'Было:', after: 'Стало:' },
+}
 
 export interface FormComparisonProps<T extends Record<string, unknown> = Record<string, unknown>> {
   /** Оригинальные данные (до изменений) */
@@ -31,6 +38,11 @@ export function FormComparison<T extends Record<string, unknown>>({
   onlyChanged = false,
   exclude = [],
 }: FormComparisonProps<T>): ReactElement {
+  const i18n = useFormI18n()
+  const copy = i18n?.locale.toLowerCase().startsWith('en') ? comparisonCopy.en : comparisonCopy.ru
+  const text = (key: keyof typeof comparisonCopy.en) =>
+    resolveTranslation(i18n?.t, `forms.comparison.${key}`) ?? copy[key]
+
   // Извлекаем labels из Zod-схемы (безопасный доступ через unknown)
   const schemaLabels: Record<string, string> = {}
   try {
@@ -65,7 +77,7 @@ export function FormComparison<T extends Record<string, unknown>>({
   if (entries.length === 0) {
     return (
       <Text color="fg.muted" fontSize="sm">
-        Нет изменений
+        {text('empty')}
       </Text>
     )
   }
@@ -93,7 +105,7 @@ export function FormComparison<T extends Record<string, unknown>>({
               <HStack gap={4} fontSize="sm">
                 <Box flex={1}>
                   <Text fontSize="xs" color="red.500" mb={0.5}>
-                    Было:
+                    {text('before')}
                   </Text>
                   <Text textDecoration="line-through" color="fg.muted">
                     {formatValue(entry.oldValue)}
@@ -101,7 +113,7 @@ export function FormComparison<T extends Record<string, unknown>>({
                 </Box>
                 <Box flex={1}>
                   <Text fontSize="xs" color="green.500" mb={0.5}>
-                    Стало:
+                    {text('after')}
                   </Text>
                   <Text fontWeight="medium">{formatValue(entry.newValue)}</Text>
                 </Box>

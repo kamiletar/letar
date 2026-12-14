@@ -7,6 +7,7 @@ import type { ReactElement } from 'react'
 import { LuBaby } from 'react-icons/lu'
 import type { FieldTooltipMeta } from '../../types'
 import { createField, FieldError, FieldLabel } from '../base'
+import { useDocumentError } from './document-error-strings'
 
 export interface BirthCertificateFieldProps {
   name?: string
@@ -19,6 +20,7 @@ export interface BirthCertificateFieldProps {
 
 interface BirthCertificateFieldState {
   rawValue: string
+  customError: string | undefined
 }
 
 /**
@@ -35,13 +37,12 @@ export const FieldBirthCertificate = createField<BirthCertificateFieldProps, str
   useFieldState: (_props, _resolved, context) => {
     const { form, fullPath } = context
     const rawValue = (useStore(form.store, () => form.getFieldValue(fullPath)) as string | undefined) ?? ''
-    return { rawValue }
+    const error = rawValue && !validateBirthCertificate(rawValue) ? 'birthCertificateFormat' : undefined
+    return { rawValue, customError: useDocumentError(error) }
   },
 
   render: ({ field, resolved, hasError, errorMessage, fieldState }): ReactElement => {
-    const customError = fieldState.rawValue && !validateBirthCertificate(fieldState.rawValue)
-      ? 'Формат: римская часть-две буквы № шесть цифр (например, II-МЮ № 123456)'
-      : undefined
+    const { customError } = fieldState
     const showError = hasError || !!customError
     const displayError = customError ?? errorMessage
 

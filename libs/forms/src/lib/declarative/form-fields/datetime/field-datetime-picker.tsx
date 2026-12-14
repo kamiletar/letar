@@ -3,7 +3,8 @@
 import { Field, HStack, Input, VisuallyHidden } from '@chakra-ui/react'
 import { resolveStaticFormText } from '@letar/forms-core/i18n'
 import { useFormI18n } from '@letar/forms-react'
-import { type ReactElement, useId } from 'react'
+import { useStore } from '@tanstack/react-form'
+import { type ReactElement, useEffect, useId, useState } from 'react'
 import type { DateTimePickerFieldProps } from '../../types'
 import { createField, FieldError, FieldLabel } from '../base'
 
@@ -58,14 +59,27 @@ function combineDateTime(date: string, time: string): string {
  */
 export const FieldDateTimePicker = createField<DateTimePickerFieldProps, string, {
   id: string
+  pendingTime: string
+  setPendingTime: (time: string) => void
   dateLabel: string
   timeLabel: string
 }>({
   displayName: 'FieldDateTimePicker',
 
-  useFieldState: () => {
+  useFieldState: (_props, _resolved, { form, fullPath }) => {
     const i18n = useFormI18n()
+    const [pendingTime, setPendingTime] = useState('')
+    // Черновик живёт только до появления даты, внешней замены или сброса метаданных поля.
+    const editingTime = useStore(
+      form.store,
+      () => form.getFieldValue(fullPath) === undefined && form.getFieldMeta(fullPath)?.isDirty === true,
+    )
+    useEffect(() => {
+      if (!editingTime) { setPendingTime('') }
+    }, [editingTime])
     return {
+      pendingTime: editingTime ? pendingTime : '',
+      setPendingTime,
       id: useId(),
       dateLabel: resolveStaticFormText(
         i18n,
@@ -102,14 +116,17 @@ export const FieldDateTimePicker = createField<DateTimePickerFieldProps, string,
     const maxDate = maxDateTimeStr?.slice(0, 10)
 
     const value = field.state.value as string | undefined
-    const { date, time } = parseDateTime(value)
+    const { date, time: storedTime } = parseDateTime(value)
+    const time = date ? storedTime : fieldState.pendingTime
 
     const handleDateChange = (newDate: string) => {
+      fieldState.setPendingTime('')
       const combined = combineDateTime(newDate, time)
       field.handleChange(combined || undefined)
     }
 
     const handleTimeChange = (newTime: string) => {
+      fieldState.setPendingTime(date ? '' : newTime)
       const combined = combineDateTime(date, newTime)
       field.handleChange(combined || undefined)
     }

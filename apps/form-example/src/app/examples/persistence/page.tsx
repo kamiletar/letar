@@ -5,8 +5,10 @@ import { Badge, Button, Code, HStack, Stack, Text } from '@chakra-ui/react'
 import { Form } from '@letar/forms'
 import { useCallback, useEffect, useState } from 'react'
 import { z } from 'zod/v4'
+import { useDemoReady } from '../use-demo-ready'
 
 const STORAGE_KEY = 'form-example-persistence'
+const storageFailure = 'Browser storage is unavailable. Your edits are still in the form.'
 
 const Schema = z.object({
   title: z.string().meta({ ui: { title: 'Title', placeholder: 'My draft article' } }),
@@ -26,33 +28,45 @@ const categoryOptions = [
 ]
 
 export default function PersistencePage() {
+  const ready = useDemoReady()
   const [initialValue, setInitialValue] = useState<FormData>(defaultValues)
   const [hasSaved, setHasSaved] = useState(false)
+  const [status, setStatus] = useState('')
   const [key, setKey] = useState(0)
 
   useEffect(() => {
     try {
       const saved = localStorage.getItem(STORAGE_KEY)
-      if (saved) {
-        // Синхронизация с localStorage (внешняя система) после монтирования
+      if (!saved) { return }
+      const draft = Schema.safeParse(JSON.parse(saved))
+      if (!draft.success) {
         // oxlint-disable-next-line react/set-state-in-effect
-        setInitialValue(JSON.parse(saved))
-        setHasSaved(true)
+        setStatus('Saved draft could not be restored.')
+        return
       }
-    } catch {
-      // некорректные данные в localStorage — используем значения по умолчанию
+      setInitialValue(draft.data)
+      setHasSaved(true)
+      setKey((value) => value + 1)
+      setStatus('Draft restored from this browser.')
+    } catch (error) {
+      setStatus(error instanceof SyntaxError ? 'Saved draft could not be restored.' : storageFailure)
     }
   }, [])
 
   const handleClear = useCallback(() => {
-    localStorage.removeItem(STORAGE_KEY)
-    setInitialValue(defaultValues)
-    setHasSaved(false)
-    setKey((k) => k + 1)
+    try {
+      localStorage.removeItem(STORAGE_KEY)
+      setInitialValue(defaultValues)
+      setHasSaved(false)
+      setKey((k) => k + 1)
+      setStatus('Draft cleared.')
+    } catch {
+      setStatus(storageFailure)
+    }
   }, [])
 
   return (
-    <Stack gap={6}>
+    <Stack inert={!ready} gap={6}>
       <div>
         <PageH1 size="lg">Form Persistence</PageH1>
         <Text color="fg.muted">
@@ -71,15 +85,20 @@ export default function PersistencePage() {
           </Button>
         )}
       </HStack>
+      <Text role="status" minH="1.5em">{status}</Text>
 
       <Form
         key={key}
         schema={Schema}
         initialValue={initialValue}
         onSubmit={async (data) => {
-          localStorage.setItem(STORAGE_KEY, JSON.stringify(data))
-          setHasSaved(true)
-          alert('Draft saved! Refresh the page to verify persistence.')
+          try {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(data))
+            setHasSaved(true)
+            setStatus('Draft saved in this browser.')
+          } catch {
+            setStatus(storageFailure)
+          }
         }}
       >
         <Stack gap={4}>

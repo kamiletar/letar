@@ -32,7 +32,7 @@ export interface SkinSwitcherProps {
  * Перехватывает только обычный левый клик без модификаторов — остальное отдаётся браузеру.
  */
 export function SkinSwitcher({ unavailable = [] }: SkinSwitcherProps) {
-  const { skin, setSkin } = useSkin()
+  const { adapter, skin, setAdapter } = useSkin()
   const { locale } = useI18n()
   const navLabel = NAV_LABEL[locale ?? 'en'] ?? NAV_LABEL.en
   const soonLabel = SOON_LABEL[locale ?? 'en'] ?? SOON_LABEL.en
@@ -44,14 +44,14 @@ export function SkinSwitcher({ unavailable = [] }: SkinSwitcherProps) {
       return
     }
     event.preventDefault()
-    setSkin(next)
+    setAdapter(next === 'shadcn' ? 'react-shadcn' : 'react-chakra')
   }
 
   return (
     <nav aria-label={navLabel} className={styles.switcher}>
       {SKIN_VALUES.map((value) => {
         const isUnavailable = unavailable.includes(value)
-        const isActive = value === skin
+        const isActive = adapter !== 'react-headless' && value === skin
 
         if (isUnavailable) {
           return (
@@ -64,7 +64,7 @@ export function SkinSwitcher({ unavailable = [] }: SkinSwitcherProps) {
         return (
           <a
             key={value}
-            href={`?skin=${value}`}
+            href={`?fw=react&skin=${value}`}
             aria-current={isActive ? 'true' : undefined}
             data-active={isActive ? '' : undefined}
             className={styles.link}

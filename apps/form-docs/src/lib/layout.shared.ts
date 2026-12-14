@@ -22,6 +22,7 @@ export function baseOptions(locale: string): BaseLayoutProps {
   return {
     nav: {
       title: '@letar/forms',
+      url: `/${locale}`,
     },
     links: [
       {

@@ -1,3 +1,4 @@
+import { AdapterSwitcher } from '@/components/skin/adapter-switcher'
 import { source } from '@/lib/source'
 import { getMDXComponents } from '@/mdx-components'
 import { DocsBody, DocsDescription, DocsPage, DocsTitle } from 'fumadocs-ui/layouts/docs/page'
@@ -37,6 +38,7 @@ export default async function Page({ params }: PageProps) {
     <DocsPage toc={page.data.toc}>
       <DocsTitle>{page.data.title}</DocsTitle>
       <DocsDescription>{page.data.description}</DocsDescription>
+      <AdapterSwitcher locale={lang} />
       <DocsBody>
         <Mdx components={getMDXComponents()} />
       </DocsBody>

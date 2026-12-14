@@ -1,21 +1,18 @@
 ---
 title: Установка
-description: Установка @letar/forms и зависимостей
+description: Установка адаптера Letar Forms и зависимостей для вашего стека
 ---
+
+import { AdapterInstallation } from '@/components/adapter-installation'
 
 ## Установка
 
-```bash
-npm install @letar/forms@3 @tanstack/react-form@1 @chakra-ui/react@3 @emotion/react zod@4 framer-motion react-icons
-# или с bun
-bun add @letar/forms@3 @tanstack/react-form@1 @chakra-ui/react@3 @emotion/react zod@4 framer-motion react-icons
-# или с pnpm
-pnpm add @letar/forms@3 @tanstack/react-form@1 @chakra-ui/react@3 @emotion/react zod@4 framer-motion react-icons
-```
+<AdapterInstallation locale="ru">
 
-## Опциональные зависимости
+<details>
+<summary>Опциональные зависимости Chakra UI</summary>
 
-Обязательных peer-зависимостей шесть (`react`, `@chakra-ui/react`, `@tanstack/react-form`, `framer-motion`, `react-icons`, `zod`). Тяжёлым полям нужны свои пакеты, только если вы их используете.
+Установите эти пакеты для тех полей и возможностей, которые используете.
 
 Для drag & drop сортировки (`@letar/forms/sortable`, `@letar/forms/table-editor`):
 
@@ -49,7 +46,9 @@ npm install idb-keyval
 
 Маски ввода (телефон, карта и т.д.) встроены, отдельный пакет не нужен.
 
-## Зависимости
+</details>
+
+**Зависимости**
 
 | Пакет                                                         | Версия           | Обязательный                       |
 | ------------------------------------------------------------- | ---------------- | ---------------------------------- |
@@ -68,7 +67,7 @@ npm install idb-keyval
 | `@uiw/react-json-view`                                        | >= 2.0.0-alpha.0 | Нет (`/debug`)                     |
 | `idb-keyval`                                                  | >= 6.0.0         | Нет (`/offline`)                   |
 
-## Настройка
+**Настройка**
 
 Убедитесь, что в приложении настроен `ChakraProvider`:
 
@@ -84,4 +83,4 @@ export function Providers({ children }: { children: ReactNode }) {
 }
 ```
 
-Готово! Можно использовать `@letar/forms`.
+</AdapterInstallation>

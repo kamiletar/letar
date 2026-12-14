@@ -3,8 +3,9 @@
 import { PageH1 } from '@/components/page-h1'
 import { Box, Code, HStack, Text, VStack } from '@chakra-ui/react'
 import { actionFailure, Form, mapServerErrors, useFormRef, useFormServerAction } from '@letar/forms'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { z } from 'zod/v4'
+import { useDemoReady } from '../use-demo-ready'
 
 const ERRORS: Record<string, unknown> = {
   'Prisma P2002': { code: 'P2002', message: 'Unique', meta: { target: ['email'] } },
@@ -19,16 +20,21 @@ const SignupSchema = z.object({
 }).strip()
 
 /** Имитация server action — «занятый» email ведёт себя как Prisma P2002 на уникальном поле. */
-async function fakeCreateUser(data: { email: string }): Promise<{ id: string }> {
+async function fakeCreateUser(data: { email: string }, failOnce: boolean) {
   await new Promise((resolve) => setTimeout(resolve, 500))
   if (data.email === 'taken@example.com') {
     throw { code: 'P2002', message: 'Unique constraint failed', meta: { target: ['email'] } }
+  }
+  if (failOnce) {
+    return actionFailure('Временный сбой. Повторите отправку с теми же данными.')
   }
   return { id: crypto.randomUUID() }
 }
 
 function UseFormServerActionExample() {
   const formRef = useFormRef()
+  const firstRetry = useRef(true)
+  const [result, setResult] = useState<'retry' | 'success' | null>(null)
   const { run, pending } = useFormServerAction(formRef, {
     fieldMap: { email: { field: 'email', message: 'Этот email уже зарегистрирован' } },
   })
@@ -36,19 +42,32 @@ function UseFormServerActionExample() {
   return (
     <VStack align="stretch" gap={3}>
       <Text fontSize="sm" color="fg.muted">
-        Введите <Code>taken@example.com</Code>, чтобы увидеть ошибку на поле. Любой другой email — успех.
+        <Code>taken@example.com</Code> показывает ошибку поля. <Code>retry@example.com</Code>{' '}
+        вызывает временный сбой при первой отправке. Это локальная имитация.
       </Text>
       <Form
         schema={SignupSchema}
         initialValue={{ email: '' }}
         formRef={formRef}
         onSubmit={async (data) => {
-          await run(() => fakeCreateUser(data))
+          const failOnce = data.email === 'retry@example.com' && firstRetry.current
+          if (failOnce) { firstRetry.current = false }
+          setResult(null)
+          try {
+            await run(() => fakeCreateUser(data, failOnce))
+            setResult('success')
+          } catch (error) {
+            if (failOnce) { setResult('retry') }
+            throw error
+          }
         }}
       >
         <Form.Errors />
-        <Form.Field.String name="email" />
-        <Form.Button.Submit loadingText="Отправка...">Создать</Form.Button.Submit>
+        <Form.Field.String name="email" disabled={pending} />
+        <Form.Button.Submit loadingText="Отправка...">
+          {result === 'retry' ? 'Повторить отправку' : 'Создать'}
+        </Form.Button.Submit>
+        {result === 'success' && <Text role="status">Демо: пользователь создан</Text>}
       </Form>
       <Text fontSize="xs" color="fg.muted">
         pending: <Code>{String(pending)}</Code>
@@ -102,6 +121,7 @@ function ActionFailureExample() {
 }
 
 export default function ServerErrorsExamplePage() {
+  const ready = useDemoReady()
   const [selected, setSelected] = useState('Prisma P2002')
   const error = ERRORS[selected]
   const mapped = mapServerErrors(error, {
@@ -109,7 +129,7 @@ export default function ServerErrorsExamplePage() {
   })
 
   return (
-    <VStack gap={8} align="stretch" maxW="600px" mx="auto" py={8}>
+    <VStack inert={!ready} gap={8} align="stretch" maxW="600px" mx="auto" py={8}>
       <Box>
         <PageH1 size="lg">Server Error Mapping</PageH1>
         <Text color="fg.muted" mt={2}>

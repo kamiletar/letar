@@ -1,6 +1,8 @@
 'use client'
 
+import { demoCopy } from '@/lib/demo-copy'
 import { Box, Code, Text } from '@chakra-ui/react'
+import { useDemoLocale } from './demo-locale'
 
 /**
  * Пропсы для SubmittedDataPreview
@@ -26,7 +28,8 @@ export interface SubmittedDataPreviewProps {
  * <SubmittedDataPreview data={submitted} />
  * ```
  */
-export function SubmittedDataPreview({ data, title = 'Submitted:' }: SubmittedDataPreviewProps) {
+export function SubmittedDataPreview({ data, title }: SubmittedDataPreviewProps) {
+  const locale = useDemoLocale()
   if (data === null || data === undefined) {
     return null
   }
@@ -34,7 +37,7 @@ export function SubmittedDataPreview({ data, title = 'Submitted:' }: SubmittedDa
   return (
     <Box p={4} bg="green.subtle" borderRadius="md" data-testid="submitted-data">
       <Text fontWeight="bold" mb={2}>
-        {title}
+        {title ?? demoCopy[locale].submitted}
       </Text>
       <Code whiteSpace="pre-wrap" display="block" bg="transparent" fontSize="sm">
         {JSON.stringify(data, null, 2)}

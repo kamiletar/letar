@@ -1,6 +1,7 @@
 'use client'
 
 import type { Framework } from '@/lib/skin'
+import { useI18n } from 'fumadocs-ui/contexts/i18n'
 import type { ReactNode } from 'react'
 import { FrameworkSwitcher } from './framework-switcher'
 import { useSkin } from './skin-context'
@@ -26,7 +27,13 @@ export interface SkinCodeSwitcherProps {
  * disabled с честной пометкой (решение 5), не подставляет React-код молча (решение 4).
  */
 export function SkinCodeSwitcher({ chakra, shadcn, vue, angular }: SkinCodeSwitcherProps) {
-  const { skin, framework } = useSkin()
+  const { adapter, framework } = useSkin()
+  const { locale } = useI18n()
+  const noExample = (
+    <p className={styles.unavailableNote}>
+      {locale === 'ru' ? 'Для этого стека пока нет примера.' : 'An example for this stack is coming later.'}
+    </p>
+  )
 
   const unavailable: Framework[] = []
   if (!vue) {
@@ -42,18 +49,16 @@ export function SkinCodeSwitcher({ chakra, shadcn, vue, angular }: SkinCodeSwitc
 
       <div hidden={framework !== 'react'}>
         <SkinSwitcher unavailable={shadcn ? [] : ['shadcn']} />
-        <div hidden={skin !== 'chakra'}>{chakra}</div>
-        <div hidden={skin !== 'shadcn'}>
-          {shadcn ?? <p className={styles.unavailableNote}>shadcn-вариант этого примера ещё не готов.</p>}
-        </div>
+        <div hidden={adapter !== 'react-chakra'}>{chakra}</div>
+        <div hidden={adapter !== 'react-shadcn'}>{shadcn ?? noExample}</div>
+        <div hidden={adapter !== 'react-headless'}>{noExample}</div>
       </div>
 
-      <div hidden={framework !== 'vue'}>
-        {vue ?? <p className={styles.unavailableNote}>Vue-пример для этого поля появится позже.</p>}
-      </div>
+      <div hidden={adapter !== 'vue-shadcn'}>{vue ?? noExample}</div>
+      <div hidden={adapter !== 'vue-headless'}>{noExample}</div>
 
       <div hidden={framework !== 'angular'}>
-        {angular ?? <p className={styles.unavailableNote}>Angular-пример для этого поля появится позже.</p>}
+        {angular ?? noExample}
       </div>
     </div>
   )

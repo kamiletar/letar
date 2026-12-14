@@ -3,12 +3,25 @@ title: Мультистеп формы
 description: Пошаговые мастера с валидацией
 ---
 
-## Живой пример
-
+import { CodeFile } from '@/components/code-file/code-file'
 import { DemoContainer } from '@/components/demo-container'
+import { ScenarioBackLink } from '@/components/scenario-navigation'
 import { SkinCodeFile } from '@/components/skin/skin-code-file'
 
+<h2 id="validate-current-step">Проверить текущий шаг</h2>
+
+React · Chakra UI · RU.
+
+Нажмите **Далее** с пустыми обязательными полями. Форма останется на текущем шаге и перенесёт фокус в первое поле с ошибкой. Заполните обязательные поля, чтобы продолжить. Возврат на предыдущий шаг сохраняет введённые значения.
+
+[Открыть демо проверки шага](/demo/multi-step?lang=ru) · [Смотреть исходник демо](#step-example-source) · <ScenarioBackLink locale="ru" />
+
 <DemoContainer demo="multi-step" height={400} />
+
+<details id="step-example-source">
+<summary>Исходник демо проверки шага</summary>
+<CodeFile path="apps/form-docs/src/app/demo/multi-step/page.tsx" title="multi-step/page.tsx" />
+</details>
 
 ## Steps
 
@@ -55,10 +68,15 @@ import { SkinCodeFile } from '@/components/skin/skin-code-file'
 ## Возможности
 
 - **`animated`** — плавные переходы между шагами
-- **`validateOnNext`** — валидация текущего шага перед переходом
+- **`validateOnNext`** — кнопка «Далее» останавливает переход при ошибке в видимом поле текущего шага
 - **`Form.Steps.Navigation`** — кнопки Назад / Далее / Отправить
 - **Индикатор** — отображение прогресса по шагам
 - **Навигация клавиатурой** — поддержка стрелок
+
+Кнопка «Далее» использует правила валидации при изменении для зарегистрированных полей текущего шага. Обязательность
+задавайте в схеме, например `z.string().trim().min(1)` для имени и адреса. Поля следующих шагов не блокируют переход.
+Кнопка «Назад» сохраняет введённые значения. При отправке проверяется вся схема, включая правила, которые зависят
+от значений нескольких шагов. Программный переход через `goToStep` выполняется без проверки кнопки «Далее».
 
 ## Пропсы кнопок навигации
 

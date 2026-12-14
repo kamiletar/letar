@@ -18,6 +18,7 @@ test.describe('TableEditor — row selection', () => {
     const row2 = checkboxes.nth(3) // Keyboard
 
     // Изначально ни один не выбран
+    await expect(selectAll).not.toBeChecked()
     await expect(row0).not.toBeChecked()
     await expect(row1).not.toBeChecked()
     await expect(row2).not.toBeChecked()

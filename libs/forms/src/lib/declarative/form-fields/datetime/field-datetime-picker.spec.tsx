@@ -5,13 +5,79 @@ import { describe, expect, it, vi } from 'vitest'
 import { z } from 'zod/v4'
 
 import { FormI18nProvider } from '../../../i18n'
-import { Form } from '../../'
+import { Form, useDeclarativeForm } from '../../'
 
 const TestWrapper = ({ children }: { children: ReactNode }) => (
   <ChakraProvider value={defaultSystem}>{children}</ChakraProvider>
 )
 
 describe('FieldDateTimePicker', () => {
+  it.each(['14:30', '00:00'])('сохраняет %s до выбора даты и передаёт только полный ISO', async (value) => {
+    const submit = vi.fn()
+    const { container } = render(
+      <Form initialValue={{ event: '' }} onSubmit={submit}>
+        <Form.Field.DateTimePicker name="event" />
+        <Form.Button.Submit>Сохранить</Form.Button.Submit>
+      </Form>,
+      { wrapper: TestWrapper },
+    )
+    const [date, time] = container.querySelectorAll('input')
+    fireEvent.change(time, { target: { value } })
+    fireEvent.blur(time)
+    expect(time).toHaveValue(value)
+    expect(date).toHaveValue('')
+    fireEvent.change(date, { target: { value: '2026-12-14' } })
+    fireEvent.click(screen.getByText('Сохранить'))
+    await waitFor(() => expect(submit.mock.calls[0]?.[0]).toEqual({ event: '2026-12-14T' + value + ':00' }))
+  })
+
+  it('изолирует черновик и сбрасывает его при очистке, reset и внешней замене', () => {
+    const read = vi.fn()
+    function Controls() {
+      const { form } = useDeclarativeForm()
+      return (
+        <>
+          <button type="button" onClick={() => read(form.getFieldValue('a'))}>Прочитать</button>
+          <button type="button" onClick={() => form.setFieldValue('a', '2026-12-15T10:15:00')}>Заменить</button>
+        </>
+      )
+    }
+    const { container } = render(
+      <Form initialValue={{ a: '', b: '' }} onSubmit={vi.fn()}>
+        <Form.Field.DateTimePicker name="a" />
+        <Form.Field.DateTimePicker name="b" />
+        <Controls />
+        <Form.Button.Reset>Сбросить</Form.Button.Reset>
+      </Form>,
+      { wrapper: TestWrapper },
+    )
+    const [date, time, , otherTime] = container.querySelectorAll('input')
+    const change = (input: HTMLInputElement, value: string) => fireEvent.change(input, { target: { value } })
+    change(time, '14:30')
+    fireEvent.click(screen.getByText('Прочитать'))
+    expect(read.mock.calls[0][0]).toBeFalsy()
+    expect(otherTime).toHaveValue('')
+    change(otherTime, '00:00')
+    expect(time).toHaveValue('14:30')
+    change(time, '')
+    change(date, '2026-12-14')
+    fireEvent.click(screen.getByText('Прочитать'))
+    expect(read).toHaveBeenLastCalledWith('2026-12-14')
+    change(date, '')
+    change(time, '12:30')
+    fireEvent.click(screen.getByText('Заменить'))
+    expect(time).toHaveValue('10:15')
+    change(date, '')
+    expect(time).toHaveValue('')
+    expect(otherTime).toHaveValue('00:00')
+    change(time, '13:15')
+    fireEvent.click(screen.getByText('Сбросить'))
+    expect(time).toHaveValue('')
+    expect(otherTime).toHaveValue('')
+    change(date, '2026-12-14')
+    expect(time).toHaveValue('')
+  })
+
   describe('рендеринг', () => {
     it('рендерит поле даты и времени', () => {
       render(

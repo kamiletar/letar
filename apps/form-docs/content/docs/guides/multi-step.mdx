@@ -3,12 +3,25 @@ title: Multi-Step Forms
 description: Create step-by-step form wizards with validation
 ---
 
-## Live Demo
-
+import { CodeFile } from '@/components/code-file/code-file'
 import { DemoContainer } from '@/components/demo-container'
+import { ScenarioBackLink } from '@/components/scenario-navigation'
 import { SkinCodeFile } from '@/components/skin/skin-code-file'
 
+<h2 id="validate-current-step">Validate the current step</h2>
+
+React · Chakra UI · EN.
+
+Select **Next** with the required fields empty. The form stays on this step and focuses the first invalid field. Fill in the required fields to continue. Going back preserves your values.
+
+[Open the step validation demo](/demo/multi-step?lang=en) · [See the demo source](#step-example-source) · <ScenarioBackLink locale="en" />
+
 <DemoContainer demo="multi-step" height={400} />
+
+<details id="step-example-source">
+<summary>Step validation demo source</summary>
+<CodeFile path="apps/form-docs/src/app/demo/multi-step/page.tsx" title="multi-step/page.tsx" />
+</details>
 
 ## Steps
 
@@ -55,10 +68,15 @@ form-level, not a `Field`) with a smaller two-step schema — same mechanics, di
 ## Features
 
 - **`animated`** — smooth transitions between steps
-- **`validateOnNext`** — validates current step before allowing navigation
+- **`validateOnNext`** — blocks Next when a visible field registered on the active step has an error
 - **`Form.Steps.Navigation`** — renders Previous / Next / Submit buttons
 - **Step indicator** — shows progress through steps
 - **Keyboard navigation** — supports arrow keys
+
+Next uses change validation for the registered fields on the active step. Define required input in the schema, for
+example `z.string().trim().min(1)` for names and addresses. Fields from later steps do not block navigation.
+Back preserves the current form values. Submit validates the full schema, including any rules that depend on values
+from multiple steps. Programmatic jumps with `goToStep` bypass the Next check.
 
 ## Navigation button props
 

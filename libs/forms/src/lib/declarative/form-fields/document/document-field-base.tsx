@@ -6,6 +6,7 @@ import { useStore } from '@tanstack/react-form'
 import type { ComponentType, ReactElement } from 'react'
 import type { FieldTooltipMeta } from '../../types'
 import { createField, FieldError, FieldLabel } from '../base'
+import { type DocumentErrorKey, useDocumentError } from './document-error-strings'
 
 /**
  * Базовые пропсы для документных полей.
@@ -59,6 +60,7 @@ interface DocumentFieldState {
   inputProps: ReturnType<typeof useMaskField>['inputProps']
   onFocus: () => void
   onBlur: () => void
+  customError: string | undefined
 }
 
 /**
@@ -70,6 +72,15 @@ interface DocumentFieldState {
  * - Realtime валидация
  */
 export function createDocumentField(config: DocumentFieldConfig) {
+  return createLocalizedDocumentField(config)
+}
+
+// Встроенные поля возвращают ключ локализации. Публичный validate по-прежнему возвращает готовое сообщение.
+export function createLocalizedDocumentField(
+  config: DocumentFieldConfig & {
+    validateKey?: (value: string) => DocumentErrorKey | undefined
+  },
+) {
   return createField<DocumentFieldProps, string, DocumentFieldState>({
     displayName: config.displayName,
 
@@ -86,12 +97,13 @@ export function createDocumentField(config: DocumentFieldConfig) {
         formatMode: config.formatMode,
       })
 
-      return { inputProps, onFocus, onBlur }
+      const customError = useDocumentError(config.validateKey?.(rawValue))
+      return { inputProps, onFocus, onBlur, customError }
     },
 
     render: ({ field, resolved, hasError, errorMessage, fieldState }): ReactElement => {
       // Дополнительная валидация (контрольная сумма)
-      const customError = config.validate ? config.validate(String(field.state.value ?? '')) : undefined
+      const customError = config.validate?.(String(field.state.value ?? '')) ?? fieldState.customError
       const showError = hasError || !!customError
       const displayError = customError ?? errorMessage
 

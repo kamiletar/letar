@@ -1,3 +1,6 @@
+import { HomeInstall } from '@/components/home-install'
+import { HomeScenarioNavigation } from '@/components/scenario-navigation'
+import { WorkshopPreview } from '@/components/workshop-preview'
 import type { Metadata } from 'next'
 import Link from 'next/link'
 
@@ -17,69 +20,41 @@ export default async function HomePage({ params }: { params: Promise<{ lang: str
   const isRu = lang === 'ru'
 
   return (
-    <main className="flex flex-1 flex-col items-center justify-center px-4 text-center">
-      <h1 className="mb-4 text-4xl font-bold md:text-5xl">@letar/forms</h1>
-      <p className="mb-8 max-w-xl text-lg text-fd-muted-foreground">
-        {isRu
-          ? 'Формы для React, Vue и Angular на базе TanStack Form.'
-          : 'Forms for React, Vue and Angular powered by TanStack Form.'}
-        <br />
-        {isRu
-          ? 'Выберите адаптер и попробуйте поля в браузере.'
-          : 'Choose an adapter and try the fields in your browser.'}
-      </p>
-      <div className="flex flex-wrap justify-center gap-4">
-        <Link
-          href={`/${lang}/docs/installation`}
-          data-umami-event="docs-install"
-          className="rounded-lg bg-fd-primary px-6 py-3 font-medium text-fd-primary-foreground transition-colors hover:bg-fd-primary/90"
-        >
-          {isRu ? 'Установка' : 'Installation'}
+    <main className="mx-auto w-full max-w-[1180px] px-5 pb-16 sm:px-8">
+      <div className="grid items-start gap-8 py-9 lg:grid-cols-[1.13fr_1fr] lg:gap-16 lg:py-16">
+        <section className="min-w-0">
+          <p className="mb-4 text-sm font-semibold tracking-wide text-fd-primary">TanStack Form · Zod 4</p>
+          <h1 className="max-w-[17ch] text-[clamp(2rem,4.6vw,4rem)] font-bold leading-[1.06] tracking-[-0.045em]">
+            {isRu ? 'Одна схема для полей и проверок' : 'One schema for fields and validation'}
+          </h1>
+          <p className="mt-5 max-w-lg text-lg leading-relaxed text-fd-muted-foreground">
+            {isRu
+              ? 'Выберите стек, скопируйте команду и откройте пример для своего проекта.'
+              : 'Choose your stack, copy the install command and open a working example for your project.'}
+          </p>
+          <a
+            className="mt-4 inline-block font-medium text-fd-primary underline underline-offset-4 lg:hidden"
+            href="#workshop"
+          >
+            {isRu ? 'Попробовать форму ниже' : 'Try the form below'} ↓
+          </a>
+          <HomeInstall lang={isRu ? 'ru' : 'en'} />
+        </section>
+        <WorkshopPreview lang={isRu ? 'ru' : 'en'} />
+      </div>
+      <nav
+        aria-label={isRu ? 'Примеры и исходники' : 'Examples and source'}
+        className="flex flex-wrap gap-x-7 gap-y-4 border-t border-fd-border py-6 text-sm font-medium text-fd-primary underline-offset-4 [&_a:hover]:underline"
+      >
+        <Link href={`/${lang}/docs/fields#examples`}>
+          {isRu ? 'Сравнить примеры по стеку' : 'Compare examples by stack'}
         </Link>
-        <Link
-          href="/demo/fields-all"
-          data-umami-event="docs-demo"
-          className="rounded-lg border border-fd-border px-6 py-3 font-medium transition-colors hover:bg-fd-accent"
-        >
+        <Link href={`/demo/fields-all?lang=${lang}`} data-umami-event="docs-demo">
           {isRu ? 'Попробовать поля' : 'Try the fields'}
         </Link>
-        <Link
-          data-umami-event="docs-github"
-          href="https://github.com/kamiletar/letar/tree/main/libs/forms"
-          className="rounded-lg border border-fd-border px-6 py-3 font-medium transition-colors hover:bg-fd-accent"
-        >
-          GitHub
-        </Link>
-      </div>
-      <div className="mt-16 grid max-w-3xl gap-6 text-left md:grid-cols-3">
-        <FeatureCard
-          title={isRu ? '40+ типов полей' : '40+ Field Types'}
-          description={isRu
-            ? 'String, Number, Select, Date, Phone, FileUpload, RichText и многое другое.'
-            : 'String, Number, Select, Date, Phone, FileUpload, RichText, and many more.'}
-        />
-        <FeatureCard
-          title={isRu ? 'Схема = логика' : 'Schema-Driven'}
-          description={isRu
-            ? 'Валидация и UI метаданные в Zod схеме. JSX содержит только вёрстку.'
-            : 'Define validation and UI metadata in Zod schema. JSX stays clean.'}
-        />
-        <FeatureCard
-          title={isRu ? 'Всё включено' : 'Batteries Included'}
-          description={isRu
-            ? 'Мультистеп формы, условные поля, оффлайн режим, i18n, drag & drop.'
-            : 'Multi-step forms, conditional fields, offline mode, i18n, drag & drop.'}
-        />
-      </div>
+        <a data-umami-event="docs-github" href="https://github.com/kamiletar/letar/tree/main/libs/forms">GitHub ↗</a>
+      </nav>
+      <HomeScenarioNavigation locale={isRu ? 'ru' : 'en'} />
     </main>
-  )
-}
-
-function FeatureCard({ title, description }: { title: string; description: string }) {
-  return (
-    <div className="rounded-lg border border-fd-border p-6">
-      <h3 className="mb-2 font-semibold">{title}</h3>
-      <p className="text-sm text-fd-muted-foreground">{description}</p>
-    </div>
   )
 }
