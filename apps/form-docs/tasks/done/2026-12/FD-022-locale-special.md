@@ -1,17 +1,18 @@
 ---
 id: FD-022
 title: Перевести демо специальных сценариев на RU и EN
-status: ready
+status: done
 size: M
 area: forms-ux
 priority: 2
 blocked_by:
   - FD-013
-owner: ""
+owner: form-docs-dev
 stage: ""
 source: UI/UX-аудит Letar Forms 2026-12-14, маршрут в tasks/README.md
 created: 2026-12-14
 updated: 2026-12-14
+closed: 2026-12-14
 ---
 
 ## Что и зачем
@@ -33,4 +34,8 @@ FD-013 передаёт локаль, но эти примеры содержа�
 
 ## Журнал
 
+- 2026-12-14: RED: Chromium /demo/captcha?lang=ru показал CAPTCHA Demo. GREEN: node .claude/artifacts/forms-ux/fd022-browser.cjs против локальной production-сборки :3020, Chromium 27/27. Девять маршрутов с ?lang=en, ?lang=ru и без параметра: заголовок, локальный язык, Enter на доступном действии, локализованная ошибка схемы или пустой результат. CAPS: подсказка о ключе в обеих локалях. i18n: переключение обоих направлений и aria-pressed. URL Prefill: синтетическое имя применяется, lang сохраняется, параметр имени удаляется. Внешние запросы заблокированы в браузере, POST не было. dprint check и git diff --check по девяти page.tsx прошли. Унаследованные строки внутри общих Chakra CreditCard, Document и Signature не настраиваются пропсами страниц; локализованы подписи и статусы демо, сообщения схемы и доступные пропсы.
+
 ## Итог
+
+Девять специальных демо используют общий провайдер локали и словари RU/EN; сохранены старые URL, переключатель i18n и пояснение для CAPTCHA. Браузерная матрица 27/27.
