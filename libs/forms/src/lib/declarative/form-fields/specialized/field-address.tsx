@@ -5,7 +5,7 @@ import { useStore } from '@tanstack/react-form'
 import { type ReactElement, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useDeclarativeFormOptional } from '../../form-context'
 import type { AddressFieldProps, AddressValue } from '../../types'
-import { createField, FieldError, FieldLabel, useDebounce, useFieldDefaultString } from '../base'
+import { createField, FieldError, FieldLabel, useFieldDefaultString } from '../base'
 import type { AddressProvider, AddressSuggestion } from './providers'
 import { createDaDataProvider } from './providers'
 
@@ -28,26 +28,19 @@ function useAddressProvider(propProvider?: AddressProvider, token?: string): Add
   return tokenProvider
 }
 
-/**
- * State for address field
- */
 interface AddressFieldState {
-  inputValue: string
-  setInputValue: (value: string) => void
   suggestions: AddressSuggestion[]
-  setSuggestions: (suggestions: AddressSuggestion[]) => void
   isLoading: boolean
-  setIsLoading: (loading: boolean) => void
-  isOpen: boolean
-  setIsOpen: (open: boolean) => void
   highlightedIndex: number
   setHighlightedIndex: (index: number) => void
-  containerRef: React.RefObject<HTMLDivElement | null>
-  debouncedQuery: string
-  fetchSuggestions: (query: string) => Promise<void>
-  initializedRef: React.RefObject<boolean>
-  justSelectedRef: React.RefObject<boolean>
+  search: (query: string) => void
+  cancelSearch: () => void
   defaultPlaceholder: string
+}
+
+interface AddressSearch {
+  value: unknown
+  timer: ReturnType<typeof setTimeout>
 }
 
 /**
@@ -79,171 +72,102 @@ export const FieldAddress = createField<AddressFieldProps, AddressValue | string
     const { provider: propProvider, token, minChars = 3, debounceMs = 300, locations } = props
     const provider = useAddressProvider(propProvider, token)
 
-    const [inputValue, setInputValue] = useState('')
     const [suggestions, setSuggestions] = useState<AddressSuggestion[]>([])
     const [isLoading, setIsLoading] = useState(false)
-    const [isOpen, setIsOpen] = useState(false)
     const [highlightedIndex, setHighlightedIndex] = useState(-1)
-    const containerRef = useRef<HTMLDivElement | null>(null)
-    const initializedRef = useRef(false)
-    const abortControllerRef = useRef<AbortController | null>(null)
-    // Флаг: пользователь только что выбрал подсказку — следующий debouncedQuery не должен открывать дропдаун
-    const justSelectedRef = useRef(false)
-
-    const debouncedQuery = useDebounce(inputValue, debounceMs)
+    const activeSearch = useRef<AddressSearch | null>(null)
     const defaultPlaceholder = useFieldDefaultString('formField.address.placeholder')
 
-    // Инициализация `inputValue` из значения поля (сценарий `defaultValues` при редактировании).
-    // Хук вызывается здесь, на верхнем уровне `FieldComponent`, а не внутри render-prop
-    // `<form.Field>` — синхронный `setInputValue()` там обновлял бы состояние `FieldAddress` во
-    // время рендера чужого компонента (React: «Cannot update a component while rendering a
-    // different component»). `useStore` даёт живое значение поля до монтирования `<form.Field>`.
-    const fieldValue = useStore(form.store, () => form.getFieldValue(fullPath)) as AddressValue | string | undefined
-    useEffect(() => {
-      if (!initializedRef.current && fieldValue) {
-        const displayValue = typeof fieldValue === 'string' ? fieldValue : fieldValue.value
-        if (displayValue && displayValue !== inputValue) {
-          setInputValue(displayValue)
-        }
-        initializedRef.current = true
-      }
-    }, [fieldValue, inputValue])
-
-    // Отмена in-flight запросов при unmount
-    useEffect(() => {
-      return () => {
-        abortControllerRef.current?.abort()
+    const invalidateSearch = useCallback(() => {
+      if (activeSearch.current) {
+        clearTimeout(activeSearch.current.timer)
+        activeSearch.current = null
       }
     }, [])
 
-    // Загрузка подсказок от провайдера
-    const fetchSuggestions = useCallback(
-      async (query: string) => {
-        if (query.length < minChars || !provider) {
-          setSuggestions([])
-          return
-        }
+    const cancelSearch = useCallback(() => {
+      invalidateSearch()
+      setSuggestions([])
+      setIsLoading(false)
+      setHighlightedIndex(-1)
+    }, [invalidateSearch])
 
-        // Отменяем предыдущий запрос
-        abortControllerRef.current?.abort()
-        const controller = new AbortController()
-        abortControllerRef.current = controller
+    const fieldValue = useStore(form.store, () => form.getFieldValue(fullPath))
+    const isTouched = useStore(form.store, () => form.getFieldMeta(fullPath)?.isTouched)
 
+    useEffect(() => {
+      // Сброс снимает isTouched, даже когда текст совпадает с исходным.
+      if (activeSearch.current && (!Object.is(activeSearch.current.value, fieldValue) || !isTouched)) {
+        cancelSearch()
+      }
+    }, [fieldValue, isTouched, cancelSearch])
+
+    useEffect(() => invalidateSearch, [invalidateSearch])
+
+    const search = (query: string) => {
+      cancelSearch()
+      if (!provider || query.length < minChars) {
+        return
+      }
+
+      const value = form.getFieldValue(fullPath)
+      const isCurrent = () =>
+        activeSearch.current === request && Object.is(value, form.getFieldValue(fullPath))
+        && form.getFieldMeta(fullPath)?.isTouched
+      const timer = setTimeout(async () => {
+        if (!isCurrent()) { return }
         setIsLoading(true)
         try {
           const results = await provider.getSuggestions(query, {
             count: 10,
             filters: locations ? Object.assign({}, ...locations) : undefined,
           })
-          // Игнорируем результат если запрос был отменён
-          if (controller.signal.aborted) {
-            return
+          if (isCurrent()) {
+            setSuggestions(results)
           }
-          setSuggestions(results)
-          setIsOpen(true)
         } catch (error) {
-          if (controller.signal.aborted) {
-            return
+          if (isCurrent()) {
+            console.error('Error loading address suggestions:', error)
           }
-          console.error('Error loading address suggestions:', error)
-          setSuggestions([])
         } finally {
-          if (!controller.signal.aborted) {
+          if (isCurrent()) {
             setIsLoading(false)
           }
         }
-      },
-      [provider, minChars, locations],
-    )
-
-    // Загрузка при изменении debounced запроса
-    useEffect(() => {
-      // После выбора подсказки пропускаем один запрос — иначе дропдаун снова открывается
-      if (justSelectedRef.current) {
-        justSelectedRef.current = false
-        return
-      }
-      if (debouncedQuery) {
-        fetchSuggestions(debouncedQuery)
-      } else {
-        abortControllerRef.current?.abort()
-        setSuggestions([])
-        setIsOpen(false)
-      }
-      // fetchSuggestions намеренно не в зависимостях — единственный триггер это debouncedQuery.
-      // eslint-disable-next-line react-hooks/exhaustive-deps -- см. комментарий выше
-    }, [debouncedQuery])
-
-    // Close on click outside
-    useEffect(() => {
-      const handleClickOutside = (event: MouseEvent) => {
-        if (containerRef.current && !containerRef.current.contains(event.target as Node)) {
-          setIsOpen(false)
-        }
-      }
-
-      document.addEventListener('mousedown', handleClickOutside)
-      return () => document.removeEventListener('mousedown', handleClickOutside)
-    }, [])
+      }, debounceMs)
+      const request = { value, timer }
+      activeSearch.current = request
+    }
 
     return {
-      inputValue,
-      setInputValue,
       suggestions,
-      setSuggestions,
       isLoading,
-      setIsLoading,
-      isOpen,
-      setIsOpen,
       highlightedIndex,
       setHighlightedIndex,
-      containerRef,
-      debouncedQuery,
-      fetchSuggestions,
-      initializedRef,
-      justSelectedRef,
+      search,
+      cancelSearch,
       defaultPlaceholder,
     }
   },
 
   render: ({ field, fullPath, resolved, hasError, errorMessage, componentProps, fieldState }): ReactElement => {
     const { valueOnly = false } = componentProps
-    const {
-      inputValue,
-      setInputValue,
-      suggestions,
-      setSuggestions,
-      isLoading,
-      isOpen,
-      setIsOpen,
-      highlightedIndex,
-      setHighlightedIndex,
-      containerRef,
-      justSelectedRef,
-      defaultPlaceholder,
-    } = fieldState
+    const { suggestions, isLoading, highlightedIndex, setHighlightedIndex, search, cancelSearch, defaultPlaceholder } =
+      fieldState
+    const value = field.state.value
+    const inputValue = typeof value === 'string' ? value : value?.value ?? ''
 
-    // Handler for suggestion selection
     const handleSelect = (suggestion: AddressSuggestion) => {
-      justSelectedRef.current = true
-      setInputValue(suggestion.value)
-      setIsOpen(false)
-      setSuggestions([])
-
-      if (valueOnly) {
-        field.handleChange(suggestion.value)
-      } else {
-        const addressValue: AddressValue = {
-          value: suggestion.value,
-          data: suggestion.data,
-        }
-        field.handleChange(addressValue)
-      }
+      cancelSearch()
+      field.handleChange(valueOnly ? suggestion.value : { value: suggestion.value, data: suggestion.data })
     }
 
-    // Keyboard navigation handler
     const handleKeyDown = (e: React.KeyboardEvent) => {
-      if (!isOpen || suggestions.length === 0) {
+      if (e.key === 'Escape' || e.key === 'Tab') {
+        cancelSearch()
+        return
+      }
+      if (suggestions.length === 0) {
         return
       }
 
@@ -262,9 +186,6 @@ export const FieldAddress = createField<AddressFieldProps, AddressValue | string
             handleSelect(suggestions[highlightedIndex])
           }
           break
-        case 'Escape':
-          setIsOpen(false)
-          break
       }
     }
 
@@ -276,19 +197,18 @@ export const FieldAddress = createField<AddressFieldProps, AddressValue | string
         readOnly={resolved.readOnly}
       >
         <FieldLabel label={resolved.label} tooltip={resolved.tooltip} required={resolved.required} />
-        <Box ref={containerRef} position="relative" width="100%">
+        <Box position="relative" width="100%">
           <Input
             value={inputValue}
             onChange={(e) => {
-              setInputValue(e.target.value)
-              setHighlightedIndex(-1)
+              const text = e.target.value
+              field.handleChange(valueOnly ? text : { value: text })
+              search(text)
             }}
-            onFocus={() => {
-              if (suggestions.length > 0) {
-                setIsOpen(true)
-              }
+            onBlur={() => {
+              cancelSearch()
+              field.handleBlur()
             }}
-            onBlur={field.handleBlur}
             onKeyDown={handleKeyDown}
             placeholder={resolved.placeholder ?? defaultPlaceholder}
             data-field-name={fullPath}
@@ -298,7 +218,7 @@ export const FieldAddress = createField<AddressFieldProps, AddressValue | string
               <Spinner size="sm" />
             </Box>
           )}
-          {isOpen && suggestions.length > 0 && (
+          {suggestions.length > 0 && (
             <List.Root
               position="absolute"
               zIndex={10}
@@ -319,6 +239,7 @@ export const FieldAddress = createField<AddressFieldProps, AddressValue | string
                   cursor="pointer"
                   bg={highlightedIndex === index ? 'bg.muted' : undefined}
                   _hover={{ bg: 'bg.muted' }}
+                  onMouseDown={(event) => event.preventDefault()}
                   onClick={() => handleSelect(suggestion)}
                   onMouseEnter={() => setHighlightedIndex(index)}
                 >

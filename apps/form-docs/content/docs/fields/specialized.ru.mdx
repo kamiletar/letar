@@ -91,7 +91,7 @@ const Schema = z.object({
 
 **API:** `Form.Field.Address`
 
-Адресное поле с автодополнением.
+Ручной ввод сохраняется сразу. С `valueOnly` поле отдаёт строку, при очистке — `''`.
 
 ```tsx
 const Schema = z.object({
@@ -100,8 +100,11 @@ const Schema = z.object({
   }),
 })
 
-<Form.Field.Address name="address" />
+<Form.Field.Address name="address" valueOnly />
 ```
+
+По умолчанию поле отдаёт `{ value: текст }`. Выбор подсказки добавляет `data`, ручная правка их удаляет.
+Чтобы требовать выбор подсказки, проверьте наличие `data` в схеме. Сброс закрывает подсказки без поиска.
 
 ## City
 

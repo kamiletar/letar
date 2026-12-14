@@ -114,14 +114,13 @@ const Schema = z.object({
 
 **API:** `Form.Field.Address`
 
-Address autocomplete with structured output.
+Manual input is stored as soon as the user types. By default, the field returns an object.
 
 ```tsx
 const Schema = z.object({
   address: z.object({
-    street: z.string(),
-    city: z.string(),
-    zip: z.string(),
+    value: z.string(),
+    data: z.record(z.string(), z.unknown()).optional(),
   }).meta({
     ui: { title: 'Shipping Address' },
   }),
@@ -129,6 +128,10 @@ const Schema = z.object({
 
 <Form.Field.Address name="address" />
 ```
+
+A suggestion adds its `data` to the stored value. Editing the text removes that data.
+Require `data` in the schema if users must select a suggestion. Use `valueOnly` to store a string.
+Clearing stores `{ value: '' }` or `''` in string mode. Reset closes suggestions without searching.
 
 ## City
 

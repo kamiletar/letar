@@ -49,6 +49,7 @@ import type {
 } from '../form-steps'
 import type { FormWatchProps } from '../form-watch'
 import type {
+  AddressFieldProps,
   CheckboxFieldProps,
   CityFieldProps,
   DateFieldProps,
@@ -192,7 +193,7 @@ export interface FormFieldComponents {
   OTPInput: (props: OTPInputFieldProps) => ReactElement
   FileUpload: (props: FileUploadFieldProps) => ReactElement
   Phone: (props: { name?: string; label?: string; country?: string; showFlag?: boolean }) => ReactElement
-  Address: (props: { name?: string; label?: string; provider?: string; apiKey?: string }) => ReactElement
+  Address: (props: AddressFieldProps) => ReactElement
   City: (props: CityFieldProps) => ReactElement
   Auto: (props: { name: string; label?: string }) => ReactElement
 

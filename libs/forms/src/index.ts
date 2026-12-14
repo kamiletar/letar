@@ -94,6 +94,12 @@ export {
 export type { FormSubscribeProps, FormUrlSyncOptions, FormUrlSyncProps } from './lib/declarative'
 export type { FormServerActionToaster, UseFormServerActionOptions, UseFormServerActionResult } from './lib/declarative'
 export type { FormRegistry } from './lib/declarative'
+export {
+  type AddressFieldProps,
+  type AddressProvider,
+  type AddressValue,
+  createDaDataProvider,
+} from './lib/declarative'
 
 // Текст опции для окон приложения: `label` может быть ReactNode, `textValue` и `value` — запасные варианты
 export { getOptionText } from '@letar/forms-core/uikit'

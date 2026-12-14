@@ -338,7 +338,7 @@ export default function AllFieldsPage() {
             <Form.Field.Phone name="phone" />
           </FieldExample>
           <FieldExample name="address">
-            <Form.Field.Address name="address" />
+            <Form.Field.Address name="address" helperText="Type an address to see its value in the form preview." />
           </FieldExample>
           <FieldExample name="city">
             <Form.Field.City name="city" />

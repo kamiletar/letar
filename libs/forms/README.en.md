@@ -221,6 +221,11 @@ const AppForm = createForm({
 <Form.Field.Address name="address" token="dadata-token" />
 ```
 
+The field stores manual input immediately, including when a provider is unavailable. Use `valueOnly`
+for a string, or use the default mode for `{ value: text }`. Clearing stores an empty string in the
+same format. Selecting a suggestion adds its `data` to the object. Editing the text removes that data.
+Require `data` in the schema if users must select a suggestion. Reset updates the text and closes suggestions.
+
 Custom provider — implement the `AddressProvider` interface:
 
 ```typescript
