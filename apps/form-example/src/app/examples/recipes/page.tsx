@@ -2,7 +2,7 @@
 
 import { PageH1 } from '@/components/page-h1'
 import { Badge, Card, Heading, Link, Separator, SimpleGrid, Stack, Text } from '@chakra-ui/react'
-import { Form } from '@letar/forms'
+import { Form, useDeclarativeForm } from '@letar/forms'
 import { z } from 'zod/v4'
 
 // ─── Login ──────────────────────────────────────────────
@@ -130,12 +130,30 @@ function RecipeHeading({ id, title }: { id: string; title: string }) {
   )
 }
 
+async function simulateRecipe() {
+  await new Promise((resolve) => setTimeout(resolve, 750))
+}
+
+function RecipeStatus() {
+  const { form } = useDeclarativeForm()
+  return (
+    <form.Subscribe
+      selector={(state: { isSubmitSuccessful: boolean; isDirty: boolean; isSubmitting: boolean }) =>
+        state.isSubmitSuccessful && !state.isDirty && !state.isSubmitting}
+    >
+      {(showConfirmation: boolean) => (
+        <Text role="status" color="fg.muted" fontSize="sm">{showConfirmation ? 'Demo submission complete.' : ''}</Text>
+      )}
+    </form.Subscribe>
+  )
+}
+
 export default function RecipesPage() {
   return (
     <Stack gap={8}>
       <div>
         <PageH1 size="lg">Form Recipes</PageH1>
-        <Text color="fg.muted">Ready-to-use form patterns for common use cases.</Text>
+        <Text color="fg.muted">Try common form patterns. Each submission is simulated in this browser.</Text>
       </div>
 
       <Stack gap={4}>
@@ -162,17 +180,14 @@ export default function RecipesPage() {
           <Form
             schema={LoginSchema}
             initialValue={{ email: '', password: '', remember: false }}
-            onSubmit={async (data) => {
-              await new Promise((r) => setTimeout(r, 1500))
-              alert(`Login: ${data.email}`)
-            }}
+            onSubmit={simulateRecipe}
           >
             <Stack gap={3}>
               <Form.Field.String name="email" />
               <Form.Field.Password name="password" />
               <Form.Field.Checkbox name="remember" />
-              <Form.DebugValues showInProduction />
               <Form.Button.Submit loadingText="Signing in...">Sign In</Form.Button.Submit>
+              <RecipeStatus />
             </Stack>
           </Form>
         </Card.Body>
@@ -187,10 +202,7 @@ export default function RecipesPage() {
           <Form
             schema={RegisterSchema}
             initialValue={{ name: '', email: '', password: '', terms: false as unknown as true }}
-            onSubmit={async (data) => {
-              await new Promise((r) => setTimeout(r, 1500))
-              alert(`Registered: ${data.name}`)
-            }}
+            onSubmit={simulateRecipe}
           >
             <Stack gap={3}>
               <Form.Field.String name="name" />
@@ -199,6 +211,7 @@ export default function RecipesPage() {
               <Form.Field.Checkbox name="terms" />
               <Form.Errors />
               <Form.Button.Submit loadingText="Creating...">Create Account</Form.Button.Submit>
+              <RecipeStatus />
             </Stack>
           </Form>
         </Card.Body>
@@ -215,10 +228,7 @@ export default function RecipesPage() {
           <Form
             schema={ContactSchema}
             initialValue={{ name: '', email: '', subject: 'support', message: '' }}
-            onSubmit={async (data) => {
-              await new Promise((r) => setTimeout(r, 1500))
-              alert(`Message sent: ${data.subject}`)
-            }}
+            onSubmit={simulateRecipe}
           >
             <Stack gap={3}>
               <Form.Field.String name="name" />
@@ -226,6 +236,7 @@ export default function RecipesPage() {
               <Form.Field.Select name="subject" options={subjectOptions} />
               <Form.Field.Textarea name="message" />
               <Form.Button.Submit loadingText="Sending...">Send Message</Form.Button.Submit>
+              <RecipeStatus />
             </Stack>
           </Form>
         </Card.Body>
@@ -248,10 +259,7 @@ export default function RecipesPage() {
               pushNotifications: false,
               theme: 'system',
             }}
-            onSubmit={async (data) => {
-              await new Promise((r) => setTimeout(r, 1500))
-              alert(`Settings saved: ${JSON.stringify(data)}`)
-            }}
+            onSubmit={simulateRecipe}
           >
             <Stack gap={3}>
               <Form.Field.String name="displayName" />
@@ -261,6 +269,7 @@ export default function RecipesPage() {
               <Form.Field.RadioGroup name="theme" options={themeOptions} orientation="horizontal" />
               <Form.DebugValues showInProduction />
               <Form.Button.Submit loadingText="Saving...">Save Settings</Form.Button.Submit>
+              <RecipeStatus />
             </Stack>
           </Form>
         </Card.Body>
@@ -275,10 +284,7 @@ export default function RecipesPage() {
           <Form
             schema={ProfileEditSchema}
             initialValue={{ name: 'John Doe', bio: '', website: '', publicProfile: true }}
-            onSubmit={async (data) => {
-              await new Promise((r) => setTimeout(r, 1500))
-              alert(`Profile saved: ${data.name}`)
-            }}
+            onSubmit={simulateRecipe}
           >
             <Stack gap={3}>
               <Form.Field.String name="name" />
@@ -287,6 +293,7 @@ export default function RecipesPage() {
               <Form.Field.Switch name="publicProfile" />
               <Form.DebugValues showInProduction />
               <Form.Button.Submit loadingText="Saving...">Save Profile</Form.Button.Submit>
+              <RecipeStatus />
             </Stack>
           </Form>
         </Card.Body>
@@ -307,10 +314,7 @@ export default function RecipesPage() {
               zip: '',
               card: { number: '', expiry: '', cvc: '' },
             }}
-            onSubmit={async (data) => {
-              await new Promise((r) => setTimeout(r, 1500))
-              alert(`Order placed for: ${data.fullName}`)
-            }}
+            onSubmit={simulateRecipe}
           >
             <Stack gap={3}>
               <Form.Field.String name="fullName" />
@@ -319,6 +323,7 @@ export default function RecipesPage() {
               <Form.Field.String name="zip" />
               <Form.Field.CreditCard name="card" layout="inline" />
               <Form.Button.Submit loadingText="Placing order...">Pay</Form.Button.Submit>
+              <RecipeStatus />
             </Stack>
           </Form>
         </Card.Body>
@@ -335,10 +340,7 @@ export default function RecipesPage() {
           <Form
             schema={FeedbackSchema}
             initialValue={{ rating: undefined, comment: '', wouldRecommend: true }}
-            onSubmit={async (data) => {
-              await new Promise((r) => setTimeout(r, 1500))
-              alert(`Feedback submitted: rating ${data.rating}`)
-            }}
+            onSubmit={simulateRecipe}
           >
             <Stack gap={3}>
               <Form.Field.Likert
@@ -349,6 +351,7 @@ export default function RecipesPage() {
               <Form.Field.Checkbox name="wouldRecommend" />
               <Form.DebugValues showInProduction />
               <Form.Button.Submit loadingText="Sending...">Submit Feedback</Form.Button.Submit>
+              <RecipeStatus />
             </Stack>
           </Form>
         </Card.Body>
