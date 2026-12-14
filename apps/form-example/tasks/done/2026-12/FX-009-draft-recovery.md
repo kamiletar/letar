@@ -1,16 +1,17 @@
 ---
 id: FX-009
 title: Сделать восстановление черновика заметным
-status: ready
+status: done
 size: S
 area: forms-ux
 priority: 2
 blocked_by: []
-owner: ""
+owner: form-example-dev
 stage: ""
 source: UI/UX-аудит Letar Forms 2026-12-14, маршрут в tasks/README.md
 created: 2026-12-14
 updated: 2026-12-14
+closed: 2026-12-14
 ---
 
 ## Что и зачем
@@ -32,4 +33,8 @@ updated: 2026-12-14
 
 ## Журнал
 
+- 2026-12-14: RED: /examples/persistence без сообщения недоступности и без отличия сохранения от восстановления. GREEN: Chromium 2/2, новый контекст, сохранение, reload, восстановление, очистка и reload с дефолтом. Заблокированный ключ показывает ошибку и сохраняет введённый текст без подтверждения. Nx format/lint/typecheck:tsgo прошли.
+
 ## Итог
+
+Черновик показывает сохранение, восстановление и отказ хранилища (FX-009).
