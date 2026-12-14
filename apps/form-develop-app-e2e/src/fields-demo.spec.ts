@@ -11,8 +11,7 @@ test.describe('Fields Demo', () => {
 
   test.beforeEach(async ({ page }) => {
     await page.goto('/fields-demo')
-    // Wait for form to load
-    await page.locator('form').waitFor()
+    await getField(page, 'name').waitFor()
   })
 
   test('should display all field types', async ({ page }) => {
@@ -517,6 +516,20 @@ test.describe('Fields Demo', () => {
   })
 
   test.describe('Schedule Field', () => {
+    test('копирование в видимый вторник сохраняет скрытую среду', async ({ page }) => {
+      const field = page.locator('[data-field-name="partialWorkingHours"]')
+      const copy = field.getByRole('button', { name: /Copy Monday to Tuesday|Копировать часы понедельника → Вторник/ })
+      const values = page.getByTestId('partial-schedule-values')
+      await expect.poll(async () => {
+        await copy.press('Enter')
+        return JSON.parse(await values.innerText())
+      }).toEqual({
+        monday: { open: '09:00', close: '18:00' },
+        tuesday: { open: '09:00', close: '18:00' },
+        wednesday: { open: '13:00', close: '14:00' },
+      })
+    })
+
     test('should display schedule field with all days', async ({ page }) => {
       // Schedule field should be visible - scroll to it first
       const scheduleField = page.locator('[data-field-name="workingHours"]')
@@ -524,13 +537,13 @@ test.describe('Fields Demo', () => {
       await expect(scheduleField).toBeVisible()
 
       // All days should be visible (using data-day attribute for reliability)
-      await expect(page.locator('[data-day="monday"]')).toBeVisible()
-      await expect(page.locator('[data-day="tuesday"]')).toBeVisible()
-      await expect(page.locator('[data-day="wednesday"]')).toBeVisible()
-      await expect(page.locator('[data-day="thursday"]')).toBeVisible()
-      await expect(page.locator('[data-day="friday"]')).toBeVisible()
-      await expect(page.locator('[data-day="saturday"]')).toBeVisible()
-      await expect(page.locator('[data-day="sunday"]')).toBeVisible()
+      await expect(scheduleField.locator('[data-day="monday"]')).toBeVisible()
+      await expect(scheduleField.locator('[data-day="tuesday"]')).toBeVisible()
+      await expect(scheduleField.locator('[data-day="wednesday"]')).toBeVisible()
+      await expect(scheduleField.locator('[data-day="thursday"]')).toBeVisible()
+      await expect(scheduleField.locator('[data-day="friday"]')).toBeVisible()
+      await expect(scheduleField.locator('[data-day="saturday"]')).toBeVisible()
+      await expect(scheduleField.locator('[data-day="sunday"]')).toBeVisible()
     })
 
     test('should toggle day on/off', async ({ page }) => {
@@ -539,11 +552,11 @@ test.describe('Fields Demo', () => {
       await scheduleField.scrollIntoViewIfNeeded()
 
       // Saturday is initially off (Day off text visible)
-      const saturdayRow = page.locator('[data-day="saturday"]')
+      const saturdayRow = scheduleField.locator('[data-day="saturday"]')
       await saturdayRow.scrollIntoViewIfNeeded()
 
       // Find the switch for Saturday and click it (use the Switch.Root, not hidden input)
-      const saturdaySwitch = page.locator('[data-switch="saturday"]')
+      const saturdaySwitch = scheduleField.locator('[data-switch="saturday"]')
       await saturdaySwitch.click()
 
       // After clicking, time inputs should appear
@@ -562,7 +575,7 @@ test.describe('Fields Demo', () => {
       await scheduleField.scrollIntoViewIfNeeded()
 
       // Find Monday's time inputs
-      const mondayRow = page.locator('[data-day="monday"]')
+      const mondayRow = scheduleField.locator('[data-day="monday"]')
       await mondayRow.scrollIntoViewIfNeeded()
       const timeInputs = mondayRow.locator('input[type="time"]')
 
@@ -577,7 +590,11 @@ test.describe('Fields Demo', () => {
 
     test('should show copy to weekdays button when Monday has schedule', async ({ page }) => {
       // "Copy Mon to weekdays" button should be visible
-      await expect(page.getByRole('button', { name: /copy mon to weekdays/i })).toBeVisible()
+      await expect(
+        page.getByRole('button', {
+          name: /Copy Monday to visible weekdays|Копировать часы понедельника в видимые будни/,
+        }),
+      ).toBeVisible()
     })
 
     test('should copy Monday schedule to all weekdays', async ({ page }) => {
@@ -586,23 +603,25 @@ test.describe('Fields Demo', () => {
       await scheduleField.scrollIntoViewIfNeeded()
 
       // Set Monday to specific times
-      const mondayRow = page.locator('[data-day="monday"]')
+      const mondayRow = scheduleField.locator('[data-day="monday"]')
       await mondayRow.scrollIntoViewIfNeeded()
       const mondayTimeInputs = mondayRow.locator('input[type="time"]')
       await mondayTimeInputs.first().fill('08:00')
       await mondayTimeInputs.nth(1).fill('17:00')
 
       // Click copy to weekdays
-      await page.getByRole('button', { name: /copy mon to weekdays/i }).click()
+      await page.getByRole('button', {
+        name: /Copy Monday to visible weekdays|Копировать часы понедельника в видимые будни/,
+      }).click()
 
       // Tuesday should now have the same times
-      const tuesdayRow = page.locator('[data-day="tuesday"]')
+      const tuesdayRow = scheduleField.locator('[data-day="tuesday"]')
       const tuesdayTimeInputs = tuesdayRow.locator('input[type="time"]')
       await expect(tuesdayTimeInputs.first()).toHaveValue('08:00')
       await expect(tuesdayTimeInputs.nth(1)).toHaveValue('17:00')
 
       // Friday should also have the same times
-      const fridayRow = page.locator('[data-day="friday"]')
+      const fridayRow = scheduleField.locator('[data-day="friday"]')
       const fridayTimeInputs = fridayRow.locator('input[type="time"]')
       await expect(fridayTimeInputs.first()).toHaveValue('08:00')
       await expect(fridayTimeInputs.nth(1)).toHaveValue('17:00')

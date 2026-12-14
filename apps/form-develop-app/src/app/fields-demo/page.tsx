@@ -286,6 +286,14 @@ const initialValues: DemoFormData = {
   },
 }
 
+const partialSchedule = {
+  partialWorkingHours: {
+    monday: { open: '09:00', close: '18:00' },
+    tuesday: null,
+    wednesday: { open: '13:00', close: '14:00' },
+  },
+}
+
 export default function FieldsDemoPage() {
   const [submittedData, setSubmittedData] = useState<DemoFormData | null>(null)
 
@@ -391,6 +399,14 @@ export default function FieldsDemoPage() {
       </Form>
 
       <SubmittedDataPreview data={submittedData} />
+      <Form initialValue={partialSchedule} onSubmit={() => {}}>
+        <Form.Field.Schedule name="partialWorkingHours" label="Partial schedule" days={['monday', 'tuesday']} />
+        <Form.Subscribe>
+          {(values) => (
+            <pre data-testid="partial-schedule-values">{JSON.stringify(values.partialWorkingHours, null, 2)}</pre>
+          )}
+        </Form.Subscribe>
+      </Form>
     </DemoPageLayout>
   )
 }

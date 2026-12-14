@@ -1,10 +1,12 @@
 'use client'
 
 import { Box, Button, Field, HStack, Input, Stack, Text } from '@chakra-ui/react'
+import { useFormI18n } from '@letar/forms-react'
 import type { AnyFieldApi } from '@tanstack/react-form'
 import { memo, type ReactElement, type ReactNode, useCallback, useMemo } from 'react'
 import type { BaseFieldProps, FieldTooltipMeta } from '../../types'
 import { FieldError, FieldLabel, getFieldErrors, useResolvedFieldProps } from '../base'
+import { resolveFieldDefaultString } from '../base/field-default-strings'
 
 /**
  * Time slot
@@ -42,15 +44,7 @@ export type DayOfWeek = keyof WeeklySchedule
  */
 const DAYS_OF_WEEK: DayOfWeek[] = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday']
 
-const DEFAULT_DAY_NAMES: Record<DayOfWeek, string> = {
-  monday: 'Monday',
-  tuesday: 'Tuesday',
-  wednesday: 'Wednesday',
-  thursday: 'Thursday',
-  friday: 'Friday',
-  saturday: 'Saturday',
-  sunday: 'Sunday',
-}
+const COPY_TARGET_DAYS: DayOfWeek[] = ['tuesday', 'wednesday', 'thursday', 'friday']
 
 const DEFAULT_WORKING_HOURS: WeeklySchedule = {
   monday: { open: '09:00', close: '18:00' },
@@ -100,7 +94,7 @@ interface ScheduleContentProps {
   defaultSchedule: WeeklySchedule
   days: DayOfWeek[]
   mergedDayNames: Record<DayOfWeek, string>
-  showCopyToWeekdays: boolean
+  copyTargets: DayOfWeek[]
   offLabel: string
   copyToWeekdaysLabel: string
   defaultOpenTime: string
@@ -119,7 +113,7 @@ const ScheduleContent = memo(function ScheduleContent({
   schedule,
   days,
   mergedDayNames,
-  showCopyToWeekdays,
+  copyTargets,
   offLabel,
   copyToWeekdaysLabel,
   defaultOpenTime,
@@ -174,19 +168,15 @@ const ScheduleContent = memo(function ScheduleContent({
 
   const handleCopyToWeekdays = useCallback(() => {
     const mondaySchedule = schedule.monday
-    if (!mondaySchedule) {
+    if (!mondaySchedule || disabled || readOnly || copyTargets.length === 0) {
       return
     }
-    const newSchedule = {
-      ...schedule,
-      monday: mondaySchedule,
-      tuesday: mondaySchedule,
-      wednesday: mondaySchedule,
-      thursday: mondaySchedule,
-      friday: mondaySchedule,
+    const newSchedule = { ...schedule }
+    for (const day of copyTargets) {
+      newSchedule[day] = { ...mondaySchedule }
     }
     field.handleChange(newSchedule)
-  }, [schedule, field])
+  }, [schedule, field, copyTargets, disabled, readOnly])
 
   return (
     <Field.Root
@@ -209,7 +199,7 @@ const ScheduleContent = memo(function ScheduleContent({
         )}
 
         {/* Quick actions */}
-        {showCopyToWeekdays && days.includes('monday') && (
+        {copyTargets.length > 0 && (
           <HStack gap={2} flexWrap="wrap">
             <Text fontSize="sm" color="fg.muted">
               Quick actions:
@@ -351,7 +341,7 @@ export interface ScheduleFieldProps extends Omit<BaseFieldProps, 'placeholder'> 
   defaultSchedule?: WeeklySchedule
 
   /**
-   * Days to display (subset of all days)
+   * Видимые дни. Копирование из понедельника меняет только видимые дни со вторника по пятницу.
    * @default all days
    */
   days?: DayOfWeek[]
@@ -369,8 +359,7 @@ export interface ScheduleFieldProps extends Omit<BaseFieldProps, 'placeholder'> 
   offLabel?: string
 
   /**
-   * Copy to weekdays button text
-   * @default 'Copy Mon to weekdays'
+   * Явный текст кнопки, по умолчанию зависит от языка и числа видимых целей.
    */
   copyToWeekdaysLabel?: string
 
@@ -434,7 +423,7 @@ export function FieldSchedule({
   days = DAYS_OF_WEEK,
   showCopyToWeekdays = true,
   offLabel = 'Day off',
-  copyToWeekdaysLabel = 'Copy Mon to weekdays',
+  copyToWeekdaysLabel,
   defaultOpenTime = '09:00',
   defaultCloseTime = '18:00',
 }: ScheduleFieldProps): ReactElement {
@@ -449,8 +438,22 @@ export function FieldSchedule({
     readOnly: resolvedReadOnly,
   } = useResolvedFieldProps(name, { label, helperText, required, disabled, readOnly, tooltip })
 
-  // Merge day names
-  const mergedDayNames = { ...DEFAULT_DAY_NAMES, ...dayNames }
+  const i18n = useFormI18n()
+  const mergedDayNames = Object.fromEntries(DAYS_OF_WEEK.map((day) => [
+    day,
+    dayNames[day] ?? resolveFieldDefaultString(i18n, `formField.schedule.${day}`),
+  ])) as Record<DayOfWeek, string>
+  const copyTargets = showCopyToWeekdays && days.includes('monday')
+    ? COPY_TARGET_DAYS.filter((day) => days.includes(day))
+    : []
+  const resolvedCopyLabel = copyToWeekdaysLabel ?? (
+    copyTargets.length === 1
+      ? resolveFieldDefaultString(i18n, 'formField.schedule.copyOne').replace(
+        '{day}',
+        () => mergedDayNames[copyTargets[0]],
+      )
+      : resolveFieldDefaultString(i18n, 'formField.schedule.copyVisible')
+  )
 
   return (
     <form.Field name={fullPath}>
@@ -464,9 +467,9 @@ export function FieldSchedule({
             defaultSchedule={defaultSchedule}
             days={days}
             mergedDayNames={mergedDayNames}
-            showCopyToWeekdays={showCopyToWeekdays}
+            copyTargets={copyTargets}
             offLabel={offLabel}
-            copyToWeekdaysLabel={copyToWeekdaysLabel}
+            copyToWeekdaysLabel={resolvedCopyLabel}
             defaultOpenTime={defaultOpenTime}
             defaultCloseTime={defaultCloseTime}
             disabled={resolvedDisabled}

@@ -33,21 +33,18 @@ const defaultWorkingHours = {
   sunday: null,
 }
 
-// --- 2. Кастомизация: только будни, короткие названия дней, без Copy-кнопки ---
+// --- 2. Копирование в видимый день ---
 
 const WeekdaysOnlySchema = z.object({
-  workingHours: z.record(z.string(), z.any()).meta({ ui: { title: 'Business Hours (Mon–Fri)' } }),
+  workingHours: z.record(z.string(), z.any()).meta({ ui: { title: 'Business Hours (Mon–Tue)' } }),
 })
 
 const shortDayNames = {
   monday: 'Mon',
   tuesday: 'Tue',
-  wednesday: 'Wed',
-  thursday: 'Thu',
-  friday: 'Fri',
 }
 
-const weekdays = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday'] as const
+const visibleDays = ['monday', 'tuesday'] as const
 
 export default function SchedulePage() {
   return (
@@ -97,25 +94,24 @@ export default function SchedulePage() {
       <Card.Root p={5}>
         <Card.Body>
           <Heading size="md" mb={2}>
-            2. Weekdays Only (Customized)
+            2. Monday and Tuesday
           </Heading>
           <Text color="fg.muted" mb={4}>
-            Restricted to <code>days</code>, custom <code>dayNames</code> and <code>showCopyToWeekdays=false</code>.
+            Copy Monday&apos;s hours to Tuesday. Wednesday stays at 13:00–14:00 in the form values.
           </Text>
 
           <Form
             schema={WeekdaysOnlySchema}
             initialValue={{
-              workingHours: defaultWorkingHours,
+              workingHours: { ...defaultWorkingHours, tuesday: null, wednesday: { open: '13:00', close: '14:00' } },
             }}
             onSubmit={async (data) => alert(JSON.stringify(data, null, 2))}
           >
             <Stack gap={4}>
               <Form.Field.Schedule
                 name="workingHours"
-                days={[...weekdays]}
+                days={[...visibleDays]}
                 dayNames={shortDayNames}
-                showCopyToWeekdays={false}
               />
 
               <Form.DebugValues showInProduction />
