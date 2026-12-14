@@ -2,6 +2,7 @@
 
 import { Field, Input } from '@chakra-ui/react'
 import { normalizePlateNumber, validatePlateNumber } from '@letar/forms-core/validators/ru'
+import { useLayoutEffect, useRef, useState } from 'react'
 import type { BaseFieldProps } from '../../types'
 import { createField, FieldError, FieldLabel } from '../base'
 import { useDocumentError } from './document-error-strings'
@@ -20,10 +21,25 @@ function findCaret(displayed: string, charactersBeforeCaret: number): number {
   return displayed.length
 }
 
+function usePlateNumberState() {
+  const inputRef = useRef<HTMLInputElement>(null)
+  const [caret, setCaret] = useState<{ value: string; position: number }>()
+  const formatError = useDocumentError('plateNumberFormat') ?? 'Введите номер в формате А123ВС77'
+
+  useLayoutEffect(() => {
+    const input = inputRef.current
+    if (caret && input?.value === caret.value && input.ownerDocument.activeElement === input) {
+      input.setSelectionRange(caret.position, caret.position)
+    }
+  }, [caret])
+
+  return { inputRef, setCaret, formatError }
+}
+
 /** Форматирует номер для показа и сохраняет нормализованный черновик, включая ошибочные символы. */
-export const PlateNumber = createField<BaseFieldProps, string, { formatError: string }>({
+export const PlateNumber = createField<BaseFieldProps, string, ReturnType<typeof usePlateNumberState>>({
   displayName: 'PlateNumber',
-  useFieldState: () => ({ formatError: useDocumentError('plateNumberFormat') ?? 'Введите номер в формате А123ВС77' }),
+  useFieldState: usePlateNumberState,
   render: ({ field, fullPath, resolved, hasError, errorMessage, fieldState }) => {
     const value = normalizePlateNumber(field.state.value ?? '')
     const invalidDraft = value.length > 0 && !validatePlateNumber(value)
@@ -38,19 +54,17 @@ export const PlateNumber = createField<BaseFieldProps, string, { formatError: st
       >
         <FieldLabel label={resolved.label} tooltip={resolved.tooltip} required={resolved.required} />
         <Input
+          ref={fieldState.inputRef}
           value={formatPlateNumber(value)}
           onChange={(event) => {
             const input = event.currentTarget
             const nextValue = normalizePlateNumber(input.value)
             const preceding = normalizePlateNumber(input.value.slice(0, input.selectionStart ?? input.value.length))
             const displayed = formatPlateNumber(nextValue)
-            const caret = findCaret(displayed, preceding.length)
+            if (input.value !== displayed) {
+              fieldState.setCaret({ value: displayed, position: findCaret(displayed, preceding.length) })
+            }
             field.handleChange(nextValue)
-            requestAnimationFrame(() => {
-              if (document.activeElement === input && input.value === displayed) {
-                input.setSelectionRange(caret, caret)
-              }
-            })
           }}
           onBlur={field.handleBlur}
           placeholder={resolved.placeholder ?? 'А 123 ВС 77'}

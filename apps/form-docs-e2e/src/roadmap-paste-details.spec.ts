@@ -41,22 +41,32 @@ for (const locale of locales) {
         await expect(fixture).toContainText('30100000000000000006')
 
         const details = main.locator('details').filter({ hasText: locale.source })
-        await details.locator('summary').press('Enter')
+        const summary = details.locator('summary')
+        await summary.focus()
+        await expect(summary).toBeFocused()
+        await page.keyboard.press('Shift+Tab')
+        await expect(summary).not.toBeFocused()
+        await page.keyboard.press('Tab')
+        await expect(summary).toBeFocused()
+        await page.keyboard.press('Enter')
+        await expect(details).toHaveJSProperty('open', true)
         await expect(details.locator('pre')).toContainText('function BankDetailsPaste')
 
         const link = main.getByRole('link', { name: locale.showcase })
-        await expect(link).toHaveAttribute(
-          'href',
-          'https://forms-example.letar.best/examples/documents#roadmap-paste-details',
-        )
+        const showcaseUrl = 'https://forms-example.letar.best/examples/documents#roadmap-paste-details'
+        await expect(link).toHaveAttribute('href', showcaseUrl)
         await expect(link).toHaveAttribute('target', '_blank')
         await expect(link).toHaveAttribute('rel', /noopener/)
         await link.focus()
         await expect(link).toBeFocused()
-        await page.keyboard.press('Shift+Tab')
-        await expect(link).not.toBeFocused()
-        await page.keyboard.press('Tab')
-        await expect(link).toBeFocused()
+        await page.context().route(
+          'https://forms-example.letar.best/**',
+          (route) =>
+            route.fulfill({ status: 200, contentType: 'text/html', body: '<title>Local showcase link check</title>' }),
+        )
+        const [popup] = await Promise.all([page.waitForEvent('popup'), page.keyboard.press('Enter')])
+        await expect(popup).toHaveURL(showcaseUrl)
+        await popup.close()
         expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width)
 
         await page.goto(`/${locale.lang}/docs/guides/validation`)
