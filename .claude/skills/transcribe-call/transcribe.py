@@ -1,6 +1,6 @@
-"""Расшифровка аудиозаписи (созвон, интервью) через faster-whisper на GPU.
+"""Расшифровка аудиозаписи (созвон, интервью) через GigaAM-v4 или faster-whisper.
 
-Устройство: этот процесс — супервизор. Он запускает воркер подпроцессом и
+Для Whisper этот процесс работает как супервизор. Он запускает воркер подпроцессом и
 перезапускает его с нужного места, если тот молча упадёт (например exit
 code 9 без трассировки — известный баг, см. .claude/skills/transcribe-call/SKILL.md).
 Падение — это крах самого процесса, поэтому try/except внутри одного процесса
@@ -11,6 +11,7 @@ Whisper: вырезает окно вокруг сегмента и прогон
 (тоже отдельным подпроцессом — по той же причине).
 
 Запуск: python transcribe.py <аудио> [опции]
+    --engine gigaam|whisper              (по умолчанию GigaAM-v4 RNN-T)
     --compute-type float32|int8_float16   (по умолчанию float32)
     --hotwords "слово1, слово2, ..."      (подсказка модели, опционально)
     --hotwords-file <путь к .txt>         (то же, но из файла — не коммитить с личными терминами)
@@ -22,8 +23,10 @@ Whisper: вырезает окно вокруг сегмента и прогон
 
 import argparse
 import json
+import math
 import os
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -412,14 +415,71 @@ def retry_only(audio: Path, compute_type: str, hotwords: str, max_retries: int) 
     write_outputs(audio, entries)
 
 
+def transcribe_gigaam(audio: Path, start_sec: float) -> None:
+    # Окружение модели на этом компьютере отделено от Python с Whisper.
+    runtime = Path.home() / ".letar" / "transcribe-call"
+    runtime_python = runtime / "Scripts" / "python.exe"
+    if runtime_python.is_file() and Path(sys.prefix).resolve() != runtime.resolve():
+        result = subprocess.run(
+            [str(runtime_python), str(Path(__file__).resolve()), str(audio.resolve()),
+             "--engine", "gigaam", "--start-sec", str(start_sec)]
+        )
+        if result.returncode:
+            sys.exit(result.returncode)
+        return
+
+    try:
+        import gigaam
+    except ModuleNotFoundError as exc:
+        if exc.name != "gigaam":
+            raise
+        sys.exit("GigaAM не установлен. Порядок установки описан в SKILL.md рядом со скриптом.")
+
+    local_ffmpeg = Path(sys.executable).with_name("ffmpeg.exe")
+    if local_ffmpeg.is_file():
+        os.environ["PATH"] = str(local_ffmpeg.parent) + os.pathsep + os.environ.get("PATH", "")
+    ffmpeg = shutil.which("ffmpeg")
+    if ffmpeg is None:
+        sys.exit("Для GigaAM нужен FFmpeg. Добавь его в PATH или положи рядом с Python в окружении GigaAM.")
+
+    import torch
+
+    torch.set_num_threads(min(torch.get_num_threads(), 8))
+    print("Распознаю через GigaAM-v4 RNN-T на CPU", flush=True)
+    model = gigaam.load_model("v4_rnnt", device="cpu")
+    if start_sec:
+        with tempfile.TemporaryDirectory(prefix="transcribe-call-") as tmp_dir:
+            clip = Path(tmp_dir) / "excerpt.wav"
+            subprocess.run(
+                [ffmpeg, "-nostdin", "-v", "error", "-ss", str(start_sec), "-i", str(audio),
+                 "-vn", "-ac", "1", "-ar", str(SAMPLE_RATE), str(clip)],
+                check=True,
+            )
+            segments = model.transcribe_longform(str(clip))["e2e"].segments
+    else:
+        segments = model.transcribe_longform(str(audio))["e2e"].segments
+
+    entries = [
+        {
+            "start": segment.start + start_sec,
+            "end": segment.end + start_sec,
+            "text": segment.text,
+            "status": None,
+        }
+        for segment in segments
+    ]
+    write_outputs(audio, entries)
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("audio", type=Path)
-    parser.add_argument("--compute-type", default="float32")
+    parser.add_argument("--engine", choices=("gigaam", "whisper"), help="по умолчанию GigaAM-v4 RNN-T")
+    parser.add_argument("--compute-type", help="точность вычислений Whisper, по умолчанию float32")
     parser.add_argument("--start-sec", type=float, default=0.0)
-    parser.add_argument("--hotwords", default="")
+    parser.add_argument("--hotwords")
     parser.add_argument("--hotwords-file", type=Path, default=None)
-    parser.add_argument("--max-retries", type=int, default=5)
+    parser.add_argument("--max-retries", type=int)
     parser.add_argument("--no-retry-hallucinations", action="store_true")
     parser.add_argument("--retry-only", action="store_true")
     parser.add_argument("--worker", action="store_true", help=argparse.SUPPRESS)
@@ -428,22 +488,43 @@ def main() -> None:
     parser.add_argument("--out-json", type=Path, help=argparse.SUPPRESS)
     args = parser.parse_args()
 
-    hotwords = args.hotwords
+    if not math.isfinite(args.start_sec) or args.start_sec < 0:
+        parser.error("--start-sec должен быть конечным неотрицательным числом")
+
+    whisper_options = (
+        args.compute_type is not None
+        or args.hotwords is not None
+        or args.hotwords_file is not None
+        or args.max_retries is not None
+        or args.no_retry_hallucinations
+        or args.retry_only
+        or args.worker
+        or args.retry_worker
+    )
+    if args.engine == "gigaam" and whisper_options:
+        parser.error("Параметры Whisper требуют --engine whisper")
+    if args.engine == "gigaam" or (args.engine is None and not whisper_options):
+        transcribe_gigaam(args.audio, args.start_sec)
+        return
+
+    compute_type = args.compute_type or "float32"
+    max_retries = args.max_retries if args.max_retries is not None else 5
+    hotwords = args.hotwords or ""
     if args.hotwords_file:
         hotwords = args.hotwords_file.read_text(encoding="utf-8").strip()
 
     if args.worker:
-        worker_main(args.audio, args.compute_type, args.start_sec, hotwords)
+        worker_main(args.audio, compute_type, args.start_sec, hotwords)
         return
     if args.retry_worker:
         retry_worker_main(args.audio, args.compute_type, hotwords, args.windows_json, args.out_json)
         return
     if args.retry_only:
-        retry_only(args.audio, args.compute_type, hotwords, args.max_retries)
+        retry_only(args.audio, compute_type, hotwords, max_retries)
         return
 
     supervise(
-        args.audio, args.compute_type, args.start_sec, hotwords, args.max_retries, not args.no_retry_hallucinations
+        args.audio, compute_type, args.start_sec, hotwords, max_retries, not args.no_retry_hallucinations
     )
 
 
