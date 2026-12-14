@@ -1,6 +1,6 @@
 ---
 name: form-docs
-description: Воркфлоу разработки form-docs — документация библиотеки @letar/forms на Fumadocs
+description: Используй этот скилл, когда работаешь над документацией @letar/forms в form-docs, обновляешь руководства и примеры RU/EN, проверяешь исходники песочниц или берёшь задачу из очереди FD.
 disable-model-invocation: true
 ---
 
@@ -42,6 +42,10 @@ fetch_inbox(project_key: "c-web-letar", agent_name: "form-docs-dev", registratio
 - Выбери задачу из «можно брать», `start FD-NNN --owner form-docs-dev`
 - План работы запиши в раздел «План» файла задачи и предложи его
 - Находку вне задачи заводи через `tasks new form-docs …`, не абзацем в плане
+
+## Примеры из песочниц
+
+При замене встроенных TSX-примеров в MDX прочитай [порядок работы с SkinCodeFile](references/skin-code-file.md). Там описаны проверка источников для каждого стека, сохранение RU/EN якорей и прогон на локальной production-сборке.
 
 ## После завершения задачи
 
