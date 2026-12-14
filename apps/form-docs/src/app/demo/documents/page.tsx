@@ -6,6 +6,11 @@ import { useState } from 'react'
 
 import { DemoLocaleProvider, useDemoLocale } from '../_components/demo-locale'
 
+const demoBanks = [
+  { bankName: 'Demo Bank', branch: 'North', bik: '049925225', corrAccount: '30101810400000000225' },
+  { bankName: 'Demo Bank', branch: 'South', bik: '049926226', corrAccount: '30101810600000000226' },
+]
+
 const copyByLocale = {
   en: {
     title: 'Russian Documents Demo',
@@ -36,12 +41,36 @@ const copyByLocale = {
 function DemoContent() {
   const locale = useDemoLocale()
   const copy = copyByLocale[locale]
+  const [verified, setVerified] = useState(false)
+  const ru = locale === 'ru'
   const [result, setResult] = useState<string | null>(null)
 
   return (
     <Stack gap={8} p={8} maxW="3xl" mx="auto">
       <Heading size="2xl">{copy.title}</Heading>
       <Text color="fg.muted">{copy.description}</Text>
+
+      <Stack
+        gap={4}
+        borderWidth="1px"
+        rounded="lg"
+        p={{ base: 3, md: 5 }}
+        onChange={() => setVerified(false)}
+        onClickCapture={() => setVerified(false)}
+      >
+        <Text fontSize="sm" color="fg.muted">
+          {ru
+            ? 'Учебный справочник. Найдите Demo Bank, выберите North и введите тестовый счёт 40817810700000000001. Используйте вымышленные данные.'
+            : 'Sample directory. Find Demo Bank, choose North and enter test account 40817810700000000001. Use fictional details only.'}
+        </Text>
+        <Form initialValue={{ payment: {} }} onSubmit={() => setVerified(true)}>
+          <Form.Document.BankDetails name="payment" recipientType="individual" banks={demoBanks} />
+          <Form.Button.Submit>{ru ? 'Проверить реквизиты' : 'Check details'}</Form.Button.Submit>
+        </Form>
+        {verified && (
+          <Text role="status">{ru ? 'Формат и контрольные суммы проверены.' : 'Format and checksums verified.'}</Text>
+        )}
+      </Stack>
 
       <Form
         initialValue={{ inn: '', kpp: '', ogrn: '', bik: '', snils: '', passport: '' }}

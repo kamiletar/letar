@@ -2,10 +2,19 @@
 
 import { PageH1 } from '@/components/page-h1'
 import { Code, Heading, Stack, Text } from '@chakra-ui/react'
-import { Form } from '@letar/forms'
+import { Form, FormI18nProvider } from '@letar/forms'
 import { useState } from 'react'
 
+import { useDemoReady } from '../use-demo-ready'
+
+const demoBanks = [
+  { bankName: 'Demo Bank', branch: 'North', bik: '049925225', corrAccount: '30101810400000000225' },
+  { bankName: 'Demo Bank', branch: 'South', bik: '049926226', corrAccount: '30101810600000000226' },
+]
+
 export default function DocumentsExamplePage() {
+  const ready = useDemoReady()
+  const [verified, setVerified] = useState(false)
   const [result, setResult] = useState<string | null>(null)
 
   return (
@@ -13,9 +22,30 @@ export default function DocumentsExamplePage() {
       <Stack gap={2}>
         <PageH1 size="xl">Russian Documents</PageH1>
         <Text color="fg.muted">
-          Company registration form with INN, KPP, OGRN, bank details, SNILS. All fields have input masks and checksum
-          validation.
+          Try a bank lookup, then explore individual document fields and their validation rules.
         </Text>
+      </Stack>
+
+      <Stack
+        gap={4}
+        inert={!ready}
+        borderWidth="1px"
+        rounded="lg"
+        p={{ base: 3, md: 5 }}
+        onChange={() => setVerified(false)}
+        onClickCapture={() => setVerified(false)}
+      >
+        <Text fontSize="sm" color="fg.muted">
+          Sample directory. Find Demo Bank, choose North and enter test account 40817810700000000001. Use fictional
+          details only.
+        </Text>
+        <FormI18nProvider locale="en">
+          <Form initialValue={{ payment: {} }} onSubmit={() => setVerified(true)}>
+            <Form.Document.BankDetails name="payment" recipientType="individual" banks={demoBanks} />
+            <Form.Button.Submit>Check details</Form.Button.Submit>
+          </Form>
+        </FormI18nProvider>
+        {verified && <Text role="status">Format and checksums verified.</Text>}
       </Stack>
 
       <Form

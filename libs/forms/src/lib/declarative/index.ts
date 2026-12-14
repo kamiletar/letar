@@ -72,6 +72,7 @@ import {
   FieldPassport,
   FieldSNILS,
 } from './form-fields/document'
+import { BankDetails as FieldBankDetails } from './form-fields/document/bank-details'
 import { CreditCardField } from './form-fields/specialized/credit-card'
 import { FormFromSchema } from './form-from-schema'
 import { FormGroupDeclarative } from './form-group/form-group-declarative'
@@ -171,6 +172,7 @@ const FormField = {
 }
 
 const FormDocument = {
+  BankDetails: FieldBankDetails,
   INN: FieldINN,
   KPP: FieldKPP,
   OGRN: FieldOGRN,

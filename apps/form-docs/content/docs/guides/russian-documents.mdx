@@ -63,7 +63,8 @@ Ready-to-use fields with input masks, icons, and real-time checksum validation.
 | `Form.Document.KPP`         | 9 characters    | Format check (NNNNPPXXX) |
 | `Form.Document.OGRN`        | 13 digits       | First 12 mod 11          |
 | `Form.Document.BIK`         | 9 digits        | Starts with "04"         |
-| `Form.Document.BankAccount` | 20 digits       | Control key (with BIK)   |
+| `Form.Document.BankDetails` | Bank details | Both accounts with BIK |
+| `Form.Document.BankAccount` | 20 digits       | Length check   |
 | `Form.Document.CorrAccount` | 20 digits       | Starts with "301"        |
 | `Form.Document.SNILS`       | XXX-XXX-XXX YY  | Module 101               |
 | `Form.Document.Passport`    | XX XX XXXXXX    | Format check             |
@@ -93,3 +94,26 @@ const FieldCustomDoc = createDocumentField({
 ## Live Example
 
 Try the interactive example on [forms-example.letar.best](https://forms-example.letar.best/examples/documents).
+
+## Form.Document.BankDetails
+
+Set `recipientType` to `individual`, `entrepreneur` or `company`. [Open the demo](/demo/documents?lang=en).
+
+`name` sets the path to `{ recipientName, inn?, bik, account, bankName, corrAccount }`.
+Keep numbers as strings. INN is optional for individuals. Use 12 digits for entrepreneurs and
+10 for companies. Changing the BIK rechecks both account checksums.
+
+```tsx
+<Form.Document.BankDetails
+  name="payment"
+  recipientType="individual"
+  banks={[{ bankName: 'Demo Bank', branch: 'North', bik: '049925225', corrAccount: '30101810400000000225' }]}
+/>
+```
+
+Pass a local directory as `banks` to search by bank name, branch, BIK or correspondent account.
+Choose a result to fill the three bank fields. For remote lookup, provide `resolveBank(bik, signal)`
+returning `{ bankName, corrAccount }` or `null`, synchronously or in a Promise. The local directory
+takes precedence for a complete BIK. Manual input remains available if lookup fails.
+Use an up-to-date Bank of Russia directory and repeat validation on the server.
+Checksums cannot prove account ownership.

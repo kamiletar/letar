@@ -317,6 +317,7 @@ export interface FormComponent {
 
   /** Российские документы (INN, KPP, OGRN, BIK, SNILS, Passport, etc.) */
   Document: {
+    BankDetails: typeof import('../form-fields/document/bank-details').BankDetails
     INN: (props: { name?: string; label?: string; required?: boolean }) => ReactElement
     KPP: (props: { name?: string; label?: string; required?: boolean }) => ReactElement
     OGRN: (props: { name?: string; label?: string; required?: boolean }) => ReactElement

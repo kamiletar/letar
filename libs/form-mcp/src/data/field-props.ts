@@ -150,6 +150,23 @@ const NUMBER_PROPS: FieldPropInfo[] = [
 
 /** Дополнительные пропсы по короткому имени поля (в нижнем регистре) */
 export const FIELD_EXTRA_PROPS: Record<string, FieldPropInfo[]> = {
+  bankdetails: [
+    {
+      name: 'recipientType',
+      type: "'individual' | 'entrepreneur' | 'company'",
+      description: 'Required. Recipient type for the name and INN checks.',
+    },
+    {
+      name: 'banks',
+      type: 'readonly BankDirectoryEntry[]',
+      description: 'Search a supplied directory by name, branch, BIK or correspondent account.',
+    },
+    {
+      name: 'resolveBank',
+      type: 'BankDetailsProps["resolveBank"]',
+      description: 'Optional lookup by BIK with an AbortSignal. Manual entry remains available.',
+    },
+  ],
   plaintext: [
     {
       name: 'minHeight',

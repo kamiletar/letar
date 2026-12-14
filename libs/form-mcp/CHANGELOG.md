@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- FM-063. Добавлены параметры и пример Form.Document.BankDetails.
+
 ## [3.0.0] - 2026-12-14
 
 ### Несовместимое изменение (breaking change)

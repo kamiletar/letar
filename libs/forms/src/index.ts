@@ -1,3 +1,9 @@
+export type {
+  BankDetailsProps,
+  BankDetailsValue,
+  BankDirectoryEntry,
+  BankLookupResult,
+} from './lib/declarative/form-fields/document/bank-details'
 // Form hook and contexts
 export {
   fieldContext,

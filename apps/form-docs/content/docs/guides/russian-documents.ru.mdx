@@ -63,7 +63,8 @@ zRu.inn.individual() // только физическое лицо (12 цифр)
 | `Form.Document.KPP`         | 9 символов     | Проверка формата (NNNNPPXXX) |
 | `Form.Document.OGRN`        | 13 цифр        | Первые 12 mod 11             |
 | `Form.Document.BIK`         | 9 цифр         | Начинается с "04"            |
-| `Form.Document.BankAccount` | 20 цифр        | Контрольный ключ (с БИК)     |
+| `Form.Document.BankDetails` | Реквизиты | Оба счёта по БИК |
+| `Form.Document.BankAccount` | 20 цифр        | Проверка длины     |
 | `Form.Document.CorrAccount` | 20 цифр        | Начинается с "301"           |
 | `Form.Document.SNILS`       | XXX-XXX-XXX YY | Модуль 101                   |
 | `Form.Document.Passport`    | XX XX XXXXXX   | Проверка формата             |
@@ -93,3 +94,26 @@ const FieldCustomDoc = createDocumentField({
 ## Живой пример
 
 Попробуйте интерактивный пример на [forms-example.letar.best](https://forms-example.letar.best/examples/documents).
+
+## Form.Document.BankDetails
+
+Варианты `recipientType` — `individual`, `entrepreneur` и `company`. [Открыть демо](/demo/documents?lang=ru).
+
+`name` задаёт путь к объекту `{ recipientName, inn?, bik, account, bankName, corrAccount }`.
+Все номера — строки. Физлицу ИНН можно не указывать, для ИП нужны 12 цифр, для организации 10.
+При изменении БИК пересчитываются контрольные суммы обоих счетов.
+
+```tsx
+<Form.Document.BankDetails
+  name="payment"
+  recipientType="individual"
+  banks={[{ bankName: 'Demo Bank', branch: 'North', bik: '049925225', corrAccount: '30101810400000000225' }]}
+/>
+```
+
+`banks` — массив записей справочника приложения для локального поиска по названию, филиалу, БИК
+или корсчёту. При нескольких совпадениях выберите нужную запись. Для удалённого поиска
+передайте `resolveBank(bik, signal)`, возвращающий `{ bankName, corrAccount }` либо `null`
+сразу или в Promise. Полный БИК сначала ищется в локальном списке. Вручную можно
+заполнить все поля, в том числе при ошибке поиска. Используйте актуальный справочник
+Банка России и повторяйте проверки на сервере. Контрольная сумма не подтверждает принадлежность счёта.

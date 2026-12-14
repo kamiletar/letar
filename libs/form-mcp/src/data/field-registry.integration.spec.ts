@@ -50,6 +50,7 @@ describe('buildFieldRegistry — реальный fields.md', () => {
         'OGRN',
         'SNILS',
         'BIK',
+        'BankDetails',
         'BankAccount',
         'CorrAccount',
         'Passport',
