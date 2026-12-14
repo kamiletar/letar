@@ -1,33 +1,42 @@
 'use client'
 
-import { Box, ChakraProvider, Code, defaultSystem, Heading, Stack, Text, VStack } from '@chakra-ui/react'
+import { Box, Code, Heading, Stack, Text, VStack } from '@chakra-ui/react'
+import { DemoLocaleProvider, useDemoLocale } from '../_components/demo-locale'
 
 export default function TestingUtilitiesDemoPage() {
   return (
-    <ChakraProvider value={defaultSystem}>
+    <DemoLocaleProvider>
+      <Demo />
+    </DemoLocaleProvider>
+  )
+}
+
+function Demo() {
+  const ru = useDemoLocale() === 'ru'
+
+  return (
+    <>
       <VStack gap={8} align="stretch" maxW="700px" mx="auto" py={8}>
         <Box>
-          <Heading size="lg">Testing Utilities</Heading>
+          <Heading size="lg">{ru ? 'Тестирование форм' : 'Testing Utilities'}</Heading>
           <Text color="fg.muted" mt={2}>
-            Helpers for testing forms with Vitest and @testing-library/react.
+            {ru
+              ? 'Инструменты проверки форм с Vitest и @testing-library/react.'
+              : 'Helpers for testing forms with Vitest and @testing-library/react.'}
           </Text>
         </Box>
 
         <Stack gap={6}>
           <Box>
-            <Heading size="sm" mb={3}>
-              Installation
-            </Heading>
-            <Code display="block" p={4} whiteSpace="pre">
-              {`npm install -D @testing-library/react @testing-library/user-event`}
+            <Heading size="sm" mb={3}>{ru ? 'Установка' : 'Installation'}</Heading>
+            <Code display="block" p={4} whiteSpace="pre-wrap" overflowWrap="anywhere">
+              {`npm install -D vitest jsdom @testing-library/react @testing-library/user-event`}
             </Code>
           </Box>
 
           <Box>
-            <Heading size="sm" mb={3}>
-              Basic Test
-            </Heading>
-            <Code display="block" p={4} whiteSpace="pre" fontSize="sm">
+            <Heading size="sm" mb={3}>{ru ? 'Базовая проверка' : 'Basic Test'}</Heading>
+            <Code display="block" p={4} whiteSpace="pre-wrap" overflowWrap="anywhere" fontSize="sm">
               {`import { renderForm, fillField, submitForm } from '@letar/forms/testing'
 
 it('submits contact form', async () => {
@@ -43,10 +52,8 @@ it('submits contact form', async () => {
           </Box>
 
           <Box>
-            <Heading size="sm" mb={3}>
-              Validation Test
-            </Heading>
-            <Code display="block" p={4} whiteSpace="pre" fontSize="sm">
+            <Heading size="sm" mb={3}>{ru ? 'Проверка ошибок' : 'Validation Test'}</Heading>
+            <Code display="block" p={4} whiteSpace="pre-wrap" overflowWrap="anywhere" fontSize="sm">
               {`import { renderForm, fillField, submitForm, expectFieldError } from '@letar/forms/testing'
 
 it('shows validation errors', async () => {
@@ -60,36 +67,33 @@ it('shows validation errors', async () => {
             </Code>
           </Box>
 
-          <Box>
-            <Heading size="sm" mb={3}>
-              Available Helpers
-            </Heading>
-            <Code display="block" p={4} whiteSpace="pre" fontSize="sm">
-              {`// Rendering
-renderForm(Component, options?)    // Render with ChakraProvider
-TestWrapper                        // Standalone ChakraProvider wrapper
+          <details>
+            <summary style={{ cursor: 'pointer' }}>{ru ? 'Подробнее' : 'Details'}</summary>
+            <Box>
+              <Heading size="sm" mb={3}>{ru ? 'Доступные функции' : 'Available Helpers'}</Heading>
+              <Code display="block" p={4} whiteSpace="pre-wrap" overflowWrap="anywhere" fontSize="sm">
+                {`
+renderForm(Component, options?)
+TestWrapper
 
-// Interaction
-fillField(name, value)             // Fill field by data-field-name
-submitForm(buttonText?)            // Click submit button
+fillField(name, value)
+submitForm(buttonText?)
 
-// Assertions
-expectFieldError(name, message)    // Assert error shown
-expectNoFieldError(name)           // Assert no errors
-expectFieldValue(name, value)      // Assert field value
+expectFieldError(name, message)
+expectNoFieldError(name)
+expectFieldValue(name, value)
 
-// Multi-step
-goToStep(step)                     // Navigate to step
-expectActiveStep(step)             // Assert current step
+goToStep(step)
+expectActiveStep(step)
 
-// Arrays
-addItem(listName?)                 // Add list item
-removeItem(index, listName?)       // Remove list item
-expectItemCount(listName, count)   // Assert item count`}
-            </Code>
-          </Box>
+addItem(listName?)
+removeItem(index, listName?)
+expectItemCount(listName, count)`}
+              </Code>
+            </Box>
+          </details>
         </Stack>
       </VStack>
-    </ChakraProvider>
+    </>
   )
 }

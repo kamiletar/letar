@@ -1,20 +1,42 @@
 'use client'
 
-import { Badge, ChakraProvider, defaultSystem, HStack, Stack, Text } from '@chakra-ui/react'
+import { Badge, HStack, Stack, Text } from '@chakra-ui/react'
 import { Form } from '@letar/forms'
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { z } from 'zod/v4'
+import { DemoLocaleProvider, useDemoLocale } from '../_components/demo-locale'
 
-const Schema = z.object({
-  title: z
-    .string()
-    .min(2)
-    .meta({ ui: { title: 'Report Title', placeholder: 'Daily inspection' } }),
-  location: z.string().meta({ ui: { title: 'Location', placeholder: 'Warehouse A' } }),
-  notes: z.string().meta({ ui: { title: 'Notes' } }),
-})
+const buildSchema = (ru: boolean) =>
+  z.object({
+    title: z
+      .string()
+      .min(2, ru ? 'Минимум два символа' : 'At least two characters')
+      .meta({
+        ui: {
+          title: (ru ? 'Название отчёта' : 'Report Title'),
+          placeholder: (ru ? 'Ежедневный осмотр' : 'Daily inspection'),
+        },
+      }),
+    location: z.string().meta({
+      ui: { title: (ru ? 'Место' : 'Location'), placeholder: (ru ? 'Склад А' : 'Warehouse A') },
+    }),
+    notes: z.string().meta({ ui: { title: (ru ? 'Заметки' : 'Notes') } }),
+  })
 
 export default function OfflineDemoPage() {
+  return (
+    <DemoLocaleProvider>
+      <Demo />
+    </DemoLocaleProvider>
+  )
+}
+
+function Demo() {
+  const ru = useDemoLocale() === 'ru'
+
+  const Schema = useMemo(() => buildSchema(ru), [ru])
+
+  const [result, setResult] = useState('')
   const [isOnline, setIsOnline] = useState(true)
 
   useEffect(() => {
@@ -32,37 +54,39 @@ export default function OfflineDemoPage() {
   }, [])
 
   return (
-    <ChakraProvider value={defaultSystem}>
+    <>
       <Stack gap={4}>
         <HStack>
           <Badge colorPalette={isOnline ? 'green' : 'red'} size="lg">
-            {isOnline ? 'Online' : 'Offline'}
+            {isOnline ? (ru ? 'В сети' : 'Online') : (ru ? 'Нет сети' : 'Offline')}
           </Badge>
           <Text fontSize="sm" color="fg.muted">
-            Try disconnecting your network!
+            {ru
+              ? 'Отключите сеть и проверьте статус. Демо не хранит данные и не отправляет их.'
+              : 'Go offline to check the status. This demo neither stores nor sends data.'}
           </Text>
         </HStack>
 
         <Form
           schema={Schema}
           initialValue={{ title: '', location: '', notes: '' }}
-          onSubmit={async (data) => {
-            if (isOnline) {
-              alert(`Submitted online: ${JSON.stringify(data, null, 2)}`)
-            } else {
-              alert(`Saved to offline queue: ${JSON.stringify(data, null, 2)}`)
-            }
-          }}
+          onSubmit={() =>
+            setResult(
+              isOnline ? (ru ? 'Проверено в сети' : 'Checked online') : (ru ? 'Проверено без сети' : 'Checked offline'),
+            )}
         >
           <Stack gap={3}>
             <Form.Field.String name="title" />
             <Form.Field.String name="location" />
             <Form.Field.Textarea name="notes" />
             <Form.DebugValues showInProduction />
-            <Form.Button.Submit>{isOnline ? 'Submit' : 'Save Offline'}</Form.Button.Submit>
+            <Form.Button.Submit>
+              {isOnline ? (ru ? 'Проверить' : 'Check') : (ru ? 'Проверить без сети' : 'Check offline')}
+            </Form.Button.Submit>
+            <Text role="status">{result}</Text>
           </Stack>
         </Form>
       </Stack>
-    </ChakraProvider>
+    </>
   )
 }
