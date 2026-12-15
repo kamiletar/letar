@@ -83,8 +83,11 @@ const verse = (p: Poem, limit?: number) => {
     if (!line.endsWith('[?]')) { return escape(line) }
     if (!d.media[id]) { throw new Error('Нет записи строки ' + id) }
     const label = 'Прослушать строку ' + index
-    return escape(line.slice(0, -3)) + '<button type="button" class="line-clip" data-clip="' + media(id)
-      + '" aria-label="' + label + '" title="' + label + '" aria-pressed="false">[?]</button>'
+    const text = line.slice(0, -3)
+    const start = text.trimEnd().lastIndexOf(' ') + 1
+    return escape(text.slice(0, start)) + '<span class="ending">' + escape(text.slice(start))
+      + '<button type="button" class="line-clip" data-clip="' + media(id)
+      + '" aria-label="' + label + '" title="' + label + '" aria-pressed="false">[?]</button></span>'
   }
   const visible = limit ? [stanzas.flat().slice(0, limit)] : stanzas
   return '<div class="verse">' + visible.map((s) => '<p>' + s.map(renderLine).join('<br>') + '</p>').join('') + '</div>'
@@ -105,8 +108,9 @@ const ranking = newRanks.map((p) =>
     '<li class="rank-row" data-old="' + newRanks[i].oldScore + '" data-new="' + newRanks[i].newScore + '">',
   )
 ).join('')
-const poetRanking = people.map((p, i) =>
-  '<li class="rank-row" data-new="' + p.mean + '" data-old="' + p.old + '"><span class="rank" data-rank>' + (i + 1)
+const poetRanking = people.map((p) =>
+  '<li class="rank-row" data-new="' + p.mean + '" data-old="' + p.old + '"><span class="rank" data-rank>'
+  + (people.findIndex((a) => a.mean === p.mean) + 1)
   + '</span>' + avatar(p.id) + '<div><a href="#poet-' + p.id + '">' + escape(p.name) + '</a><small>Стихов в записи · '
   + p.poems.length + '</small></div><div class="rank-points"><strong data-points>' + number(p.mean, 2) + '</strong>'
   + scoreBar(p.mean) + '</div></li>'
@@ -148,12 +152,13 @@ const scatter = (
     const a = x(p), b = y(p)
     return a === null || b === null ? [] : [{ p, a, b }]
   })
+  if (!points.length) { return '<article class="panel"><h3>' + label + '</h3><p>Нет данных</p></article>' }
   const a0 = Math.min(...points.map((v) => v.a)), a1 = Math.max(a0 + 1, ...points.map((v) => v.a))
   const b0 = Math.min(...points.map((v) => v.b)), b1 = Math.max(b0 + 1, ...points.map((v) => v.b))
   return '<article class="panel"><h3>' + label + '</h3><div class="scatter" aria-hidden="true">'
-    + points.map(({ p, a, b }) =>
-      '<a href="#' + p.id + '" tabindex="-1" style="left:' + (3 + 94 * (a - a0) / (a1 - a0)) + '%;bottom:'
-      + (5 + 90 * (b - b0) / (b1 - b0)) + '%" title="' + title(p) + ' · ' + number(a) + ' / ' + number(b) + '"></a>'
+    + points.map(({ a, b }) =>
+      '<i style="left:' + (3 + 94 * (a - a0) / (a1 - a0)) + '%;bottom:'
+      + (5 + 90 * (b - b0) / (b1 - b0)) + '%"></i>'
     ).join('') + '</div><p class="axis">' + xl + ' · ' + yl + '</p><details><summary>Данные · ' + points.length
     + ' наблюдений</summary><table><thead><tr><th>Стихотворение</th><th>' + xl + '</th><th>' + yl
     + '</th></tr></thead><tbody>'
@@ -199,8 +204,17 @@ const awards = [
   '<article><p class="kicker">' + heading + '</p><a href="' + href + '">' + label + '</a><strong>' + value
   + '</strong></article>'
 ).join('')
+const filters = '<div class="authors" hidden role="group" aria-label="Выбрать автора">'
+  + people.map((p) =>
+    '<button data-filter="' + key(p.id) + '" aria-pressed="false">' + avatar(p.id) + '<span>' + escape(p.name)
+    + '</span></button>'
+  ).join('') + '<button data-filter="" aria-pressed="true">Все авторы</button></div>'
 const page =
-  '<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><meta name="description" content="Мёд Поэзии. Открытка с вечера, стихи, запись и отклик зала."><title>Мёд Поэзии · Как звучал вечер</title><link rel="stylesheet" href="./style.css"><script src="./site.js" defer></script></head><body><a href="#main" class="skip">К содержимому</a><header class="nav"><a class="wordmark" href="#top">Мёд Поэзии<span>Sound Check</span></a><nav aria-label="Разделы"><a href="#ratings">Рейтинг</a><a href="#poems">Стихи</a><a href="#screen">Запись</a><a href="#charts">Графики</a></nav></header><main id="main"><section class="hero" id="top"><div class="hero-content"><p class="kicker">Открытка команде Мёда Поэзии</p><h1>Как звучал<br>этот вечер<span>.</span></h1><p>Мы собрали стихи и моменты, когда зал вступал в разговор. Вернитесь к любимой строке и услышьте, что случилось после неё.</p><div class="buttons"><a class="button" href="#highlight">Вспомнить вечер</a><a class="button outline" href="#screen">Открыть запись</a></div></div></section><div class="wrap"><div class="overview">'
+  '<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex,nofollow"><meta name="description" content="Мёд Поэзии. Открытка с вечера, стихи, запись и отклик зала."><title>Мёд Поэзии · Как звучал вечер</title><link rel="stylesheet" href="./style.css"><script src="./site.js" defer></script></head><body><a href="#main" class="skip">К содержимому</a><header class="nav"><a class="wordmark" href="#top">Мёд Поэзии<span>Sound Check</span></a><button id="menu" aria-expanded="false" aria-controls="links" hidden>Разделы</button><nav id="links" aria-label="Разделы"><a href="#ratings">Рейтинг</a><a href="#poems">Стихи</a><a href="#screen">Запись</a><a href="#charts">Графики</a></nav></header><main id="main"><section class="hero" id="top"><div class="hero-content"><p class="kicker">Для команды Мёда Поэзии</p><h1>Как звучал<br>этот вечер<span class="pulse">.</span></h1><p>'
+  + people.length + ' поэтов · ' + newRanks.length
+  + ' стихотворений</p><div class="buttons"><a class="button" href="#highlight"'
+  + (d.media[winner.id] ? ' data-preview="' + media(winner.id) + '"' : '')
+  + '>Вспомнить вечер</a><a href="#screen">Открыть запись</a></div></div></section><div class="wrap"><div class="overview">'
   + metrics([['Авторы', String(people.length)], ['Стихотворения', String(newRanks.length)], [
     'Средний отклик',
     number(overall),
@@ -227,12 +241,15 @@ const page =
     'Вернуться в зал',
     'Запись вечера',
     'Видео остановится в конце выбранного фрагмента. Нажмите воспроизведение, чтобы повторить его.',
-  ) + '<div class="video-frame"><video id="video" controls playsinline preload="none" poster="' + media('stage')
-  + '" data-src="./media/evening.mp4"><p><a href="./media/evening.mp4">Открыть запись</a></p></video></div><div class="buttons"><button class="button" data-seek="0" data-label="Запись вечера">Смотреть весь вечер</button><span id="playing" role="status"></span></div><audio id="audio" controls hidden preload="none"></audio><details class="chapters"><summary>Хронология чтений</summary><ol>'
+  )
+  + '<button class="button outline" id="return" hidden></button><audio id="audio" controls hidden preload="none"></audio><div role="status" id="load"></div><button id="retry" class="button" hidden>Повторить</button><div class="video-frame"><video id="video" controls playsinline preload="none" poster="'
+  + media('stage')
+  + '" data-src="./media/evening.mp4"><p><a href="./media/evening.mp4">Открыть запись</a></p></video></div><div class="buttons"><button class="button" data-seek="0" data-label="Запись вечера">Смотреть весь вечер</button><span id="playing" role="status"></span></div><details class="chapters"><summary>Хронология чтений</summary><ol>'
   + d.event.poems.map((p) => '<li>' + seek(p) + '<a href="#' + p.id + '">' + title(p) + '</a></li>').join('')
   + '</ol></details></section><section>'
   + titleBlock('poems', 'Сборник', 'Все стихи вечера', 'Черновые расшифровки в порядке выступлений.')
-  + '<label class="filter">Найти в сборнике <input id="query" type="search" placeholder="Автор, название или строка"></label><p class="muted" id="found" aria-live="polite"></p><div class="poems">'
+  + filters
+  + '<label class="filter">Найти в сборнике <input id="query" type="search" placeholder="Автор, название или строка"></label><p class="muted" id="found" aria-live="polite"></p><button class="button" id="reset" hidden>Сбросить фильтры</button><div class="poems">'
   + textCards + '</div></section><section>' + titleBlock('authors', 'Голоса вечера', 'Авторы')
   + '<div class="profiles">' + profile + '</div></section><section>'
   + titleBlock(
@@ -268,7 +285,10 @@ const page =
   )
   + scatter(
     'Громкость и длительность',
-    (p) => d.reactions[p.id]?.truncated ? null : (d.reactions[p.id]?.activeMs ?? 0) / 1000,
+    (p) =>
+      d.reactions[p.id]?.truncated || typeof d.reactions[p.id]?.activeMs !== 'number'
+        ? null
+        : d.reactions[p.id].activeMs / 1000,
     (p) => d.reactions[p.id]?.peak ?? null,
     'Хлопки, с',
     'Пик, dBFS',
