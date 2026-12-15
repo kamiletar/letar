@@ -1,0 +1,21 @@
+services:
+  sound-check-preview:
+    image: nginx:1.28-alpine
+    restart: unless-stopped
+    volumes:
+      - ${SOUND_CHECK_PUBLIC_DIR:?Set the static release directory}:/usr/share/nginx/html:ro
+      - ./nginx.conf:/etc/nginx/conf.d/default.conf:ro
+    labels:
+      traefik.enable: 'true'
+      traefik.docker.network: kami-network
+      traefik.http.routers.sound-check-preview.rule: 'Host(`sound-check-preview.letar.best`)'
+      traefik.http.routers.sound-check-preview.entrypoints: websecure
+      traefik.http.routers.sound-check-preview.tls: 'true'
+      traefik.http.routers.sound-check-preview.tls.certresolver: dns
+      traefik.http.services.sound-check-preview.loadbalancer.server.port: '8080'
+    networks:
+      - kami-network
+
+networks:
+  kami-network:
+    external: true
