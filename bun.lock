@@ -1055,7 +1055,7 @@
     },
     "apps/studio": {
       "name": "@letar/studio",
-      "version": "0.121.1",
+      "version": "0.186.40",
       "dependencies": {
         "@letar/admin-ui": "workspace:*",
         "@letar/consent": "workspace:*",
@@ -1084,7 +1084,7 @@
     },
     "apps/studio-e2e": {
       "name": "@letar/studio-e2e",
-      "version": "0.0.3",
+      "version": "0.0.26",
     },
     "apps/svoichuzhie": {
       "name": "@letar/svoichuzhie",
