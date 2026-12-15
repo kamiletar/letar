@@ -36,7 +36,7 @@ const time = (ms: number) => {
   const min = Math.floor(sec / 60)
   return min < 60 ? min + ':' + tail : Math.floor(min / 60) + ':' + String(min % 60).padStart(2, '0') + ':' + tail
 }
-const duration = (ms: number | null | undefined) => ms == null ? '—' : number(ms / 1000) + ' с'
+const duration = (ms: number | null | undefined) => typeof ms === 'number' ? number(ms / 1000) + ' с' : '—'
 const signed = (v: number) => (v > 0 ? '+' : '') + number(v, 2)
 const name = (p: Poem) => escape(d.people.find((person) => person.id === p.poetId)!.name)
 const title = (p: Poem) => escape(d.texts[p.id]?.title ?? p.label)
@@ -52,16 +52,24 @@ const people = d.people.filter((p) => p.role === 'poet').map((p) => {
 }).sort((a, b) => b.mean - a.mean)
 const winner = newRanks[0]
 const readStart = (p: Poem) => d.cues[p.id]?.startMs ?? p.endMs
-const readLength = (p: Poem) => d.cues[p.id]?.startMs == null ? null : d.cues[p.id].endMs - d.cues[p.id].startMs
+const readLength = (p: Poem) => {
+  const cue = d.cues[p.id]
+  return typeof cue?.startMs === 'number' ? cue.endMs - cue.startMs : null
+}
 const key = (v: string) => {
   if (!/^[a-z0-9-]+$/.test(v)) { throw new Error('Недопустимый ключ ресурса') }
   return v
 }
 const media = (id: string) => './media/' + key(id) + (id.startsWith('poem-') ? '.mp3' : '.webp')
-const seek = (p: Poem, reaction = false) =>
-  '<button type="button" class="button ' + (reaction ? 'outline' : '') + '" data-seek="'
-  + (reaction ? p.onsetMs : readStart(p)) + '" data-label="' + title(p) + '">'
-  + (reaction ? 'Реакция зала' : 'К чтению · ' + time(readStart(p))) + '</button>'
+const seek = (p: Poem, reaction = false) => {
+  const start = reaction ? p.onsetMs : readStart(p)
+  if (start === null) { return '' }
+  const end = reaction ? Math.min(start + 5000, d.event.durationMs) : d.cues[p.id].endMs
+  const range = time(start) + ' – ' + time(end)
+  return '<button type="button" class="button ' + (reaction ? 'outline' : '') + '" data-seek="' + start
+    + '" data-end="' + end + '" data-label="' + title(p) + ' · ' + range + '">'
+    + (reaction ? 'Реакция зала · 5 с' : 'К чтению · ' + time(start)) + '</button>'
+}
 const scoreBar = (n: number) => '<span class="track" aria-hidden="true"><i style="width:' + n + '%"></i></span>'
 const metrics = (items: string[][]) =>
   '<dl class="metrics">' + items.map(([label, value]) =>
@@ -69,10 +77,17 @@ const metrics = (items: string[][]) =>
   ).join('') + '</dl>'
 const verse = (p: Poem, limit?: number) => {
   const stanzas = d.texts[p.id]?.stanzas ?? []
-  return '<div class="verse">'
-    + (limit ? [stanzas.flat().slice(0, limit)] : stanzas).map((s) => '<p>' + s.map(escape).join('<br>') + '</p>').join(
-      '',
-    ) + '</div>'
+  let index = 0
+  const renderLine = (line: string) => {
+    const id = p.id + '-line-' + index++
+    if (!line.endsWith('[?]')) { return escape(line) }
+    if (!d.media[id]) { throw new Error('Нет записи строки ' + id) }
+    const label = 'Прослушать строку ' + index
+    return escape(line.slice(0, -3)) + '<button type="button" class="line-clip" data-clip="' + media(id)
+      + '" aria-label="' + label + '" title="' + label + '" aria-pressed="false">[?]</button>'
+  }
+  const visible = limit ? [stanzas.flat().slice(0, limit)] : stanzas
+  return '<div class="verse">' + visible.map((s) => '<p>' + s.map(renderLine).join('<br>') + '</p>').join('') + '</div>'
 }
 const avatar = (id: string) =>
   '<img class="avatar" src="' + media(id + '-128') + '" width="54" height="54" alt="" loading="lazy">'
@@ -105,7 +120,7 @@ const profile = people.map((p) =>
 const textCards = d.event.poems.map((p) =>
   '<details class="poem" id="' + key(p.id) + '" data-author="' + key(p.poetId) + '"><summary><span><strong>' + title(p)
   + '</strong><small>' + name(p) + ' · Черновая расшифровка</small></span><b>' + number(p.newScore, 2)
-  + '</b></summary><div class="poem-inner"><p class="muted">Черновая расшифровка со сцены. Возможны неточности в словах и разбивке на строки.</p>'
+  + '</b></summary><div class="poem-inner"><p class="muted">Черновая расшифровка со сцены. Нажмите [?], чтобы услышать спорную строку. Нажмите ещё раз, чтобы остановить запись.</p>'
   + verse(p)
   + metrics([['Чтение', duration(readLength(p))], ['Пауза до хлопков', duration(p.delayMs)], [
     'Изменение оценки',
@@ -151,7 +166,7 @@ const best = (items: Poem[], v: (p: Poem) => number, min = false) =>
   [...items].sort((a, b) => min ? v(a) - v(b) : v(b) - v(a))[0]
 const delays = d.event.poems.filter((p) => p.delayMs !== null)
 const full = d.event.poems.filter((p) => d.reactions[p.id] && !d.reactions[p.id].truncated)
-const peaks = d.event.poems.filter((p) => d.reactions[p.id]?.peak != null)
+const peaks = d.event.poems.filter((p) => typeof d.reactions[p.id]?.peak === 'number')
 const textsKnown = d.event.poems.filter((p) => readLength(p) !== null)
 const applause = (p: Poem) => d.reactions[p.id].activeMs
 const poemAward = (heading: string, p: Poem | undefined, unit: (p: Poem) => string) =>
@@ -211,9 +226,9 @@ const page =
     'screen',
     'Вернуться в зал',
     'Запись вечера',
-    'Перейдите к чтению или к реакции. Видео загружается по вашему действию.',
+    'Видео остановится в конце выбранного фрагмента. Нажмите воспроизведение, чтобы повторить его.',
   ) + '<div class="video-frame"><video id="video" controls playsinline preload="none" poster="' + media('stage')
-  + '" data-src="./media/evening.mp4"><p><a href="./media/evening.mp4">Открыть запись</a></p></video></div><div class="buttons"><button class="button" data-seek="0" data-label="Начало вечера">Загрузить запись</button><span id="playing" role="status"></span></div><audio id="audio" controls hidden preload="none"></audio><details class="chapters"><summary>Хронология чтений</summary><ol>'
+  + '" data-src="./media/evening.mp4"><p><a href="./media/evening.mp4">Открыть запись</a></p></video></div><div class="buttons"><button class="button" data-seek="0" data-label="Запись вечера">Смотреть весь вечер</button><span id="playing" role="status"></span></div><audio id="audio" controls hidden preload="none"></audio><details class="chapters"><summary>Хронология чтений</summary><ol>'
   + d.event.poems.map((p) => '<li>' + seek(p) + '<a href="#' + p.id + '">' + title(p) + '</a></li>').join('')
   + '</ol></details></section><section>'
   + titleBlock('poems', 'Сборник', 'Все стихи вечера', 'Черновые расшифровки в порядке выступлений.')
@@ -239,7 +254,7 @@ const page =
   )
   + scatter(
     'Длительность чтения',
-    (p) => readLength(p) == null ? null : readLength(p)! / 1000,
+    (p) => readLength(p) === null ? null : readLength(p)! / 1000,
     (p) => p.newScore,
     'Чтение, с',
     'Балл',

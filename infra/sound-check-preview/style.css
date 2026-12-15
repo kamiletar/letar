@@ -49,6 +49,12 @@ main .wrap>section{margin:clamp(58px,10vw,126px) 0}
 .feature figcaption small{font:600 .77rem system-ui}
 .verse{font:400 1.26rem/1.64 Georgia,serif;margin:16px 0;max-width:66ch;overflow-wrap:anywhere}
 .verse p + p{margin-top:18px}
+.line-clip{vertical-align:middle;min-width:44px;min-height:32px;padding:2px 7px;border:1px solid #d5aa56;border-radius:12px;background:#ffe5ac;color:var(--plum);font:700 14px/1.2 system-ui}
+.line-clip::before{content:"▶";margin-right:4px;font-size:11px}
+.line-clip:hover{background:var(--honey)}
+.line-clip[aria-pressed=true]{background:var(--plum);color:var(--cream);border-color:var(--plum)}
+.line-clip[aria-pressed=true]::before{content:"■"}
+.clip-error{font:14px system-ui;color:#912a31}
 .section-title{margin-bottom:28px;max-width:780px}
 .section-title h2{margin:10px 0}
 .section-title > p:last-child:not(.kicker),.muted,.axis{color:var(--muted)}
