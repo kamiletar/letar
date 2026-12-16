@@ -990,7 +990,7 @@
     },
     "apps/mugcup": {
       "name": "@letar/mugcup",
-      "version": "0.54.2",
+      "version": "0.54.8",
       "dependencies": {
         "@letar/consent": "workspace:*",
         "@letar/email": "workspace:*",
@@ -1001,6 +1001,7 @@
         "@letar/pg-url": "workspace:*",
         "@letar/seed-utils": "workspace:*",
         "@letar/sse": "workspace:*",
+        "hls.js": "1.6.19",
       },
     },
     "apps/mugcup-e2e": {
@@ -6243,6 +6244,8 @@
     "hex-rgb": ["hex-rgb@4.3.0", "", {}, "sha512-Ox1pJVrDCyGHMG9CFg1tmrRUMRPRsAWYc/PinY0XzJU4K7y7vjNoLKIQ7BR5UJMCxNN8EM1MNDmHWA/B3aZUuw=="],
 
     "highlight-words": ["highlight-words@1.2.2", "", {}, "sha512-Mf4xfPXYm8Ay1wTibCrHpNWeR2nUMynMVFkXCi4mbl+TEgmNOe+I4hV7W3OCZcSvzGL6kupaqpfHOemliMTGxQ=="],
+
+    "hls.js": ["hls.js@1.6.19", "", {}, "sha512-A//aZeaAgM5rgUCbTURD4gkfyw5Uag2/4Jky7CfDOukL/DN+P5DjbgK2BYteyP3/KnCkPfkGVkbLxQG2T0AbUQ=="],
 
     "hoist-non-react-statics": ["hoist-non-react-statics@3.3.2", "", { "dependencies": { "react-is": "^16.7.0" } }, "sha512-/gGivxi8JPKWNm/W0jSmzcMPpfpPLc3dY/6GxhX2hQ9iGj3aDfklV4ET7NjKpSinLpJ5vafa9iiGIEZg10SfBw=="],
 
