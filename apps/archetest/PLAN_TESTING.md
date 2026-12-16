@@ -34,6 +34,55 @@ Archetest, создаёт синтетические профили и пров�
 `ARCHETEST_RESULTS_DB_TEST=1`. Прогон `nx test archetest -- api/v1/results/route.test.ts`
 создаёт синтетические аккаунты и удаляет их после проверки.
 
+## Отчёт на широких и узких экранах
+
+Для AT-103 используйте отдельную локальную PostgreSQL БД `archetest_*_check` со схемой и банком 4.
+Укажите её адрес в `ARCHETEST_REPORT_DATABASE_URL` и запустите из корня:
+
+```powershell
+node apps/archetest-e2e/scripts/seed-report-fixture.mjs
+$env:DATABASE_URL = $env:ARCHETEST_REPORT_DATABASE_URL
+$env:BETTER_AUTH_URL = 'http://localhost:3012'
+$env:ALLOW_DEV_SESSION = 'true'
+nx dev archetest --port=3012 --hostname=localhost --excludeTaskDependencies --output-style=static
+```
+
+Перед запуском dev-сервера и тестов передайте один и тот же временный случайный `DEV_SESSION_TOKEN`
+в окружение обоих процессов. Синтетическая сессия использует HTTP-заголовок. После проверки остановите этот
+сервер. Гостевой отчёт восстанавливается из синтетической записи в `sessionStorage`. Накопленный отчёт
+использует отдельного владельца с тремя заранее записанными порциями. Запись из гостевого сценария
+в серверную очередь не отправляется.
+
+```powershell
+$env:BASE_URL = 'http://localhost:3012'
+$env:ARCHETEST_REPORT_SCREENSHOT_DIR = (Resolve-Path '.claude/artifacts').Path
+nx e2e archetest-e2e --excludeTaskDependencies --skipNxCache -- --project=chromium --grep AT-103
+nx e2e archetest-e2e --excludeTaskDependencies --skipNxCache -- --project=webkit --grep AT-103
+```
+
+Размеры CSS в AT-103 — 360, 390, 1280, 1440, 1920 и 2560 px. Для каждого размера
+проверяются обе локали с противоположными темами. При отсутствии временного токена
+полная проверка профиля пропускается.
+
+## Сквозная проверка отчёта и истории
+
+Для AT-104 используйте ту же локальную БД и имитацию входа, что для AT-103.
+Сценарий переноса проходит настоящую гостевую порцию, перехватывает первый ответ локального сервера
+после записи и проверяет, что повтор с теми же ответами создаёт ровно одну порцию. Аккаунты переноса
+и проверки изоляции создаются с адресами `@archetest.test` и остаются в проверочной базе.
+
+```powershell
+nx e2e archetest-e2e --excludeTaskDependencies --skipNxCache -- --project=chromium --grep AT-104
+nx e2e archetest-e2e --excludeTaskDependencies --skipNxCache -- --project=webkit --grep AT-104
+nx e2e archetest-e2e --excludeTaskDependencies --skipNxCache -- --project=chromium --grep AT-059
+nx e2e archetest-e2e --excludeTaskDependencies --skipNxCache -- --project=webkit --grep AT-059
+nx test archetest --excludeTaskDependencies --output-style=static -- quiz-resume quiz-results result-report result-history profile-history profile-change-summary profile-page cumulative-profile profile-details-i18n scale-guide sitemap print-button
+```
+
+Chromium сохраняет PDF системной печати. В WebKit проверяются разметка печати и её завершение;
+скачивание PDF проверяется в обоих движках. Живой вход, физические устройства и staging
+остаются в AT-007, AT-022 и AT-025.
+
 ## Оценка UX-029 — 2026-12-13
 
 [Протокол AT-060](./docs/ux-audit-2026-12-12.md#порядок-проверки) описывает две синтетические карточки, задания для пяти новых пользователей и двух специалистов, проверку отзыва доступа клиентом и пустую таблицу сравнения версий. Участники, физические устройства, живой вход через Ключницу и замеры отмечены как непроверенные. Локальная эмуляция и тесты с моками описаны в [AT-059](./tasks/done/2026-12/AT-059-ux-journey-regression.md).

@@ -142,6 +142,7 @@ function AxisTick({
         role={onScaleSelect ? 'button' : undefined}
         tabIndex={onScaleSelect ? 0 : undefined}
         aria-label={onScaleSelect ? point?.name : undefined}
+        data-radar-scale={onScaleSelect ? code : undefined}
         className={onScaleSelect ? 'radar-scale-link' : undefined}
         onClick={onScaleSelect && (() => onScaleSelect(code))}
         onKeyDown={onScaleSelect && ((event) => {

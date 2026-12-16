@@ -23,7 +23,7 @@ export default async function HistoryPage() {
     <Container maxW="5xl" py={{ base: 4, md: 8 }}>
       <VStack align="stretch" gap={{ base: 4, md: 6 }}>
         <Button asChild variant="plain" alignSelf="start" px={0} minH="44px" color="fg.muted">
-          <Link href="/#my-profile">
+          <Link href="/profile">
             <LuArrowLeft aria-hidden />
             {t('profile')}
           </Link>

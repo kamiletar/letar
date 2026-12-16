@@ -27,6 +27,14 @@ export function isFocusScale(code: PersonalityTypeCode): code is typeof FOCUS_CO
   return FOCUS_CODES.some((focusCode) => focusCode === code)
 }
 
+export function getProfileDefinitionKey(code: PersonalityTypeCode) {
+  if (isFocusScale(code)) { return `scales.${code}.description` as const }
+  if (HEXAGRAM_SCALE_CODES.includes(code)) { return `triadDescriptions.${code}` as const }
+  return CHARACTER_CODES.includes(code)
+    ? `characterDescriptions.${code}` as const
+    : `otherDescriptions.${code}` as const
+}
+
 const neurodivergenceCodes: readonly PersonalityTypeCode[] = [...ATTENTION_CODES, 'ASD']
 
 export const PROFILE_SECTIONS = [
@@ -85,8 +93,16 @@ export function getLeadingCharacterTraits(
   }))
 }
 
-export function getTriadCodesByScore(scores: ScaleValues<number>, counts?: ScaleValues<number> | null) {
-  return HEXAGRAM_SCALE_CODES.map((code) => ({ code, score: getProfileScale(code, scores, counts).score }))
+export function getScaleCodesByScore(
+  codes: readonly PersonalityTypeCode[],
+  scores: ScaleValues<number>,
+  counts?: ScaleValues<number> | null,
+) {
+  return codes.map((code) => ({ code, score: getProfileScale(code, scores, counts).score }))
     .sort((a, b) => (b.score ?? -1) - (a.score ?? -1))
     .map(({ code }) => code)
+}
+
+export function getTriadCodesByScore(scores: ScaleValues<number>, counts?: ScaleValues<number> | null) {
+  return getScaleCodesByScore(HEXAGRAM_SCALE_CODES, scores, counts)
 }

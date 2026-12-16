@@ -29,10 +29,15 @@ export default defineConfig({
   resolve: {
     alias: [
       { find: '@', replacement: resolve(import.meta.dirname, './src') },
+      {
+        find: /^server-only$/,
+        replacement: resolve(import.meta.dirname, '../../node_modules/next/dist/compiled/server-only/empty.js'),
+      },
       // Точное совпадение, не префикс: подпути `@letar/ui/*` сюда не должны попадать. В приложении
       // баррель резолвится через paths Next; в тестах он мокается (тянет `next/*`), но vi.mock
       // требует, чтобы модуль вообще резолвился
       { find: /^@letar\/ui$/, replacement: resolve(import.meta.dirname, '../../libs/ui/src/index.ts') },
+      { find: /^@letar\/chakra-provider$/, replacement: resolve(import.meta.dirname, '../../libs/chakra-provider/src/index.ts') },
       {
         find: /^@letar\/ui\/(cookie-banner|cookie-settings-button)$/,
         replacement: resolve(import.meta.dirname, '../../libs/ui/src/lib/$1.tsx'),

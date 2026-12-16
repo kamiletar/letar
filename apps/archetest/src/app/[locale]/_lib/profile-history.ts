@@ -1,5 +1,6 @@
 import type { PersonalityTypeCode } from '../_data/personality-types'
 import { appendCumulativeAnswer, type CumulativeAnswer } from './cumulative-answers'
+import { canInterpretProfileScale, getProfileScale } from './profile-sections'
 import { computeScoresCore, type QuizOptionData, type QuizScores, type ScoringData } from './scoring-core'
 
 interface CompletedPortion {
@@ -43,9 +44,9 @@ export function buildProfileHistory(
   })
 }
 
-type Snapshot = ReturnType<typeof buildProfileHistory>[number]
+export type ProfileHistorySnapshot = ReturnType<typeof buildProfileHistory>[number]
 
-export function getHistoryScalePoint({ id, completedAt, profile }: Snapshot, code: PersonalityTypeCode) {
+export function getHistoryScalePoint({ id, completedAt, profile }: ProfileHistorySnapshot, code: PersonalityTypeCode) {
   const confidence = profile?.confidence[code]
   const score = profile?.normalized[code]
   const relevantCount = profile?.relevantCounts[code]
@@ -57,13 +58,25 @@ export function getHistoryScalePoint({ id, completedAt, profile }: Snapshot, cod
   return { id, completedAt, score, relevantCount }
 }
 
-export function findRecentProfileChange(
-  snapshots: readonly Snapshot[],
-  order: readonly PersonalityTypeCode[],
+export type HistoryScalePoint = NonNullable<ReturnType<typeof getHistoryScalePoint>>
+
+function getRecentProfilePair(
+  snapshots: readonly ProfileHistorySnapshot[],
   dayKey: (date: Date) => string,
 ) {
   const [before, after] = snapshots.filter(({ profile }) => profile !== null).slice(-2)
   if (!before || !after || dayKey(before.completedAt) === dayKey(after.completedAt)) { return null }
+  return { before, after }
+}
+
+export function findRecentProfileChange(
+  snapshots: readonly ProfileHistorySnapshot[],
+  order: readonly PersonalityTypeCode[],
+  dayKey: (date: Date) => string,
+) {
+  const pair = getRecentProfilePair(snapshots, dayKey)
+  if (!pair) { return null }
+  const { before, after } = pair
 
   for (const code of order) {
     const earlier = getHistoryScalePoint(before, code)
@@ -73,4 +86,21 @@ export function findRecentProfileChange(
     }
   }
   return null
+}
+
+export function findRecentCoverageChanges(
+  snapshots: readonly ProfileHistorySnapshot[],
+  order: readonly PersonalityTypeCode[],
+  dayKey: (date: Date) => string,
+) {
+  const pair = getRecentProfilePair(snapshots, dayKey)
+  const previous = pair?.before.profile
+  const current = pair?.after.profile
+  if (!previous || !current) { return [] }
+  return order.filter((code) => {
+    const earlier = getProfileScale(code, previous.normalized, previous.relevantCounts, previous.confidence)
+    const later = getProfileScale(code, current.normalized, current.relevantCounts, current.confidence)
+    return earlier.answered !== null && later.answered !== null && later.answered > earlier.answered
+      && !canInterpretProfileScale(earlier) && canInterpretProfileScale(later)
+  })
 }

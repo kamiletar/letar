@@ -26,9 +26,15 @@ vi.mock('../_lib/client-scoring', async (importOriginal) => ({
   computeClientScores: () => ({ PAR: 50 }),
 }))
 vi.mock('./quiz-intro', () => ({
-  QuizIntro: ({ onStart, onRetrySave }: { onStart: () => void; onRetrySave?: () => void }) => (
+  QuizIntro: (
+    { onStart, onRetrySave, questionCount, bankUnavailable }: React.ComponentProps<
+      typeof import('./quiz-intro').QuizIntro
+    >,
+  ) => (
     <>
-      <button onClick={onStart}>Начать полный тест</button>
+      {bankUnavailable || questionCount > 0
+        ? <button onClick={onStart}>Начать полный тест</button>
+        : <output data-testid="exhausted">Нет доступных вопросов</output>}
       {onRetrySave && <button onClick={onRetrySave}>Повторить отправку</button>}
     </>
   ),
@@ -107,12 +113,14 @@ function mount(
   userId: string | null = null,
   locale: 'ru' | 'en' = 'ru',
   initialProgress: QuizProgress | null = null,
+  bank?: { available: boolean },
 ) {
   return render(
     <ChakraProvider value={defaultSystem}>
       <NextIntlClientProvider locale={locale} messages={locale === 'ru' ? messages : englishMessages}>
         <QuizContainer
-          questions={questions(prefix)}
+          questions={bank ? [] : questions(prefix)}
+          initialBankUnavailable={bank && !bank.available}
           isAuthenticated={!!userId}
           userId={userId}
           initialProgress={initialProgress}
@@ -139,6 +147,38 @@ beforeEach(() => {
 afterEach(cleanup)
 
 describe('Инструкция перед полным тестом', () => {
+  it('не начинает пустую порцию по старой инструкции даже с принятым согласием', () => {
+    window.history.replaceState(null, '', '/test#quiz-guidance')
+    try {
+      mount('empty', null, 'ru', null, { available: true })
+      expect(screen.getByTestId('exhausted')).toBeVisible()
+      expect(readQuizDraft('full', null)).toBeNull()
+      expect(getRandomQuestionsAction).not.toHaveBeenCalled()
+    } finally {
+      window.history.replaceState(null, '', '/')
+    }
+  })
+
+  it('оставляет повтор после отказа и показывает окончание после пустой выдачи', async () => {
+    vi.mocked(getRandomQuestionsAction).mockRejectedValueOnce(new Error('offline')).mockResolvedValueOnce([])
+    mount('empty', null, 'ru', null, { available: false })
+    const retry = screen.getByRole('button', { name: 'Начать полный тест' })
+    fireEvent.click(retry)
+    await vi.waitFor(() => expect(getRandomQuestionsAction).toHaveBeenCalledTimes(1))
+    expect(retry).toBeVisible()
+    fireEvent.click(retry)
+    expect(await screen.findByTestId('exhausted')).toBeVisible()
+    expect(readQuizDraft('full', null)).toBeNull()
+  })
+
+  it('после успешного повтора открывает инструкцию с новой порцией', async () => {
+    vi.mocked(getRandomQuestionsAction).mockResolvedValueOnce(questions('after retry'))
+    mount('empty', null, 'ru', null, { available: false })
+    fireEvent.click(screen.getByRole('button', { name: 'Начать полный тест' }))
+    expect(await screen.findByRole('heading', { name: 'Как проходить тест' })).toBeVisible()
+    expect(readQuizDraft('full', null)?.questions).toEqual(questions('after retry'))
+  })
+
   it('при повторной порции открывает настроение и оставляет кнопку инструкции', () => {
     mount('исходные', 'user-1', 'ru', {
       sessionsCount: 1,
@@ -177,7 +217,7 @@ describe('Инструкция перед полным тестом', () => {
     expect(screen.getByRole('heading', { name: 'Как проходить тест' })).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Войти или создать аккаунт' })).toHaveAttribute(
       'href',
-      '/sign-in?callbackURL=%2F%23quiz-guidance',
+      '/sign-in?callbackURL=%2Ftest%23quiz-guidance',
     )
     expect(screen.queryByRole('button', { name: 'Пропустить настроение' })).not.toBeInTheDocument()
     expect(submitQuizAction).not.toHaveBeenCalled()

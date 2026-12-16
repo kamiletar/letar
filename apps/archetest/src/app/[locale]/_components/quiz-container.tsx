@@ -233,6 +233,7 @@ export function QuizContainer({
     confirmedRepeat = false,
     version: QuizDraft['bankVersion'] = QUESTION_BANK_VERSION,
   ) => {
+    if (startingQuestions.length === 0) { return }
     bankVersion.current = version
     const clockSeed = Date.now() % 2_000_000_000 || 1
     const newSeed = clockSeed === seed ? clockSeed + 1 : clockSeed
@@ -291,7 +292,7 @@ export function QuizContainer({
         setInvalidDraft(true)
         return
       }
-      if (!initialBankUnavailable && window.location.hash === '#quiz-guidance') {
+      if (!initialBankUnavailable && questions.length > 0 && window.location.hash === '#quiz-guidance') {
         let accepted = !!initialDisclaimerAccepted
         try {
           accepted ||= localStorage.getItem(DISCLAIMER_CONSENT_KEY) === '1'
@@ -326,6 +327,7 @@ export function QuizContainer({
     submitPending,
     applyDraft,
     initialBankUnavailable,
+    questions.length,
     initialDisclaimerAccepted,
     handleStart,
   ])
@@ -540,7 +542,7 @@ export function QuizContainer({
     if (readQuizDraft('full', userId)?.seed === seed) { clearQuizDraft('full', userId) }
     if (!preservePending) { clearPendingQuiz('full', seed, userId) }
     setState('intro')
-    setCurrentQuestions(questions)
+    setCurrentQuestions(progress?.availableCount === 0 ? [] : questions)
     bankVersion.current = QUESTION_BANK_VERSION
     setCurrentIndex(0)
     setAnswers(new Map())
@@ -556,7 +558,7 @@ export function QuizContainer({
     setNewAchievements([])
     setRankInfo(null)
     setXpCountedToday(undefined)
-  }, [questions, seed, userId])
+  }, [progress?.availableCount, questions, seed, userId])
 
   const handleRestartAttempt = useCallback(async () => {
     try {
@@ -596,20 +598,18 @@ export function QuizContainer({
           : undefined}
         onStart={async () => {
           let startingQuestions = currentQuestions
-          if (bankUnavailable || startingQuestions.length === 0) {
+          if (bankUnavailable) {
             try {
               startingQuestions = await getRandomQuestionsAction(50)
-              if (!startingQuestions.length) { return }
+              setCurrentQuestions(startingQuestions)
               setBankUnavailable(false)
-              if (invalidDraft) {
-                setCurrentQuestions(startingQuestions)
-                return
-              }
+              if (startingQuestions.length === 0 || invalidDraft) { return }
             } catch {
               toaster.error({ title: tc('loadErrorTitle'), description: tc('loadErrorText') })
               return
             }
           }
+          if (startingQuestions.length === 0) { return }
           if (invalidDraft) {
             clearQuizDraft('full', userId)
             setInvalidDraft(false)
@@ -815,6 +815,7 @@ export function QuizContainer({
               totalQuestions: progress.totalQuestions,
               coveragePercent: progress.coveragePercent,
               availableCount: progress.availableCount,
+              hasOnlyUpdatedQuestions: progress.hasOnlyUpdatedQuestions,
               sessionsCount: progress.sessionsCount,
             }
             : undefined}

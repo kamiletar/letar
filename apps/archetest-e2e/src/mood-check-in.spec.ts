@@ -28,7 +28,7 @@ async function acceptConsentAndStart(page: import('@playwright/test').Page) {
 
 test.describe('Mood check-in', () => {
   test('на телефоне инструкция продолжается без закрытия cookie-баннера', async ({ page }) => {
-    await page.goto('/')
+    await page.goto('/ru/test')
     await page.setViewportSize({ width: 390, height: 844 })
     await expect(page.getByRole('button', { name: 'Настроить', exact: true })).toBeVisible()
     await acceptConsentAndStart(page)
@@ -36,7 +36,7 @@ test.describe('Mood check-in', () => {
   })
 
   test.beforeEach(async ({ page }) => {
-    await page.goto('/ru')
+    await page.goto('/ru/test')
   })
 
   test('выбор настроения ведёт к первому вопросу квиза', async ({ page }) => {

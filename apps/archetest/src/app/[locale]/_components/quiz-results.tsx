@@ -8,11 +8,9 @@ import {
   Button,
   Container,
   Dialog,
-  Grid,
   Heading,
   HStack,
   Portal,
-  Progress,
   Text,
   useBreakpointValue,
   VStack,
@@ -20,7 +18,7 @@ import {
 import { useNow } from '@letar/hooks/utility'
 import { useLocale, useTranslations } from 'next-intl'
 import Link from 'next/link'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useMemo, useState } from 'react'
 import { LuArrowRight, LuTriangleAlert } from 'react-icons/lu'
 import { getGrowthPractices } from '../_data/growth-practices'
 import type { PersonalityTypeCode } from '../_data/personality-types'
@@ -31,12 +29,14 @@ import { buildResultReport, type ReportMethodology } from '../_lib/result-report
 import { needsDarkReassurance, needsSafetyNet } from '../_lib/safety-net'
 import type { ScaleConfidence } from '../_lib/scoring-core'
 import { AchievementCard } from './achievement-card'
-import { PersonalityRadarChart } from './personality-radar-chart'
+import { type BankProgress, BankProgressSummary } from './bank-progress-summary'
 import { ProfileDetails } from './profile-details'
 import { PsychologistLinkBlock } from './psychologist-link-block'
 import { type QuizPortion, QuizPortionSummary } from './quiz-portion-summary'
 import { RankBadge } from './rank-badge'
+import { ReportCharts } from './report-charts'
 import { ReportPrintControls } from './report-print-controls'
+import { ReportReadingLayout } from './report-reading-layout'
 import { DarkReassuranceNote, SafetyNetBlock } from './safety-net-block'
 import { ShareResultButton } from './share-result-button'
 import { StatesBlock } from './states-block'
@@ -66,13 +66,7 @@ interface QuizResultsProps {
    */
   xpCountedToday?: boolean
   /** Прогресс прохождения */
-  progress?: {
-    totalAnswered: number
-    totalQuestions: number
-    coveragePercent: number
-    availableCount: number
-    sessionsCount: number
-  }
+  progress?: BankProgress
 }
 
 /**
@@ -112,11 +106,6 @@ function getWarnings(
   return warnings
 }
 
-function focusResultSection(section: HTMLElement | null) {
-  section?.focus({ preventScroll: true })
-  section?.scrollIntoView?.({ block: 'start' })
-}
-
 /** Метка достоверности для UI */
 export function QuizResults({
   scores,
@@ -146,26 +135,10 @@ export function QuizResults({
   const now = useNow()
   const [confirmRestart, setConfirmRestart] = useState(false)
   const [isRestarting, setIsRestarting] = useState(false)
-  const traitsRef = useRef<HTMLHeadingElement>(null)
-  const scalesRef = useRef<HTMLHeadingElement>(null)
-  const radarRef = useRef<HTMLDivElement>(null)
-  const reportRef = useRef<HTMLDivElement>(null)
   const [mobileRadarOpen, setMobileRadarOpen] = useState(false)
-  const focusRadarWhenOpen = useRef(false)
   const wideLayout = useBreakpointValue({ base: false, lg: true })
   const radarOpen = wideLayout || mobileRadarOpen
-  useEffect(() => {
-    if (radarOpen && focusRadarWhenOpen.current) {
-      focusRadarWhenOpen.current = false
-      focusResultSection(radarRef.current)
-    }
-  }, [radarOpen])
-  const sections = [
-    { key: 'traits', ref: traitsRef },
-    { key: 'scales', ref: scalesRef },
-    { key: 'radar', ref: radarRef },
-    { key: 'report', ref: reportRef },
-  ] as const
+  const openRadar = useCallback(() => setMobileRadarOpen(true), [])
 
   async function restart() {
     if (isRestarting) { return }
@@ -211,14 +184,21 @@ export function QuizResults({
   const showSafetyNet = useMemo(() => needsSafetyNet(scores), [scores])
   // Мягкая формулировка при высоких «тёмных» шкалах
   const showDarkReassurance = useMemo(() => needsDarkReassurance(scores), [scores])
-  const leading = getLeadingCharacterTraits(scores, relevantCounts, confidence)[0]
+  const leaders = getLeadingCharacterTraits(scores, relevantCounts, confidence)
+  const leading = leaders[0]
   const leadingType = leading && getPersonalityType(leading.code)
   const leadingAnswers = leading && relevantCounts?.[leading.code]
   const practice = leading && getGrowthPractices(leading.code)[0]
   const hasRecentChange = portion.saveStatus === 'saved' && (progress?.sessionsCount ?? 0) >= 2
 
   return (
-    <Container id="quiz-results" maxW="6xl" pt={8} pb="calc(var(--letar-cookie-banner-height, 0px) + 2rem)">
+    <Container
+      id="quiz-results"
+      maxW="1480px"
+      pt={8}
+      pb="calc(var(--letar-cookie-banner-height, 0px) + 2rem)"
+      tabIndex={-1}
+    >
       <VStack gap={{ base: 5, md: 8 }}>
         <Heading as="h1" size="xl" textAlign="center">
           {t('results.title')}
@@ -235,260 +215,188 @@ export function QuizResults({
           </Alert.Root>
         ))}
 
-        <Grid
-          w="full"
-          alignItems="start"
-          templateColumns={{ base: 'minmax(0, 1fr)', lg: 'minmax(0, 1fr) minmax(0, 1fr)' }}
-          gap={{ base: 5, md: 8 }}
+        <VStack w="full" maxW="3xl" align="stretch" minW={0} gap="5">
+          <QuizPortionSummary portion={portion}>
+            <Box mt="4">
+              {leadingType && leadingAnswers !== undefined
+                ? (
+                  <>
+                    <Heading as="h3" size="md">
+                      {formatArchetypeName(leadingType, isRu)}
+                    </Heading>
+                    <Text fontSize="sm" mt="1" color="fg.muted">
+                      {t('portionSummary.traitAnswers', { count: leadingAnswers })}
+                    </Text>
+                    <Text fontSize="sm" color="fg.muted">{t('portionSummary.traitCaveat')}</Text>
+                    {practice && (
+                      <Box mt="3">
+                        <Text fontWeight="semibold">{t('portionSummary.practice')}</Text>
+                        <Text fontSize="sm">{isRu ? practice.text : practice.textEn}</Text>
+                      </Box>
+                    )}
+                  </>
+                )
+                : <Text fontSize="sm" color="fg.muted">{t('portionSummary.noTrait')}</Text>}
+            </Box>
+          </QuizPortionSummary>
+
+          {!isAuthenticated && (
+            <VStack w="full" align="start" gap="2" data-print-hide="">
+              <Button asChild colorPalette="brand" minH="44px">
+                <Link href={signInHref}>{t('guestBanner.save')}</Link>
+              </Button>
+              <Text fontSize="sm" color="fg.muted">{t('guestBanner.returnHint')}</Text>
+            </VStack>
+          )}
+        </VStack>
+        <ReportReadingLayout
+          summaryId="quiz-results"
+          hasPractices={leaders.some(({ code }) => getGrowthPractices(code).length > 0)}
+          onOpenRadar={openRadar}
         >
-          <VStack align="stretch" minW={0} gap="5">
-            <QuizPortionSummary portion={portion}>
-              <Box mt="4">
-                {leadingType && leadingAnswers !== undefined
-                  ? (
-                    <>
-                      <Heading as="h3" size="md">
-                        {formatArchetypeName(leadingType, isRu)}
-                      </Heading>
-                      <Text fontSize="sm" mt="1" color="fg.muted">
-                        {t('portionSummary.traitAnswers', { count: leadingAnswers })}
-                      </Text>
-                      <Text fontSize="sm" color="fg.muted">{t('portionSummary.traitCaveat')}</Text>
-                      {practice && (
-                        <Box mt="3">
-                          <Text fontWeight="semibold">{t('portionSummary.practice')}</Text>
-                          <Text fontSize="sm">{isRu ? practice.text : practice.textEn}</Text>
-                        </Box>
-                      )}
-                    </>
-                  )
-                  : <Text fontSize="sm" color="fg.muted">{t('portionSummary.noTrait')}</Text>}
-              </Box>
-            </QuizPortionSummary>
+          <ReportCharts
+            radar={{
+              data: chartData,
+              title: t('results.currentSession'),
+              color: 'green.500',
+              comparisonData,
+              comparisonTitle: averagedScores ? t('results.averaged') : undefined,
+              confidence: confidence ?? undefined,
+              showCoverage: true,
+            }}
+            radarOpen={radarOpen}
+            scores={scores}
+            relevantCounts={relevantCounts}
+          />
 
-            <HStack
-              as="nav"
-              aria-label={t('resultNavigation.title')}
-              w="full"
-              gap="2"
-              flexWrap="wrap"
-              data-print-hide=""
-            >
-              {sections.map(({ key, ref }) => (
-                <Button
-                  key={key}
-                  size="sm"
-                  variant="outline"
-                  minH="44px"
-                  aria-controls={key === 'radar' ? 'quiz-result-radar' : undefined}
-                  aria-expanded={key === 'radar' && !wideLayout ? radarOpen : undefined}
-                  onClick={() => {
-                    if (key === 'radar' && !radarOpen) {
-                      focusRadarWhenOpen.current = true
-                      setMobileRadarOpen(true)
-                    } else {
-                      focusResultSection(ref.current)
-                    }
-                  }}
-                >
-                  {t(`resultNavigation.${key}`)}
-                </Button>
-              ))}
-            </HStack>
+          {progress && (
+            <Box mx="auto" w="full" maxW="lg">
+              <BankProgressSummary progress={progress} />
+            </Box>
+          )}
 
-            {!isAuthenticated && (
-              <VStack w="full" align="start" gap="2" data-print-hide="">
-                <Button asChild colorPalette="brand" minH="44px">
-                  <Link href={signInHref}>{t('guestBanner.save')}</Link>
-                </Button>
-                <Text fontSize="sm" color="fg.muted">{t('guestBanner.returnHint')}</Text>
-              </VStack>
-            )}
-          </VStack>
-          <Box
-            id="quiz-result-radar"
-            ref={radarRef}
-            display={radarOpen ? 'block' : 'none'}
-            minW={0}
-            tabIndex={-1}
-            role="region"
-            aria-label={t('resultNavigation.radar')}
-            scrollMarginTop="6rem"
-          >
-            {radarOpen && (
-              <PersonalityRadarChart
-                data={chartData}
-                title={t('results.currentSession')}
-                color="green.500"
-                comparisonData={comparisonData}
-                comparisonColor="gray.400"
-                comparisonTitle={averagedScores ? t('results.averaged') : undefined}
-                confidence={confidence ?? undefined}
-                showCoverage
-              />
-            )}
-          </Box>
-        </Grid>
+          {/* Кнопка «Продолжить» (главная CTA если есть ещё вопросы) */}
+          {onContinue && progress && progress.availableCount > 0 && (
+            <VStack gap={1} data-print-hide="">
+              <Button size="lg" colorPalette="brand" onClick={onContinue}>
+                <LuArrowRight />
+                {progress.hasOnlyUpdatedQuestions
+                  ? t('intro.answerUpdated')
+                  : t('results.answerMore', { count: Math.min(50, progress.availableCount) })}
+              </Button>
+            </VStack>
+          )}
 
-        {/* Прогресс прохождения */}
-        {progress && (
-          <Box
-            w="100%"
-            maxW="lg"
-            mx="auto"
-            p={4}
-            borderRadius="lg"
-            bg="bg.subtle"
-            borderWidth="1px"
-            borderColor="border"
-          >
-            <HStack justify="space-between" mb={2}>
-              <Text fontSize="sm" color="fg.muted">
-                {t('coverage.completed', { answered: progress.totalAnswered, total: progress.totalQuestions })}
-              </Text>
-              <Text fontSize="sm" fontWeight="bold" color="brand.fg">
-                {progress.coveragePercent}%
-              </Text>
-            </HStack>
-            <Progress.Root value={progress.coveragePercent} size="sm" colorPalette="brand">
-              <Progress.Track>
-                <Progress.Range />
-              </Progress.Track>
-            </Progress.Root>
-            {progress.availableCount > 0 && (
-              <Text fontSize="xs" color="fg.muted" mt={2}>
-                {t('results.moreAvailable', { count: progress.availableCount })}
-              </Text>
-            )}
-          </Box>
-        )}
+          <ProfileDetails
+            scores={scores}
+            confidence={confidence}
+            relevantCounts={relevantCounts}
+            compact
+            userId={isAuthenticated ? userId : null}
+          />
+          <StatesBlock scores={scores} confidence={confidence} userId={isAuthenticated ? userId : null} />
 
-        {/* Кнопка «Продолжить» (главная CTA если есть ещё вопросы) */}
-        {onContinue && progress && progress.availableCount > 0 && (
-          <VStack gap={1} data-print-hide="">
-            <Button size="lg" colorPalette="brand" onClick={onContinue}>
-              <LuArrowRight />
-              {t('results.answerMore', { count: Math.min(50, progress.availableCount) })}
-            </Button>
-          </VStack>
-        )}
+          {/* Индикаторы достоверности для шкал с низкой точностью */}
+          {confidence && <LowConfidenceWarnings confidence={confidence} isRu={isRu} />}
 
-        <ProfileDetails
-          scores={scores}
-          confidence={confidence}
-          relevantCounts={relevantCounts}
-          compact
-          userId={isAuthenticated ? userId : null}
-          sectionRefs={{ traits: traitsRef, scales: scalesRef }}
-        />
-        <StatesBlock scores={scores} confidence={confidence} userId={isAuthenticated ? userId : null} />
+          {/* Мягкая формулировка при высоких «тёмных» шкалах (5.6.4) */}
+          {showDarkReassurance && <DarkReassuranceNote />}
 
-        {/* Индикаторы достоверности для шкал с низкой точностью */}
-        {confidence && <LowConfidenceWarnings confidence={confidence} isRu={isRu} />}
-
-        {/* Мягкая формулировка при высоких «тёмных» шкалах (5.6.4) */}
-        {showDarkReassurance && <DarkReassuranceNote />}
-
-        {/* Зачем проходить снова */}
-        <Box w="100%" p={6} borderRadius="lg" bg="bg.subtle" borderWidth="1px" borderColor="border">
-          <Heading size="md" mb={3}>
-            {t('results.whyRetake.title')}
-          </Heading>
-          <Text color="fg.muted">{t('results.whyRetake.description')}</Text>
-        </Box>
-
-        {/* Ранг и достижения */}
-        {rankInfo && (
-          <Box w="100%" p={6} borderRadius="lg" borderWidth="1px" borderColor="border">
+          {/* Зачем проходить снова */}
+          <Box w="100%" p={6} borderRadius="lg" bg="bg.subtle" borderWidth="1px" borderColor="border">
             <Heading size="md" mb={3}>
-              {t('ranks.title')}
+              {t('results.whyRetake.title')}
             </Heading>
-            <RankBadge rankCode={rankInfo.rankCode} xp={rankInfo.xp} showProgress />
+            <Text color="fg.muted">{t('results.whyRetake.description')}</Text>
           </Box>
-        )}
 
-        {/* Новые достижения */}
-        {newAchievements && newAchievements.length > 0 && (
-          <Box w="100%">
-            <Heading size="md" mb={3}>
-              {t('achievements.newUnlocked')} 🎉
-            </Heading>
-            <HStack gap={3} overflowX="auto" pb={2}>
-              {newAchievements.map((code) => <AchievementCard key={code} code={code} unlocked unlockedAt={now} />)}
-            </HStack>
+          {/* Ранг и достижения */}
+          {rankInfo && (
+            <Box w="100%" p={6} borderRadius="lg" borderWidth="1px" borderColor="border">
+              <Heading size="md" mb={3}>
+                {t('ranks.title')}
+              </Heading>
+              <RankBadge rankCode={rankInfo.rankCode} xp={rankInfo.xp} showProgress />
+            </Box>
+          )}
+
+          {/* Новые достижения */}
+          {newAchievements && newAchievements.length > 0 && (
+            <Box w="100%">
+              <Heading size="md" mb={3}>
+                {t('achievements.newUnlocked')} 🎉
+              </Heading>
+              <HStack gap={3} overflowX="auto" pb={2}>
+                {newAchievements.map((code) => <AchievementCard key={code} code={code} unlocked unlockedAt={now} />)}
+              </HStack>
+            </Box>
+          )}
+          {xpCountedToday === false && onContinue && progress && progress.availableCount > 0 && (
+            <Text fontSize="xs" color="fg.muted" textAlign="center">
+              {t('results.xpAlreadyEarned')}
+            </Text>
+          )}
+
+          {/* Блок привязки психолога — не для бумаги */}
+          <Box w="100%" data-print-hide="">
+            <PsychologistLinkBlock />
           </Box>
-        )}
-        {xpCountedToday === false && onContinue && progress && progress.availableCount > 0 && (
-          <Text fontSize="xs" color="fg.muted" textAlign="center">
-            {t('results.xpAlreadyEarned')}
-          </Text>
-        )}
 
-        {/* Блок привязки психолога — не для бумаги */}
-        <Box w="100%" data-print-hide="">
-          <PsychologistLinkBlock />
-        </Box>
-
-        {/* Действия — на бумаге не нужны (7.6), дисклеймер ниже печатается */}
-        <VStack gap={3} data-print-hide="">
-          {onContinue && progress && progress.availableCount > 0
-            ? (
-              <>
-                <Button size="lg" colorPalette="brand" onClick={onContinue}>
-                  <LuArrowRight />
-                  {t('results.answerMore', { count: Math.min(50, progress.availableCount) })}
-                </Button>
+          {/* Действия — на бумаге не нужны (7.6), дисклеймер ниже печатается */}
+          <VStack gap={3} data-print-hide="">
+            {onContinue && progress && progress.availableCount > 0
+              ? (
                 <Button size="md" variant="ghost" onClick={onRestart}>
                   {t('results.backToMain')}
                 </Button>
-              </>
-            )
-            : (
-              <Button
-                size="lg"
-                colorPalette="brand"
-                loading={isRestarting}
-                onClick={() => hasUnsavedResult ? setConfirmRestart(true) : void restart()}
-              >
-                {t(canRepeatPortion ? 'restart.repeatPortion' : 'restart.newAttempt')}
+              )
+              : (
+                <Button
+                  size="lg"
+                  colorPalette="brand"
+                  loading={isRestarting}
+                  onClick={() => hasUnsavedResult ? setConfirmRestart(true) : void restart()}
+                >
+                  {t(canRepeatPortion ? 'restart.repeatPortion' : 'restart.newAttempt')}
+                </Button>
+              )}
+            <ShareResultButton
+              shareText={t('shareText')}
+              getUrl={() => new URL(getPathname({ href: '/', locale }), window.location.origin).href}
+              size="md"
+              minH="44px"
+            />
+            {/* Сохранить в PDF / распечатать (7.6) */}
+            <Box
+              id="report-export"
+              tabIndex={-1}
+              role="region"
+              aria-label={t('resultNavigation.report')}
+              scrollMarginTop="6rem"
+            >
+              <ReportPrintControls
+                id="session-result-report"
+                source="session"
+                methodology={reportMethodology}
+                scores={scores}
+                confidence={confidence}
+                relevantCounts={relevantCounts}
+                showClinical={showClinical}
+              />
+            </Box>
+            {isAuthenticated && (
+              <Button asChild size="md" variant="outline" minH="44px">
+                <LocalizedLink href={hasRecentChange ? '/history#recent-profile-change' : '/history'}>
+                  {history(hasRecentChange ? 'whatChanged' : 'title')}
+                </LocalizedLink>
               </Button>
             )}
-          <ShareResultButton
-            shareText={t('shareText')}
-            getUrl={() => new URL(getPathname({ href: '/', locale }), window.location.origin).href}
-            size="md"
-            minH="44px"
-          />
-          {/* Сохранить в PDF / распечатать (7.6) */}
-          <Box
-            ref={reportRef}
-            tabIndex={-1}
-            role="region"
-            aria-label={t('resultNavigation.report')}
-            scrollMarginTop="6rem"
-          >
-            <ReportPrintControls
-              id="session-result-report"
-              source="session"
-              methodology={reportMethodology}
-              scores={scores}
-              confidence={confidence}
-              relevantCounts={relevantCounts}
-              showClinical={showClinical}
-            />
-          </Box>
-          {isAuthenticated && (
-            <Button asChild size="md" variant="outline" minH="44px">
-              <LocalizedLink href={hasRecentChange ? '/history#recent-profile-change' : '/history'}>
-                {history(hasRecentChange ? 'whatChanged' : 'title')}
-              </LocalizedLink>
-            </Button>
-          )}
-        </VStack>
-        {/* Сокращённый дисклеймер */}
-        <Text fontSize="xs" color="fg.subtle" textAlign="center" maxW="lg">
-          {t('results.shortDisclaimer')}
-        </Text>
+          </VStack>
+          {/* Сокращённый дисклеймер */}
+          <Text fontSize="xs" color="fg.subtle" textAlign="center" maxW="lg">
+            {t('results.shortDisclaimer')}
+          </Text>
+        </ReportReadingLayout>
       </VStack>
       <Dialog.Root
         open={confirmRestart}

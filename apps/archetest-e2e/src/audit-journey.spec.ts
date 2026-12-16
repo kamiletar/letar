@@ -23,8 +23,8 @@ function readMessages(locale: 'ru' | 'en'): Messages {
 }
 
 const locales = [
-  { locale: 'ru', path: '/ru', messages: readMessages('ru'), viewport: { width: 320, height: 640 } },
-  { locale: 'en', path: '/en', messages: readMessages('en'), viewport: { width: 390, height: 844 } },
+  { locale: 'ru', path: '/test', messages: readMessages('ru'), viewport: { width: 320, height: 640 } },
+  { locale: 'en', path: '/en/test', messages: readMessages('en'), viewport: { width: 390, height: 844 } },
 ] as const
 
 test.use({ trace: 'off', screenshot: 'off', video: 'off' })
@@ -39,12 +39,16 @@ test.beforeEach(async ({ baseURL, page }) => {
 })
 
 async function openFirstQuestion(page: Page, path: string, m: Messages) {
-  await page.goto(path)
+  // Явный префикс выбирает русский до канонического перенаправления на /test.
+  await page.goto(path === '/test' ? '/ru/test' : path)
+  await expect(page).toHaveURL((url) => url.pathname === path)
   const cookie = page.getByRole('button', { name: m.cookieConsent.customize, exact: true })
   await expect(cookie).toBeVisible()
   const start = page.getByRole('button', { name: m.quiz.start, exact: true })
   await expect(start).toBeDisabled()
-  await clickWithHydrationRetry(page.getByTestId('disclaimer-consent-checkbox'), { locator: start, state: 'enabled' })
+  const consent = page.getByTestId('disclaimer-consent-checkbox')
+  await expect(consent).toBeVisible()
+  await clickWithHydrationRetry(consent, { locator: start, state: 'enabled' })
   await start.click()
   const instructions = page.locator('#quiz-guidance')
   await expect(instructions.getByRole('heading', { name: m.quiz.guidance.title })).toBeVisible()
@@ -78,7 +82,7 @@ function summary(page: Page, m: Messages) {
 
 function readPreview(page: Page) {
   return page.evaluate(() => {
-    const raw = sessionStorage.getItem('quiz_pending')
+    const raw = sessionStorage.getItem('quiz_pending:guest') ?? sessionStorage.getItem('quiz_pending')
     if (!raw) { return null }
     const { previewScores, previewRelevantCounts } = JSON.parse(raw) as {
       previewScores?: Record<string, number>

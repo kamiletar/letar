@@ -24,6 +24,9 @@ const archetestConfig = defineConfig({
   },
   globalCss: {
     ...pressableConfig.globalCss,
+    // Высота открытого баннера нужна для видимости фокуса и ссылок в конце лендинга.
+    'html:has(#archetest-landing)': { scrollPaddingBottom: 'var(--letar-cookie-banner-height, 0px)' },
+    '#archetest-landing': { paddingBottom: 'var(--letar-cookie-banner-height, 0px)' },
     // Высококонтрастный режим (этап 5.4, outdoor/exhibition use):
     // усиливаем приглушённый текст и границы для читаемости при ярком свете.
     // Переключается хуком useHighContrast (атрибут data-contrast на <html>).

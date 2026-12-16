@@ -5,6 +5,7 @@ import { useTranslations } from 'next-intl'
 import { Fragment, Suspense, useId } from 'react'
 import { ProfessionalLeadForm } from '../../_components/professional-lead-form'
 import { CORE_SCALE_COUNT, TOTAL_QUESTIONS } from '../../_data/bank-stats'
+import { EXAMPLE_PROFILE } from '../../_data/example-profile'
 import { getPersonalityType, PERSONALITY_TYPES } from '../../_data/personality-types'
 import { SCALE_PROTOTYPES } from '../../_data/scale-prototypes'
 import { formatProfilePercent } from '../../_lib/profile-sections'
@@ -344,11 +345,6 @@ export function ForProfessionalsView({ locale }: { locale: string }) {
 function ReportExample({ locale }: { locale: string }) {
   const t = useTranslations('forProfessionals.reportExample')
   const sections = useTranslations('profileSections')
-  const rows = [
-    { code: 'PAR', score: 47.1, answers: 14 },
-    { code: 'INA', score: 0, answers: 2 },
-    { code: 'HYI', score: null, answers: 0 },
-  ] as const
   const captionId = useId()
   return (
     <>
@@ -362,7 +358,7 @@ function ReportExample({ locale }: { locale: string }) {
           </Table.Row>
         </Table.Header>
         <Table.Body>
-          {rows.map(({ code, score, answers }) => {
+          {EXAMPLE_PROFILE.map(({ code, score, answers }) => {
             const type = getPersonalityType(code)
             return (
               <Table.Row key={code}>

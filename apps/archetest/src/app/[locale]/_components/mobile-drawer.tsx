@@ -24,7 +24,7 @@ import { ColorModeSelect } from '@letar/chakra-provider'
 import { createConsentConfig, MobileAuthSection, Pressable } from '@letar/ui'
 import { useTranslations } from 'next-intl'
 import { type ComponentType, type ReactNode, useState } from 'react'
-import { LuBriefcaseMedical, LuCookie, LuGraduationCap, LuMenu, LuX } from 'react-icons/lu'
+import { LuCookie, LuMenu, LuX } from 'react-icons/lu'
 
 import { logoutAction } from '@/app/_actions/auth.actions'
 import { useHighContrast } from '@/app/_hooks/use-high-contrast'
@@ -32,6 +32,7 @@ import { useIsPsychologist } from '@/app/_hooks/use-psychologist'
 import { Link, usePathname } from '@/i18n/navigation'
 import { signInWithLetarAuth, useSession } from '@/lib/auth-client'
 
+import { PUBLIC_ENTRY_LINKS, usePersonalEntryLinks } from '../_lib/entry-links'
 import { LanguageSwitcher } from './language-switcher'
 
 /** Событие, которое открывает настройки cookie-баннера (в мобильной шапке отдельной кнопки нет) */
@@ -66,7 +67,12 @@ function NavItem({
         // Кольцо фокуса внутрь: Pressable режет всё, что снаружи (overflow: hidden)
         _focusVisible={{ outline: '2px solid', outlineColor: 'brand.focusRing', outlineOffset: '-2px' }}
       >
-        <Link href={href} onClick={onNavigate} aria-current={active ? 'page' : undefined}>
+        <Link
+          href={href}
+          prefetch={href === '/test' ? false : undefined}
+          onClick={onNavigate}
+          aria-current={active ? 'page' : undefined}
+        >
           <Icon size={18} />
           <Text fontSize="md">{label}</Text>
         </Link>
@@ -99,6 +105,7 @@ export function MobileDrawer() {
   const pathname = usePathname()
   const { data: session, isPending: isSessionPending } = useSession()
   const { isPsychologist } = useIsPsychologist()
+  const personalLinks = usePersonalEntryLinks(Boolean(session && isPsychologist))
   const highContrast = useHighContrast()
   const [open, setOpen] = useState(false)
 
@@ -132,22 +139,16 @@ export function MobileDrawer() {
               {/* Навигация */}
               <VStack asChild align="stretch" gap={0} py={2}>
                 <nav aria-label={t('menu')}>
-                  <NavItem
-                    href="/for-professionals"
-                    icon={LuGraduationCap}
-                    label={t('forProfessionals')}
-                    active={isActive('/for-professionals')}
-                    onNavigate={close}
-                  />
-                  {isPsychologist && (
+                  {PUBLIC_ENTRY_LINKS.map(({ href, label, icon }) => (
                     <NavItem
-                      href="/cabinet"
-                      icon={LuBriefcaseMedical}
-                      label={t('cabinet')}
-                      active={isActive('/cabinet')}
+                      key={href}
+                      href={href}
+                      icon={icon}
+                      label={t(label)}
+                      active={isActive(href)}
                       onNavigate={close}
                     />
-                  )}
+                  ))}
                 </nav>
               </VStack>
 
@@ -223,9 +224,8 @@ export function MobileDrawer() {
                   onSignIn={() => signInWithLetarAuth()}
                   onSignOut={logoutAction}
                   onClose={close}
-                  profileHref="/settings"
                   showAuthHub
-                  extraItems={[]}
+                  extraItems={personalLinks}
                 />
               )}
             </DrawerBody>

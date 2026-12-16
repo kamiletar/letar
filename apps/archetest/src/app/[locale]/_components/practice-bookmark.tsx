@@ -28,7 +28,7 @@ function usePracticeBookmark(userId: string) {
 
 export function PracticeBookmark({ userId, returnFocus }: {
   userId: string
-  returnFocus: RefObject<HTMLButtonElement | null>
+  returnFocus: RefObject<HTMLElement | null>
 }) {
   const t = useTranslations('practiceBookmark')
   const isRu = useLocale() === 'ru'

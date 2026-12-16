@@ -1,14 +1,16 @@
 'use client'
 
 import { useShowClinicalNames } from '@/app/_hooks/use-psychologist'
-import { Box, Card, Heading, HStack, Text, VStack } from '@chakra-ui/react'
+import { Box, Card, Heading, HStack, SimpleGrid, Text, VStack } from '@chakra-ui/react'
 import { useLocale, useTranslations } from 'next-intl'
-import { Fragment, type Ref, useMemo } from 'react'
+import { Fragment, useMemo } from 'react'
 import { LuCircleCheck, LuTriangleAlert } from 'react-icons/lu'
+import { getGrowthPractices } from '../_data/growth-practices'
 import type { PersonalityTypeCode } from '../_data/personality-types'
 import {
   formatArchetypeName,
   getPersonalityType,
+  getScaleName,
   HEXAGRAM_SCALE_CODES,
   replaceTypeCodes,
 } from '../_data/personality-types'
@@ -19,14 +21,16 @@ import {
   CHARACTER_CODES,
   formatProfilePercent,
   getLeadingCharacterTraits,
+  getProfileDefinitionKey,
   getProfileScale,
-  getTriadCodesByScore,
+  getScaleCodesByScore,
   isFocusScale,
 } from '../_lib/profile-sections'
 import type { ScaleConfidence } from '../_lib/scoring-core'
 import { DevelopmentalProfileCard } from './developmental-profile-card'
-import { HexagramChart } from './hexagram-chart'
 import { ProfileDisclosure } from './profile-disclosure'
+import { ScaleGuideLink } from './scale-guide-link'
+import { ScoreBar } from './score-bar'
 import { useScaleConfidenceLabel } from './use-scale-confidence-label'
 
 interface ProfileDetailsProps {
@@ -36,7 +40,6 @@ interface ProfileDetailsProps {
   relevantCounts?: Partial<Record<PersonalityTypeCode, number>> | null
   compact?: boolean
   userId?: string | null
-  sectionRefs?: { traits: Ref<HTMLHeadingElement>; scales: Ref<HTMLHeadingElement> }
 }
 
 /**
@@ -44,7 +47,7 @@ interface ProfileDetailsProps {
  * Переиспользуется в quiz-results и quiz-intro (кнопка "Мой профиль").
  */
 export function ProfileDetails(
-  { scores, confidence, relevantCounts, compact = false, userId, sectionRefs }: ProfileDetailsProps,
+  { scores, confidence, relevantCounts, compact = false, userId }: ProfileDetailsProps,
 ) {
   const locale = useLocale()
   const isRu = locale === 'ru'
@@ -66,6 +69,7 @@ export function ProfileDetails(
     && (code === 'SZD' || getProfileScale(code, scores, relevantCounts).score !== null)
   )
   const scaleProps = { scores, confidence, relevantCounts }
+  const firstPractice = top3.find(({ code }) => getGrowthPractices(code).length > 0)?.code
 
   return (
     <VStack gap={8} w="100%">
@@ -73,13 +77,11 @@ export function ProfileDetails(
       <VStack asChild gap={4} w="100%">
         <section data-profile-section="character">
           <Heading
-            as="h2"
+            asChild
             size="xl"
-            ref={sectionRefs?.traits}
-            tabIndex={compact ? -1 : undefined}
             scrollMarginTop="6rem"
           >
-            {sections('character')}
+            <h2 id="report-traits" tabIndex={-1}>{sections('character')}</h2>
           </Heading>
           <Box maxW="2xl" w="full" textAlign="start">
             <Text fontSize="sm" color="fg.muted">{sections('scoreMeaning')}</Text>
@@ -97,6 +99,7 @@ export function ProfileDetails(
                 {t('scoreMethod')}
               </Box>
               <Text fontSize="sm" color="fg.muted">{t('ipsativeNote')}</Text>
+              <ScoreCoverageExample />
             </Box>
           </Box>
           {top3.length > 0
@@ -123,6 +126,7 @@ export function ProfileDetails(
                   confidenceLabel={confidenceLabel(scale.confidence ?? undefined)}
                   coverageLabel={sections('answered', { count: scale.answered ?? sections('unknown') })}
                   confidenceNote={scale.confidence === 'low' ? t('lowConfidenceNote') : undefined}
+                  practiceId={firstPractice === type.code ? 'report-practices' : undefined}
                   compact={compact}
                   userId={userId}
                   showClinicalOverride={showClinical}
@@ -249,13 +253,11 @@ export function ProfileDetails(
       <VStack asChild gap={4} w="100%">
         <section data-profile-section="neurodivergence">
           <Heading
-            as="h2"
+            asChild
             size="xl"
-            ref={sectionRefs?.scales}
-            tabIndex={compact ? -1 : undefined}
             scrollMarginTop="6rem"
           >
-            {sections('neurodivergence')}
+            <h2 id="report-scales" tabIndex={-1}>{sections('neurodivergence')}</h2>
           </Heading>
           <Text fontSize="sm" color="fg.muted">{sections('neurodivergenceNote')}</Text>
           <Card.Root w="100%" variant="outline">
@@ -281,18 +283,42 @@ export function ProfileDetails(
 
       <VStack asChild gap={4} w="100%">
         <section data-profile-section="triads">
-          <Heading asChild size="xl">
-            <h2>{sections('triads')}</h2>
+          <Heading asChild size="xl" scrollMarginTop="6rem">
+            <h2 id="report-triads" tabIndex={-1}>{sections('triads')}</h2>
           </Heading>
-          {HEXAGRAM_SCALE_CODES.some((code) => getProfileScale(code, scores, relevantCounts).score !== null) && (
-            <Box w="100%" p={{ base: 4, md: 6 }} borderWidth="1px" borderColor="border" borderRadius="lg">
-              <HexagramChart scores={scores} showNarrative />
-            </Box>
-          )}
-          <ProfileScaleRows codes={getTriadCodesByScore(scores, relevantCounts)} {...scaleProps} />
+          <ProfileScaleRows codes={HEXAGRAM_SCALE_CODES} {...scaleProps} />
         </section>
       </VStack>
     </VStack>
+  )
+}
+
+function ScoreCoverageExample() {
+  const t = useTranslations('profileSections')
+  const locale = useLocale()
+  const score = formatProfilePercent(50, locale)
+  return (
+    <Box data-score-coverage-example="" mt="3" p="3" borderWidth="1px" borderRadius="md" data-print-hide="">
+      <Text fontWeight="semibold" fontSize="sm">{t('coverageExampleTitle')}</Text>
+      <SimpleGrid columns={{ base: 1, sm: 2 }} gap="3" mt="2">
+        {[3, 12].map((count) => (
+          <Box key={count} color="brand.fg" maxW="12rem">
+            <Text fontSize="sm" color="fg">{t('coverageExampleScale', { score, count })}</Text>
+            <Box asChild display="block" w="120px" maxW="full" mt="1">
+              <svg viewBox="0 0 120 24" aria-hidden="true" focusable="false">
+                <rect width="120" height="4" rx="2" fill="currentColor" opacity=".25" />
+                <rect width="60" height="4" rx="2" fill="currentColor" />
+                {Array.from(
+                  { length: count },
+                  (_, index) => <circle key={index} cx={5 + index * 10} cy="17" r="3" fill="currentColor" />,
+                )}
+              </svg>
+            </Box>
+          </Box>
+        ))}
+      </SimpleGrid>
+      <Text mt="2" fontSize="sm" color="fg.muted">{t('coverageExampleExplanation')}</Text>
+    </Box>
   )
 }
 
@@ -303,9 +329,8 @@ function ProfileScaleRows({ codes, scores, confidence, relevantCounts }: Profile
   const t = useTranslations('profileSections')
   const confidenceLabel = useScaleConfidenceLabel()
   return (
-    <VStack align="stretch" w="100%" gap={2}>
-      {codes.map((code) => {
-        const type = getPersonalityType(code)
+    <SimpleGrid columns={{ base: 1, xl: codes.length > 2 ? 2 : 1 }} w="100%" gap={3}>
+      {getScaleCodesByScore(codes, scores, relevantCounts).map((code) => {
         const { score, answered, confidence: scaleConfidence } = getProfileScale(
           code,
           scores,
@@ -313,22 +338,45 @@ function ProfileScaleRows({ codes, scores, confidence, relevantCounts }: Profile
           confidence,
         )
         const warning = confidenceLabel(scaleConfidence ?? undefined)
-        const title = isFocusScale(code) ? t(`scales.${code}.label`) : locale === 'ru' ? type.label : type.labelEn
+        const title = isFocusScale(code)
+          ? t(`scales.${code}.label`)
+          : getScaleName(code, { audience: 'user' }, locale === 'ru')
+        const definition = t(getProfileDefinitionKey(code))
         return (
           <Box key={code} data-profile-scale={code} p={3} bg="bg.subtle" borderRadius="md">
             <HStack justify="space-between" align="baseline" wrap="wrap">
               <Text fontWeight="semibold">{title}</Text>
               <Text>{score === null ? t('noData') : formatProfilePercent(score, locale)}</Text>
             </HStack>
-            {isFocusScale(code) && <Text fontSize="sm">{t(`scales.${code}.description`)}</Text>}
-            {HEXAGRAM_SCALE_CODES.includes(code) && <Text fontSize="sm">{t(`triadDescriptions.${code}`)}</Text>}
+            {score !== null && (
+              <ScoreBar value={score} color="brand.solid" trackColor="bg.emphasized" mt="2" aria-hidden="true" />
+            )}
+            <Text fontSize="sm" mt="1" maxW="65ch">{definition}</Text>
             <HStack gap={2} wrap="wrap" fontSize="sm" color="fg.muted">
               <Text>{t('answered', { count: answered ?? t('unknown') })}</Text>
               {warning && <Text color="warning.fg">{warning}</Text>}
             </HStack>
+            <Box asChild>
+              <details>
+                <Box
+                  asChild
+                  display="list-item"
+                  minH="44px"
+                  py="3"
+                  fontSize="sm"
+                  fontWeight="semibold"
+                  cursor="pointer"
+                  _focusVisible={{ outline: 'solid 2px', outlineColor: 'brand.fg', outlineOffset: '2px' }}
+                >
+                  <summary aria-label={t('readingScaleNamed', { title })}>{t('readingScale')}</summary>
+                </Box>
+                <Text fontSize="sm" color="fg.muted">{t('readingScaleCoverage')}</Text>
+              </details>
+            </Box>
+            <ScaleGuideLink code={code} title={title} />
           </Box>
         )
       })}
-    </VStack>
+    </SimpleGrid>
   )
 }

@@ -10,6 +10,11 @@ import type { ScaleConfidence } from '../_lib/scoring-core'
 import { ProfileDetails } from './profile-details'
 
 vi.mock('@/app/_hooks/use-psychologist', () => ({ useShowClinicalNames: () => false }))
+vi.mock('@/i18n/navigation', () => ({
+  Link: ({ children, prefetch: _prefetch, ...props }: React.ComponentProps<'a'> & { prefetch?: boolean }) => (
+    <a {...props}>{children}</a>
+  ),
+}))
 
 const codes = PERSONALITY_TYPES.map((t) => t.code)
 const fill = <T,>(v: T) => Object.fromEntries(codes.map((c) => [c, v])) as Record<PersonalityTypeCode, T>
@@ -80,6 +85,11 @@ describe('ProfileDetails + DevelopmentalProfileCard: строки из messages'
       expect(summary.closest('details')).not.toHaveAttribute('open')
       fireEvent.click(summary)
       expect(summary.closest('details')).toHaveAttribute('open')
+      const example = container.querySelector('[data-score-coverage-example]')!
+      expect(example).toHaveAttribute('data-print-hide')
+      expect(example).toHaveTextContent(locale === 'ru' ? '50% · ответов: 3' : '50% · answers: 3')
+      expect(example).toHaveTextContent(locale === 'ru' ? '50% · ответов: 12' : '50% · answers: 12')
+      expect(example.querySelectorAll('svg[aria-hidden="true"]')).toHaveLength(2)
     },
   )
 
@@ -131,6 +141,22 @@ describe('ProfileDetails + DevelopmentalProfileCard: строки из messages'
     expect(screen.queryAllByRole('heading', { name: /^\d+\./ })).toHaveLength(0)
   })
 
+  it.each(['ru', 'en'] as const)('%s: полные названия и нейтральные определения при неизвестном покрытии', (locale) => {
+    const messages = locale === 'ru' ? ruMessages : enMessages
+    const { container } = renderIn(locale, { ...scores, BOR: 52, HIS: 13 }, null)
+    const flame = container.querySelector('[data-profile-scale="BOR"]')!
+    const sun = container.querySelector('[data-profile-scale="HIS"]')!
+    expect(flame).toHaveTextContent(locale === 'ru' ? 'Эмоциональное пламя' : 'Mercurial Flame')
+    expect(sun).toHaveTextContent(locale === 'ru' ? 'Артистичное солнце' : 'Dramatic Sun')
+    expect(flame).toHaveTextContent(messages.profileSections.characterDescriptions.BOR)
+    expect(sun).toHaveTextContent(messages.profileSections.characterDescriptions.HIS)
+    expect(flame).toHaveTextContent(messages.profileSections.unknown)
+    expect(flame.querySelector('summary')).toHaveAccessibleName(
+      locale === 'ru' ? 'Как читать балл по шкале «Эмоциональное пламя»' : 'How to read the score for Mercurial Flame',
+    )
+    expect(flame.querySelector('a')).toHaveAttribute('href', '/archetypes/bor')
+  })
+
   it.each(['ru', 'en'] as const)('%s: характер, нейроотличия и триады в отдельном порядке', (locale) => {
     const values = { ...fill(0), PAR: 60, INA: 0, HYI: 99, ASD: 100, HON: 100, HUM: 40, KAN: 0, MAC: 100, SAD: 100 }
     const counts = { ...fill(0), PAR: 15, INA: 3, ASD: 7, HON: 20, HUM: 60, KAN: 2, MAC: 15, SAD: 9 }
@@ -154,7 +180,11 @@ describe('ProfileDetails + DevelopmentalProfileCard: строки из messages'
       locale === 'ru' ? 'Нет данных' : 'No data',
     )
     expect(neuro.textContent).toContain('AuDHD')
-    expect(neuro.querySelector('a')?.href).toContain('lens.monash.edu')
+    const messages = locale === 'ru' ? ruMessages : enMessages
+    expect(within(neuro).getByRole('link', { name: messages.profileSections.audhdSource })).toHaveAttribute(
+      'href',
+      expect.stringContaining('lens.monash.edu'),
+    )
     const triads = [...sections[2].querySelectorAll('[data-profile-scale]')]
     expect(triads.map((row) => row.getAttribute('data-profile-scale')))
       .toEqual(['MAC', 'SAD', 'HUM', 'KAN', 'FAI', 'NAR', 'ANT', 'MAS'])
@@ -167,6 +197,34 @@ describe('ProfileDetails + DevelopmentalProfileCard: строки из messages'
       expect(row.textContent).toContain(messages.profileSections.triadDescriptions[code])
     }
     expect(onError).not.toHaveBeenCalled()
+  })
+
+  it.each(['ru', 'en'] as const)('%s: сортирует внутри группы по баллу и сохраняет порядок равных', (locale) => {
+    const values = { ...fill(0), PAR: 13.1, HIS: 17.5, BOR: 27.2, OBC: 7.2, DEP: 7.2, NAR: 99, HYI: 35 }
+    const counts = { PAR: 3, HIS: 3, BOR: 2, OBC: 3, DEP: 1, AVD: 1, SZD: 0, INA: 2, HYI: 3 }
+    const { container } = renderIn(locale, values, counts, null)
+    const orderedCodes = (section: string) =>
+      Array.from(container.querySelectorAll(`[data-profile-section="${section}"] [data-profile-scale]`))
+        .map((row) => row.getAttribute('data-profile-scale'))
+    expect(orderedCodes('character')).toEqual(['BOR', 'HIS', 'PAR', 'DEP', 'OBC', 'AVD', 'SZD'])
+    expect(orderedCodes('neurodivergence')).toEqual(['HYI', 'INA', 'ASD'])
+  })
+
+  it.each(['ru', 'en'] as const)('%s: полоса только при измерении, значение озвучивается текстом', (locale) => {
+    const values = { ...fill(0), MAC: 47.1, SAD: 0, HUM: 100 }
+    const { container } = renderIn(locale, values, { MAC: 5, SAD: 2, HUM: 9, KAN: 0 }, null)
+    for (
+      const [code, label] of [
+        ['MAC', locale === 'ru' ? '47,1%' : '47.1%'],
+        ['SAD', '0%'],
+        ['HUM', '100%'],
+      ]
+    ) {
+      const row = container.querySelector(`[data-profile-scale="${code}"]`)!
+      expect(row.querySelector('[aria-hidden="true"]')).toBeInTheDocument()
+      expect(within(row as HTMLElement).getAllByText(label, { exact: true })).toHaveLength(1)
+    }
+    expect(container.querySelector('[data-profile-scale="KAN"] [aria-hidden="true"]')).toBeNull()
   })
   it.each(['ru', 'en'] as const)('%s: без MISSING_MESSAGE и сырых ключей', (locale) => {
     const { onError, container } = renderIn(locale)

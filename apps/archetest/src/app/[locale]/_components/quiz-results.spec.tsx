@@ -1,5 +1,5 @@
 import { ChakraProvider, defaultSystem } from '@chakra-ui/react'
-import { fireEvent, render, screen, within } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { NextIntlClientProvider, useLocale } from 'next-intl'
 import type { ReactNode } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -31,12 +31,10 @@ vi.mock('./personality-radar-chart', () => ({
 }))
 vi.mock('./hexagram-chart', () => ({ HexagramChart: () => null }))
 vi.mock('./profile-details', () => ({
-  ProfileDetails: (
-    { sectionRefs }: Pick<React.ComponentProps<typeof import('./profile-details').ProfileDetails>, 'sectionRefs'>,
-  ) => (
+  ProfileDetails: () => (
     <>
-      <h2 ref={sectionRefs?.traits} tabIndex={-1}>Traits target</h2>
-      <h2 ref={sectionRefs?.scales} tabIndex={-1}>Scales target</h2>
+      <h2 id="report-traits" tabIndex={-1}>Traits target</h2>
+      <h2 id="report-scales" tabIndex={-1}>Scales target</h2>
     </>
   ),
 }))
@@ -70,6 +68,7 @@ function renderResults(locale: 'ru' | 'en', props: Partial<Parameters<typeof Qui
             totalQuestions: 2096,
             coveragePercent: 30,
             availableCount: 1466,
+            hasOnlyUpdatedQuestions: false,
             sessionsCount: 1,
           }}
           xpCountedToday={false}
@@ -91,7 +90,10 @@ describe('QuizResults: строки интерфейса из messages', () => {
   }
 
   beforeEach(() => viewport(false))
-  afterEach(() => vi.unstubAllGlobals())
+  afterEach(() => {
+    vi.unstubAllGlobals()
+    window.history.replaceState(null, '', window.location.pathname)
+  })
 
   it.each(['ru', 'en'] as const)('%s: подтверждает запись только сохранённой порции', (locale) => {
     const ru = locale === 'ru'
@@ -150,11 +152,11 @@ describe('QuizResults: строки интерфейса из messages', () => {
     }
   })
 
-  it('на узком экране монтирует один текущий радар по переходу', () => {
+  it('на узком экране монтирует один текущий радар по переходу', async () => {
     renderResults('ru', { averagedScores: { ...scores, PAR: 70 } })
     expect(screen.queryByTestId('chart')).not.toBeInTheDocument()
-    fireEvent.click(screen.getByRole('button', { name: 'Радар' }))
-    const chart = screen.getByTestId('chart')
+    fireEvent.click(screen.getByRole('link', { name: 'Радар' }))
+    const chart = await screen.findByTestId('chart')
     expect(chart).toHaveTextContent(ruMessages.quiz.results.currentSession)
     expect(chart).toHaveTextContent(ruMessages.quiz.results.averaged)
   })
@@ -166,24 +168,22 @@ describe('QuizResults: строки интерфейса из messages', () => {
     expect(screen.getByRole('region', { name: 'Radar' })).toContainElement(screen.getByTestId('chart'))
   })
 
-  it.each(['ru', 'en'] as const)('%s: навигация переводит фокус и сохраняет адрес возврата', (locale) => {
+  it.each(['ru', 'en'] as const)('%s: навигация меняет якорь и переводит фокус', async (locale) => {
     const ru = locale === 'ru'
     const previousUrl = window.location.href
     window.history.replaceState(null, '', '#quiz-results')
     try {
       renderResults(locale)
       const nav = within(screen.getByRole('navigation', { name: ru ? 'Разделы результата' : 'Result sections' }))
-      const names = ru ? ['Черты', 'Шкалы', 'Радар', 'Отчёт'] : ['Traits', 'Scales', 'Radar', 'Report']
-      expect(nav.getAllByRole('button')).toHaveLength(names.length)
-      names.forEach((name, index) => {
-        fireEvent.click(nav.getByRole('button', { name }))
-        expect(document.activeElement).toHaveAttribute('tabindex', '-1')
-        expect(document.activeElement).not.toBe(nav.getByRole('button', { name }))
-        expect(window.location.hash).toBe('#quiz-results')
-        if (index < 2) {
-          expect(document.activeElement).toHaveTextContent(index === 0 ? 'Traits target' : 'Scales target')
-        }
-      })
+      expect(nav.queryByRole('link', { name: ru ? 'Практики' : 'Practices' })).toBeNull()
+      const link = nav.getByRole('link', { name: ru ? 'Черты' : 'Traits' })
+      expect(link).toHaveAttribute('href', '#report-traits')
+      fireEvent.click(link)
+      await waitFor(() => expect(screen.getByText('Traits target')).toHaveFocus())
+      expect(window.location.hash).toBe('#report-traits')
+      expect(link).toHaveAttribute('aria-current', 'location')
+      fireEvent.click(screen.getByRole('link', { name: ru ? 'К сводке' : 'Back to summary' }))
+      await waitFor(() => expect(document.getElementById('quiz-results')).toHaveFocus())
     } finally {
       window.history.replaceState(null, '', previousUrl)
     }
@@ -201,7 +201,7 @@ describe('QuizResults: строки интерфейса из messages', () => {
       const dialog = within(await screen.findByRole('dialog'))
       const save = dialog.getByRole('link', { name: locale === 'ru' ? 'Сохранить результат' : 'Save your result' })
       expect(new URL(save.getAttribute('href')!, 'https://archetest.letar.best').searchParams.get('callbackURL'))
-        .toBe(`${locale === 'ru' ? '/' : '/en'}#quiz-results`)
+        .toBe(`${locale === 'ru' ? '' : '/en'}/test#quiz-results`)
       fireEvent.click(dialog.getByRole('button', { name: locale === 'ru' ? 'Отмена' : 'Cancel' }))
       expect(onRestart).not.toHaveBeenCalled()
     },
@@ -230,7 +230,7 @@ describe('QuizResults: строки интерфейса из messages', () => {
       expect(links).toHaveLength(1)
       expect(links[0]).toHaveAccessibleName(ru ? 'Войти и сохранить' : 'Sign in and save')
       const url = new URL(links[0].getAttribute('href')!, 'https://archetest.letar.best')
-      expect(url.searchParams.get('callbackURL')).toBe(`${ru ? '/' : '/en'}#quiz-results`)
+      expect(url.searchParams.get('callbackURL')).toBe(`${ru ? '' : '/en'}/test#quiz-results`)
       expect(summary.compareDocumentPosition(links[0]) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     },
   )
@@ -252,9 +252,9 @@ describe('QuizResults: строки интерфейса из messages', () => {
 
   it('RU: прогресс, кнопки, дисклеймер', () => {
     renderResults('ru')
-    expect(screen.getByText('Пройдено: 630 из 2096 вопросов')).toBeTruthy()
-    expect(screen.getByText('Ещё 1466 вопросов доступно для повышения точности')).toBeTruthy()
-    expect(screen.getAllByText('Пройти ещё 50 вопросов').length).toBe(2)
+    expect(screen.getByText('Есть ответы по 630 из 2096 позиций')).toBeTruthy()
+    expect(screen.getByText('Доступно ещё 1466')).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Пройти ещё 50 вопросов' })).toBeEnabled()
     expect(screen.getByText('XP за сегодня уже начислены.')).toBeVisible()
     expect(screen.getByText('Вернуться на главную')).toBeTruthy()
     expect(screen.getByText(/^Тест носит ориентировочный характер/)).toBeTruthy()
@@ -262,9 +262,9 @@ describe('QuizResults: строки интерфейса из messages', () => {
 
   it('EN: прогресс, кнопки, дисклеймер', () => {
     renderResults('en')
-    expect(screen.getByText('Completed: 630 of 2096 questions')).toBeTruthy()
-    expect(screen.getByText('1466 more questions available for better accuracy')).toBeTruthy()
-    expect(screen.getAllByText('Answer 50 more questions').length).toBe(2)
+    expect(screen.getByText('Answered bank positions: 630 of 2096')).toBeTruthy()
+    expect(screen.getByText('1466 more available')).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Answer 50 more questions' })).toBeEnabled()
     expect(screen.getByText('Today’s XP has already been awarded.')).toBeVisible()
     expect(screen.getByText('Back to main')).toBeTruthy()
     expect(screen.getByText(/^This test is indicative/)).toBeTruthy()
@@ -277,10 +277,42 @@ describe('QuizResults: строки интерфейса из messages', () => {
         totalQuestions: 2096,
         coveragePercent: 99,
         availableCount: 16,
+        hasOnlyUpdatedQuestions: false,
         sessionsCount: 1,
       },
     })
-    expect(screen.getAllByText('Пройти ещё 16 вопросов').length).toBe(2)
+    expect(screen.getByRole('button', { name: 'Пройти ещё 16 вопросов' })).toBeEnabled()
+  })
+
+  it.each(['ru', 'en'] as const)('%s: показывает одну кнопку при 100% и доступной замене', (locale) => {
+    const messages = locale === 'ru' ? ruMessages : enMessages
+    renderResults(locale, {
+      progress: {
+        totalAnswered: 100,
+        totalQuestions: 100,
+        coveragePercent: 100,
+        availableCount: 1,
+        sessionsCount: 3,
+        hasOnlyUpdatedQuestions: true,
+      },
+    })
+    expect(screen.getByText(messages.quiz.intro.updatedAvailable)).toBeVisible()
+    expect(screen.getByRole('button', { name: messages.quiz.intro.answerUpdated })).toBeEnabled()
+    expect(screen.queryByText(messages.quiz.intro.allAnswered)).not.toBeInTheDocument()
+  })
+
+  it.each([98, 100])('сообщает об исчерпании выдачи при %i ответах', (totalAnswered) => {
+    renderResults('ru', {
+      progress: {
+        totalAnswered,
+        totalQuestions: 100,
+        coveragePercent: totalAnswered,
+        availableCount: 0,
+        sessionsCount: 3,
+      },
+    })
+    expect(screen.getByText(ruMessages.quiz.intro.allAnswered)).toBeVisible()
+    expect(screen.queryByRole('button', { name: /Пройти ещё/ })).not.toBeInTheDocument()
   })
 
   it('предупреждение BAR: мягкая формулировка для пользователя, клиническая — для психолога', () => {

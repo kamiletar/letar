@@ -1,6 +1,6 @@
 import { ChakraProvider, defaultSystem } from '@chakra-ui/react'
 import { fireEvent, render, screen } from '@testing-library/react'
-import { NextIntlClientProvider } from 'next-intl'
+import { NextIntlClientProvider, useLocale } from 'next-intl'
 import type { ReactNode } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import enMessages from '../../../../messages/en.json'
@@ -10,20 +10,21 @@ import { getGrowthPractices } from '../_data/growth-practices'
 import { QuizIntro } from './quiz-intro'
 
 vi.mock('@/i18n/navigation', () => ({
-  Link: ({ children, href }: { children: ReactNode; href: string }) => <a href={href}>{children}</a>,
+  Link: ({ children, href }: { children: ReactNode; href: string }) => (
+    <a href={(useLocale() === 'en' ? '/en' : '') + href}>{children}</a>
+  ),
 }))
 vi.mock('@letar/ui', () => ({ StickyActionBar: ({ children }: { children: ReactNode }) => <div>{children}</div> }))
 vi.mock('../_actions/disclaimer.action', () => ({ acceptDisclaimerAction: vi.fn().mockResolvedValue(null) }))
 vi.mock('./legacy-express-result', () => ({ LegacyExpressResult: () => null }))
-vi.mock('./profile-details', () => ({ ProfileDetails: () => null }))
-vi.mock('./result-report', () => ({ ResultReport: () => null }))
-vi.mock('./personality-radar-chart', () => ({ PersonalityRadarChart: () => null }))
 
 function renderIntro(
   locale: 'ru' | 'en',
   isAuthenticated = false,
   userId?: string,
-  state?: Pick<React.ComponentProps<typeof QuizIntro>, 'bankUnavailable' | 'invalidDraft' | 'progress'>,
+  state?: Partial<
+    Pick<React.ComponentProps<typeof QuizIntro>, 'bankUnavailable' | 'invalidDraft' | 'progress' | 'questionCount'>
+  >,
 ) {
   const onStart = vi.fn()
   const view = render(
@@ -44,6 +45,16 @@ function renderIntro(
 }
 
 describe('первый экран теста', () => {
+  it('при подтверждённом нуле ведёт к примеру без согласия на новую порцию', () => {
+    localStorage.clear()
+    const onStart = renderIntro('ru', false, undefined, { questionCount: 0 })
+    expect(screen.getByText(ruMessages.quiz.intro.allAnswered)).toBeVisible()
+    expect(screen.getByRole('link', { name: ruMessages.quiz.intro.exampleLink })).toHaveAttribute('href', '/example')
+    expect(screen.queryByRole('button', { name: ruMessages.quiz.start })).not.toBeInTheDocument()
+    expect(screen.queryByTestId('disclaimer-consent-checkbox')).not.toBeInTheDocument()
+    expect(onStart).not.toHaveBeenCalled()
+  })
+
   it.each(
     [
       [
@@ -76,10 +87,10 @@ describe('первый экран теста', () => {
 
     renderIntro(locale, true, undefined, {
       progress: {
-        totalAnswered: 50,
+        totalAnswered: 100,
         totalSkipped: 0,
-        totalQuestions: 2209,
-        coveragePercent: 2,
+        totalQuestions: 100,
+        coveragePercent: 100,
         availableCount: 1,
         hasOnlyUpdatedQuestions: true,
         sessionsCount: 1,
@@ -88,6 +99,7 @@ describe('первый экран теста', () => {
       },
     })
     expect(screen.getByRole('button', { name: updated })).toBeEnabled()
+    expect(screen.getByText((locale === 'ru' ? ruMessages : enMessages).quiz.intro.updatedAvailable)).toBeVisible()
   })
 
   it('показывает локализованную закладку только владельцу и удаляет её', async () => {
@@ -117,31 +129,25 @@ describe('первый экран теста', () => {
     expect(screen.queryByRole('button', { name: 'Open my practice' })).not.toBeInTheDocument()
   })
 
-  it('показывает фактический размер порции и пример без изменения согласия', () => {
+  it('показывает размер порции, ссылку на пример и не принимает согласие при чтении', () => {
     localStorage.clear()
     const onStart = renderIntro('ru')
-    expect(screen.getByRole('heading', { name: 'Как вы реагируете в привычных ситуациях?' })).toBeVisible()
+    expect(screen.getByRole('heading', { name: 'Перед началом теста' })).toBeVisible()
     expect(screen.getByText('37 вопросов · 10–15 минут · можно без регистрации')).toBeVisible()
     const start = screen.getByRole('button', { name: /начать тест/i })
-    const preview = screen.getByText('Посмотреть пример результата')
-    expect(preview.closest('details')).not.toHaveAttribute('open')
-    fireEvent.click(preview)
-    expect(preview.closest('details')).toHaveAttribute('open')
-    fireEvent.click(preview)
-    expect(preview.closest('details')).not.toHaveAttribute('open')
+    expect(screen.getByRole('link', { name: 'Пример результата' })).toHaveAttribute('href', '/example')
     expect(start).toBeDisabled()
     expect(localStorage.getItem(DISCLAIMER_CONSENT_KEY)).toBeNull()
     expect(onStart).not.toHaveBeenCalled()
   })
 
-  it('локализует пример и сохраняет ссылку на историю в аккаунте', () => {
+  it('локализует ссылки на пример и профиль владельца', () => {
     localStorage.clear()
     const onStart = renderIntro('en', true)
     expect(screen.getByText('37 questions · 10–15 minutes')).toBeVisible()
     expect(screen.queryByText(/no sign-up/i)).not.toBeInTheDocument()
-    expect(screen.getByText('View an example result')).toBeVisible()
-    fireEvent.click(screen.getByRole('button', { name: 'My Profile' }))
-    expect(screen.getByRole('link', { name: /history/i })).toHaveAttribute('href', '/history')
+    expect(screen.getByRole('link', { name: 'Example result' })).toHaveAttribute('href', '/en/example')
+    expect(screen.getByRole('link', { name: 'My Profile' })).toHaveAttribute('href', '/en/profile')
     fireEvent.click(screen.getByRole('button', { name: 'Start Test' }))
     expect(onStart).toHaveBeenCalledOnce()
   })

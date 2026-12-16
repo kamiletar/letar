@@ -1,4 +1,51 @@
 {
+  "home": {
+    "action": {
+      "start": "Go to the test",
+      "resume": "Continue test",
+      "open": "Open test",
+      "result": "View result",
+      "save": "Continue saving",
+      "profile": "My profile",
+      "example": "View example"
+    },
+    "progressUnavailable": "Could not check progress",
+    "lead": "Choose how you would react in different situations. See your scores and the number of answers for each scale at the end.",
+    "time": "Up to 50 questions per batch · about 10–15 minutes",
+    "guest": "No sign-up needed. View your guest result in this tab. Sign in to save it to your profile.",
+    "limits": "For self-reflection. The test does not provide a diagnosis.",
+    "privacy": "Privacy",
+    "explore": "Explore the example",
+    "readingTitle": "How to read the scales",
+    "reading": "In this example each scale shows its answer count. 0% means the answers scored zero. “{noData}” means there are no answers for that scale yet.",
+    "metaTitle": "Archetest — everyday reactions test",
+    "metaDescription": "Choose how you react in familiar situations and see your profile by scale. Up to 50 questions per batch, no sign-up required"
+  },
+  "methodology": {
+    "guide": "Scale guide",
+    "title": "How the test works",
+    "description": "How Archetest presents questions, calculates scale scores and bank coverage, and limits interpretation.",
+    "one": "One batch",
+    "oneText": "Each batch has up to 50 situations. You can skip a question. Saved answers build your profile. Old and new wording share one bank position, so an updated question can sometimes be available even at full coverage.",
+    "score": "Score and coverage",
+    "scoreText": "A scale score is the share of possible points on the questions you answered for that scale. Bank coverage is the share of bank positions with an answer.",
+    "rank": "{score} across {count, plural, one {# answer} other {# answers}} is not a percentile rank.",
+    "limits": "Limits of the result",
+    "limitsText": "Use the result to reflect on your reactions. It does not provide a diagnosis. Interpret a scale cautiously when it has few answers. The main scales are part of your profile. Experimental scales are listed separately for discussion with a professional.",
+    "example": "View an example",
+    "professional": "For professionals",
+    "home": "Back to home"
+  },
+  "example": {
+    "title": "What a result looks like",
+    "description": "Explore a sample report to see how to read a score and its answer count.",
+    "test": "Go to the test",
+    "home": "Back to home",
+    "professional": "Example for professionals",
+    "PAR": "The score is based on {count, plural, one {# answer} other {# answers}}. It is a share of the possible score for those questions.",
+    "INA": "Two answers scored zero. There is too little information to draw a conclusion.",
+    "HYI": "No answers for this scale yet."
+  },
   "common": {
     "signIn": "Sign In",
     "signOut": "Sign Out",
@@ -10,6 +57,11 @@
     }
   },
   "nav": {
+    "test": "Test",
+    "example": "Example",
+    "methodology": "Methodology",
+    "profile": "My profile",
+    "history": "History",
     "home": "Archetest",
     "forProfessionals": "For Professionals",
     "cabinet": "Cabinet",
@@ -72,6 +124,11 @@
     "disclaimer": "This test is for entertainment purposes only and is not a clinical diagnosis.",
     "resultNavigation": {
       "title": "Result sections",
+      "summary": "Summary",
+      "backToSummary": "Back to summary",
+      "hexagram": "Shatkona",
+      "triads": "Triads",
+      "practices": "Practices",
       "traits": "Traits",
       "scales": "Scales",
       "radar": "Radar",
@@ -116,7 +173,6 @@
         "title": "Why take it again?",
         "description": "Your answers reflect your current mood and life situation, not a fixed character. Take the test periodically — an averaged profile across multiple sessions will show a more accurate picture of your personality."
       },
-      "moreAvailable": "{count} more questions available for better accuracy",
       "answerMore": "Answer {count} more questions",
       "xpAlreadyEarned": "Today’s XP has already been awarded.",
       "architectureTitle": "Personality Architecture",
@@ -161,7 +217,7 @@
       }
     },
     "coverage": {
-      "completed": "Completed: {answered} of {total} questions"
+      "completed": "Answered bank positions: {answered} of {total}"
     },
     "intro": {
       "answerUpdated": "Answer updated questions",
@@ -172,12 +228,16 @@
       "title": "How do you react in everyday situations?",
       "portion": "{count, plural, one {# question} other {# questions}} · 10–15 minutes",
       "guestPortion": "{count, plural, one {# question} other {# questions}} · 10–15 minutes · no sign-up needed",
+      "testTitle": "Before you start",
+      "exampleLink": "Example result",
       "exampleSummary": "View an example result",
+      "exampleSynthetic": "Example using fictional data",
       "examplePractice": "Example practice for a difficult conversation",
       "exampleExercise": "If you feel like responding right away, pause for a moment. Then say what matters to you in this conversation.",
       "yourProgress": "Your Progress",
-      "moreAvailable": "{count} more questions available. More questions = more accurate profile.",
-      "allAnswered": "🎉 You have answered all available questions!",
+      "moreAvailable": "{count} more available",
+      "allAnswered": "No questions are available right now",
+      "updatedAvailable": "Updated questions are available",
       "sessionsCompleted": "Sessions completed: {count}",
       "cumulativeProfile": "Cumulative Profile",
       "fadedCodes": "Faded codes on the chart — scales with insufficient answers. Complete more questions to improve accuracy.",
@@ -605,10 +665,38 @@
     "saveError": "The browser could not save this practice.",
     "removeError": "The browser could not remove the bookmark."
   },
+  "archetypeGuide": {
+    "title": "Scale guide",
+    "description": "What the Archetest scales measure and how the responses they describe can show up in everyday situations.",
+    "open": "About this scale",
+    "openNamed": "About the {title} scale",
+    "situation": "Example situation",
+    "resource": "What might help",
+    "difficulty": "What might be difficult",
+    "methodology": "How the test works",
+    "test": "Go to the test"
+  },
+  "profilePage": {
+    "summary": {
+      "title": "Changes and answer coverage",
+      "change": "{scale}: {before} → {after} ({difference})",
+      "covered": "Enough answers to describe: {scales}.",
+      "insufficient": "Scored scales with too few answers to interpret: {count}.",
+      "details": "View details"
+    },
+    "title": "My profile",
+    "test": "Go to test",
+    "empty": "Your profile will appear after you save your first batch",
+    "unavailable": "Could not load your profile",
+    "retry": "Try loading again"
+  },
   "profileSections": {
     "character": "Character",
     "neurodivergence": "Neurodivergence",
     "triads": "Triads",
+    "hexagram": "Shatkona",
+    "hexagramPartial": "The Shatkona appears when all of its scales have been measured. Available scores are listed in the triads section.",
+    "hexagramDetails": "Go to triad scales",
     "states": "Mood states",
     "other": "Other scales",
     "attention": "ADHD: attention and self-regulation",
@@ -623,6 +711,31 @@
     "unknown": "unknown",
     "answered": "Answers: {count}",
     "scoreMeaning": "This is the share of the possible points based on your answers to questions for that scale. Your results are not compared with other people’s. Percentages across scales do not add up to 100%.",
+    "readingScale": "How to read the score",
+    "coverageExampleTitle": "Example with fictional data",
+    "coverageExampleScale": "{score} · answers: {count}",
+    "coverageExampleExplanation": "Bars of the same length show the same score. Each dot represents one answer.",
+    "readingScaleNamed": "How to read the score for {title}",
+    "readingScaleCoverage": "The percentage shows the share of possible points. A score can be zero even when there are answers. Too few answers or an unknown count limits what you can conclude.",
+    "characterDescriptions": {
+      "PAR": "Wariness in relationships and attention to possible hidden intentions.",
+      "SZT": "A tendency to notice unusual connections, symbols, and coincidences.",
+      "BOR": "Emotional intensity and variability, and sensitivity to rejection.",
+      "HIS": "Expressiveness in conversation and the importance of emotional responses from others.",
+      "AVD": "Sensitivity to judgment and a tendency to avoid situations where rejection is possible.",
+      "DEP": "A need for support and approval, and reliance on close others when making decisions.",
+      "OBC": "Attention to order and detail, with high standards for quality and control."
+    },
+    "otherDescriptions": {
+      "BAR": "Changes in energy, activity, and mood across different periods.",
+      "PAG": "A tendency to express disagreement indirectly, such as through delay or sarcasm.",
+      "DPR": "Responses about low mood, loss of interest or enjoyment, and a tendency toward self-blame.",
+      "DIR": "Directness in speaking, including when frankness may make a conversation harder.",
+      "ALX": "Difficulty recognizing, distinguishing, and describing one's own feelings.",
+      "AAX": "Worry about one selected safe close relationship over the past six months.",
+      "AAV": "Pulling away specifically because of emotional intimacy in one selected safe close relationship over the past six months.",
+      "HON": "Responses about honesty and humility in situations involving gain, status, and fairness."
+    },
     "triadDescriptions": {
       "HUM": "Attentiveness to other people's feelings and dignity.",
       "KAN": "Willingness to respect other people's choices and stick to principles when doing so comes at a cost.",

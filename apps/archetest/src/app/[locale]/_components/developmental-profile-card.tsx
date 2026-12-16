@@ -12,8 +12,10 @@ import { getPositiveProfile } from '../_data/positive-profiles'
 import { formatProfilePercent } from '../_lib/profile-sections'
 import { PracticeBookmarkButton } from './practice-bookmark'
 import { ProfileDisclosure } from './profile-disclosure'
+import { ScaleGuideLink } from './scale-guide-link'
 
 interface DevelopmentalProfileCardProps {
+  practiceId?: string
   code: PersonalityTypeCode
   /** Порядковый номер в топе (для заголовка «1.») */
   rank?: number
@@ -50,6 +52,7 @@ export function DevelopmentalProfileCard({
   confidenceLabel,
   coverageLabel,
   confidenceNote,
+  practiceId,
   compact = false,
   userId,
   showClinicalOverride,
@@ -123,6 +126,8 @@ export function DevelopmentalProfileCard({
 
           {confidenceNote && <Text fontSize="sm" color="warning.fg">{confidenceNote}</Text>}
 
+          <ScaleGuideLink code={code} title={`${label} ${archetype}`} />
+
           <ProfileDisclosure compact={compact} practiceHeading={practices.length ? practiceHeading : undefined}>
             {/* Блок 1: Суперсила */}
             {superpower && (
@@ -157,13 +162,13 @@ export function DevelopmentalProfileCard({
                 <HStack gap={2} mb={3} color="info.fg">
                   <LuTarget />
                   <Heading
-                    as="h4"
+                    asChild
                     size="sm"
-                    ref={practiceHeading}
-                    tabIndex={compact ? -1 : undefined}
                     scrollMarginTop="6rem"
                   >
-                    {t('practices')}
+                    <h4 id={practiceId} ref={practiceHeading} tabIndex={compact || practiceId ? -1 : undefined}>
+                      {t('practices')}
+                    </h4>
                   </Heading>
                 </HStack>
                 <VStack align="stretch" gap={3}>

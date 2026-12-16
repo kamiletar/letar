@@ -143,7 +143,7 @@ test.describe('Safety-net триггер (DPR/BAR/BOR)', () => {
     await page.getByRole('button', { name: 'Удалить навсегда' }).click()
     await expect(page.getByText(/Удалено сессий/)).toBeVisible({ timeout: 10_000 })
 
-    await page.goto('/ru')
+    await page.goto('/ru/test')
 
     // Regex, не точный текст: TEST_EMAIL фиксированный, staging-БД персистентна между
     // прогонами — у уже существующего пользователя со накопленным прогрессом кнопка
