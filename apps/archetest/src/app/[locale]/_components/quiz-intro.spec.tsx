@@ -19,7 +19,12 @@ vi.mock('./profile-details', () => ({ ProfileDetails: () => null }))
 vi.mock('./result-report', () => ({ ResultReport: () => null }))
 vi.mock('./personality-radar-chart', () => ({ PersonalityRadarChart: () => null }))
 
-function renderIntro(locale: 'ru' | 'en', isAuthenticated = false, userId?: string) {
+function renderIntro(
+  locale: 'ru' | 'en',
+  isAuthenticated = false,
+  userId?: string,
+  state?: Pick<React.ComponentProps<typeof QuizIntro>, 'bankUnavailable' | 'invalidDraft' | 'progress'>,
+) {
   const onStart = vi.fn()
   const view = render(
     <ChakraProvider value={defaultSystem}>
@@ -30,6 +35,7 @@ function renderIntro(locale: 'ru' | 'en', isAuthenticated = false, userId?: stri
           userId={userId}
           questionCount={37}
           initialDisclaimerAccepted={isAuthenticated}
+          {...state}
         />
       </NextIntlClientProvider>
     </ChakraProvider>,
@@ -38,6 +44,52 @@ function renderIntro(locale: 'ru' | 'en', isAuthenticated = false, userId?: stri
 }
 
 describe('первый экран теста', () => {
+  it.each(
+    [
+      [
+        'ru',
+        'Новая порция временно недоступна. Сохранённую порцию можно продолжить.',
+        'Загрузить вопросы ещё раз',
+        'Сохранённую порцию не удалось открыть. Можно удалить её и начать заново.',
+        'Удалить черновик и начать заново',
+        'Ответить на обновлённые вопросы',
+      ],
+      [
+        'en',
+        'A new batch is temporarily unavailable. You can still resume a saved batch.',
+        'Try loading questions again',
+        'We couldn’t open the saved batch. You can delete the draft and start again.',
+        'Delete draft and start again',
+        'Answer updated questions',
+      ],
+    ] as const,
+  )('локализует состояния выдачи порции и черновика на %s', (locale, unavailable, retry, invalid, discard, updated) => {
+    const blocked = renderIntro(locale, true, undefined, { bankUnavailable: true })
+    expect(screen.getByText(unavailable)).toBeVisible()
+    expect(screen.getByRole('button', { name: retry })).toBeEnabled()
+    blocked.unmount()
+
+    const draft = renderIntro(locale, true, undefined, { invalidDraft: true })
+    expect(screen.getByText(invalid)).toBeVisible()
+    expect(screen.getByRole('button', { name: discard })).toBeEnabled()
+    draft.unmount()
+
+    renderIntro(locale, true, undefined, {
+      progress: {
+        totalAnswered: 50,
+        totalSkipped: 0,
+        totalQuestions: 2209,
+        coveragePercent: 2,
+        availableCount: 1,
+        hasOnlyUpdatedQuestions: true,
+        sessionsCount: 1,
+        cumulativeScores: null,
+        averagedScores: null,
+      },
+    })
+    expect(screen.getByRole('button', { name: updated })).toBeEnabled()
+  })
+
   it('показывает локализованную закладку только владельцу и удаляет её', async () => {
     localStorage.clear()
     const key = 'archetest-practice-bookmark:account-a'

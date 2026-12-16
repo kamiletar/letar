@@ -117,11 +117,6 @@
         "description": "Your answers reflect your current mood and life situation, not a fixed character. Take the test periodically — an averaged profile across multiple sessions will show a more accurate picture of your personality."
       },
       "moreAvailable": "{count} more questions available for better accuracy",
-      "answerUpdated": "Answer updated questions",
-      "invalidDraft": "We couldn’t open the saved batch. You can delete the draft and start again.",
-      "discardDraft": "Delete draft and start again",
-      "bankUnavailable": "A new batch is temporarily unavailable. You can still resume a saved batch.",
-      "retryBank": "Try loading questions again",
       "answerMore": "Answer {count} more questions",
       "xpAlreadyEarned": "Today’s XP has already been awarded.",
       "architectureTitle": "Personality Architecture",
@@ -169,6 +164,11 @@
       "completed": "Completed: {answered} of {total} questions"
     },
     "intro": {
+      "answerUpdated": "Answer updated questions",
+      "invalidDraft": "We couldn’t open the saved batch. You can delete the draft and start again.",
+      "discardDraft": "Delete draft and start again",
+      "bankUnavailable": "A new batch is temporarily unavailable. You can still resume a saved batch.",
+      "retryBank": "Try loading questions again",
       "title": "How do you react in everyday situations?",
       "portion": "{count, plural, one {# question} other {# questions}} · 10–15 minutes",
       "guestPortion": "{count, plural, one {# question} other {# questions}} · 10–15 minutes · no sign-up needed",
