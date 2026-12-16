@@ -990,7 +990,7 @@
     },
     "apps/mugcup": {
       "name": "@letar/mugcup",
-      "version": "0.52.26",
+      "version": "0.54.2",
       "dependencies": {
         "@letar/consent": "workspace:*",
         "@letar/email": "workspace:*",
@@ -1000,6 +1000,7 @@
         "@letar/media-client": "workspace:*",
         "@letar/pg-url": "workspace:*",
         "@letar/seed-utils": "workspace:*",
+        "@letar/sse": "workspace:*",
       },
     },
     "apps/mugcup-e2e": {
