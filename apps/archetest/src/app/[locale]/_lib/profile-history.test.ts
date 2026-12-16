@@ -1,8 +1,54 @@
 import { describe, expect, it } from 'vitest'
-import { buildProfileHistory, findRecentProfileChange } from './profile-history'
-import { BANK_SCORING_DATA } from './scoring-core'
+import { bankV4Replacements } from '../_data/bank-v4/registry'
+import { appendCumulativeAnswer, type CumulativeAnswer } from './cumulative-answers'
+import { buildProfileHistory, findRecentProfileChange, getHistoryScalePoint } from './profile-history'
+import { BANK_SCORING_DATA, BANK_V4_SCORING_DATA_V2, computeScoresCore, type QuizOptionData } from './scoring-core'
 
 describe('buildProfileHistory', () => {
+  it('пересчитывает три даты, сохраняя старую точку и победу новой редакции над запоздалым ответом', () => {
+    const revision = bankV4Replacements.find(({ originalNumber }) => originalNumber === 1497)!
+    const oldOptions: QuizOptionData[] = [
+      { text: '', textEn: '', scoring: {} },
+      { text: '', textEn: '', scoring: { AVD: 2, DEP: 1 } },
+    ]
+    const original = { id: revision.originalId, sortOrder: 1496, options: oldOptions }
+    const updated = { id: revision.newId, sortOrder: revision.sortOrder, options: revision.options }
+    const common = [1, 2, 3, 4].map((sortOrder) => ({
+      id: `fixture-${sortOrder}`,
+      sortOrder,
+      options: oldOptions,
+    }))
+    const questions = [original, updated, ...common]
+    const portions = [
+      [
+        { questionId: original.id, selectedOption: 1 },
+        ...common.map(({ id }) => ({ questionId: id, selectedOption: 0 })),
+      ],
+      [{ questionId: updated.id, selectedOption: 3 }],
+      [{ questionId: original.id, selectedOption: 1 }],
+    ].map((answers, index) => ({ id: String(index + 1), completedAt: new Date(2026, 11, index + 1), answers }))
+    const data = {
+      ...BANK_V4_SCORING_DATA_V2,
+      perQuestionMax: {
+        ...BANK_V4_SCORING_DATA_V2.perQuestionMax,
+        ...Object.fromEntries(common.map(({ sortOrder }) => [sortOrder + 1, { AVD: 2 }])),
+      },
+    }
+    const snapshots = buildProfileHistory(portions, questions, data)
+    expect(snapshots).toHaveLength(3)
+    expect(snapshots[0]).toEqual(buildProfileHistory(portions.slice(0, 1), questions, data)[0])
+    expect(snapshots.map((point) => getHistoryScalePoint(point, 'AVD')?.score)).toEqual([20, 0, 0])
+    expect(snapshots.map((point) => getHistoryScalePoint(point, 'DEP'))).toEqual([null, null, null])
+    const cumulative = new Map<string, CumulativeAnswer>()
+    for (const { answers } of portions) {
+      for (const { questionId, selectedOption } of answers) {
+        appendCumulativeAnswer(cumulative, questions.find(({ id }) => id === questionId)!, selectedOption)
+      }
+    }
+    const { normalized, relevantCounts, confidence } = computeScoresCore([...cumulative.values()], data)
+    expect(snapshots[2].profile).toEqual({ normalized, relevantCounts, confidence })
+  })
+
   it('пересчитывает накопительный профиль с учётом поздних ответов и сохраняет все даты', () => {
     const [num, max] = Object.entries(BANK_SCORING_DATA.perQuestionMax).find(([, weights]) => weights.PAR > 0)!
     const questions = [{

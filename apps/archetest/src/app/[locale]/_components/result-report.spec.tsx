@@ -4,9 +4,31 @@ import { NextIntlClientProvider } from 'next-intl'
 import { describe, expect, it } from 'vitest'
 import en from '../../../../messages/en.json'
 import ru from '../../../../messages/ru.json'
+import { snapshotResultReport } from '../_lib/report-pdf-snapshot'
 import { ResultReport } from './result-report'
 
 describe('Печатный отчёт', () => {
+  it.each(['brief', 'full'] as const)('сохраняет дату и методику в печати и снимке скачиваемого PDF (%s)', (format) => {
+    render(
+      <ChakraProvider value={defaultSystem}>
+        <NextIntlClientProvider locale="en" messages={en}>
+          <ResultReport
+            id="method-test"
+            source="session"
+            format={format}
+            methodology={{ bankVersion: 3, scoringVersion: 2, calculatedAt: '2026-12-05T12:00:00.000Z' }}
+            scores={{ PAR: 0 }}
+            relevantCounts={{ PAR: 5 }}
+          />
+        </NextIntlClientProvider>
+      </ChakraProvider>,
+    )
+    const report = document.getElementById('method-test')!
+    expect(report.querySelectorAll('[data-report-methodology]')).toHaveLength(1)
+    const line = 'December 5, 2026 · Question bank 3 · Scoring 2'
+    expect(report.querySelector('[data-report-methodology]')).toHaveTextContent(line)
+    expect(JSON.stringify(snapshotResultReport(report)).split(line)).toHaveLength(2)
+  })
   it.each(['ru', 'en'] as const)('%s: краткая версия содержит лидеров и одну практику без имени', (locale) => {
     const ruLocale = locale === 'ru'
     render(
@@ -106,6 +128,20 @@ describe('Печатный отчёт', () => {
       expect(report.querySelector('.report-brand')).toHaveTextContent(
         (locale === 'ru' ? ru : en).resultReport.source.cumulative,
       )
+
+      const excluded = document.createElement('p')
+      excluded.setAttribute('data-print-hide', '')
+      excluded.textContent = 'Служебная заметка'
+      report.append(excluded)
+      const snapshot = snapshotResultReport(report)
+      const serialized = JSON.stringify(snapshot)
+      expect(snapshot.title).toBe((locale === 'ru' ? ru : en).resultReport.title)
+      expect(serialized).toContain(score)
+      expect(serialized).toContain(locale === 'ru' ? 'Нет данных' : 'No data')
+      expect(serialized).toContain('"viewBox":"0 0 420 420"')
+      expect(serialized).toContain('"data-radar-sector":"triads"')
+      expect(serialized).not.toContain(excluded.textContent)
+      excluded.remove()
     },
   )
 })

@@ -183,8 +183,8 @@ describe('триады и гексаграмма', () => {
 
 describe('replaceTypeCodes', () => {
   it('заменяет и старые, и новые коды', () => {
-    expect(replaceTypeCodes('PAR', true)).toBe('Бдительный Страж')
-    expect(replaceTypeCodes('MAC', true)).toBe('Стратегичный Гроссмейстер')
+    expect(replaceTypeCodes('PAR', true)).toBe('Бдительный страж')
+    expect(replaceTypeCodes('MAC', true)).toBe('Стратегичный гроссмейстер')
     expect(replaceTypeCodes('DIR', false)).toBe('Direct Mirror')
   })
 

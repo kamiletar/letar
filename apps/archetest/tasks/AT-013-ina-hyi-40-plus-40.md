@@ -1,7 +1,7 @@
 ---
 id: AT-013
 title: Расширить INA/HYI до 40+40 вопросов
-status: idea
+status: ready
 size: L
 area: content
 priority: 4
@@ -10,7 +10,7 @@ owner: ""
 stage: ""
 source: PLAN.md «Открытые задачи», «Контент — следующие этапы»
 created: 2026-10-22
-updated: 2026-10-22
+updated: 2026-12-16
 ---
 
 ## Что и зачем

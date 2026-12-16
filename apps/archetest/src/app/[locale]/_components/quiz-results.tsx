@@ -24,10 +24,10 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { LuArrowRight, LuTriangleAlert } from 'react-icons/lu'
 import { getGrowthPractices } from '../_data/growth-practices'
 import type { PersonalityTypeCode } from '../_data/personality-types'
-import { getPersonalityType, PERSONALITY_TYPES } from '../_data/personality-types'
+import { formatArchetypeName, getPersonalityType, PERSONALITY_TYPES } from '../_data/personality-types'
 import { getLeadingCharacterTraits, getProfileScale } from '../_lib/profile-sections'
 import { getQuizSignInHref } from '../_lib/quiz-navigation'
-import { buildResultReport } from '../_lib/result-report'
+import { buildResultReport, type ReportMethodology } from '../_lib/result-report'
 import { needsDarkReassurance, needsSafetyNet } from '../_lib/safety-net'
 import type { ScaleConfidence } from '../_lib/scoring-core'
 import { AchievementCard } from './achievement-card'
@@ -54,6 +54,7 @@ interface QuizResultsProps {
   canRepeatPortion?: boolean
   hasUnsavedResult?: boolean
   portion: QuizPortion
+  reportMethodology?: ReportMethodology
   onRestart: () => void | Promise<void>
   /** Продолжить с новыми вопросами (null если все пройдены) */
   onContinue?: () => void
@@ -127,6 +128,7 @@ export function QuizResults({
   canRepeatPortion = false,
   hasUnsavedResult = !isAuthenticated,
   portion,
+  reportMethodology,
   onRestart,
   onContinue,
   newAchievements,
@@ -192,11 +194,9 @@ export function QuizResults({
     () =>
       averagedScores
         ? PERSONALITY_TYPES.map((type) => {
-          const label = isRu ? type.label : type.labelEn
-          const archetype = isRu ? type.archetype : type.archetypeEn
           return {
             type: type.code,
-            label: `${label} ${archetype}`,
+            label: formatArchetypeName(type, isRu),
             clinicalLabel: isRu ? type.clinical : type.clinicalEn,
             value: getProfileScale(type.code, averagedScores).score,
           }
@@ -248,8 +248,7 @@ export function QuizResults({
                   ? (
                     <>
                       <Heading as="h3" size="md">
-                        {isRu ? leadingType.label : leadingType.labelEn}{' '}
-                        {isRu ? leadingType.archetype : leadingType.archetypeEn}
+                        {formatArchetypeName(leadingType, isRu)}
                       </Heading>
                       <Text fontSize="sm" mt="1" color="fg.muted">
                         {t('portionSummary.traitAnswers', { count: leadingAnswers })}
@@ -471,6 +470,7 @@ export function QuizResults({
             <ReportPrintControls
               id="session-result-report"
               source="session"
+              methodology={reportMethodology}
               scores={scores}
               confidence={confidence}
               relevantCounts={relevantCounts}
@@ -574,7 +574,7 @@ function LowConfidenceWarnings({
             borderStyle={confidence[type.code] === 'insufficient' ? 'dashed' : 'solid'}
           >
             <Text fontSize="xs" color={confidence[type.code] === 'insufficient' ? 'fg.muted' : 'warning.fg'}>
-              {isRu ? type.label : type.labelEn} {isRu ? type.archetype : type.archetypeEn}
+              {formatArchetypeName(type, isRu)}
             </Text>
           </Box>
         ))}

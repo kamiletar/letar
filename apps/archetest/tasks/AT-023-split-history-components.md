@@ -1,7 +1,7 @@
 ---
 id: AT-023
 title: Разделить шкалу времени и график шкалы в истории
-status: idea
+status: ready
 size: S
 area: results
 priority: 3
@@ -10,7 +10,7 @@ owner: ""
 stage: ""
 source: Ревью к завершению AT-021
 created: 2026-12-11
-updated: 2026-12-11
+updated: 2026-12-16
 ---
 
 ## Что и зачем

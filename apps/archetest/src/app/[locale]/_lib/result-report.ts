@@ -1,5 +1,10 @@
 import { getGrowthPractices } from '../_data/growth-practices'
-import { PERSONALITY_TYPES, type PersonalityTypeCode, replaceTypeCodes } from '../_data/personality-types'
+import {
+  formatArchetypeName,
+  PERSONALITY_TYPES,
+  type PersonalityTypeCode,
+  replaceTypeCodes,
+} from '../_data/personality-types'
 import { canInterpretProfileScale, getProfileScale, isFocusScale } from './profile-sections'
 import type { ScaleConfidence } from './scoring-core'
 
@@ -21,7 +26,7 @@ export function buildResultReport(
     const canInterpret = canInterpretProfileScale(scale)
     return {
       code: type.code,
-      label: `${isRu ? type.label : type.labelEn} ${isRu ? type.archetype : type.archetypeEn}`,
+      label: formatArchetypeName(type, isRu),
       clinical: showClinical ? (isRu ? type.clinical : type.clinicalEn) : null,
       description: isRu ? type.description : type.descriptionEn,
       whenHigh: canInterpret && !isFocusScale(type.code) && scale.score !== null && scale.score >= 40
@@ -40,3 +45,8 @@ export function buildResultReport(
 }
 
 export type ResultReportRow = ReturnType<typeof buildResultReport>[number]
+export interface ReportMethodology {
+  bankVersion: number
+  scoringVersion: number
+  calculatedAt?: string
+}

@@ -29,6 +29,11 @@ const allowedMatches = new Map([
   ['src/app/[locale]/layout.tsx', new Set(['#FAFAFA', '#18181B'])],
   // Класс 2 — satori (next/og ImageResponse): рендер без Chakra-провайдера.
   ['src/app/apple-icon.tsx', new Set(['#7C3AED', '#5B21B6'])],
+  // Класс 2 — @react-pdf/renderer рисует документ в воркере без CSS-переменных Chakra.
+  [
+    'src/app/[locale]/_lib/result-report-pdf.worker.tsx',
+    new Set(['#007d76', '#182338', '#2465a7', '#285676', '#465670', '#7e51aa', '#b05216', '#d5deeb', '#edf3f8']),
+  ],
   // Категориальная палитра данных: у каждой шкалы свой фиксированный цвет-идентичность (легенда,
   // серии графика динамики, рамка карточки). Идёт в `stroke` recharts — SVG-атрибут, который
   // токены Chakra не резолвит. Шкалы не образует и не переиспользуется вне справочника шкал.

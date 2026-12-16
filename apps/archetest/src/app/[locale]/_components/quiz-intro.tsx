@@ -9,18 +9,24 @@ import { LuChartNoAxesCombined, LuRadar, LuTrendingUp } from 'react-icons/lu'
 import { acceptDisclaimerAction } from '../_actions/disclaimer.action'
 import type { QuizProgress } from '../_actions/quiz.action'
 import { DISCLAIMER_CONSENT_KEY } from '../_data/disclaimer'
-import { PERSONALITY_TYPES } from '../_data/personality-types'
+import { formatArchetypeName, PERSONALITY_TYPES } from '../_data/personality-types'
 import { DisclaimerConsentCheckbox, DisclaimerSummary } from './disclaimer-consent'
 import { LegacyExpressResult } from './legacy-express-result'
 import { PersonalityRadarChart } from './personality-radar-chart'
 import { PracticeBookmark } from './practice-bookmark'
 import { PrintButton } from './print-button'
 import { ProfileDetails } from './profile-details'
+import { ReportPdfButton } from './report-pdf-button'
 import { ResultReport } from './result-report'
+import { ScoringUpdateNotice } from './scoring-update-notice'
 import { STICKY_BAR_BLEED } from './sticky-bar-bleed'
 
 interface QuizIntroProps {
   onStart: () => void
+  onRetrySave?: () => void
+  onAcknowledgeNotice?: () => Promise<boolean>
+  invalidDraft?: boolean
+  bankUnavailable?: boolean
   isAuthenticated: boolean
   userId?: string | null
   questionCount: number
@@ -76,6 +82,10 @@ function IntroResultExample() {
 
 export function QuizIntro({
   onStart,
+  onRetrySave,
+  onAcknowledgeNotice,
+  invalidDraft,
+  bankUnavailable,
   isAuthenticated,
   userId,
   questionCount,
@@ -137,11 +147,9 @@ export function QuizIntro({
       return undefined
     }
     return PERSONALITY_TYPES.map((type) => {
-      const label = isRu ? type.label : type.labelEn
-      const archetype = isRu ? type.archetype : type.archetypeEn
       return {
         type: type.code,
-        label: `${label} ${archetype}`,
+        label: formatArchetypeName(type, isRu),
         clinicalLabel: isRu ? type.clinical : type.clinicalEn,
         value: scoresSource[type.code] ?? 0,
       }
@@ -168,10 +176,25 @@ export function QuizIntro({
           <Box>
             <Heading as="h1" size="2xl">{t('intro.title')}</Heading>
             <Text mt="3" color="fg.muted">
-              {t(isAuthenticated ? 'intro.portion' : 'intro.guestPortion', { count: questionCount })}
+              {bankUnavailable
+                ? t('intro.bankUnavailable')
+                : t(isAuthenticated ? 'intro.portion' : 'intro.guestPortion', { count: questionCount })}
             </Text>
           </Box>
           <LegacyExpressResult isAuthenticated={isAuthenticated} />
+          {isAuthenticated && progress?.scoringNotice && onAcknowledgeNotice && (
+            <ScoringUpdateNotice
+              scales={progress.scoringNotice}
+              acknowledge={onAcknowledgeNotice}
+              onConfirmed={() => startButton.current?.focus()}
+            />
+          )}
+          {onRetrySave && (
+            <Button alignSelf="start" variant="outline" onClick={onRetrySave}>
+              {t('container.retry')}
+            </Button>
+          )}
+          {invalidDraft && <Text role="status" color="fg.muted">{t('intro.invalidDraft')}</Text>}
 
           {/* Прогресс (для пользователей с историей) */}
           {hasProgress && (
@@ -258,10 +281,14 @@ export function QuizIntro({
               )}
               {progress?.cumulativeScores && (
                 <>
-                  <PrintButton reportId="cumulative-result-report" />
+                  <HStack gap="3" flexWrap="wrap">
+                    <ReportPdfButton reportId="cumulative-result-report" minH="44px" />
+                    <PrintButton reportId="cumulative-result-report" minH="44px" />
+                  </HStack>
                   <ResultReport
                     id="cumulative-result-report"
                     source="cumulative"
+                    methodology={progress.reportMethodology}
                     scores={progress.cumulativeScores.normalized}
                     confidence={progress.cumulativeScores.confidence}
                     relevantCounts={progress.cumulativeScores.relevantCounts}
@@ -294,7 +321,15 @@ export function QuizIntro({
               onClick={onStart}
               disabled={!disclaimerAccepted}
             >
-              {hasProgress ? t('intro.continue') : t('start')}
+              {bankUnavailable
+                ? t('intro.retryBank')
+                : invalidDraft
+                ? t('intro.discardDraft')
+                : progress?.hasOnlyUpdatedQuestions
+                ? t('intro.answerUpdated')
+                : hasProgress
+                ? t('intro.continue')
+                : t('start')}
             </Button>
             {(hasCumulativeScores || isAuthenticated) && (
               <Button

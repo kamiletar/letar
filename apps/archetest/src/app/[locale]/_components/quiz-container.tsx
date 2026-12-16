@@ -5,14 +5,28 @@ import { Button, Container, Heading, Text, VStack } from '@chakra-ui/react'
 import { useLocale, useTranslations } from 'next-intl'
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
 import type { QuizProgress, QuizQuestionDTO } from '../_actions/quiz.action'
-import { getRandomQuestionsAction, submitQuizAction } from '../_actions/quiz.action'
+import { acknowledgeScoringNoticeAction, getRandomQuestionsAction, submitQuizAction } from '../_actions/quiz.action'
 import { ACHIEVEMENTS_MAP } from '../_data/achievements'
 import { DISCLAIMER_CONSENT_KEY } from '../_data/disclaimer'
 import type { PersonalityTypeCode } from '../_data/personality-types'
 import { QUESTION_BANK_VERSION } from '../_data/question-bank-version'
 import { computeClientRelevantCounts, computeClientScores } from '../_lib/client-scoring'
-import { clearQuizDraft, type QuizDraft, readQuizDraft, restoreQuizDraft, saveQuizDraft } from '../_lib/quiz-draft'
-import { clearLegacyExpressResult, clearPendingQuiz, readPendingQuiz, savePendingQuiz } from '../_lib/quiz-pending'
+import {
+  clearQuizDraft,
+  hasInvalidQuizDraft,
+  type QuizDraft,
+  readQuizDraft,
+  restoreQuizDraft,
+  saveQuizDraft,
+} from '../_lib/quiz-draft'
+import {
+  clearLegacyExpressResult,
+  clearPendingQuiz,
+  type PendingQuiz,
+  readPendingQuiz,
+  savePendingQuiz,
+} from '../_lib/quiz-pending'
+import type { ReportMethodology } from '../_lib/result-report'
 import type { ScaleConfidence } from '../_lib/scoring-core'
 import { shuffleWithSeed } from '../_lib/seeded-shuffle'
 import type { MoodValue } from './mood-check-in'
@@ -30,6 +44,7 @@ type QuizState = 'intro' | 'guidance' | 'mood' | 'quiz' | 'paused' | 'submitting
 
 interface QuizContainerProps {
   questions: QuizQuestionDTO[]
+  initialBankUnavailable?: boolean
   isAuthenticated: boolean
   userId?: string | null
   initialProgress: QuizProgress | null
@@ -39,6 +54,7 @@ interface QuizContainerProps {
 
 export function QuizContainer({
   questions,
+  initialBankUnavailable = false,
   isAuthenticated,
   userId = null,
   initialProgress,
@@ -76,6 +92,7 @@ export function QuizContainer({
     initialProgress?.averagedScores ?? null,
   )
   const [submitError, setSubmitError] = useState<string | null>(null)
+  const [reportMethodology, setReportMethodology] = useState<ReportMethodology>()
   const [newAchievements, setNewAchievements] = useState<string[]>([])
   const [rankInfo, setRankInfo] = useState<{ rankCode: string; xp: number } | null>(null)
   /** Вошла ли последняя сессия в XP (5.9.3: XP-гранула — сутки); undefined до первого сабмита */
@@ -84,10 +101,13 @@ export function QuizContainer({
   const [progress, setProgress] = useState<QuizProgress | null>(initialProgress)
   /** Текущие вопросы (могут подгружаться при «продолжить») */
   const [currentQuestions, setCurrentQuestions] = useState<QuizQuestionDTO[]>(questions)
+  const bankVersion = useRef<QuizDraft['bankVersion']>(QUESTION_BANK_VERSION)
+  const [invalidDraft, setInvalidDraft] = useState(false)
+  const [bankUnavailable, setBankUnavailable] = useState(initialBankUnavailable)
 
   const persistDraft = useCallback((changes: Partial<QuizDraft> = {}) => {
     return saveQuizDraft('full', userId, {
-      bankVersion: QUESTION_BANK_VERSION,
+      bankVersion: bankVersion.current,
       seed,
       phase: state === 'guidance' ? 'guidance' : state === 'mood' ? 'mood' : 'quiz',
       questions: currentQuestions,
@@ -101,6 +121,7 @@ export function QuizContainer({
   }, [userId, seed, state, currentQuestions, currentIndex, autoAdvance, answers, skipped, mood])
 
   const applyDraft = useCallback((draft: QuizDraft) => {
+    bankVersion.current = draft.bankVersion
     setCurrentQuestions(draft.questions)
     setSeed(draft.seed)
     setCurrentIndex(draft.currentIndex)
@@ -151,7 +172,68 @@ export function QuizContainer({
     [isRu],
   )
 
-  const handleStart = useCallback((startingQuestions = currentQuestions, confirmedRepeat = false) => {
+  const pendingSubmission = useRef<PendingQuiz | null>(null)
+  const submitPending = useCallback(async (pending: PendingQuiz, failureState: 'intro' | 'results') => {
+    pendingSubmission.current = pending
+    setState('submitting')
+    try {
+      const { data, error } = await submitQuizAction({
+        seed: pending.seed,
+        mode: pending.mode,
+        bankVersion: pending.bankVersion ?? 3,
+        ownerId: pending.userId ?? undefined,
+        answers: pending.answers,
+        skipped: pending.skipped,
+        moodValence: pending.mood?.valence,
+        moodEnergy: pending.mood?.energy,
+        locale: pending.locale,
+      })
+      if (error || !data) {
+        setSubmitError(error ?? 'network_error')
+        setState(failureState)
+        return
+      }
+
+      clearPendingQuiz(pending.mode, pending.seed, pending.userId ?? null)
+      if (pending.mode === 'express') { clearLegacyExpressResult(pending.seed) }
+      if (readQuizDraft(pending.mode, pending.userId ?? null)?.seed === pending.seed) {
+        clearQuizDraft(pending.mode, pending.userId ?? null)
+      }
+      pendingSubmission.current = null
+      setScores(data.scores.normalized)
+      setReportMethodology(data.reportMethodology)
+      setConfidence(data.scores.confidence)
+      setRelevantCounts(data.scores.relevantCounts)
+      setAveragedScores(data.averagedScores)
+      setNewAchievements(data.newAchievements)
+      setRankInfo(data.rankInfo)
+      setXpCountedToday(data.xpCountedToday)
+      const nextProgress = data.progress
+      if (nextProgress) {
+        setProgress((prev) => ({
+          ...nextProgress,
+          scoringNotice: prev?.scoringNotice,
+          reportMethodology: prev?.reportMethodology,
+          totalSkipped: nextProgress.totalSkipped ?? prev?.totalSkipped ?? 0,
+          cumulativeScores: prev?.cumulativeScores ?? null,
+          averagedScores: data.averagedScores,
+        }))
+      }
+      showAchievementToasts(data.newAchievements)
+      setSubmitError(null)
+      setState('results')
+    } catch {
+      setSubmitError('network_error')
+      setState(failureState)
+    }
+  }, [showAchievementToasts])
+
+  const handleStart = useCallback((
+    startingQuestions = questions,
+    confirmedRepeat = false,
+    version: QuizDraft['bankVersion'] = QUESTION_BANK_VERSION,
+  ) => {
+    bankVersion.current = version
     const clockSeed = Date.now() % 2_000_000_000 || 1
     const newSeed = clockSeed === seed ? clockSeed + 1 : clockSeed
     const returning = confirmedRepeat || (progress?.sessionsCount ?? 0) > 0
@@ -183,7 +265,7 @@ export function QuizContainer({
     setRankInfo(null)
     setXpCountedToday(undefined)
     setState(phase)
-  }, [currentQuestions, persistDraft, progress?.sessionsCount, seed])
+  }, [questions, persistDraft, progress?.sessionsCount, seed])
 
   // Проверяем pending данные из sessionStorage при маунте
   const hasProcessedPending = useRef(false)
@@ -204,7 +286,12 @@ export function QuizContainer({
     }
 
     if (!pending) {
-      if (window.location.hash === '#quiz-guidance') {
+      if (hasInvalidQuizDraft('full', userId)) {
+        // oxlint-disable-next-line react/set-state-in-effect -- чтение сохранённого черновика после гидратации
+        setInvalidDraft(true)
+        return
+      }
+      if (!initialBankUnavailable && window.location.hash === '#quiz-guidance') {
         let accepted = !!initialDisclaimerAccepted
         try {
           accepted ||= localStorage.getItem(DISCLAIMER_CONSENT_KEY) === '1'
@@ -217,6 +304,8 @@ export function QuizContainer({
     if (!isAuthenticated && (pendingMode !== 'full' || !pending.previewScores)) { return }
 
     // Восстанавливаем и сам результат, и исходные ответы для ручного повтора при сбое сети.
+    bankVersion.current = pending.bankVersion ?? 3
+    setReportMethodology({ bankVersion: bankVersion.current, scoringVersion: 2, calculatedAt: pending.calculatedAt })
     setSeed(pending.seed)
     setAnswers(new Map(pending.answers.map((answer) => [answer.questionId, answer.selectedOption])))
     setSkipped(new Set(pending.skipped))
@@ -228,52 +317,18 @@ export function QuizContainer({
       return
     }
     // После первого входа очередь принадлежит этому аккаунту, даже если отправка не удалась.
-    savePendingQuiz({ ...pending, userId })
-
-    // Автосабмит pending данных с сервера — легитимная синхронизация с внешней
-    // системой (sessionStorage + сетевой запрос), не производное от пропсов значение
-    // oxlint-disable-next-line react/set-state-in-effect -- см. комментарий выше
-    setState('submitting')
-    submitQuizAction({
-      seed: pending.seed,
-      answers: pending.answers,
-      skipped: pending.skipped ?? [],
-      moodValence: pending.mood?.valence,
-      moodEnergy: pending.mood?.energy,
-      locale: pending.locale,
-    }).then((result) => {
-      if (result.error || !result.data) {
-        setSubmitError(result.error ?? 'network_error')
-        setState(pending.previewScores ? 'results' : 'intro')
-        return
-      }
-      if (result.data) {
-        clearPendingQuiz(pendingMode, pending.seed, userId)
-        if (pendingMode === 'express') { clearLegacyExpressResult(pending.seed) }
-        if (readQuizDraft(pendingMode, userId)?.seed === pending.seed) { clearQuizDraft(pendingMode, userId) }
-        setScores(result.data.scores.normalized)
-        setConfidence(result.data.scores.confidence)
-        setRelevantCounts(result.data.scores.relevantCounts)
-        setAveragedScores(result.data.averagedScores)
-        setNewAchievements(result.data.newAchievements)
-        setRankInfo(result.data.rankInfo)
-        setXpCountedToday(result.data.xpCountedToday)
-        if (result.data.progress) {
-          setProgress((prev) => ({
-            ...result.data!.progress!,
-            totalSkipped: prev?.totalSkipped ?? 0,
-            cumulativeScores: prev?.cumulativeScores ?? null,
-            averagedScores: result.data!.averagedScores,
-          }))
-        }
-        showAchievementToasts(result.data.newAchievements)
-        setState('results')
-      }
-    }).catch(() => {
-      setSubmitError('network_error')
-      setState(pending.previewScores ? 'results' : 'intro')
-    })
-  }, [isAuthenticated, userId, showAchievementToasts, applyDraft, initialDisclaimerAccepted, handleStart])
+    const ownedPending = { ...pending, userId }
+    savePendingQuiz(ownedPending)
+    void submitPending(ownedPending, pending.previewScores ? 'results' : 'intro')
+  }, [
+    isAuthenticated,
+    userId,
+    submitPending,
+    applyDraft,
+    initialBankUnavailable,
+    initialDisclaimerAccepted,
+    handleStart,
+  ])
 
   // Mood check-in завершён (выбор или пропуск) — переходим к вопросам
   const handleMoodDone = useCallback((value: MoodValue | null) => {
@@ -366,10 +421,13 @@ export function QuizContainer({
     const clientRelevantCounts = computeClientRelevantCounts(answers, currentQuestions)
     setRelevantCounts(clientRelevantCounts)
     // Очередь отправки создаётся только при явном завершении, отдельно от черновика.
-    savePendingQuiz({
+    const calculatedAt = new Date().toISOString()
+    const completed: PendingQuiz = {
       completed: true,
       userId,
       mode: 'full',
+      bankVersion: bankVersion.current,
+      calculatedAt,
       seed,
       answers: answersArray,
       skipped: completedSkipped,
@@ -377,63 +435,19 @@ export function QuizContainer({
       locale: sessionLocale,
       previewScores: clientScores,
       previewRelevantCounts: clientRelevantCounts,
+    }
+    savePendingQuiz(completed)
+    setReportMethodology({
+      bankVersion: bankVersion.current,
+      scoringVersion: 2,
+      calculatedAt,
     })
+    setScores(clientScores)
 
     if (isAuthenticated) {
-      // Показать результаты сразу (client-side)
-      setScores(clientScores)
-      setState('submitting')
-
-      try {
-        // Сабмит на сервер (авторитетный подсчёт) — с пропущенными
-        const result = await submitQuizAction({
-          seed,
-          answers: answersArray,
-          skipped: completedSkipped,
-          moodValence: mood?.valence,
-          moodEnergy: mood?.energy,
-          locale: sessionLocale,
-        })
-        if (result.error || !result.data) {
-          setSubmitError(result.error ?? 'network_error')
-          setState('results') // Показываем client-side результаты
-          return
-        }
-        if (result.data) {
-          clearPendingQuiz('full', seed, userId)
-          if (readQuizDraft('full', userId)?.seed === seed) { clearQuizDraft('full', userId) }
-          setScores(result.data.scores.normalized)
-          setConfidence(result.data.scores.confidence)
-          setRelevantCounts(result.data.scores.relevantCounts)
-          setAveragedScores(result.data.averagedScores)
-          setNewAchievements(result.data.newAchievements)
-          setRankInfo(result.data.rankInfo)
-          setXpCountedToday(result.data.xpCountedToday)
-          // Обновляем прогресс
-          if (result.data.progress) {
-            setProgress((prev) => ({
-              totalAnswered: result.data!.progress!.totalAnswered,
-              totalSkipped: prev?.totalSkipped ?? 0,
-              totalQuestions: result.data!.progress!.totalQuestions,
-              coveragePercent: result.data!.progress!.coveragePercent,
-              availableCount: result.data!.progress!.availableCount,
-              sessionsCount: result.data!.progress!.sessionsCount,
-              cumulativeScores: prev?.cumulativeScores ?? null,
-              averagedScores: result.data!.averagedScores,
-            }))
-          }
-          showAchievementToasts(result.data.newAchievements)
-          setState('results')
-        }
-      } catch {
-        // Сетевая ошибка или 404 (после деплоя) — показываем client-side результаты
-        // Ответы остаются в sessionStorage для повторной отправки
-        setSubmitError('network_error')
-        setState('results')
-      }
+      await submitPending(completed, 'results')
     } else {
       // Гость: показываем client-side результаты, сохраняем ответы для автосабмита после логина
-      setScores(clientScores)
       clearQuizDraft('full', userId)
       setState('results')
     }
@@ -445,7 +459,7 @@ export function QuizContainer({
     currentQuestions,
     mood,
     sessionLocale,
-    showAchievementToasts,
+    submitPending,
     userId,
   ])
 
@@ -486,6 +500,7 @@ export function QuizContainer({
         return
       }
       setCurrentQuestions(newQuestions)
+      bankVersion.current = QUESTION_BANK_VERSION
       const newSeed = Date.now() % 2_000_000_000 || 1
       persistDraft({
         questions: newQuestions,
@@ -525,6 +540,8 @@ export function QuizContainer({
     if (readQuizDraft('full', userId)?.seed === seed) { clearQuizDraft('full', userId) }
     if (!preservePending) { clearPendingQuiz('full', seed, userId) }
     setState('intro')
+    setCurrentQuestions(questions)
+    bankVersion.current = QUESTION_BANK_VERSION
     setCurrentIndex(0)
     setAnswers(new Map())
     setSkipped(new Set())
@@ -539,7 +556,7 @@ export function QuizContainer({
     setNewAchievements([])
     setRankInfo(null)
     setXpCountedToday(undefined)
-  }, [seed, userId])
+  }, [questions, seed, userId])
 
   const handleRestartAttempt = useCallback(async () => {
     try {
@@ -550,9 +567,10 @@ export function QuizContainer({
       }
 
       const otherDraft = readQuizDraft('full', userId)
+      const repeatVersion = canRepeatPortion ? bankVersion.current : QUESTION_BANK_VERSION
       handleReturnToIntro()
       if (otherDraft && otherDraft.seed !== seed) { applyDraft(otherDraft) }
-      else { handleStart(newQuestions, true) }
+      else { handleStart(newQuestions, true, repeatVersion) }
     } catch {
       toaster.error({ title: tc('loadErrorTitle'), description: tc('loadErrorText') })
     }
@@ -564,7 +582,41 @@ export function QuizContainer({
   if (state === 'intro') {
     return (
       <QuizIntro
-        onStart={() => handleStart()}
+        bankUnavailable={bankUnavailable}
+        onAcknowledgeNotice={async () => {
+          const acknowledged = await acknowledgeScoringNoticeAction()
+          if (acknowledged) { setProgress((current) => current ? { ...current, scoringNotice: [] } : null) }
+          return acknowledged
+        }}
+        onRetrySave={submitError && isAuthenticated
+          ? () => {
+            const pending = pendingSubmission.current
+            if (pending) { void submitPending(pending, 'intro') }
+          }
+          : undefined}
+        onStart={async () => {
+          let startingQuestions = currentQuestions
+          if (bankUnavailable || startingQuestions.length === 0) {
+            try {
+              startingQuestions = await getRandomQuestionsAction(50)
+              if (!startingQuestions.length) { return }
+              setBankUnavailable(false)
+              if (invalidDraft) {
+                setCurrentQuestions(startingQuestions)
+                return
+              }
+            } catch {
+              toaster.error({ title: tc('loadErrorTitle'), description: tc('loadErrorText') })
+              return
+            }
+          }
+          if (invalidDraft) {
+            clearQuizDraft('full', userId)
+            setInvalidDraft(false)
+          }
+          handleStart(startingQuestions)
+        }}
+        invalidDraft={invalidDraft}
         isAuthenticated={isAuthenticated}
         userId={userId}
         questionCount={currentQuestions.length}
@@ -725,55 +777,10 @@ export function QuizContainer({
                 variant="outline"
                 colorPalette="red"
                 loading={false}
-                onClick={async () => {
-                  setState('submitting')
-                  try {
-                    const answersArray = Array.from(answers.entries()).map(([questionId, selectedOption]) => ({
-                      questionId,
-                      selectedOption,
-                    }))
-                    const result = await submitQuizAction({
-                      seed,
-                      answers: answersArray,
-                      skipped: Array.from(skipped),
-                      moodValence: mood?.valence,
-                      moodEnergy: mood?.energy,
-                      locale: sessionLocale,
-                    })
-                    if (result.error || !result.data) {
-                      setSubmitError(result.error ?? 'network_error')
-                      setState('results')
-                      return
-                    }
-                    if (result.data) {
-                      clearPendingQuiz('full', seed, userId)
-                      if (readQuizDraft('full', userId)?.seed === seed) { clearQuizDraft('full', userId) }
-                      setScores(result.data.scores.normalized)
-                      setConfidence(result.data.scores.confidence)
-                      setRelevantCounts(result.data.scores.relevantCounts)
-                      setAveragedScores(result.data.averagedScores)
-                      setNewAchievements(result.data.newAchievements)
-                      setRankInfo(result.data.rankInfo)
-                      setXpCountedToday(result.data.xpCountedToday)
-                      if (result.data.progress) {
-                        setProgress((prev) => ({
-                          totalAnswered: result.data!.progress!.totalAnswered,
-                          totalSkipped: prev?.totalSkipped ?? 0,
-                          totalQuestions: result.data!.progress!.totalQuestions,
-                          coveragePercent: result.data!.progress!.coveragePercent,
-                          availableCount: result.data!.progress!.availableCount,
-                          sessionsCount: result.data!.progress!.sessionsCount,
-                          cumulativeScores: prev?.cumulativeScores ?? null,
-                          averagedScores: result.data!.averagedScores,
-                        }))
-                      }
-                      showAchievementToasts(result.data.newAchievements)
-                      setSubmitError(null)
-                      setState('results')
-                    }
-                  } catch {
-                    setSubmitError('network_error')
-                    setState('results')
+                onClick={() => {
+                  const pending = pendingSubmission.current
+                  if (pending && pending.userId === userId && pending.seed === seed) {
+                    void submitPending(pending, 'results')
                   }
                 }}
               >
@@ -791,6 +798,7 @@ export function QuizContainer({
           userId={userId}
           canRepeatPortion={canRepeatPortion}
           hasUnsavedResult={!isAuthenticated || !!submitError}
+          reportMethodology={reportMethodology}
           portion={{
             answered: answers.size,
             skipped: skipped.size,

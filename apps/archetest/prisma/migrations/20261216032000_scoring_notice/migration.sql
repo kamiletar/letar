@@ -1,0 +1,1 @@
+ALTER TABLE "User" ADD COLUMN "scoringNoticeVersion" INTEGER NOT NULL DEFAULT 0;

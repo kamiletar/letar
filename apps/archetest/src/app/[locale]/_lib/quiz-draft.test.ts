@@ -28,6 +28,23 @@ const draft: QuizDraft = {
 beforeEach(() => localStorage.clear())
 
 describe('Локальный черновик квиза', () => {
+  it.each([3, 4] as const)('сохраняет исходную версию банка %i при переносе в аккаунт', (bankVersion) => {
+    saveQuizDraft('full', null, { ...draft, bankVersion })
+    expect(restoreQuizDraft('full', 'owner')).toEqual({ ...draft, bankVersion })
+  })
+
+  it('не замещает неизвестную версию гостевым черновиком без явного сброса', () => {
+    const key = quizDraftKey('full', 'owner')
+    const previous = JSON.stringify({ ...draft, bankVersion: 9 })
+    localStorage.setItem(key, previous)
+    saveQuizDraft('full', null, draft)
+    expect(restoreQuizDraft('full', 'owner')).toBeNull()
+    expect(saveQuizDraft('full', 'owner', draft)).toBe(false)
+    expect(localStorage.getItem(key)).toBe(previous)
+    expect(readQuizDraft('full', null)).toEqual(draft)
+    clearQuizDraft('full', 'owner')
+    expect(saveQuizDraft('full', 'owner', draft)).toBe(true)
+  })
   it('сохраняет ручной переход вместе с ответами, старый черновик читается без поля', () => {
     saveQuizDraft('full', null, { ...draft, autoAdvance: false })
     expect(readQuizDraft('full', null)).toEqual({ ...draft, autoAdvance: false })

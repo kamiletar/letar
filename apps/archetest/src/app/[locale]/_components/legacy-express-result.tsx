@@ -34,6 +34,8 @@ export function LegacyExpressResult({ isAuthenticated }: { isAuthenticated: bool
     try {
       const submission = await submitQuizAction({
         seed: current.seed,
+        mode: 'express',
+        bankVersion: current.bankVersion ?? 3,
         answers: current.answers,
         locale,
       })

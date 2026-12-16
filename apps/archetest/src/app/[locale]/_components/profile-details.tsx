@@ -7,9 +7,9 @@ import { Fragment, type Ref, useMemo } from 'react'
 import { LuCircleCheck, LuTriangleAlert } from 'react-icons/lu'
 import type { PersonalityTypeCode } from '../_data/personality-types'
 import {
+  formatArchetypeName,
   getPersonalityType,
   HEXAGRAM_SCALE_CODES,
-  PERSONALITY_TYPES,
   replaceTypeCodes,
 } from '../_data/personality-types'
 import { getInteraction, getMoodModifier } from '../_data/type-interactions'
@@ -145,12 +145,8 @@ export function ProfileDetails(
               if (!interaction) {
                 return null
               }
-              const label1 = `${isRu ? top3[0].label : top3[0].labelEn} ${
-                isRu ? top3[0].archetype : top3[0].archetypeEn
-              }`
-              const label2 = `${isRu ? top3[1].label : top3[1].labelEn} ${
-                isRu ? top3[1].archetype : top3[1].archetypeEn
-              }`
+              const label1 = formatArchetypeName(top3[0], isRu)
+              const label2 = formatArchetypeName(top3[1], isRu)
               return (
                 <Card.Root w="100%" variant="outline">
                   <Card.Body>
@@ -229,15 +225,12 @@ export function ProfileDetails(
             if (!mod) {
               return null
             }
-            const type = PERSONALITY_TYPES.find((t) => t.code === code)
+            const type = getPersonalityType(code)
             return (
               <Card.Root key={code} w="100%" variant="outline" borderColor="orange.300">
                 <Card.Body>
                   <Heading size="sm" mb={2}>
-                    {t('ifPronounced', {
-                      label: (isRu ? type?.label : type?.labelEn) ?? code,
-                      archetype: (isRu ? type?.archetype : type?.archetypeEn) ?? '',
-                    })}
+                    {t('ifPronounced', { name: formatArchetypeName(type, isRu) })}
                   </Heading>
                   <ProfileDisclosure compact={compact}>
                     <VStack align="start" gap={2}>

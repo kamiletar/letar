@@ -5,6 +5,7 @@ import { useLocale, useTranslations } from 'next-intl'
 import { useState } from 'react'
 import { createPortal } from 'react-dom'
 import { EXPERIMENTAL_SCALES, type PersonalityTypeCode, type ScaleCode } from '../_data/personality-types'
+import { QUESTION_BANK_VERSION } from '../_data/question-bank-version'
 import {
   ATTENTION_CODES,
   AUDHD_SOURCE_URL,
@@ -15,7 +16,13 @@ import {
   PROFILE_SECTIONS,
 } from '../_lib/profile-sections'
 import { groupRadarAxes, radarSectorArc } from '../_lib/radar-sectors'
-import { buildResultReport, type ResultReportInput, type ResultReportRow } from '../_lib/result-report'
+import {
+  buildResultReport,
+  type ReportMethodology,
+  type ResultReportInput,
+  type ResultReportRow,
+} from '../_lib/result-report'
+import { SCORING_VERSION } from '../_lib/scoring-core'
 import { RadarSectorLegend } from './radar-sectors'
 import './result-report.css'
 
@@ -24,6 +31,7 @@ interface ResultReportProps extends Omit<ResultReportInput, 'locale'> {
   source: 'session' | 'cumulative'
   format?: 'full' | 'brief'
   subject?: string
+  methodology?: ReportMethodology
   /** Экспериментальный блок — только для кабинета, в прежних границах доступа. */
   experimentalScores?: Partial<Record<ScaleCode, number>> | null
   experimentalCounts?: Partial<Record<ScaleCode, number>> | null
@@ -31,7 +39,8 @@ interface ResultReportProps extends Omit<ResultReportInput, 'locale'> {
 
 /** Полный отчёт лежит вне экранных контейнеров: их overflow и скрытые вкладки не обрезают PDF. */
 export function ResultReport(
-  { id, source, format = 'full', subject, experimentalScores, experimentalCounts, ...input }: ResultReportProps,
+  { id, source, format = 'full', subject, methodology, experimentalScores, experimentalCounts, ...input }:
+    ResultReportProps,
 ) {
   const locale = useLocale()
   const t = useTranslations('resultReport')
@@ -42,8 +51,17 @@ export function ResultReport(
   if (!hydrated) {
     return null
   }
+  const calculatedAt = methodology?.calculatedAt ? new Date(methodology.calculatedAt) : createdAt
+  const metadataLine = t('methodology', {
+    date: new Intl.DateTimeFormat(locale, { dateStyle: 'long' }).format(calculatedAt),
+    bank: methodology?.bankVersion ?? QUESTION_BANK_VERSION,
+    scoring: methodology?.scoringVersion ?? SCORING_VERSION,
+  })
   if (format === 'brief') {
-    return createPortal(<BriefReport id={id} source={source} createdAt={createdAt} input={input} />, document.body)
+    return createPortal(
+      <BriefReport id={id} source={source} metadataLine={metadataLine} input={input} />,
+      document.body,
+    )
   }
   const rows = buildResultReport({ ...input, locale })
   const rowsByCode = new Map(rows.map((row) => [row.code, row]))
@@ -107,7 +125,7 @@ export function ResultReport(
         <p className="report-brand">ARCHETEST · {t('source.' + source)}</p>
         <h1>{t('title')}</h1>
         {subject && <p className="report-subject">{subject}</p>}
-        <p>{t('created', { date: new Intl.DateTimeFormat(locale, { dateStyle: 'long' }).format(createdAt) })}</p>
+        <p data-report-methodology="">{metadataLine}</p>
         <p>{sections('scoreMeaning')}</p>
         <p>{t('limits')}</p>
         <p className="report-note">{t('countsNote')}</p>
@@ -210,10 +228,10 @@ export function ResultReport(
   )
 }
 
-function BriefReport({ id, source, createdAt, input }: {
+function BriefReport({ id, source, metadataLine, input }: {
   id: string
   source: ResultReportProps['source']
-  createdAt: Date
+  metadataLine: string
   input: Omit<ResultReportInput, 'locale'>
 }) {
   const locale = useLocale()
@@ -226,11 +244,11 @@ function BriefReport({ id, source, createdAt, input }: {
 
   return (
     <article id={id} data-result-report="" data-report-format="brief" className="result-report" lang={locale}>
-      <header className="report-cover">
+      <div className="report-cover">
         <p className="report-brand">ARCHETEST · {t(`source.${source}`)}</p>
         <h1>{t('briefTitle')}</h1>
-        <p>{t('created', { date: new Intl.DateTimeFormat(locale, { dateStyle: 'long' }).format(createdAt) })}</p>
-      </header>
+        <p data-report-methodology="">{metadataLine}</p>
+      </div>
       {leading.length > 0
         ? (
           <section>

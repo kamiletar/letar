@@ -1,16 +1,17 @@
 ---
 id: AT-017
 title: Маркер суицидального риска (клиническая задача)
-status: idea
+status: blocked
 size: M
 area: clinical
 priority: 4
-blocked_by: []
+blocked_by:
+  - "clinical: нужен клинический консультант"
 owner: ""
 stage: ""
 source: PLAN.md «Открытые задачи», «Маркер суицидального риска»
 created: 2026-10-22
-updated: 2026-10-22
+updated: 2026-12-16
 ---
 
 ## Что и зачем

@@ -66,7 +66,7 @@ export function DevelopmentalProfileCard({
   const practices = getGrowthPractices(code)
 
   const label = isRu ? type.label : type.labelEn
-  const archetype = isRu ? type.archetype : type.archetypeEn
+  const archetype = isRu ? type.archetype.toLowerCase() : type.archetypeEn
   const trap = isRu ? type.whenHigh : type.whenHighEn
   const superpower = profile
     ? replaceTypeCodes(isRu ? profile.text : profile.textEn || profile.text, isRu, showClinical)

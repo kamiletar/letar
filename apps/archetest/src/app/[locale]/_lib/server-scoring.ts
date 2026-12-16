@@ -1,0 +1,82 @@
+import type { getEnhancedPrisma } from '@/lib/db'
+import { bankV4Replacements, getBankSlot } from '../_data/bank-v4/registry'
+import { appendCumulativeAnswer, type CumulativeAnswer } from './cumulative-answers'
+import {
+  type AnsweredQuestionInput,
+  BANK_V4_SCORING_DATA_V2,
+  computeScoresCore,
+  type QuizOptionData,
+  type ScoringData,
+} from './scoring-core'
+
+type ScoringDb = ReturnType<typeof getEnhancedPrisma>
+
+type StoredProfileAnswer = { questionId: string | null; selectedOption: number }
+type ProfileQuestion = Omit<CumulativeAnswer, 'selectedOption'>
+
+export function scoreCumulativeAnswers(
+  answers: readonly StoredProfileAnswer[],
+  questions: ReadonlyMap<string, ProfileQuestion>,
+  data?: ScoringData,
+) {
+  const latest = new Map<string, CumulativeAnswer>()
+  for (const { questionId, selectedOption } of answers) {
+    const question = questionId ? questions.get(questionId) : undefined
+    if (question) { appendCumulativeAnswer(latest, question, selectedOption) }
+  }
+  return { totalAnswered: latest.size, scores: latest.size ? computeScoresCore([...latest.values()], data) : null }
+}
+
+/** Авторитетный подсчёт по сохранённым ключам вопросов. */
+const replacedOriginals = new Set(bankV4Replacements.map(({ originalId }) => originalId))
+
+export async function calculateScores(
+  answers: { questionId: string; selectedOption: number }[],
+  db: ScoringDb,
+  skipped: string[],
+  bankVersion: 3 | 4,
+) {
+  const ids = [...answers.map(({ questionId }) => questionId), ...skipped]
+  if (new Set(ids).size !== ids.length) { return null }
+  if (ids.some((id) => bankVersion === 3 ? getBankSlot(id) !== id : replacedOriginals.has(id))) { return null }
+  const questions = await db.quizQuestion.findMany({
+    where: { id: { in: ids } },
+    select: { id: true, sortOrder: true, options: true },
+  })
+  if (questions.length !== ids.length) { return null }
+  const questionsById = new Map(
+    questions.map((q) => [q.id, { options: JSON.parse(q.options) as QuizOptionData[], sortOrder: q.sortOrder }]),
+  )
+  const answered: AnsweredQuestionInput[] = []
+  for (const { questionId, selectedOption } of answers) {
+    const question = questionsById.get(questionId)
+    if (!question?.options[selectedOption]) { return null }
+    answered.push({ ...question, selectedOption })
+  }
+  return computeScoresCore(answered, bankVersion === 4 ? BANK_V4_SCORING_DATA_V2 : undefined)
+}
+
+export async function readProfileInputs(db: ScoringDb, userId: string, beforeBank?: number) {
+  const records = await db.quizAnswer.findMany({
+    where: { session: { userId, ...(beforeBank === undefined ? {} : { questionBankVersion: { lt: beforeBank } }) } },
+    orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+    select: {
+      questionId: true,
+      question: { select: { id: true, sortOrder: true, options: true } },
+      selectedOption: true,
+    },
+  })
+  const questions = new Map<string, ProfileQuestion>()
+  for (const { question } of records) {
+    if (question && !questions.has(question.id)) {
+      questions.set(question.id, { ...question, options: JSON.parse(question.options) as QuizOptionData[] })
+    }
+  }
+  return { answers: records, questions }
+}
+
+/** Один снимок для экрана, отчёта и API. Повторный ответ заменяет предыдущий. */
+export async function readCumulativeProfile(db: ScoringDb, userId: string, data?: ScoringData) {
+  const { answers, questions } = await readProfileInputs(db, userId)
+  return scoreCumulativeAnswers(answers, questions, data)
+}

@@ -31,7 +31,7 @@ describe('подготовленные пакеты: подключение и �
       expect(maxData.per_question_max[key]).toEqual({ [code]: 3 })
     }
     expect(counts).toEqual(expected)
-    expect(QUESTION_BANK_VERSION).toBe(3)
+    expect(QUESTION_BANK_VERSION).toBe(4)
   })
 
   it('новые шкалы доступны в общем профиле без беты и не меняют баллы старых', () => {

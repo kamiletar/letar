@@ -2,13 +2,20 @@
 
 import { getDbUser, getSession } from '@/lib/auth'
 import { getEnhancedPrisma } from '@/lib/db'
+import { createHash } from 'node:crypto'
 import { z } from 'zod/v4'
+import { matchesActiveBankV4 } from '../_data/bank-v4/registry'
 import type { PersonalityTypeCode } from '../_data/personality-types'
 import { ALL_SCALE_CODES } from '../_data/personality-types'
-import { QUESTION_BANK_VERSION } from '../_data/question-bank-version'
-import { isValidityQuestion, VALIDITY_CHECKS, VALIDITY_PER_SESSION } from '../_data/validity-checks'
-import type { AnsweredQuestionInput, QuizOptionData, QuizScores } from '../_lib/scoring-core'
-import { computeActualMax, computeScoresCore, getScaleBankCoverage } from '../_lib/scoring-core'
+import { QUESTION_BANK_UNAVAILABLE, QUESTION_BANK_VERSION } from '../_data/question-bank-version'
+import { isValidityQuestion, VALIDITY_PER_SESSION } from '../_data/validity-checks'
+import { groupQuizCandidates, readQuizBankActivity, readQuizBankProgress } from '../_lib/quiz-bank-progress'
+import type { ReportMethodology } from '../_lib/result-report'
+import type { QuizOptionData, QuizScores } from '../_lib/scoring-core'
+import { getScaleBankCoverage, SCORING_VERSION } from '../_lib/scoring-core'
+import { getScoringNotice } from '../_lib/scoring-notice'
+import { calculateScores, readCumulativeProfile } from '../_lib/server-scoring'
+import { averageQuizPortions, comparableBankVersions } from '../_lib/session-average'
 import { fisherYatesShuffle, stratifiedSelect } from '../_lib/stratified-shuffle'
 import { computeValidityFlags } from '../_lib/validity'
 import { checkAndAwardAchievements } from './achievements.action'
@@ -38,9 +45,12 @@ const AnswerSchema = z.object({
 const SubmitQuizSchema = z
   .object({
     seed: z.number().int(),
+    bankVersion: z.union([z.literal(3), z.literal(4)]).default(3),
+    ownerId: z.string().min(1).optional(),
+    mode: z.enum(['full', 'express']).default('full'),
     answers: z.array(AnswerSchema).min(1).max(100),
     /** ID пропущенных вопросов (видел и осознанно пропустил) */
-    skipped: z.array(z.string()).optional().default([]),
+    skipped: z.array(z.string().min(1)).max(100).optional().default([]),
     /** Mood check-in (этап 5.9.2): 1-3 по каждой оси циркумплекса, необязателен (можно пропустить) */
     moodValence: z.number().int().min(1).max(3).optional(),
     moodEnergy: z.number().int().min(1).max(3).optional(),
@@ -69,6 +79,7 @@ export async function getCumulativeBankCoverage(answeredSortOrders: number[]): P
 /** Результат сабмита */
 export interface SubmitQuizResult {
   sessionId: string
+  reportMethodology?: ReportMethodology
   scores: QuizScores
   averagedScores: Record<PersonalityTypeCode, number> | null
   newAchievements: string[]
@@ -81,9 +92,11 @@ export interface SubmitQuizResult {
   /** Прогресс после этой сессии */
   progress: {
     totalAnswered: number
+    totalSkipped?: number
     totalQuestions: number
     coveragePercent: number
     availableCount: number
+    hasOnlyUpdatedQuestions?: boolean
     sessionsCount: number
   } | null
 }
@@ -96,47 +109,27 @@ export async function getRandomQuestionsAction(count = 50): Promise<QuizQuestion
   const db = getEnhancedPrisma()
   const session = await getSession()
 
-  // Собираем ID вопросов, которые пользователь уже видел (ответил или пропустил)
-  let excludeIds: string[] = []
-  if (session?.user?.id) {
-    const userDb = getEnhancedPrisma(await getDbUser(session))
-
-    // Ответы из всех прошлых сессий
-    const previousAnswers = await userDb.quizAnswer.findMany({
-      where: { session: { userId: session.user.id } },
-      select: { questionId: true },
-    })
-    const answeredIds = previousAnswers.map((a) => a.questionId).filter((id): id is string => id !== null)
-
-    // Пропущенные из всех прошлых сессий (из таблицы QuizSkippedQuestion)
-    const previousSkipped = await userDb.quizSkippedQuestion.findMany({
-      where: { session: { userId: session.user.id } },
-      select: { questionId: true },
-    })
-    const skippedIds = previousSkipped.map((s) => s.questionId)
-
-    excludeIds = [...new Set([...answeredIds, ...skippedIds])]
-  }
-
+  const activity = session?.user?.id
+    ? await readQuizBankActivity(getEnhancedPrisma(await getDbUser(session)), session.user.id)
+    : { answered: new Set<string>(), skipped: new Set<string>() }
   const questions = await db.quizQuestion.findMany({
-    where: {
-      active: true,
-      ...(excludeIds.length > 0 ? { id: { notIn: excludeIds } } : {}),
-    },
+    where: { active: true },
     select: { id: true, scenario: true, scenarioEn: true, options: true, sortOrder: true },
   })
+  if (QUESTION_BANK_VERSION === 4 && !matchesActiveBankV4(questions)) {
+    throw new Error(QUESTION_BANK_UNAVAILABLE)
+  }
 
   // Attention-check вопросы не участвуют в стратификации: инжектятся отдельно,
   // повторный показ между сессиями допустим (исключения excludeIds игнорируются)
-  const pool = questions.filter((q) => !isValidityQuestion(q.sortOrder))
+  const { fresh, updated } = groupQuizCandidates(questions, activity)
+  const capacity = Math.max(1, count - VALIDITY_PER_SESSION)
+  const first = stratifiedSelect(fresh, capacity)
+  const remaining = capacity - first.length
+  const selected = remaining > 0 ? [...first, ...stratifiedSelect(updated, remaining)] : first
+  if (selected.length === 0) { return [] }
 
-  // Стратифицированная выборка: пропорциональное представительство всех шкал ядра
-  const selected = stratifiedSelect(pool, Math.max(1, count - VALIDITY_PER_SESSION))
-
-  const validityQuestions = await db.quizQuestion.findMany({
-    where: { active: true, sortOrder: { in: VALIDITY_CHECKS.map((c) => c.sortOrder) } },
-    select: { id: true, scenario: true, scenarioEn: true, options: true, sortOrder: true },
-  })
+  const validityQuestions = questions.filter(({ sortOrder }) => isValidityQuestion(sortOrder))
   const injected = fisherYatesShuffle([...validityQuestions]).slice(0, VALIDITY_PER_SESSION)
 
   return fisherYatesShuffle([...selected, ...injected]).map((q) => ({
@@ -145,39 +138,6 @@ export async function getRandomQuestionsAction(count = 50): Promise<QuizQuestion
     scenarioEn: q.scenarioEn,
     options: JSON.parse(q.options) as QuizOptionData[],
   }))
-}
-
-/**
- * Посчитать баллы по ответам (серверная авторитетная версия).
- * Тонкая обёртка: загружает вопросы из БД и передаёт в чистое ядро
- * computeScoresCore (_lib/scoring-core) — формула нормализации и достоверность там.
- */
-export async function calculateScores(
-  answers: { questionId: string; selectedOption: number }[],
-  db: ReturnType<typeof getEnhancedPrisma>,
-): Promise<QuizScores> {
-  // Загружаем вопросы из БД для авторитетного подсчёта
-  const questionIds = answers.map((a) => a.questionId)
-  const questions = await db.quizQuestion.findMany({
-    where: { id: { in: questionIds } },
-    select: { id: true, sortOrder: true, options: true },
-  })
-
-  const questionsMap = new Map(
-    questions.map((q) => [q.id, { options: JSON.parse(q.options) as QuizOptionData[], sortOrder: q.sortOrder }]),
-  )
-
-  // Ядру передаются только найденные в БД вопросы (неизвестные id игнорируются)
-  const answered: AnsweredQuestionInput[] = []
-  for (const answer of answers) {
-    const qData = questionsMap.get(answer.questionId)
-    if (!qData) {
-      continue
-    }
-    answered.push({ sortOrder: qData.sortOrder, selectedOption: answer.selectedOption, options: qData.options })
-  }
-
-  return computeScoresCore(answered)
 }
 
 /** Сохранить результаты квиза */
@@ -194,49 +154,90 @@ export async function submitQuizAction(
     return { error: 'validation_error' }
   }
 
-  const { seed, answers, skipped, moodValence, moodEnergy, locale } = parsed.data
+  const { seed, bankVersion, mode, ownerId, answers, skipped, moodValence, moodEnergy, locale } = parsed.data
+  const userId = session.user.id
+  if (ownerId !== undefined && ownerId !== userId) { return { error: 'unauthorized' } }
   const db = getEnhancedPrisma(await getDbUser(session))
-  const scores = await calculateScores(answers, db)
+  const scores = await calculateScores(answers, db, skipped, bankVersion)
+  if (!scores) { return { error: 'validation_error' } }
 
   // Валидность протокола: attention-check'и + монотонность паттерна.
   // Невалидная сессия сохраняется (raw неприкосновенен), но помечается
   const validity = computeValidityFlags(scores.answersWithSortOrder)
 
-  const quizSession = await db.quizSession.create({
-    data: {
-      userId: session.user.id,
-      seed,
-      answeredCount: answers.length,
-      skippedCount: skipped.length,
-      scores: JSON.stringify(scores.raw),
-      questionBankVersion: QUESTION_BANK_VERSION,
-      isValid: validity.isValid,
-      validityFlags: JSON.stringify(validity),
-      moodValence,
-      moodEnergy,
-      locale,
-      completedAt: new Date(),
-      answers: {
-        create: answers.map((a, i) => ({
-          questionIndex: i, // legacy-поле, используем порядковый индекс
-          selectedOption: a.selectedOption,
-          questionId: a.questionId,
-        })),
-      },
-      // Пропущенные вопросы — в отдельную таблицу
-      ...(skipped.length > 0
-        ? {
-          skippedQuestions: {
-            create: skipped.map((questionId) => ({ questionId })),
+  // Стабильный ID защищает одну порцию от конкурентного повтора. Поиск по seed также видит записи
+  // от старого клиента, выполненные до появления стабильного ID.
+  const id = `quiz-${createHash('sha256').update(JSON.stringify([userId, bankVersion, mode, seed])).digest('hex')}`
+  const select = {
+    id: true,
+    completedAt: true,
+    createdAt: true,
+    isValid: true,
+    answers: { select: { questionId: true, selectedOption: true } },
+    skippedQuestions: { select: { questionId: true } },
+  } as const
+  const readAttempt = () =>
+    db.quizSession.findFirst({
+      where: { userId, seed, questionBankVersion: bankVersion, completedAt: { not: null } },
+      orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+      select,
+    })
+  let quizSession = await readAttempt()
+  if (!quizSession) {
+    try {
+      quizSession = await db.quizSession.create({
+        select,
+        data: {
+          id,
+          userId,
+          seed,
+          answeredCount: answers.length,
+          skippedCount: skipped.length,
+          scores: JSON.stringify(scores.raw),
+          questionBankVersion: bankVersion,
+          isValid: validity.isValid,
+          validityFlags: JSON.stringify(validity),
+          moodValence,
+          moodEnergy,
+          locale,
+          completedAt: new Date(),
+          answers: {
+            create: answers.map((a, i) => ({
+              questionIndex: i, // legacy-поле, используем порядковый индекс
+              selectedOption: a.selectedOption,
+              questionId: a.questionId,
+            })),
           },
-        }
-        : {}),
-    },
-  })
+          // Пропущенные вопросы — в отдельную таблицу
+          ...(skipped.length > 0
+            ? {
+              skippedQuestions: {
+                create: skipped.map((questionId) => ({ questionId })),
+              },
+            }
+            : {}),
+        },
+      })
+    } catch (error) {
+      quizSession = await readAttempt()
+      if (!quizSession) { throw error }
+    }
+  }
+  const storedAnswers = new Map(
+    quizSession.answers.map(({ questionId, selectedOption }) => [questionId, selectedOption]),
+  )
+  const storedSkips = new Set(quizSession.skippedQuestions.map(({ questionId }) => questionId))
+  if (
+    storedAnswers.size !== answers.length
+    || answers.some(({ questionId, selectedOption }) => storedAnswers.get(questionId) !== selectedOption)
+    || storedSkips.size !== skipped.length || skipped.some((questionId) => !storedSkips.has(questionId))
+  ) {
+    return { error: 'validation_error' }
+  }
 
   // Параллельно: среднее, достижения, лидерборд, прогресс.
   // XP/ачивки/лидерборд — только за валидные протоколы (защита данных и норм)
-  const completedAt = new Date()
+  const completedAt = quizSession.completedAt ?? quizSession.createdAt
 
   // 5.9.3 (гибрид): вошла ли сессия в XP — первая ли она валидная за текущие UTC-сутки
   const utcDayStart = new Date(
@@ -245,49 +246,31 @@ export async function submitQuizAction(
 
   const [averagedScores, newAchievements, rankInfo, progressData, earlierTodayCount] = await Promise.all([
     getAveragedScores(db, session.user.id),
-    validity.isValid
+    quizSession.isValid
       ? checkAndAwardAchievements(session.user.id, {
         answeredCount: answers.length,
         scores: scores.normalized,
         completedAt,
       })
       : Promise.resolve([]),
-    validity.isValid ? recalcLeaderboardEntry(session.user.id) : Promise.resolve(null),
-    // Считаем прогресс после сохранения
-    (async () => {
-      const [totalQuestions, sessionsCount, skippedCount] = await Promise.all([
-        db.quizQuestion.count({ where: { active: true } }),
-        db.quizSession.count({
-          where: { userId: session.user.id, completedAt: { not: null } },
-        }),
-        db.quizSkippedQuestion.count({
-          where: { session: { userId: session.user.id } },
-        }),
-      ])
-      // Для точности считаем уникальные ответы
-      const uniqueAnswers = await db.quizAnswer.findMany({
-        where: { session: { userId: session.user.id } },
-        select: { questionId: true },
-        distinct: ['questionId'],
-      })
-      const totalAnswered = uniqueAnswers.length
-      const availableCount = Math.max(0, totalQuestions - totalAnswered - skippedCount)
-      return {
-        totalAnswered,
-        totalQuestions,
-        coveragePercent: totalQuestions > 0 ? Math.round((totalAnswered / totalQuestions) * 1000) / 10 : 0,
-        availableCount,
-        sessionsCount,
-      }
-    })(),
+    quizSession.isValid ? recalcLeaderboardEntry(session.user.id) : Promise.resolve(null),
+    readQuizBankProgress(db, session.user.id),
     // Валидные сессии этих UTC-суток, созданные ДО текущей (сама сессия уже в БД)
     db.quizSession.count({
       where: {
         userId: session.user.id,
         completedAt: { not: null },
         isValid: true,
-        createdAt: { gte: utcDayStart },
         id: { not: quizSession.id },
+        AND: [
+          { createdAt: { gte: utcDayStart } },
+          {
+            OR: [{ createdAt: { lt: quizSession.createdAt } }, {
+              createdAt: quizSession.createdAt,
+              id: { lt: quizSession.id },
+            }],
+          },
+        ],
       },
     }),
   ])
@@ -295,12 +278,17 @@ export async function submitQuizAction(
   return {
     data: {
       sessionId: quizSession.id,
+      reportMethodology: {
+        bankVersion,
+        scoringVersion: bankVersion === 4 ? 2 : SCORING_VERSION,
+        calculatedAt: new Date().toISOString(),
+      },
       scores,
       averagedScores,
       newAchievements,
       rankInfo,
       progress: progressData,
-      xpCountedToday: validity.isValid && earlierTodayCount === 0,
+      xpCountedToday: quizSession.isValid && earlierTodayCount === 0,
     },
   }
 }
@@ -314,63 +302,22 @@ async function getAveragedScores(
   db: ReturnType<typeof getEnhancedPrisma>,
   userId: string,
 ): Promise<Record<PersonalityTypeCode, number> | null> {
-  // Усредняем только валидные сессии текущей версии банка: у разных версий разный
-  // actual_max (несопоставимы), невалидные протоколы — шум (в истории остаются)
+  // Банк 3 и 4 сопоставимы после пересчёта собственных ответов каждой порции.
   const sessions = await db.quizSession.findMany({
-    where: { userId, completedAt: { not: null }, questionBankVersion: QUESTION_BANK_VERSION, isValid: true },
-    select: { id: true, scores: true, answeredCount: true },
-    orderBy: { createdAt: 'desc' },
+    where: {
+      userId,
+      completedAt: { not: null },
+      questionBankVersion: { in: comparableBankVersions(QUESTION_BANK_VERSION) },
+      isValid: true,
+    },
+    select: {
+      scores: true,
+      questionBankVersion: true,
+      isValid: true,
+      answers: { select: { question: { select: { sortOrder: true } } } },
+    },
   })
-
-  if (sessions.length <= 1) {
-    return null
-  }
-
-  const totals: Record<string, number> = {}
-  for (const code of ALL_SCALE_CODES) {
-    totals[code] = 0
-  }
-
-  let validSessions = 0
-  for (const s of sessions) {
-    if (!s.scores) {
-      continue
-    }
-
-    const raw = JSON.parse(s.scores) as Record<string, number>
-
-    // Загружаем отвеченные вопросы для правильной нормализации
-    const sessionAnswers = await db.quizAnswer.findMany({
-      where: { sessionId: s.id },
-      select: { questionId: true },
-    })
-    const answeredQuestions = await db.quizQuestion.findMany({
-      where: { id: { in: sessionAnswers.map((a) => a.questionId).filter((id): id is string => id !== null) } },
-      select: { sortOrder: true },
-    })
-
-    validSessions++
-
-    const answeredSortOrders = answeredQuestions.map((q) => q.sortOrder)
-
-    for (const code of ALL_SCALE_CODES) {
-      // actual_max для этой сессии
-      const actualMax = computeActualMax(code, answeredSortOrders)
-      const norm = actualMax > 0 ? ((raw[code] || 0) / actualMax) * 100 : 0
-      totals[code] += Math.round(norm * 10) / 10
-    }
-  }
-
-  if (validSessions === 0) {
-    return null
-  }
-
-  const averaged: Record<string, number> = {}
-  for (const code of ALL_SCALE_CODES) {
-    averaged[code] = Math.round((totals[code] / validSessions) * 10) / 10
-  }
-
-  return averaged as Record<PersonalityTypeCode, number>
+  return averageQuizPortions(sessions, QUESTION_BANK_VERSION)
 }
 
 /** Прогресс прохождения квиза пользователя */
@@ -385,6 +332,10 @@ export interface QuizProgress {
   coveragePercent: number
   /** Сколько новых вопросов доступно */
   availableCount: number
+  /** Все доступные позиции ранее уже проходили, сейчас есть новые редакции. */
+  hasOnlyUpdatedQuestions?: boolean
+  scoringNotice?: PersonalityTypeCode[]
+  reportMethodology?: ReportMethodology
   /** Число завершённых сессий */
   sessionsCount: number
   /** Накопительные баллы (по ВСЕМ ответам через все сессии) */
@@ -405,56 +356,36 @@ export async function getQuizProgressAction(): Promise<QuizProgress | null> {
 
   const db = getEnhancedPrisma(await getDbUser(session))
 
-  // Параллельные запросы
-  const [totalQuestions, answeredData, skippedData, sessionsCount] = await Promise.all([
-    db.quizQuestion.count({ where: { active: true } }),
-    db.quizAnswer.findMany({
-      where: { session: { userId: session.user.id } },
-      select: { questionId: true, selectedOption: true },
-    }),
-    db.quizSkippedQuestion.count({
-      where: { session: { userId: session.user.id } },
-    }),
-    db.quizSession.count({
-      where: { userId: session.user.id, completedAt: { not: null } },
-    }),
+  const [progress, profile, scoringNotice] = await Promise.all([
+    readQuizBankProgress(db, session.user.id),
+    readCumulativeProfile(db, session.user.id),
+    getScoringNotice(db, session.user.id),
   ])
 
-  // Уникальные вопросы (пользователь мог ответить на один вопрос в разных сессиях — берём последний)
-  const uniqueAnswered = new Map<string, number>()
-  for (const a of answeredData) {
-    if (a.questionId) {
-      uniqueAnswered.set(a.questionId, a.selectedOption)
-    }
-  }
-
-  const totalAnswered = uniqueAnswered.size
-  const availableCount = totalQuestions - totalAnswered - skippedData
-  const coveragePercent = totalQuestions > 0 ? Math.round((totalAnswered / totalQuestions) * 1000) / 10 : 0
-
-  // Накопительные баллы (по всем уникальным ответам)
-  let cumulativeScores: QuizScores | null = null
-  if (totalAnswered > 0) {
-    const answersArray = Array.from(uniqueAnswered.entries()).map(([questionId, selectedOption]) => ({
-      questionId,
-      selectedOption,
-    }))
-    cumulativeScores = await calculateScores(answersArray, db)
-  }
-
-  // Усреднённые баллы (по сессиям)
-  const averagedScores = sessionsCount > 1 ? await getAveragedScores(db, session.user.id) : null
+  const averagedScores = progress.sessionsCount > 1 ? await getAveragedScores(db, session.user.id) : null
 
   return {
-    totalAnswered,
-    totalSkipped: skippedData,
-    totalQuestions,
-    coveragePercent,
-    availableCount: Math.max(0, availableCount),
-    sessionsCount,
-    cumulativeScores,
+    ...progress,
+    scoringNotice,
+    reportMethodology: {
+      bankVersion: QUESTION_BANK_VERSION,
+      scoringVersion: SCORING_VERSION,
+      calculatedAt: new Date().toISOString(),
+    },
+    cumulativeScores: profile.scores,
     averagedScores,
   }
+}
+
+export async function acknowledgeScoringNoticeAction(): Promise<boolean> {
+  const session = await getSession()
+  if (!session || SCORING_VERSION < 2) { return false }
+  const db = getEnhancedPrisma(await getDbUser(session))
+  await db.user.updateMany({
+    where: { id: session.user.id, scoringNoticeVersion: { lt: SCORING_VERSION } },
+    data: { scoringNoticeVersion: SCORING_VERSION },
+  })
+  return true
 }
 
 /** Получить историю квизов пользователя */

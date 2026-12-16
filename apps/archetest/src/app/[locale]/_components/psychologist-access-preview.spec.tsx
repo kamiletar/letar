@@ -25,6 +25,7 @@ vi.mock('../_actions/psychologist.action', () => ({
   revokePsychologistAction: mocks.revoke,
 }))
 vi.mock('../settings/_components/psychologist-messages', () => ({ PsychologistMessages: () => null }))
+vi.mock('../settings/_components/results-tokens', () => ({ ResultsTokens: () => null }))
 
 function renderEntry(locale: 'ru' | 'en', settings: boolean) {
   const messages = locale === 'ru' ? ru : en

@@ -47,9 +47,8 @@ function useLightThemeWhilePrinting(reportId?: string) {
 }
 
 /**
- * «Сохранить в PDF» (волна 7.6): системный диалог печати браузера, где PDF — один из
- * принтеров. Серверного рендера PDF нет намеренно (`.claude/rules/heavy-work-off-main-thread.md`);
- * что прячется на бумаге — `@media print` в `theme/index.ts` и атрибут `data-print-hide`.
+ * Системная печать. Навигацию и другие экранные элементы скрывают `@media print`
+ * в `theme/index.ts` и атрибут `data-print-hide`.
  */
 export function PrintButton({ reportId, children, ...props }: Omit<ButtonProps, 'onClick'> & { reportId?: string }) {
   const t = useTranslations('print')

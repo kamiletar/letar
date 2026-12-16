@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest'
+import { bankV4Replacements } from '../_data/bank-v4/registry'
 import maxScoresData from '../_data/max-scores-per-question.json'
+import { BANK_V4_SCORING_DATA_V2 } from './scoring-core'
 import {
   buildSessionDynamics,
   type QuestionScoringRow,
@@ -43,6 +45,25 @@ function answers(sessionId: string, pick: 0 | 1): SessionAnswerRow[] {
 }
 
 describe('buildSessionDynamics', () => {
+  it('различает редакции двух порций одной даты по расчёту 2', () => {
+    const revision = bankV4Replacements.find(({ originalNumber }) => originalNumber === 1497)!
+    const points = buildSessionDynamics(
+      [{ ...session('a', 1), questionBankVersion: 3 }, { ...session('b', 1), questionBankVersion: 4 }],
+      [
+        { sessionId: 'a', questionId: revision.originalId, selectedOption: 0 },
+        { sessionId: 'b', questionId: revision.newId, selectedOption: 1 },
+      ],
+      [
+        { id: revision.originalId, sortOrder: 1496, options: [{ text: '', textEn: '', scoring: { DEP: 1 } }] },
+        { id: revision.newId, sortOrder: revision.sortOrder, options: revision.options },
+      ],
+      BANK_V4_SCORING_DATA_V2,
+    )
+    expect(
+      points.map(({ id, normalized, relevantCounts }) => [id, normalized?.AVD, normalized?.DEP, relevantCounts?.DEP]),
+    )
+      .toEqual([['a', 0, 100, 1], ['b', 100, 0, 0]])
+  })
   it('нормализация по ответам самой сессии, а не сырые баллы', () => {
     const [point] = buildSessionDynamics([session('s1', 1)], answers('s1', 0), QUESTIONS)
     for (const code of DARK) {

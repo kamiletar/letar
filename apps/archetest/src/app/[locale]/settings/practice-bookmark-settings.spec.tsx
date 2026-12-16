@@ -16,6 +16,7 @@ vi.mock('../_actions/psychologist.action', () => ({
   revokePsychologistAction: vi.fn(),
 }))
 vi.mock('./_components/psychologist-messages', () => ({ PsychologistMessages: () => null }))
+vi.mock('./_components/results-tokens', () => ({ ResultsTokens: () => null }))
 
 describe('закладка при удалении моих данных', () => {
   it.each([true, false])('очистка только после подтверждения сервера (%s)', async (saved) => {

@@ -1,7 +1,7 @@
 ---
 id: AT-016
 title: Связи шкалы HON с другими шкалами
-status: idea
+status: ready
 size: M
 area: research
 priority: 4
@@ -10,7 +10,7 @@ owner: ""
 stage: ""
 source: PLAN.md «Открытые задачи», «Исследовать связи HON с другими шкалами»
 created: 2026-10-22
-updated: 2026-10-22
+updated: 2026-12-16
 ---
 
 ## Что и зачем

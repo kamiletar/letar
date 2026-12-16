@@ -4,6 +4,7 @@ import { getTranslations, setRequestLocale } from 'next-intl/server'
 import { getDisclaimerStatusAction } from './_actions/disclaimer.action'
 import { getQuizProgressAction, getRandomQuestionsAction } from './_actions/quiz.action'
 import { QuizContainer } from './_components/quiz-container'
+import { QUESTION_BANK_UNAVAILABLE } from './_data/question-bank-version'
 
 type Props = { params: Promise<{ locale: string }> }
 
@@ -26,7 +27,13 @@ export default async function HomePage({ params }: Props) {
   const { locale } = await params
   setRequestLocale(locale)
 
-  const [session, questions] = await Promise.all([getSession(), getRandomQuestionsAction(50)])
+  const [session, questions] = await Promise.all([
+    getSession(),
+    getRandomQuestionsAction(50).catch((error: unknown) => {
+      if (error instanceof Error && error.message === QUESTION_BANK_UNAVAILABLE) { return null }
+      throw error
+    }),
+  ])
   const isAuthenticated = !!session
 
   // Загружаем прогресс и статус дисклеймера для авторизованных пользователей
@@ -38,7 +45,8 @@ export default async function HomePage({ params }: Props) {
     <QuizContainer
       key={session?.user.id ?? 'guest'}
       userId={session?.user.id ?? null}
-      questions={questions}
+      questions={questions ?? []}
+      initialBankUnavailable={questions === null}
       isAuthenticated={isAuthenticated}
       initialProgress={progress}
       initialDisclaimerAccepted={disclaimerAccepted}

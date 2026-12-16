@@ -10,9 +10,11 @@ import { HexagramChart } from '../../_components/hexagram-chart'
 import { PersonalityRadarChart } from '../../_components/personality-radar-chart'
 import { PrintButton } from '../../_components/print-button'
 import { ProfileDetails } from '../../_components/profile-details'
+import { ReportPdfButton } from '../../_components/report-pdf-button'
 import { ResultReport } from '../../_components/result-report'
 import {
   EXPERIMENTAL_SCALE_CODES,
+  formatArchetypeName,
   HEXAGRAM_SCALE_CODES,
   PERSONALITY_TYPES,
   STATE_CODES,
@@ -87,11 +89,9 @@ export default function ClientDetailPage({ params }: { params: Promise<{ clientI
       return []
     }
     return PERSONALITY_TYPES.map((type) => {
-      const label = isRu ? type.label : type.labelEn
-      const archetype = isRu ? type.archetype : type.archetypeEn
       return {
         type: type.code,
-        label: `${label} ${archetype}\n(${isRu ? type.clinical : type.clinicalEn})`,
+        label: `${formatArchetypeName(type, isRu)}\n(${isRu ? type.clinical : type.clinicalEn})`,
         clinicalLabel: isRu ? type.clinical : type.clinicalEn,
         value: cumulativeScores[type.code] ?? 0,
       }
@@ -159,7 +159,10 @@ export default function ClientDetailPage({ params }: { params: Promise<{ clientI
           <Button asChild variant="ghost" size="sm">
             <Link href="/cabinet">{t('backToList')}</Link>
           </Button>
-          <PrintButton size="sm" reportId={detail.cumulativeScores ? 'client-result-report' : undefined} />
+          <HStack gap="3" flexWrap="wrap">
+            {detail.cumulativeScores && <ReportPdfButton reportId="client-result-report" minH="44px" />}
+            <PrintButton size="sm" reportId={detail.cumulativeScores ? 'client-result-report' : undefined} />
+          </HStack>
         </HStack>
 
         {detail.cumulativeScores && (

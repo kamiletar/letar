@@ -5,6 +5,8 @@
  *   npx tsx --env-file=.env.local apps/archetest/prisma/seed-questions.ts          # безопасный append
  *   npx tsx --env-file=.env.local apps/archetest/prisma/seed-questions.ts --fresh  # полная пересборка
  *   npx tsx --env-file=.env.local apps/archetest/prisma/seed-questions.ts --sync-texts [--dry-run]
+ *   nx db:seed archetest -- --upgrade-bank-v4 [--dry-run]
+ *   nx db:seed archetest -- --rollback-bank-v4 [--dry-run]
  * Или через Nx target: nx db:seed archetest [-- --sync-texts]
  *
  * Режимы:
@@ -21,12 +23,16 @@
  *   и завершается с ошибкой (баллы — решение с бампом QUESTION_BANK_VERSION, см.
  *   scripts/sync-texts-lib.ts). `--dry-run` — только отчёт. Безопасен для прода: id и связи
  *   ответов не меняются.
+ * - **--upgrade-bank-v4 / --rollback-bank-v4**: проверяют снимок банка и меняют редакции
+ *   атомарно. При откате новые строки архивируются, ссылки на обе редакции сохраняются.
  */
 import { parsePostgresUrl } from '@letar/pg-url'
 import { ZenStackClient } from '@zenstackhq/orm'
 import { PostgresDialect } from 'kysely'
 import { Pool } from 'pg'
+import { applyBankV4 } from '../scripts/bank-v4-upgrade'
 import { planTextSync } from '../scripts/sync-texts-lib'
+import { QUESTION_BANK_VERSION } from '../src/app/[locale]/_data/question-bank-version'
 import { schema } from '../src/generated/schema'
 import questionsRaw from './questions-dump.json'
 
@@ -111,12 +117,25 @@ async function syncTexts(questions: QuestionDump[], dryRun: boolean) {
 async function main() {
   const fresh = process.argv.includes('--fresh')
   const questions = questionsRaw as QuestionDump[]
+  const dryRun = process.argv.includes('--dry-run')
+  const upgrade = process.argv.includes('--upgrade-bank-v4')
+  const rollback = process.argv.includes('--rollback-bank-v4')
+  const sync = process.argv.includes('--sync-texts')
 
-  if (process.argv.includes('--sync-texts')) {
-    if (fresh) { throw new Error('--sync-texts и --fresh несовместимы') }
-    await syncTexts(questions, process.argv.includes('--dry-run'))
+  if ([fresh, sync, upgrade, rollback].filter(Boolean).length > 1) {
+    throw new Error('Выберите только один режим загрузки банка')
+  }
+  if (upgrade || rollback) {
+    const direction = upgrade ? 'upgrade' : 'rollback'
+    console.log(await applyBankV4(db, direction, dryRun))
     return
   }
+
+  if (sync) {
+    await syncTexts(questions, dryRun)
+    return
+  }
+  if (dryRun) { throw new Error('--dry-run требует режима синхронизации, обновления или отката') }
 
   if (fresh) {
     // ⚠️ Пересборка: удаляет всё и заливает дамп целиком. Только пустая/пересобираемая база.
@@ -125,8 +144,15 @@ async function main() {
     if (deleted.count > 0) {
       console.log(`Удалено ${deleted.count} старых вопросов`)
     }
-    const inserted = await insertBatched(questions)
+    const inserted = QUESTION_BANK_VERSION === 4
+      ? (await applyBankV4(db, 'upgrade', false, true)).insert
+      : await insertBatched(questions)
     console.log(`Готово! Загружено ${inserted} вопросов.`)
+    return
+  }
+
+  if (QUESTION_BANK_VERSION === 4) {
+    console.log(await applyBankV4(db, 'upgrade', false, true))
     return
   }
 

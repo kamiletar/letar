@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import type { QuizQuestionDTO } from '../_actions/quiz.action'
+import { bankV3Cases } from '../_data/bank-v4/scoring-baseline.fixture'
 import { computeClientRelevantCounts, computeClientScores } from './client-scoring'
+import { BANK_V3_SCORING_DATA_V2, computeScoresCore } from './scoring-core'
 
 /** Мини-фабрика вопроса с заданным scoring вариантов */
 function q(id: string, options: Record<string, number>[]): QuizQuestionDTO {
@@ -13,6 +15,19 @@ function q(id: string, options: Record<string, number>[]): QuizQuestionDTO {
 }
 
 describe('computeClientScores', () => {
+  it('совпадает с расчётом 2 по максимумам и релевантности BOR', () => {
+    const rows = bankV3Cases.borComparison
+    const questions = rows.map(({ sortOrder, options }) => ({
+      id: String(sortOrder),
+      scenario: '',
+      scenarioEn: '',
+      options,
+    }))
+    const answers = new Map(rows.map(({ sortOrder, selectedOption }) => [String(sortOrder), selectedOption]))
+    const server = computeScoresCore(rows, BANK_V3_SCORING_DATA_V2)
+    expect(computeClientScores(answers, questions).BOR).toBe(server.normalized.BOR)
+    expect(computeClientRelevantCounts(answers, questions).BOR).toBe(server.relevantCounts.BOR)
+  })
   it('покрытие различает нулевой ответ, пропуск и невалидный индекс, не считает шкалу дважды', () => {
     const questions = [q('1', [{ INA: 3 }, { INA: 0 }]), q('2', [{ HYI: 3 }, { HYI: 1 }]), q('3', [{ HON: 3 }])]
     const counts = computeClientRelevantCounts(new Map([['1', 1], ['3', 8], ['missing', 0]]), questions)

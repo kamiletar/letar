@@ -1,17 +1,17 @@
 ---
 id: AT-009
 title: "Ролик /brag: утвердить и решить судьбу скилла brag"
-status: blocked
+status: dropped
 size: S
 area: marketing
 priority: 4
-blocked_by:
-  - "kami: посмотреть ролик и решить"
+blocked_by: []
 owner: ""
 stage: ""
 source: PLAN.md «Открытые задачи», «Ждёт Kami», ролик /brag
 created: 2026-10-22
-updated: 2026-10-22
+updated: 2026-12-16
+closed: 2026-12-16
 ---
 
 ## Что и зачем
@@ -28,3 +28,5 @@ updated: 2026-10-22
 ## Журнал
 
 ## Итог
+
+Ками отклонил старый ролик. Файл brag.mp4 отправлен в корзину. Новый ролик вынесен в AT-061, которая ждёт сценария Ками.

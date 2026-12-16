@@ -1,6 +1,6 @@
 import type { ScaleCode } from '../_data/personality-types'
 import { computeDarkCore, type DarkCoreStructure } from './dark-core'
-import { type AnsweredQuestionInput, computeScoresCore, type QuizOptionData } from './scoring-core'
+import { type AnsweredQuestionInput, computeScoresCore, type QuizOptionData, type ScoringData } from './scoring-core'
 
 /*
  * Динамика по сессиям клиента для кабинета психолога (пул 2026-09-24, волна 7.1).
@@ -65,6 +65,7 @@ export function buildSessionDynamics(
   sessions: readonly SessionMeta[],
   answers: readonly SessionAnswerRow[],
   questions: readonly QuestionScoringRow[],
+  data?: ScoringData,
 ): SessionDynamicsPoint[] {
   const byId = new Map(questions.map((q) => [q.id, q]))
   const bySession = new Map<string, AnsweredQuestionInput[]>()
@@ -83,7 +84,7 @@ export function buildSessionDynamics(
     if (!answered?.length) {
       return { ...s, normalized: null, relevantCounts: null, darkCore: null }
     }
-    const scores = computeScoresCore(answered)
+    const scores = computeScoresCore(answered, data)
     const index = computeDarkCore({
       normalized: scores.normalized,
       relevantCounts: scores.relevantCounts,

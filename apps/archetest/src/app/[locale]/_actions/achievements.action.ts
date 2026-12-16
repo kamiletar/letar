@@ -1,6 +1,7 @@
 import { prisma } from '@/lib/db'
 import { ACHIEVEMENTS, ACHIEVEMENTS_MAP } from '../_data/achievements'
 import { type AchievementContext, checkAchievement } from '../_lib/achievement-rules'
+import { readCumulativeProfile } from '../_lib/server-scoring'
 import { getCumulativeBankCoverage } from './quiz.action'
 
 /**
@@ -17,7 +18,7 @@ export async function checkAndAwardAchievements(
   },
 ): Promise<string[]> {
   // Загружаем контекст
-  const [allSessions, existingAchievements, uniqueAnsweredQuestions] = await Promise.all([
+  const [allSessions, existingAchievements, profile] = await Promise.all([
     prisma.quizSession.findMany({
       where: { userId, completedAt: { not: null } },
       select: {
@@ -34,19 +35,12 @@ export async function checkAndAwardAchievements(
       where: { userId },
       select: { achievementCode: true },
     }),
-    // Уникальные отвеченные вопросы по ВСЕМ сессиям — для кумулятивного покрытия (FULL_MAP)
-    prisma.quizAnswer.findMany({
-      where: { session: { userId } },
-      select: { question: { select: { sortOrder: true } } },
-      distinct: ['questionId'],
-    }),
+    readCumulativeProfile(prisma, userId),
   ])
 
   const existingCodes = new Set(existingAchievements.map((a) => a.achievementCode))
   const totalAnswers = allSessions.reduce((sum, s) => sum + s.answeredCount, 0)
-  const answeredSortOrders = uniqueAnsweredQuestions
-    .map((a) => a.question?.sortOrder)
-    .filter((so): so is number => so !== undefined && so !== null)
+  const answeredSortOrders = profile.scores?.answersWithSortOrder.map(({ sortOrder }) => sortOrder) ?? []
   const cumulativeCoverage = await getCumulativeBankCoverage(answeredSortOrders)
 
   const ctx: AchievementContext = {
@@ -72,13 +66,11 @@ export async function checkAndAwardAchievements(
 
   // Записываем новые достижения через raw prisma
   if (newAchievements.length > 0) {
-    await Promise.all(
-      newAchievements.map((code) =>
-        prisma.userQuizAchievement.create({
-          data: { userId, achievementCode: code },
-        })
-      ),
-    )
+    const { count } = await prisma.userQuizAchievement.createMany({
+      data: newAchievements.map((achievementCode) => ({ userId, achievementCode })),
+      skipDuplicates: true,
+    })
+    if (count === 0) { return [] }
   }
 
   return newAchievements

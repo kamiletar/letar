@@ -477,7 +477,7 @@ export const PERSONALITY_TYPES: PersonalityType[] = [
   },
   {
     code: 'DIR',
-    label: 'Прямой',
+    label: 'Прямое',
     labelEn: 'Direct',
     clinical: 'Радикальная честность',
     clinicalEn: 'Radical Honesty',
@@ -600,7 +600,7 @@ export const PERSONALITY_TYPES: PersonalityType[] = [
   {
     code: 'HON',
     cluster: 'additional',
-    label: 'Беспристрастный',
+    label: 'Беспристрастные',
     labelEn: 'Fair-minded',
     clinical: 'Искренность, справедливость, нежадность, скромность',
     clinicalEn: 'Sincerity, fairness, greed avoidance, modesty',
@@ -756,7 +756,7 @@ export interface ExperimentalScale {
 export const EXPERIMENTAL_SCALES: ExperimentalScale[] = [
   {
     code: 'RES_PHYS',
-    label: 'Выносливый',
+    label: 'Выносливая',
     labelEn: 'Enduring',
     clinical: 'Физическая броня (авторский конструкт)',
     clinicalEn: 'Physical Armor (author’s construct)',
@@ -868,6 +868,14 @@ export type ScaleNameAudience = 'user' | 'construct' | 'clinician'
  */
 export const PUBLIC_CONSTRUCT_SCALES: PersonalityTypeCode[] = HEXAGRAM_SCALE_CODES
 
+/** В русском полном имени с прописной начинается первое слово. */
+export function formatArchetypeName(
+  type: Pick<PersonalityType, 'label' | 'labelEn' | 'archetype' | 'archetypeEn'>,
+  isRu: boolean,
+) {
+  return isRu ? `${type.label} ${type.archetype.toLowerCase()}` : `${type.labelEn} ${type.archetypeEn}`
+}
+
 /**
  * Единая точка именования шкалы: аудитория + нужен ли триада-алиас.
  *
@@ -892,7 +900,7 @@ export function getScaleName(
     return code
   }
 
-  const userName = isRu ? `${type.label} ${type.archetype}` : `${type.labelEn} ${type.archetypeEn}`
+  const userName = formatArchetypeName(type, isRu)
   if (options.audience === 'user') {
     return userName
   }
@@ -912,7 +920,7 @@ export function replaceTypeCodes(text: string, isRu: boolean, isAdmin?: boolean)
     if (!type) {
       return code
     }
-    const name = isRu ? `${type.label} ${type.archetype}` : `${type.labelEn} ${type.archetypeEn}`
+    const name = formatArchetypeName(type, isRu)
     if (isAdmin) {
       const clinical = isRu ? type.clinical : type.clinicalEn
       return `${name} (${clinical.toLowerCase()})`

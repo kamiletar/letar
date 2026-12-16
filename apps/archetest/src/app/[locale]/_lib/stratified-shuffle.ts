@@ -1,9 +1,6 @@
-import maxScoresData from '../_data/max-scores-per-question.json'
 import type { ScaleCode } from '../_data/personality-types'
 import { SCORED_SCALE_CODES } from '../_data/personality-types'
-
-/** Максимальные баллы по каждому вопросу (из JSON от психолога) */
-const perQuestionMax = maxScoresData.per_question_max as Record<string, Record<string, number>>
+import { BANK_SCORING_DATA } from './scoring-core'
 
 /**
  * Доминантная шкала вопроса по sortOrder (0-based).
@@ -12,7 +9,7 @@ const perQuestionMax = maxScoresData.per_question_max as Record<string, Record<s
  */
 export function getDominantScale(sortOrder: number): ScaleCode | null {
   const qId = String(sortOrder + 1) // sortOrder 0-based → questionNumber 1-based
-  const qMax = perQuestionMax[qId]
+  const qMax = BANK_SCORING_DATA.perQuestionMax[qId]
   if (!qMax) {
     return null
   }

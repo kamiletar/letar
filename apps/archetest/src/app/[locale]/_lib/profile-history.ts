@@ -1,5 +1,6 @@
 import type { PersonalityTypeCode } from '../_data/personality-types'
-import { type AnsweredQuestionInput, computeScoresCore, type QuizOptionData, type QuizScores } from './scoring-core'
+import { appendCumulativeAnswer, type CumulativeAnswer } from './cumulative-answers'
+import { computeScoresCore, type QuizOptionData, type QuizScores, type ScoringData } from './scoring-core'
 
 interface CompletedPortion {
   id: string
@@ -13,9 +14,13 @@ interface ProfileQuestion {
   options: QuizOptionData[]
 }
 
-export function buildProfileHistory(portions: readonly CompletedPortion[], questions: readonly ProfileQuestion[]) {
+export function buildProfileHistory(
+  portions: readonly CompletedPortion[],
+  questions: readonly ProfileQuestion[],
+  data?: ScoringData,
+) {
   const byId = new Map(questions.map((question) => [question.id, question]))
-  const cumulative = new Map<string, AnsweredQuestionInput>()
+  const cumulative = new Map<string, CumulativeAnswer>()
   let profile: Pick<QuizScores, 'normalized' | 'relevantCounts' | 'confidence'> | null = null
   return portions.flatMap(({ id, completedAt, answers }) => {
     if (!completedAt) {
@@ -25,18 +30,13 @@ export function buildProfileHistory(portions: readonly CompletedPortion[], quest
     let changed = false
     for (const { questionId, selectedOption } of answers) {
       const question = questionId ? byId.get(questionId) : undefined
-      if (
-        !question || !question.options[selectedOption] || cumulative.get(question.id)?.selectedOption === selectedOption
-      ) {
-        continue
+      if (question && appendCumulativeAnswer(cumulative, question, selectedOption)) {
+        changed = true
       }
-
-      cumulative.set(question.id, { sortOrder: question.sortOrder, options: question.options, selectedOption })
-      changed = true
     }
 
     if (changed) {
-      const { normalized, relevantCounts, confidence } = computeScoresCore([...cumulative.values()])
+      const { normalized, relevantCounts, confidence } = computeScoresCore([...cumulative.values()], data)
       profile = { normalized, relevantCounts, confidence }
     }
     return [{ id, completedAt, profile }]

@@ -6,10 +6,11 @@ import englishMessages from '../../../../messages/en.json'
 import messages from '../../../../messages/ru.json'
 import type { QuizProgress, QuizQuestionDTO } from '../_actions/quiz.action'
 import { getRandomQuestionsAction, submitQuizAction } from '../_actions/quiz.action'
+import { bankV4Replacements } from '../_data/bank-v4/registry'
 import { DISCLAIMER_CONSENT_KEY } from '../_data/disclaimer'
 import { getLeadingCharacterTraits, getProfileScale } from '../_lib/profile-sections'
 import { readQuizDraft, saveQuizDraft } from '../_lib/quiz-draft'
-import { savePendingQuiz } from '../_lib/quiz-pending'
+import { readPendingQuiz, savePendingQuiz } from '../_lib/quiz-pending'
 import { QuizContainer } from './quiz-container'
 
 vi.mock('@/app/_components/ui/toaster', () => ({
@@ -25,7 +26,12 @@ vi.mock('../_lib/client-scoring', async (importOriginal) => ({
   computeClientScores: () => ({ PAR: 50 }),
 }))
 vi.mock('./quiz-intro', () => ({
-  QuizIntro: ({ onStart }: { onStart: () => void }) => <button onClick={onStart}>Начать полный тест</button>,
+  QuizIntro: ({ onStart, onRetrySave }: { onStart: () => void; onRetrySave?: () => void }) => (
+    <>
+      <button onClick={onStart}>Начать полный тест</button>
+      {onRetrySave && <button onClick={onRetrySave}>Повторить отправку</button>}
+    </>
+  ),
 }))
 vi.mock('./mood-check-in', () => ({
   MoodCheckIn: (
@@ -190,6 +196,41 @@ describe('Инструкция перед полным тестом', () => {
   })
 })
 
+describe('продолжение старой редакции', () => {
+  it.each(['ru', 'en'] as const)('%s: сохраняет банк 3, архивный ID и выбор после двух обновлений', (locale) => {
+    const archived = { ...questions('архив')[0], id: bankV4Replacements[0].originalId }
+    saveQuizDraft('full', null, {
+      bankVersion: 3,
+      seed: 35,
+      phase: 'quiz',
+      currentIndex: 0,
+      questions: [archived],
+      answers: [],
+      skipped: [],
+      mood: null,
+      autoAdvance: false,
+    })
+    const first = mount('новые вопросы', null, locale)
+    expect(screen.getByTestId('scenario')).toHaveTextContent(locale === 'ru' ? archived.scenario : archived.scenarioEn)
+    first.unmount()
+    const signedIn = mount('новые вопросы', 'owner', locale)
+    fireEvent.click(screen.getByRole('button', { name: 'Ответить', exact: true }))
+    const stored = readQuizDraft('full', 'owner')
+    expect(stored).toMatchObject({
+      bankVersion: 3,
+      questions: [archived],
+      answers: [[archived.id, expect.any(Number)]],
+      currentIndex: 0,
+    })
+    signedIn.unmount()
+    mount('несвязанные вопросы', 'owner', locale)
+    expect(screen.getByTestId('scenario')).toHaveTextContent(locale === 'ru' ? archived.scenario : archived.scenarioEn)
+    expect(readQuizDraft('full', 'owner')).toEqual(stored)
+    expect(readQuizDraft('full', 'other')).toBeNull()
+    expect(submitQuizAction).not.toHaveBeenCalled()
+  })
+})
+
 describe('Восстановление полного теста', () => {
   it('после паузы скрывает ответы, сохраняет личный черновик и возобновляет его', async () => {
     const view = mount('исходные', 'user-1')
@@ -262,7 +303,7 @@ describe('Восстановление полного теста', () => {
     const confirm = within(await screen.findByRole('dialog'))
     fireEvent.click(confirm.getByRole('button', { name: 'Удалить черновик' }))
     expect(readQuizDraft('full', 'user-1')).toBeNull()
-    expect(JSON.parse(sessionStorage.getItem('quiz_pending')!)).toEqual(pending)
+    expect(readPendingQuiz('user-1')).toEqual(pending)
     expect(submitQuizAction).not.toHaveBeenCalled()
   })
 
@@ -420,7 +461,7 @@ describe('Очередь отправки полного теста', () => {
 
   it('после F5 сохраняет профиль при сбое загрузки и меняет порцию только после успеха', async () => {
     finishAsGuest()
-    const pending = sessionStorage.getItem('quiz_pending')
+    const pending = readPendingQuiz(null)
     vi.mocked(getRandomQuestionsAction)
       .mockRejectedValueOnce(new Error('offline'))
       .mockResolvedValueOnce([])
@@ -428,10 +469,10 @@ describe('Очередь отправки полного теста', () => {
     mount('подменённая выборка')
     fireEvent.click(screen.getByRole('button', { name: 'Пройти заново' }))
     await screen.findByRole('button', { name: 'Пройти заново' })
-    expect(sessionStorage.getItem('quiz_pending')).toBe(pending)
+    expect(readPendingQuiz(null)).toEqual(pending)
     fireEvent.click(screen.getByRole('button', { name: 'Пройти заново' }))
     await screen.findByRole('button', { name: 'Пройти заново' })
-    expect(sessionStorage.getItem('quiz_pending')).toBe(pending)
+    expect(readPendingQuiz(null)).toEqual(pending)
     fireEvent.click(screen.getByRole('button', { name: 'Пройти заново' }))
     await screen.findByRole('button', { name: 'Пропустить настроение' })
     expect(sessionStorage.getItem('quiz_pending')).toBeNull()
@@ -489,7 +530,7 @@ describe('Очередь отправки полного теста', () => {
 
   it('после регистрации сохраняет гостевые ответы и показывает результаты', async () => {
     finishAsGuest()
-    const pending = JSON.parse(sessionStorage.getItem('quiz_pending')!)
+    const pending = readPendingQuiz(null)!
     vi.mocked(submitQuizAction).mockResolvedValue({
       data: {
         ...savedResult.data!,
@@ -510,12 +551,12 @@ describe('Очередь отправки полного теста', () => {
 
   it('при ошибке сохранения остаётся на результатах и закрепляет очередь за вошедшим аккаунтом', async () => {
     finishAsGuest()
-    const pending = JSON.parse(sessionStorage.getItem('quiz_pending')!)
+    const pending = readPendingQuiz(null)!
     vi.mocked(submitQuizAction).mockRejectedValue(new Error('offline'))
     const view = mount('новые вопросы', 'user-1')
     expect(await screen.findByRole('button', { name: 'Пройти заново' })).toBeInTheDocument()
     expect(JSON.parse(screen.getByTestId('portion').textContent!)).toHaveProperty('saveStatus', 'failed')
-    expect(JSON.parse(sessionStorage.getItem('quiz_pending')!)).toEqual({ ...pending, userId: 'user-1' })
+    expect(readPendingQuiz('user-1')).toEqual({ ...pending, userId: 'user-1' })
     view.unmount()
     mount('чужие вопросы', 'user-2')
     expect(screen.queryByRole('button', { name: 'Пройти заново' })).not.toBeInTheDocument()
@@ -524,13 +565,13 @@ describe('Очередь отправки полного теста', () => {
 
   it('после сохранения не очищает очередь новой порции', async () => {
     finishAsGuest()
-    const pending = JSON.parse(sessionStorage.getItem('quiz_pending')!)
+    const pending = readPendingQuiz(null)!
     vi.mocked(submitQuizAction).mockResolvedValue(savedResult)
     mount('новая выборка', 'user-1')
     const replacement = { ...pending, seed: pending.seed + 1, userId: 'user-1' }
     savePendingQuiz(replacement)
     await screen.findByRole('button', { name: 'Пройти заново' })
-    expect(JSON.parse(sessionStorage.getItem('quiz_pending')!)).toEqual(replacement)
+    expect(readPendingQuiz('user-1')).toEqual(replacement)
   })
 
   it('завершённый гостевой результат не вытесняется личным незавершённым тестом', async () => {
@@ -546,7 +587,7 @@ describe('Очередь отправки полного теста', () => {
     expect(await screen.findByRole('button', { name: 'Пройти заново' })).toBeInTheDocument()
     expect(submitQuizAction).toHaveBeenCalledOnce()
     expect(readQuizDraft('full', 'user-1')?.seed).toBe(7)
-    const pending = JSON.parse(sessionStorage.getItem('quiz_pending')!)
+    const pending = readPendingQuiz('user-1')!
     vi.mocked(submitQuizAction).mockResolvedValue(savedResult)
     fireEvent.click(screen.getByRole('button', { name: messages.quiz.container.retry }))
     await screen.findByRole('button', { name: 'Пройти заново' })
@@ -597,11 +638,19 @@ describe('Очередь отправки полного теста', () => {
     }
     sessionStorage.setItem('quiz_pending', JSON.stringify(pending))
     vi.mocked(submitQuizAction).mockRejectedValue(new Error('offline'))
-    mount('вопросы', 'user-1')
+    const first = mount('вопросы', 'user-1')
     expect(await screen.findByRole('button', { name: 'Начать полный тест' })).toBeInTheDocument()
     expect(submitQuizAction).toHaveBeenCalledOnce()
-    expect(JSON.parse(sessionStorage.getItem('quiz_pending')!)).toEqual(
+    expect(readPendingQuiz('user-1')).toEqual(
       expect.objectContaining({ ...pending, userId: 'user-1' }),
     )
+    expect(submitQuizAction).toHaveBeenCalledWith(expect.objectContaining({ bankVersion: 3, ownerId: 'user-1' }))
+    first.unmount()
+    mount('вопросы', 'user-1')
+    const retry = await screen.findByRole('button', { name: 'Повторить отправку' })
+    vi.mocked(submitQuizAction).mockResolvedValue(savedResult)
+    fireEvent.click(retry)
+    await screen.findByRole('button', { name: 'Пройти заново' })
+    expect(readPendingQuiz('user-1')).toBeNull()
   })
 })

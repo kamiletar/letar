@@ -1,16 +1,17 @@
 ---
 id: AT-018
 title: "Триггерные мелочи: ScoreBar в libs и число экспериментальных шкал"
-status: idea
+status: blocked
 size: S
 area: tech-debt
 priority: 4
-blocked_by: []
+blocked_by:
+  - "trigger: третий потребитель ScoreBar или четвёртая экспериментальная шкала"
 owner: ""
 stage: ""
 source: PLAN.md «Открытые задачи», «Технический долг / инфра»
 created: 2026-10-22
-updated: 2026-10-22
+updated: 2026-12-16
 ---
 
 ## Что и зачем

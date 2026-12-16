@@ -8,7 +8,7 @@ import { PrintButton } from './print-button'
 import { ReportPrintControls } from './report-print-controls'
 
 /*
- * «Сохранить в PDF» (волна 7.6): кнопка зовёт системную печать, сама на бумагу не попадает,
+ * Кнопка вызывает системную печать, сама на бумагу не попадает,
  * а на время печати тёмная тема подменяется светлой — и возвращается ровно она.
  */
 
@@ -51,7 +51,7 @@ describe('PrintButton', () => {
     expect(report).toHaveAttribute('data-report-format', 'brief')
     expect(report).toHaveTextContent('Для описания черт пока мало данных')
     expect(document.querySelectorAll('[data-result-report]')).toHaveLength(1)
-    fireEvent.click(screen.getByRole('button', { name: 'Печать / PDF' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Печать' }))
     expect(print).toHaveBeenCalledOnce()
     expect(root.className).toBe('dark')
     expect(screen.getByRole('radio', { name: 'Краткий' })).toBeChecked()
@@ -83,9 +83,9 @@ describe('PrintButton', () => {
   it('подпись в обеих локалях; клик — window.print; помечена как непечатаемая', () => {
     const print = vi.spyOn(window, 'print').mockImplementation(() => undefined)
     renderIn('en')
-    expect(screen.getByRole('button', { name: 'Save as PDF' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Print' })).toBeTruthy()
     renderIn('ru')
-    const button = screen.getByRole('button', { name: 'Сохранить в PDF' })
+    const button = screen.getByRole('button', { name: 'Печать' })
     expect(button.hasAttribute('data-print-hide')).toBe(true)
     fireEvent.click(button)
     expect(print).toHaveBeenCalledOnce()

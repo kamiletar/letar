@@ -10,6 +10,7 @@ import { getMyLinkedPsychologistsAction, revokePsychologistAction } from '../_ac
 import { PsychologistAccessPreview, PsychologistAccessSettingsLink } from '../_components/psychologist-access-preview'
 import { removePracticeBookmark } from '../_lib/practice-bookmark'
 import { PsychologistMessages } from './_components/psychologist-messages'
+import { ResultsTokens } from './_components/results-tokens'
 
 /**
  * Страница настроек пользователя — привязка психолога
@@ -94,6 +95,8 @@ export default function SettingsPage() {
     <Container maxW="2xl" py={12}>
       <VStack gap={8} align="start" w="100%">
         <Heading size="xl">{t('title')}</Heading>
+
+        <ResultsTokens key={session.user.id} />
 
         {/* Сообщения от привязанных психологов (волна 7.5) — если есть */}
         <PsychologistMessages />

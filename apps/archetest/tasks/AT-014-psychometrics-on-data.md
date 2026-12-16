@@ -1,7 +1,7 @@
 ---
 id: AT-014
 title: "Психометрия по накопленным данным: α, ретест, нормы ru/en, перцентили"
-status: idea
+status: ready
 size: L
 area: research
 priority: 4
@@ -10,7 +10,7 @@ owner: ""
 stage: ""
 source: PLAN.md «Открытые задачи», Этап 5.6/5.9, Фаза 3
 created: 2026-10-22
-updated: 2026-10-22
+updated: 2026-12-16
 ---
 
 ## Что и зачем

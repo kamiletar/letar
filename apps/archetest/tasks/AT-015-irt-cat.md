@@ -1,7 +1,7 @@
 ---
 id: AT-015
 title: IRT-калибровка и адаптивное тестирование (CAT)
-status: idea
+status: ready
 size: L
 area: research
 priority: 4
@@ -10,7 +10,7 @@ owner: ""
 stage: ""
 source: PLAN.md «Открытые задачи», Фаза 3, IRT и CAT
 created: 2026-10-22
-updated: 2026-10-22
+updated: 2026-12-16
 ---
 
 ## Что и зачем

@@ -8,9 +8,14 @@
  * Формула нормализации (TZ v2): normalized[S] = (raw[S] / actual_max[S]) × 100,
  * где actual_max[S] — сумма макс. баллов шкалы S по отвеченным вопросам.
  */
+import { getOptionMaxima } from '../_data/bank-v4/changes'
+import { bankV4Replacements } from '../_data/bank-v4/registry'
 import maxScoresData from '../_data/max-scores-per-question.json'
 import type { ScaleCode } from '../_data/personality-types'
 import { SCORED_SCALE_CODES } from '../_data/personality-types'
+
+/** Версия расчёта, которую получает потребитель API результатов. */
+export const SCORING_VERSION = 2
 
 /** Формат опции из БД */
 export interface QuizOptionData {
@@ -75,10 +80,57 @@ export function buildTotalRelevantByScale(perQuestionMax: Record<string, Record<
 const bankPerQuestionMax = maxScoresData.per_question_max as Record<string, Record<string, number>>
 
 /** Данные реального банка вопросов (из JSON от психолога) */
-export const BANK_SCORING_DATA: ScoringData = {
+export const BANK_SCORING_DATA_V1: ScoringData = {
   perQuestionMax: bankPerQuestionMax,
   totalRelevantByScale: buildTotalRelevantByScale(bankPerQuestionMax),
 }
+
+/** Аудит B: у этих вопросов названные шкалы отсутствуют во всех вариантах. */
+const phantomScales: Readonly<Record<number, readonly string[]>> = {
+  691: ['NAR', 'PAR'],
+  1946: ['BOR'],
+  1947: ['BOR'],
+  1948: ['BOR'],
+  1949: ['BOR'],
+  1950: ['BOR'],
+  1951: ['BOR'],
+  1952: ['BOR'],
+  1953: ['BOR'],
+  1954: ['BOR'],
+  1955: ['BOR'],
+}
+
+const correctedV3Maxima = { ...bankPerQuestionMax }
+for (const [number, scales] of Object.entries(phantomScales)) {
+  const maxima = { ...bankPerQuestionMax[number] }
+  for (const scale of scales) {
+    delete maxima[scale]
+  }
+  correctedV3Maxima[number] = maxima
+}
+
+export const BANK_V3_SCORING_DATA_V2: ScoringData = {
+  perQuestionMax: correctedV3Maxima,
+  totalRelevantByScale: buildTotalRelevantByScale(correctedV3Maxima),
+}
+
+const activeV4Maxima = { ...correctedV3Maxima }
+const historicalV4Maxima = { ...correctedV3Maxima }
+for (const revision of bankV4Replacements) {
+  const number = revision.sortOrder + 1
+  const maxima = getOptionMaxima(revision.options)
+  delete activeV4Maxima[revision.originalNumber]
+  activeV4Maxima[number] = maxima
+  historicalV4Maxima[number] = maxima
+}
+
+/** Максимумы доступны для обеих редакций. Знаменатель покрытия берётся из активного банка. */
+export const BANK_V4_SCORING_DATA_V2: ScoringData = {
+  perQuestionMax: historicalV4Maxima,
+  totalRelevantByScale: buildTotalRelevantByScale(activeV4Maxima),
+}
+
+export const BANK_SCORING_DATA = BANK_V4_SCORING_DATA_V2
 
 /** Определить уровень значимости */
 export function getScaleLevel(normalized: number): ScaleLevel {

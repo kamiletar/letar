@@ -68,12 +68,15 @@ model User {
 
   /// Принял дисклеймер квиза
   disclaimerAccepted Boolean   @default(false)
+  /// Последняя подтверждённая методика расчёта квиза
+  scoringNoticeVersion Int      @default(0)
 
   /// Квиз
   quizSessions      QuizSession[]
   scaleMeasurements ScaleMeasurement[]
   quizAchievements  UserQuizAchievement[]
   quizLeaderboard   QuizLeaderboardEntry?
+  resultsTokens     ResultsToken[]
 
   /// Связи психолог ↔ клиент
   clientLinks       ClientPsychologistLink[] @relation("ClientLinks")
@@ -87,6 +90,24 @@ model User {
   // Психолог видит базовые данные своих активных клиентов
   @@allow('read', clientLinks?[psychologistId == auth().id && status == 'ACTIVE'])
   @@allow('read,update,delete', auth() != null && 'ADMIN' in auth().roles)
+}
+
+model ResultsToken {
+  id           String    @id @default(cuid())
+  userId       String
+  user         User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name         String
+  secretHash   String    @unique
+  scope        String
+  createdAt    DateTime  @default(now())
+  expiresAt    DateTime
+  revokedAt    DateTime?
+  rateWindow   DateTime?
+  rateCount    Int       @default(0)
+
+  // Читается и изменяется только серверными функциями управления токенами.
+  @@deny('all', true)
+  @@index([userId])
 }
 
 // Better Auth — аккаунты OAuth

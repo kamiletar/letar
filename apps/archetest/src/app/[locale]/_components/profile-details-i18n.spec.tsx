@@ -120,7 +120,7 @@ describe('ProfileDetails + DevelopmentalProfileCard: строки из messages'
     expect(
       screen.getByRole('heading', {
         name: `3. ${locale === 'ru' ? dependency.label : dependency.labelEn} ${
-          locale === 'ru' ? dependency.archetype : dependency.archetypeEn
+          locale === 'ru' ? dependency.archetype.toLowerCase() : dependency.archetypeEn
         }`,
       }),
     ).toBeInTheDocument()
@@ -180,7 +180,9 @@ describe('ProfileDetails + DevelopmentalProfileCard: строки из messages'
     expect(screen.getByRole('heading', { name: 'Ваши ведущие черты' })).toBeTruthy()
     expect(screen.getAllByText(/Низкая точность/).length).toBeGreaterThan(0)
     // регрессия склейки переменных: в RU-заголовок модификатора должно идти русское название
-    expect(screen.getByRole('heading', { name: `Если у вас выражен ${pag.label} (${pag.archetype})` })).toBeTruthy()
+    expect(
+      screen.getByRole('heading', { name: `Когда проявляется черта «${pag.label} ${pag.archetype.toLowerCase()}»` }),
+    ).toBeTruthy()
     expect(screen.getAllByRole('heading', { name: 'Суперсила' }).length).toBe(3)
   })
 
@@ -189,7 +191,8 @@ describe('ProfileDetails + DevelopmentalProfileCard: строки из messages'
     const pag = getPersonalityType('PAG')!
     expect(screen.getByRole('heading', { name: 'Your leading traits' })).toBeTruthy()
     expect(screen.getAllByText(/Low accuracy/).length).toBeGreaterThan(0)
-    expect(screen.getByRole('heading', { name: `If ${pag.labelEn} (${pag.archetypeEn}) is pronounced` })).toBeTruthy()
+    expect(screen.getByRole('heading', { name: `When the ${pag.labelEn} ${pag.archetypeEn} trait is pronounced` }))
+      .toBeTruthy()
     expect(screen.getAllByRole('heading', { name: 'Superpower' }).length).toBe(3)
   })
 })

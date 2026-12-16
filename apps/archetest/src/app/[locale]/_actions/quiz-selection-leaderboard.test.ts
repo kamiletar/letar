@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { bankV4Replacements } from '../_data/bank-v4/registry'
 import maxScoresData from '../_data/max-scores-per-question.json'
 import { isValidityQuestion, VALIDITY_CHECKS, VALIDITY_PER_SESSION } from '../_data/validity-checks'
 
@@ -23,6 +24,7 @@ vi.mock('@/lib/auth', () => ({
   getSession: async () => (auth.userId ? { user: { id: auth.userId } } : null),
   getDbUser: async () => ({ id: auth.userId }),
 }))
+vi.mock('../_data/question-bank-version', () => ({ QUESTION_BANK_VERSION: 3 }))
 
 vi.mock('@/lib/db', () => {
   const toRow = (q: { id: string; sortOrder: number }) => ({
@@ -79,6 +81,17 @@ beforeEach(() => {
 })
 
 describe('getRandomQuestionsAction', () => {
+  it('сначала выдаёт непройденное место, затем доступную замену', async () => {
+    auth.userId = 'u1'
+    const { originalId, newId, sortOrder } = bankV4Replacements[0]
+    BANK.splice(0, BANK.length, { id: newId, sortOrder }, { id: 'fresh', sortOrder: 8 })
+    db.answered = [originalId]
+    expect((await getRandomQuestionsAction(3)).map(({ id }) => id)).toEqual(['fresh'])
+    db.answered.push('fresh')
+    expect((await getRandomQuestionsAction(3)).map(({ id }) => id)).toEqual([newId])
+    db.skipped = [newId, newId]
+    expect(await getRandomQuestionsAction(3)).toEqual([])
+  })
   it('порция из 50: 48 стратифицированных + 2 attention-check, без повторов', async () => {
     const got = await getRandomQuestionsAction(50)
     expect(got).toHaveLength(50)

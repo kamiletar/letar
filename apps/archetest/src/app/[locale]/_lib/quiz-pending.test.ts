@@ -1,5 +1,11 @@
 import { beforeEach, describe, expect, it } from 'vitest'
-import { clearLegacyExpressResult, readLegacyExpressResult, readPendingQuiz, savePendingQuiz } from './quiz-pending'
+import {
+  clearLegacyExpressResult,
+  clearPendingQuiz,
+  readLegacyExpressResult,
+  readPendingQuiz,
+  savePendingQuiz,
+} from './quiz-pending'
 import { EXPRESS_RESULT_KEY, PENDING_QUIZ_KEY } from './storage-keys'
 
 const pending = {
@@ -41,6 +47,17 @@ describe('Перенос результата из браузера', () => {
 })
 
 describe('Завершённый результат перед входом', () => {
+  it('отдельно хранит очередь 4 и запись прежнего формата другого владельца', () => {
+    const old = { ...pending, userId: 'older' }
+    sessionStorage.setItem(PENDING_QUIZ_KEY, JSON.stringify(old))
+    const fresh = { ...pending, userId: 'newer', bankVersion: 4 as const }
+    savePendingQuiz(fresh)
+    expect(readPendingQuiz('older')).toEqual(old)
+    expect(readPendingQuiz('newer')).toEqual(fresh)
+    clearPendingQuiz('full', fresh.seed, 'newer')
+    expect(readPendingQuiz('newer')).toBeNull()
+    expect(readPendingQuiz('older')).toEqual(old)
+  })
   it.each(['ru', 'en'] as const)('сохраняет измеренный ноль и покрытие (%s)', (locale) => {
     const result = {
       ...pending,

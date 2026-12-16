@@ -27,7 +27,7 @@ export const CORE_SCALE_COUNT = ALL_SCALE_CODES.length
 export const EXPERIMENTAL_SCALE_COUNT = EXPERIMENTAL_SCALES.length
 
 /**
- * Число вопросов в банке. Сверяется с `max-scores-per-question.json` тестом —
- * при вливании нового батча обновить здесь (тест упадёт и напомнит).
+ * Число активных мест банка. В банке 4 каждая новая редакция занимает место
+ * архивного оригинала. Реестр и тесты обновления подтверждают это равенство.
  */
 export const TOTAL_QUESTIONS = 2209

@@ -4,6 +4,7 @@ import { Box, HStack } from '@chakra-ui/react'
 import { useTranslations } from 'next-intl'
 import { type ComponentProps, useId, useState } from 'react'
 import { PrintButton } from './print-button'
+import { ReportPdfButton } from './report-pdf-button'
 import { ResultReport } from './result-report'
 
 export function ReportPrintControls(props: Omit<ComponentProps<typeof ResultReport>, 'format'>) {
@@ -35,7 +36,8 @@ export function ReportPrintControls(props: Omit<ComponentProps<typeof ResultRepo
             ))}
           </HStack>
         </Box>
-        <PrintButton reportId={props.id} minH="44px">{t('printOrPdf')}</PrintButton>
+        <ReportPdfButton reportId={props.id} minH="44px" />
+        <PrintButton reportId={props.id} minH="44px" />
       </HStack>
       <ResultReport {...props} format={format} />
     </>

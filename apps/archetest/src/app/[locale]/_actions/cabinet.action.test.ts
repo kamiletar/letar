@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { bankV4Replacements } from '../_data/bank-v4/registry'
 
 /*
  * Логика действий кабинета поверх подменённых сессии и prisma: гейт роли, валидация
@@ -14,6 +15,8 @@ const st = vi.hoisted(() => ({
   answers: [] as { sessionId: string; questionId: string | null; selectedOption: number }[],
   writes: [] as string[],
   questionQueries: 0,
+  questions: null as null | { id: string; sortOrder: number; options: string }[],
+  sessions: null as null | { id: string; questionBankVersion: number; isValid: boolean }[],
   rankQueryIds: undefined as unknown,
   newSessionsWhere: undefined as unknown,
   sessionsWhere: undefined as unknown,
@@ -45,6 +48,7 @@ vi.mock('@/lib/db', () => {
     quizQuestion: {
       findMany: async () => {
         st.questionQueries++
+        if (st.questions) { return st.questions }
         const options = [0, 1, 2, 3].map((i) => ({ text: '', textEn: '', scoring: i ? { PAR: i } : {} }))
         return ['q1', 'q2'].map((id, i) => ({ id, sortOrder: i, options: JSON.stringify(options) }))
       },
@@ -57,6 +61,15 @@ vi.mock('@/lib/db', () => {
           return [{ userId: 'c1', completedAt: new Date(500) }, { userId: 'c1', completedAt: new Date(2000) }]
         }
         st.sessionsWhere = where
+        if (st.sessions) {
+          return st.sessions.filter(({ isValid }) => isValid).map((row) => ({
+            ...row,
+            answeredCount: 1,
+            completedAt: new Date(1000),
+            createdAt: new Date(1000),
+            moodValence: null,
+          }))
+        }
         return [{
           id: 's1',
           answeredCount: 2,
@@ -105,6 +118,8 @@ beforeEach(() => {
   st.answers = []
   st.writes = []
   st.questionQueries = 0
+  st.questions = null
+  st.sessions = null
   st.sessionsWhere = undefined
 })
 
@@ -169,6 +184,36 @@ describe('валидация ввода', () => {
 })
 
 describe('getClientDetailAction', () => {
+  it('две редакции в один день дают одно место, а невалидная порция не идёт в динамику', async () => {
+    const revision = bankV4Replacements.find(({ originalNumber }) => originalNumber === 1497)!
+    st.link = { id: 'l1', displayName: null, createdAt: new Date(), client: { id: 'c1' }, notes: [], messages: [] }
+    st.questions = [
+      {
+        id: revision.originalId,
+        sortOrder: 1496,
+        options: JSON.stringify([{ text: '', textEn: '', scoring: { DEP: 1 } }]),
+      },
+      { id: revision.newId, sortOrder: revision.sortOrder, options: JSON.stringify(revision.options) },
+    ]
+    st.sessions = [
+      { id: 's1', questionBankVersion: 3, isValid: true },
+      { id: 's2', questionBankVersion: 4, isValid: true },
+      { id: 's3', questionBankVersion: 3, isValid: false },
+    ]
+    st.answers = [revision.originalId, revision.newId, revision.originalId]
+      .map((questionId, index) => ({ sessionId: `s${index + 1}`, questionId, selectedOption: 0 }))
+    await expect(cabinet.getClientDetailAction('c1')).resolves.toMatchObject({
+      data: {
+        totalAnswered: 1,
+        scoreRelevantCounts: { DEP: 0 },
+        sessionsHistory: [
+          { id: 's1', questionBankVersion: 3, normalized: { DEP: 100 } },
+          { id: 's2', questionBankVersion: 4, relevantCounts: { DEP: 0 } },
+        ],
+      },
+    })
+    expect(st.sessionsWhere).toMatchObject({ userId: 'c1', isValid: true })
+  })
   it('без активной связи — ошибка, ответы клиента не читаются', async () => {
     st.answers = [{ sessionId: 's1', questionId: 'q1', selectedOption: 0 }]
     expect(await cabinet.getClientDetailAction('c1')).toEqual({ error: 'Клиент не найден или доступ отозван' })

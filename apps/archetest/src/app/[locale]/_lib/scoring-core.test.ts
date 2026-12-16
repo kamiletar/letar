@@ -1,8 +1,11 @@
 import { describe, expect, it } from 'vitest'
+import { bankV3Cases } from '../_data/bank-v4/scoring-baseline.fixture'
 import { ALL_SCALE_CODES, EXPERIMENTAL_SCALE_CODES } from '../_data/personality-types'
 import type { AnsweredQuestionInput, QuizOptionData, ScoringData } from './scoring-core'
 import {
   BANK_SCORING_DATA,
+  BANK_SCORING_DATA_V1,
+  BANK_V3_SCORING_DATA_V2,
   bankCoverage,
   buildTotalRelevantByScale,
   computeActualMax,
@@ -30,6 +33,56 @@ const perQuestionMax: Record<string, Record<string, number>> = {
   '4': { HUM: 2 },
 }
 const data: ScoringData = { perQuestionMax, totalRelevantByScale: buildTotalRelevantByScale(perQuestionMax) }
+
+describe('расчёт 2 для ответов на исходный банк', () => {
+  it('исправляет знаменатель с 40 до 34 и сохраняет raw 12', () => {
+    const answers = bankV3Cases.borComparison
+    const old = computeScoresCore(answers, BANK_SCORING_DATA_V1)
+    const corrected = computeScoresCore(answers, BANK_V3_SCORING_DATA_V2)
+    expect(corrected.raw).toEqual(old.raw)
+    expect(corrected.raw.BOR).toBe(12)
+    expect(old.normalized.BOR).toBe(30)
+    expect(corrected.normalized.BOR).toBe(35.3)
+  })
+
+  it('различает отсутствие данных, измеренный ноль и переход через порог достоверности', () => {
+    const noData = computeScoresCore(bankV3Cases.missingScale, BANK_V3_SCORING_DATA_V2)
+    const measured = computeScoresCore(bankV3Cases.measuredZero, BANK_V3_SCORING_DATA_V2)
+    const threshold = computeScoresCore(bankV3Cases.threshold, BANK_V3_SCORING_DATA_V2)
+    expect([noData.levels.BOR, measured.levels.BOR]).toEqual(['insufficient_data', 'minimal'])
+    expect(measured.normalized.BOR).toBe(0)
+    expect([threshold.relevantCounts.BOR, threshold.confidence.BOR]).toEqual([4, 'insufficient'])
+  })
+})
+
+describe('эталон расчёта 1 для перехода банка', () => {
+  it.each(
+    [
+      { name: 'threshold', raw: 12, max: 15, normalized: 80, count: 5, confidence: 'low', level: 'extreme' },
+      { name: 'missingScale', raw: 0, max: 3, normalized: 0, count: 1, confidence: 'insufficient', level: 'minimal' },
+      { name: 'measuredZero', raw: 0, max: 3, normalized: 0, count: 1, confidence: 'insufficient', level: 'minimal' },
+      { name: 'repeated', raw: 15, max: 15, normalized: 100, count: 5, confidence: 'low', level: 'extreme' },
+      {
+        name: 'absent',
+        raw: 0,
+        max: 0,
+        normalized: 0,
+        count: 0,
+        confidence: 'insufficient',
+        level: 'insufficient_data',
+      },
+    ] as const,
+  )('фиксирует BOR для $name', ({ name, raw, max, normalized, count, confidence, level }) => {
+    const answers = bankV3Cases[name]
+    const scores = computeScoresCore(answers, BANK_SCORING_DATA_V1)
+    expect(computeActualMax('BOR', answers.map(({ sortOrder }) => sortOrder), BANK_SCORING_DATA_V1)).toBe(max)
+    expect(scores.raw.BOR).toBe(raw)
+    expect(scores.normalized.BOR).toBe(normalized)
+    expect(scores.relevantCounts.BOR).toBe(count)
+    expect(scores.confidence.BOR).toBe(confidence)
+    expect(scores.levels.BOR).toBe(level)
+  })
+})
 
 describe('getScaleLevel', () => {
   it('границы уровней: 20/40/60/80', () => {

@@ -3,10 +3,10 @@
 import { getSession } from '@/lib/auth'
 import { getEnhancedPrisma, prisma } from '@/lib/db'
 import { z } from 'zod/v4'
-import type { ScaleCode } from '../_data/personality-types'
 import { RANKS } from '../_data/ranks'
 import { countNewSessions } from '../_lib/new-sessions'
-import { computeScoresCore, type QuizOptionData, type ScaleConfidence } from '../_lib/scoring-core'
+import type { QuizOptionData } from '../_lib/scoring-core'
+import { scoreCumulativeAnswers } from '../_lib/server-scoring'
 import { buildSessionDynamics, type QuestionScoringRow } from '../_lib/session-dynamics'
 
 /** Проверить, что текущий пользователь — психолог */
@@ -125,6 +125,7 @@ export async function getClientDetailAction(clientId: string) {
   // Все ответы клиента (с сессией — для динамики по сессиям)
   const answeredData = await db.quizAnswer.findMany({
     where: { session: { userId: clientId } },
+    orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
     select: { sessionId: true, questionId: true, selectedOption: true },
   })
 
@@ -143,31 +144,7 @@ export async function getClientDetailAction(clientId: string) {
   }))
   const questionById = new Map(questions.map((q) => [q.id, q]))
 
-  // Уникальные ответы (берём последний)
-  const uniqueAnswered = new Map<string, number>()
-  for (const a of answeredData) {
-    if (a.questionId) {
-      uniqueAnswered.set(a.questionId, a.selectedOption)
-    }
-  }
-
-  // Кумулятивные баллы. Вместе с ними — relevantCounts и confidence: без числа
-  // отвеченных вопросов по шкале нельзя отличить «нет данных» от честного нуля
-  // (нужно индексу «Тёмное ядро»), а ipsative-ранжирование в ProfileDetails без
-  // relevantCounts вообще не срабатывает.
-  let cumulativeScores: Record<ScaleCode, number> | null = null
-  let scoreRelevantCounts: Record<ScaleCode, number> | null = null
-  let scoreConfidence: Record<ScaleCode, ScaleConfidence> | null = null
-  if (uniqueAnswered.size > 0) {
-    const answered = [...uniqueAnswered].flatMap(([questionId, selectedOption]) => {
-      const q = questionById.get(questionId)
-      return q ? [{ sortOrder: q.sortOrder, selectedOption, options: q.options }] : []
-    })
-    const scores = computeScoresCore(answered)
-    cumulativeScores = scores.normalized
-    scoreRelevantCounts = scores.relevantCounts
-    scoreConfidence = scores.confidence
-  }
+  const profile = scoreCumulativeAnswers(answeredData, questionById)
 
   // История сессий для графиков динамики. Только валидные протоколы: невалидные не идут
   // в динамику (schema.zmodel, QuizSession.isValid). questionBankVersion — чтобы график
@@ -182,7 +159,7 @@ export async function getClientDetailAction(clientId: string) {
       questionBankVersion: true,
       moodValence: true,
     },
-    orderBy: { completedAt: 'asc' },
+    orderBy: [{ completedAt: 'asc' }, { createdAt: 'asc' }, { id: 'asc' }],
   })
 
   // Баллы и индекс ядра каждой сессии — пересчётом по её ответам (в scores лежат сырые
@@ -197,10 +174,10 @@ export async function getClientDetailAction(clientId: string) {
         createdAt: link.createdAt,
       },
       client: link.client,
-      cumulativeScores,
-      scoreRelevantCounts,
-      scoreConfidence,
-      totalAnswered: uniqueAnswered.size,
+      cumulativeScores: profile.scores?.normalized ?? null,
+      scoreRelevantCounts: profile.scores?.relevantCounts ?? null,
+      scoreConfidence: profile.scores?.confidence ?? null,
+      totalAnswered: profile.totalAnswered,
       sessionsHistory,
       messages: link.messages,
       notes: link.notes.map((n) => ({

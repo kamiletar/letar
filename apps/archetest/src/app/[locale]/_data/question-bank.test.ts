@@ -6,6 +6,9 @@
 import { describe, expect, it } from 'vitest'
 import questionsRaw from '../../../../prisma/questions-dump.json'
 import { isQuestionTranslated } from '../../../../scripts/audit-lib'
+import { BANK_V3_SCORING_DATA_V2 } from '../_lib/scoring-core'
+import { buildBankUpdates, getOptionMaxima } from './bank-v4/changes'
+import { item1497 } from './bank-v4/item-1497'
 import maxScoresData from './max-scores-per-question.json'
 import { ALL_SCALE_CODES, EXPERIMENTAL_SCALE_CODES, SCORED_SCALE_CODES } from './personality-types'
 import { VALIDITY_CHECKS } from './validity-checks'
@@ -38,23 +41,34 @@ const perQuestionMax = (maxScoresData as { per_question_max: Record<string, Reco
 
 /**
  * Известные расхождения дамп ↔ справочник (docs/question-bank-discrepancies.md).
- * Ждут решения психолога — тест не падает на них, но упадёт на любых новых.
+ * В AT-006 оставлены до версионированной правки ключей. Фиксируем величину и шкалу
+ * каждого расхождения, чтобы исключение не пропускало другие изменения вопроса.
  */
-const KNOWN_DISCREPANCIES = new Set([
-  '691',
-  '1946',
-  '1947',
-  '1948',
-  '1949',
-  '1950',
-  '1951',
-  '1952',
-  '1953',
-  '1954',
-  '1955',
-])
+const KNOWN_DISCREPANCIES = {
+  691: { NAR: 1, PAR: 2 },
+  1946: { BOR: 3 },
+  1947: { BOR: 3 },
+  1948: { BOR: 3 },
+  1949: { BOR: 3 },
+  1950: { BOR: 2 },
+  1951: { BOR: 3 },
+  1952: { BOR: 3 },
+  1953: { BOR: 3 },
+  1954: { BOR: 3 },
+  1955: { BOR: 3 },
+}
 
 describe('банк вопросов', () => {
+  it('пустой пакет правок сохраняет исходные позиции, ключи и расчёт', () => {
+    const bank = questions.map((question) => ({
+      ...question,
+      options: JSON.parse(question.options) as OptionData[],
+    }))
+    const snapshot = JSON.stringify(bank)
+    expect(buildBankUpdates(bank, [])).toEqual([])
+    expect(JSON.stringify(bank)).toBe(snapshot)
+  })
+
   it('содержит не меньше 1955 вопросов со сплошными sortOrder', () => {
     expect(questions.length).toBeGreaterThanOrEqual(1955)
     const sortOrders = new Set(questions.map((q) => q.sortOrder))
@@ -89,7 +103,7 @@ describe('банк вопросов', () => {
   })
 
   it('вычисленные max-баллы совпадают со справочником (кроме известных расхождений)', () => {
-    const newMismatches: string[] = []
+    const differences: Record<string, Record<string, number>> = {}
     for (const q of questions) {
       const qnum = String(q.sortOrder + 1)
       const computed: Record<string, number> = {}
@@ -104,12 +118,59 @@ describe('банк вопросов', () => {
           ref[scale] = score
         }
       }
-      const same = JSON.stringify(Object.entries(computed).sort()) === JSON.stringify(Object.entries(ref).sort())
-      if (!same && !KNOWN_DISCREPANCIES.has(qnum)) {
-        newMismatches.push(qnum)
+      const delta: Record<string, number> = {}
+      for (const code of new Set([...Object.keys(computed), ...Object.keys(ref)])) {
+        const difference = (ref[code] ?? 0) - (computed[code] ?? 0)
+        if (difference !== 0) {
+          delta[code] = difference
+        }
+      }
+      if (Object.keys(delta).length) {
+        differences[qnum] = delta
       }
     }
-    expect(newMismatches, `новые расхождения дамп↔справочник: ${newMismatches.join(', ')}`).toEqual([])
+    expect(differences).toEqual(KNOWN_DISCREPANCIES)
+  })
+
+  it('единственный вариант с пятью активными шкалами соответствует записи аудита B', () => {
+    const broadOptions = questions.flatMap((question) =>
+      (JSON.parse(question.options) as OptionData[])
+        .flatMap((option, index) =>
+          Object.values(option.scoring).filter((value) => value > 0).length >= 5
+            ? [{ number: question.sortOrder + 1, option: index + 1, scoring: option.scoring }]
+            : []
+        )
+    )
+    expect(broadOptions).toEqual([
+      { number: 1497, option: 2, scoring: { AVD: 2, DEP: 1, BAR: 1, PAG: 2, DPR: 2 } },
+    ])
+  })
+
+  it('справочник расчёта 2 совпадает с максимумом вариантов каждого вопроса исходного банка', () => {
+    for (const question of questions) {
+      const number = question.sortOrder + 1
+      const positive = Object.fromEntries(
+        Object.entries(BANK_V3_SCORING_DATA_V2.perQuestionMax[number] ?? {}).filter(([, weight]) => weight > 0),
+      )
+      expect(positive, `№${number}`).toEqual(getOptionMaxima(JSON.parse(question.options) as OptionData[]))
+    }
+  })
+
+  it('№1497 сохраняет архивные ключи и меняет только смысл и ключ варианта Б в новой редакции', () => {
+    const row = questions.find(({ id }) => id === item1497.originalId)!
+    const original = { ...row, options: JSON.parse(row.options) as OptionData[] }
+    const [{ question }] = buildBankUpdates([original], [item1497])
+    expect(question.id).not.toBe(original.id)
+    expect([question.scenario, question.scenarioEn]).toEqual([original.scenario, original.scenarioEn])
+    for (const index of [0, 2, 3]) {
+      expect(question.options[index]).toEqual(original.options[index])
+    }
+    expect(original.options[1].scoring).toEqual({ AVD: 2, DEP: 1, BAR: 1, PAG: 2, DPR: 2 })
+    expect(question.options[1].scoring).toEqual({ AVD: 2 })
+    expect(getOptionMaxima(question.options)).toEqual({ ANT: 1, NAR: 2, AVD: 2, SZD: 3, OBC: 3 })
+    expect(getOptionMaxima(original.options)).toEqual(
+      Object.fromEntries(Object.entries(perQuestionMax[1497]).filter(([, weight]) => weight > 0)),
+    )
   })
 
   it('изоляция ядра (5.5): ни один вариант не смешивает коды ядра и экспериментальные', () => {

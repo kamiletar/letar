@@ -16,6 +16,11 @@ import {
  * сама точка именования, через которую теперь проходят все четыре вызова.
  */
 describe('getScaleName', () => {
+  it('согласует прилагательное с существительным во множественном числе и среднем роде', () => {
+    expect(getScaleName('HON', { audience: 'user' }, true)).toBe('Беспристрастные весы')
+    expect(getScaleName('DIR', { audience: 'user' }, true)).toBe('Прямое зеркало')
+  })
+
   it('audience: user — ни одна шкала ядра не отдаёт клиническое название', () => {
     for (const code of ALL_SCALE_CODES) {
       const type = getPersonalityType(code)
@@ -30,7 +35,7 @@ describe('getScaleName', () => {
   it('audience: user + триада-алиас — алиас разрешён, он не диагноз, а термин триады', () => {
     expect(getScaleName('ANT', { audience: 'user', triadAlias: true }, true)).toBe('Психопатия')
     // без флага пользователь видит юзерскую лексику
-    expect(getScaleName('ANT', { audience: 'user' }, true)).toBe('Дерзкий Бунтарь')
+    expect(getScaleName('ANT', { audience: 'user' }, true)).toBe('Дерзкий бунтарь')
   })
 
   it('audience: construct — шкала вне белого списка молча падает на юзерское имя', () => {
@@ -38,7 +43,7 @@ describe('getScaleName', () => {
     const type = getPersonalityType(outsider)
     const name = getScaleName(outsider, { audience: 'construct' }, true)
 
-    expect(name).toBe(`${type.label} ${type.archetype}`)
+    expect(name).toBe(`${type.label} ${type.archetype.toLowerCase()}`)
     expect(name).not.toBe(type.clinical)
   })
 
