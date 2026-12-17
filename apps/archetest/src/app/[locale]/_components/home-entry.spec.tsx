@@ -5,6 +5,7 @@ import { type ComponentProps, StrictMode } from 'react'
 import { renderToString } from 'react-dom/server'
 import { beforeEach, expect, it, vi } from 'vitest'
 import en from '../../../../messages/en.json'
+import ru from '../../../../messages/ru.json'
 import type { HomeProgress } from '../_lib/home-progress'
 import { type QuizDraft, quizDraftKey } from '../_lib/quiz-draft'
 import { HomeEntry } from './home-entry'
@@ -32,11 +33,11 @@ const draft: QuizDraft = {
 }
 const valid = JSON.stringify(draft)
 
-function home(data: HomeProgress) {
+function home(data: HomeProgress, locale: 'ru' | 'en' = 'en') {
   return (
     <StrictMode>
       <ChakraProvider value={defaultSystem}>
-        <NextIntlClientProvider locale="en" messages={en}>
+        <NextIntlClientProvider locale={locale} messages={locale === 'ru' ? ru : en}>
           <HomeEntry data={data}>
             <span>Fictional example</span>
           </HomeEntry>
@@ -50,6 +51,30 @@ beforeEach(() => {
   localStorage.clear()
   sessionStorage.clear()
 })
+
+it.each([['ru', ru], ['en', en]] as const)(
+  'показывает два пути рядом с продолжением теста на %s при сохранённом прогрессе',
+  (locale, copy) => {
+    render(home({
+      ...guest,
+      userId: 'owner',
+      progress: {
+        totalAnswered: 12,
+        totalSkipped: 0,
+        totalQuestions: 50,
+        coveragePercent: 24,
+        availableCount: 38,
+        hasOnlyUpdatedQuestions: false,
+        sessionsCount: 1,
+      },
+    }, locale))
+
+    expect(screen.getByRole('link', { name: copy.home.action.resume })).toHaveAttribute('href', '/test')
+    expect(screen.getByRole('link', { name: copy.home.action.profile })).toHaveAttribute('href', '/profile')
+    expect(screen.getByRole('link', { name: new RegExp(copy.home.together) })).toHaveAttribute('href', '/together')
+    expect(screen.getByRole('link', { name: new RegExp(copy.journey.peer) })).toHaveAttribute('href', '/perspectives')
+  },
+)
 
 it('сервер выдаёт ссылку сразу, клиент предлагает черновик без переноса и повторно проверяет на pageshow', () => {
   localStorage.setItem(draftKey, valid)

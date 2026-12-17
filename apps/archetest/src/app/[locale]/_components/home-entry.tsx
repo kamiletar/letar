@@ -52,6 +52,7 @@ export function HomeEntry({ data, intro, conditions, firstVisit, children }: {
 }) {
   const t = useTranslations('home')
   const quiz = useTranslations('quiz.intro')
+  const journey = useTranslations('journey')
   const signal = useSyncExternalStore(subscribe, () => getBrowserSignal(data), getServerSignal)
   const local: HomeLocalState = signal === 'preview' || signal === 'retry'
     ? { ...EMPTY_HOME_LOCAL_STATE, pending: signal }
@@ -64,10 +65,7 @@ export function HomeEntry({ data, intro, conditions, firstVisit, children }: {
         <Grid
           gap={{ base: '6', lg: '10' }}
           alignItems="center"
-          templateColumns={{
-            base: 'minmax(0, 1fr)',
-            md: action.collapseExample ? 'minmax(0, 1fr)' : 'minmax(0, 1.16fr) minmax(0, 1fr)',
-          }}
+          templateColumns={{ base: 'minmax(0, 1fr)', md: 'minmax(0, 1.16fr) minmax(0, 1fr)' }}
         >
           <VStack minW="0" align="stretch" gap={{ base: '4', lg: '6' }}>
             {intro}
@@ -111,19 +109,52 @@ export function HomeEntry({ data, intro, conditions, firstVisit, children }: {
               {conditions}
             </Box>
           </VStack>
-          {!action.collapseExample && (
-            <Box maxW={{ base: '18rem', md: 'full' }} mx="auto" aria-hidden="true">
-              <Image
-                src="/reflection.webp"
-                alt=""
-                width={1080}
-                height={1080}
-                loading="eager"
-                fetchPriority="high"
-                sizes="(min-width: 1200px) 500px, (min-width: 768px) 44vw, 288px"
-              />
-            </Box>
-          )}
+          {action.collapseExample
+            ? (
+              <VStack minW="0" align="stretch" gap="3">
+                {[
+                  { href: '/together', title: t('together'), hint: t('togetherHint') },
+                  { href: '/perspectives', title: journey('peer'), hint: t('perspectiveHint') },
+                ].map(({ href, title, hint }) => (
+                  <Box
+                    asChild
+                    key={href}
+                    minH="44px"
+                    p="4"
+                    borderWidth="1px"
+                    borderRadius="xl"
+                    bg="bg.subtle"
+                    _hover={{ borderColor: 'brand.fg' }}
+                    _focusVisible={{ outline: '2px solid', outlineColor: 'brand.focusRing', outlineOffset: '2px' }}
+                  >
+                    <Link href={href} prefetch={false}>
+                      <HStack justify="space-between" color="brand.fg" mb="1">
+                        <Text asChild fontWeight="semibold">
+                          <span>{title}</span>
+                        </Text>
+                        <LuArrowRight aria-hidden style={{ flexShrink: 0 }} />
+                      </HStack>
+                      <Text asChild fontSize="sm" color="fg.muted">
+                        <span>{hint}</span>
+                      </Text>
+                    </Link>
+                  </Box>
+                ))}
+              </VStack>
+            )
+            : (
+              <Box maxW={{ base: '18rem', md: 'full' }} mx="auto" aria-hidden="true">
+                <Image
+                  src="/reflection.webp"
+                  alt=""
+                  width={1080}
+                  height={1080}
+                  loading="eager"
+                  fetchPriority="high"
+                  sizes="(min-width: 1200px) 500px, (min-width: 768px) 44vw, 288px"
+                />
+              </Box>
+            )}
         </Grid>
       </Container>
       {action.collapseExample
