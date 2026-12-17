@@ -1,16 +1,17 @@
 ---
 id: AT-173
 title: Наложение радаров и гексаграмм с расшифровкой
-status: ready
+status: done
 size: M
 area: ux
 priority: 1
 blocked_by: []
-owner: ""
+owner: archetest-dev
 stage: ""
 source: AT-168
 created: 2026-12-17
-updated: 2026-12-17
+updated: 2026-12-18
+closed: 2026-12-18
 ---
 
 ## Что и зачем
@@ -28,3 +29,5 @@ updated: 2026-12-17
 ## Журнал
 
 ## Итог
+
+Радар в порядке личного профиля, триады, доступная таблица, пропуски, выбор оси. Геометрия проверена.

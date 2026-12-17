@@ -25,8 +25,8 @@ const sample = {
 export function useContexts() {
   const { tr } = useCopy()
   const personal = tr(
-    'Сильные стороны можно оставить при себе. Играть в угадывание ответов тоже необязательно.',
-    'Sharing strengths and guessing answers are both optional.',
+    'Ситуации можно уточнить прямо в отчёте.',
+    'You can add everyday preferences right in the report.',
   )
   return {
     couple: {
@@ -103,14 +103,20 @@ export function ContextPicker({ kind, choose }: { kind: Kind; choose: (value: Ki
         {(Object.keys(contexts) as Kind[]).map((k) => {
           const Icon = icons[k]
           return (
-            <Choice key={k} aria-pressed={kind === k} onClick={() => choose(k)}>
+            <Choice
+              key={k}
+              gap="1"
+              px={{ base: '3', md: '5' }}
+              aria-pressed={kind === k}
+              onClick={() => choose(k)}
+            >
               <Icon aria-hidden />
               {contexts[k].label}
             </Choice>
           )
         })}
       </Wrap>
-      <ContextPreview kind={kind} />
+      {kind === 'work' ? <ContextPreview kind={kind} /> : <Text>{contexts[kind].summary}</Text>}
     </>
   )
 }

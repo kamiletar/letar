@@ -11,8 +11,10 @@ export default async function TogetherPage({ params }: Props) {
   const { locale } = await params
   setRequestLocale(locale)
   return (
-    <Container maxW="5xl" mb={{ base: '48', md: '24' }} py={{ base: 6, md: 12 }} overflowWrap="anywhere">
-      <Together />
+    <Container asChild maxW="5xl" mb={{ base: '48', md: '24' }} py={{ base: 6, md: 12 }} overflowWrap="anywhere">
+      <main>
+        <Together />
+      </main>
     </Container>
   )
 }

@@ -1,0 +1,46 @@
+import { ChakraProvider, defaultSystem } from '@chakra-ui/react'
+import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { NextIntlClientProvider } from 'next-intl'
+import { afterEach, expect, it, vi } from 'vitest'
+import en from '../../../../messages/en.json'
+import ru from '../../../../messages/ru.json'
+import { Charts } from './charts'
+import type { Point } from './model'
+vi.mock('@/i18n/navigation', () => ({ Link: 'a' }))
+
+afterEach(cleanup)
+
+it.each(['ru', 'en'])('наложение %s · ANT и PSY, выбор стрелкой и неполная таблица', (locale) => {
+  const mine: Point[] = [{ code: 'SZD', score: 0 }, { code: 'ANT', score: 65 }, { code: 'NAR', score: 40 }]
+  const other: Point[] = [{ code: 'SZD', score: 65 }, { code: 'ANT', score: 35 }]
+  const messages = locale === 'ru' ? ru : en
+  const { container } = render(
+    <ChakraProvider value={defaultSystem}>
+      <NextIntlClientProvider locale={locale} messages={messages}>
+        <Charts host={true} mine={mine} other={other} name="Alex" />
+      </NextIntlClientProvider>
+    </ChakraProvider>,
+  )
+  const charts = container.querySelectorAll('svg[role="group"]')
+  const radar = charts[0]
+  const triads = charts[1]
+  expect(radar.querySelectorAll('[data-axis]')).toHaveLength(10)
+  expect(triads.querySelectorAll('[data-axis]')).toHaveLength(6)
+  expect(triads.querySelector('[data-axis="ANT"]')?.textContent).toBe('PSY')
+  expect(radar.querySelector('[data-axis="ANT"]')?.textContent).toBe('ANT')
+  expect(container.textContent).toContain(messages.profileSections.triadDescriptions.ANT)
+  expect(radar.querySelector('circle[cx="180"][cy="180"]')).toBeTruthy()
+  const selected = radar.querySelector('[aria-pressed="true"]')!
+  fireEvent.keyDown(selected, { key: 'ArrowRight' })
+  expect(document.activeElement).toBe(radar.querySelector('[aria-pressed="true"]'))
+  expect(document.activeElement).not.toBe(selected)
+  fireEvent.click(screen.getByRole('button', { name: locale === 'ru' ? 'Весь профиль' : 'Full profile' }))
+  expect(radar.querySelectorAll('[data-axis]')).toHaveLength(27)
+  const table = container.querySelector('tbody')!
+  expect(table.rows.length).toBe(27)
+  expect(table.textContent).toContain('0%')
+  expect(table.textContent).toContain('—')
+  fireEvent.click(screen.getByRole('button', { name: locale === 'ru' ? 'Светлая' : 'Light' }))
+  expect(triads.querySelectorAll('[data-axis]')).toHaveLength(3)
+  expect(triads.querySelectorAll('circle,polyline')).toHaveLength(0)
+})

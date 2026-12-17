@@ -1,0 +1,297 @@
+'use client'
+import { Box, Grid, Text, VStack, Wrap } from '@chakra-ui/react'
+import { useTranslations } from 'next-intl'
+import { useState } from 'react'
+import { getScaleDisplayCode, getScaleName, type PersonalityTypeCode as Code } from '../_data/personality-types'
+import { formatProfilePercent, getProfileDefinitionKey } from '../_lib/profile-sections'
+import type { Point } from './model'
+import { axes, coordinates, dark, light, type Mode, segments } from './overlay'
+import { Choice, Title, useCopy } from './ui'
+
+const prompts: Partial<Record<Code, [string, string]>> = {
+  HUM: [
+    'Когда тебе важнее, чтобы я выслушал, чем чтобы предложил решение?',
+    'When would you prefer listening over solutions?',
+  ],
+  KAN: [
+    'Какие решения каждому из нас важно принимать самостоятельно?',
+    'Which choices does each of us want to make independently?',
+  ],
+  FAI: [
+    'В чём тебе достаточно моего слова, а где нужна конкретная договорённость?',
+    'When is my word enough, and when would a specific agreement help?',
+  ],
+  MAC: [
+    'Как нам прямо сказать о своей цели, когда мы хотим разного?',
+    'How can we state our goals openly when we want different things?',
+  ],
+  NAR: [
+    'Как тебе приятнее услышать благодарность за свой вклад?',
+    'How would you like me to recognise your contribution?',
+  ],
+  ANT: [
+    'Какой риск мы готовы взять вместе и где каждый может сказать «стоп»?',
+    'What risk could we take together and where can either of us say stop?',
+  ],
+}
+type Data = { mine: Point[]; other: Point[]; host: boolean; name: string }
+function Chart({ mine, other, host, name, triads }: Data & { triads: boolean }) {
+  const { lang, tr } = useCopy()
+  const t = useTranslations('profileSections')
+  const [mode, setMode] = useState<Mode>(triads ? 'both' : 'character')
+  const [picked, pick] = useState<Code>()
+  const codes = axes(mode)
+  const groups = mode === 'both' ? [light, dark] : [codes]
+  const label = (c: Code) => getScaleDisplayCode(c, { triadAlias: triads })
+  const full = (c: Code) =>
+    getScaleName(c, triads ? { audience: 'construct', triadAlias: true } : { audience: 'user' }, lang === 'ru')
+  const at = (code: Code, value: number) => coordinates(code, codes, triads, value)
+  const xy = (code: Code, value: number) => {
+    const { x, y } = at(code, value)
+    return x + ',' + y
+  }
+  const value = (rows: Point[], c: Code) => rows.find((p) => p.code === c)?.score
+  const fmt = (rows: Point[], c: Code) => {
+    const v = value(rows, c)
+    return v === undefined ? '—' : formatProfilePercent(v, lang)
+  }
+  const delta = (c: Code) => Math.abs((value(mine, c) ?? NaN) - (value(other, c) ?? NaN))
+  const common = codes.filter((c) => Number.isFinite(delta(c))).sort((a, b) => delta(b) - delta(a))
+  const active = picked && codes.includes(picked) ? picked : common[0] ?? codes[0]
+  const options: Mode[] = triads ? ['both', 'light', 'dark'] : ['character', 'all']
+  const labels = {
+    both: tr('Обе', 'Both'),
+    light: tr('Светлая', 'Light'),
+    dark: tr('Тёмная', 'Dark'),
+    character: tr('Характер', 'Character'),
+    all: tr('Весь профиль', 'Full profile'),
+  }
+  const prompt = triads ? prompts[active] : undefined
+  const title = triads ? tr('Триады', 'Triads') : tr('Радар', 'Radar')
+  const you = tr('Вы', 'You')
+  const people = [{ points: host ? mine : other, who: host ? you : name, color: 'teal.fg' }, {
+    points: host ? other : mine,
+    who: host ? name : you,
+    color: 'orange.fg',
+  }]
+  return (
+    <VStack align="stretch" gap="3" minW="0" borderWidth="1px" borderRadius="2xl" p={{ base: 3, md: 5 }}>
+      <Title>{title}</Title>
+      <Wrap role="group" aria-label={title} gap="1">
+        {options.map((m) => (
+          <Choice
+            key={m}
+            px="3"
+            fontSize="sm"
+            aria-pressed={mode === m}
+            onClick={() => {
+              setMode(m)
+              pick(undefined)
+            }}
+          >
+            {labels[m]}
+          </Choice>
+        ))}
+      </Wrap>
+      <Wrap justify="center" gap="4" fontSize="sm" fontWeight="semibold">
+        {people.map((p, i) => <Text key={i} color={p.color}>{i ? '■ ┄' : '● ━'} {p.who}</Text>)}
+      </Wrap>
+      <Box maxW="400px" mx="auto" w="full">
+        <svg viewBox="0 0 360 360" width="100%" role="group" aria-label={title}>
+          <g stroke="currentColor" fill="none" opacity=".21">
+            {[25, 50, 75, 100].map((n) =>
+              groups.map((g) => <polygon key={n + g[0]} points={g.map((c) => xy(c, n)).join(' ')} />)
+            )}
+          </g>
+          {codes.map((c) => (
+            <line
+              key={c}
+              x1="180"
+              y1="180"
+              x2={at(c, 100).x}
+              y2={at(c, 100).y}
+              stroke="currentColor"
+              strokeWidth={active === c ? 2 : 1}
+              opacity={active === c ? .65 : .16}
+            />
+          ))}
+          {people.map(({ points, color }, i) => (
+            <Box key={i} asChild color={color}>
+              <g>
+                {groups.map((g) => {
+                  const edges = segments(g, points)
+                  return (
+                    <g key={g[0]}>
+                      {edges.length === g.length && (
+                        <polygon
+                          fill="currentColor"
+                          opacity=".095"
+                          points={g.map((c) => xy(c, value(points, c)!)).join(' ')}
+                        />
+                      )}
+                      {edges.map(([a, b]) => (
+                        <polyline
+                          key={a}
+                          points={xy(a, value(points, a)!) + ' ' + xy(b, value(points, b)!)}
+                          stroke="currentColor"
+                          strokeWidth="2.6"
+                          fill="none"
+                          strokeDasharray={i ? '6 4' : undefined}
+                        />
+                      ))}
+                    </g>
+                  )
+                })}
+                {codes.map((c) => {
+                  const score = value(points, c)
+                  if (score === undefined) { return null }
+                  const { x, y } = at(c, score)
+                  return i
+                    ? (
+                      <rect
+                        key={c}
+                        x={x - 5}
+                        y={y - 5}
+                        width="10"
+                        height="10"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="2.5"
+                      />
+                    )
+                    : <circle key={c} cx={x} cy={y} r="4" fill="currentColor" />
+                })}
+              </g>
+            </Box>
+          ))}
+          {codes.map((c) => {
+            const { x, y } = at(c, 116)
+            return (
+              <g
+                key={c}
+                role="button"
+                tabIndex={active === c ? 0 : -1}
+                data-axis={c}
+                aria-label={label(c) + ' · ' + full(c)}
+                aria-pressed={active === c}
+                style={{ cursor: 'pointer' }}
+                onClick={() => pick(c)}
+                onKeyDown={(e) => {
+                  if (['ArrowRight', 'ArrowLeft', 'ArrowDown', 'ArrowUp', 'Home', 'End'].includes(e.key)) {
+                    e.preventDefault()
+                    const step = e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : -1
+                    const index = e.key === 'Home'
+                      ? 0
+                      : e.key === 'End'
+                      ? codes.length - 1
+                      : (codes.indexOf(c) + step + codes.length) % codes.length
+                    const next = codes[index]
+                    pick(next)
+                    e.currentTarget.ownerSVGElement?.querySelector<SVGGElement>('[data-axis="' + next + '"]')?.focus()
+                  }
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault()
+                    pick(c)
+                  }
+                }}
+              >
+                <rect
+                  x={x - 21}
+                  y={y - 15}
+                  width="42"
+                  height="30"
+                  rx="9"
+                  fill="currentColor"
+                  opacity={c === active ? .14 : 0}
+                />
+                <text
+                  x={x}
+                  y={y + 5}
+                  textAnchor="middle"
+                  fontWeight={active === c ? 800 : 550}
+                  fontSize={mode === 'all' ? 13 : 16}
+                  fill="currentColor"
+                >
+                  {label(c)}
+                </text>
+              </g>
+            )
+          })}
+        </svg>
+      </Box>
+      <Box aria-live="polite" bg="bg.subtle" p="4" borderRadius="xl">
+        <Text fontWeight="bold">{label(active)} · {full(active)}</Text>
+        <Text my="1">{you} {fmt(mine, active)} · {name} {fmt(other, active)}</Text>
+        <Text fontSize="sm">{t(getProfileDefinitionKey(active))}</Text>
+        {prompt && <Text mt="2" fontWeight="medium">{prompt[lang === 'ru' ? 0 : 1]}</Text>}
+      </Box>
+      {common.length > 1 && delta(common[0]) > delta(common[common.length - 1]) && (
+        <Box>
+          {[common[0], common[common.length - 1]].map((code, i) => (
+            <Box key={code} asChild>
+              <button
+                type="button"
+                style={{ display: 'block', textAlign: 'left', minHeight: 44 }}
+                onClick={() => pick(code)}
+              >
+                {i ? tr('Ближе всего', 'Closest scores') : tr('Больше всего различаются', 'Largest difference')} ·{' '}
+                <u>{full(code)}</u> ·{' '}
+                <span style={{ whiteSpace: 'nowrap' }}>{fmt(mine, code)} / {fmt(other, code)}</span>
+              </button>
+            </Box>
+          ))}
+        </Box>
+      )}
+      {common.length < codes.length && (
+        <Text fontSize="sm" color="fg.muted">
+          {tr('Разрыв и прочерк означают, что пока мало ответов.', 'A gap or dash means there are too few answers.')}
+        </Text>
+      )}
+      <details>
+        <summary>{tr('Все значения', 'All values')} · {codes.length}</summary>
+        <table style={{ width: '100%', fontSize: '0.9rem', textAlign: 'left', tableLayout: 'fixed' }}>
+          <thead>
+            <tr>
+              <th style={{ width: '54%' }}>{title}</th>
+              <th>{you}</th>
+              <th>{name}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {codes.map((c) => (
+              <tr key={c}>
+                <th scope="row" style={{ fontWeight: 400, paddingBlock: 6 }}>{label(c)} · {full(c)}</th>
+                <td>{fmt(mine, c)}</td>
+                <td>{fmt(other, c)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </details>
+    </VStack>
+  )
+}
+export function Charts(data: Data) {
+  const { tr } = useCopy()
+  return (
+    <VStack gap="3" align="stretch" id="charts" scrollMarginTop="24">
+      <Title>{tr('Ваши профили', 'Your profiles')}</Title>
+      <Text>
+        {tr(
+          'Нажмите на подпись оси или перейдите к ней стрелками, чтобы увидеть оба балла. Чем дальше точка от центра, тем выше результат по шкале. Баллы описывают ваши ответы. По ним нельзя поставить диагноз или предсказать отношения.',
+          'Click an axis label or use arrow keys to compare scores. A point farther from the centre indicates a higher score. Scores describe your answers. They cannot diagnose anyone or predict a relationship.',
+        )}
+      </Text>
+      <Grid templateColumns={{ base: 'minmax(0,1fr)', md: 'repeat(2,minmax(0,1fr))' }} gap="4" alignItems="start">
+        <Chart {...data} triads={false} />
+        <Chart {...data} triads />
+      </Grid>
+      <Text color="fg.muted" fontSize="sm">
+        {tr(
+          'ANT на радаре и PSY в тёмной триаде — один показатель. NAR тоже повторяется. SAD и MAS видны в полном профиле.',
+          'ANT on the radar and PSY in the dark triad share one score. NAR also appears twice. See SAD and MAS in the full profile.',
+        )}
+      </Text>
+    </VStack>
+  )
+}

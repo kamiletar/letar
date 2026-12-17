@@ -50,7 +50,8 @@ function buildSections(isRu: boolean): Section[] {
       {
         title: '2. Какие данные обрабатываются и зачем',
         body: [
-          'В разделе «Как нам вместе» мы связываем два аккаунта и храним выбранные сильные стороны, ответы отдельного опроса, добровольные догадки, общую договорённость и отклики. Обмен открывается после согласия обоих. Доступ прекращается через 30 дней после создания приглашения, запись удаляется при следующей загрузке списка сравнений. Каждый участник может удалить сравнение раньше. Уже сделанные копии остаются у получателя.',
+          'В разделе «Как нам вместе» друзья после принятия приглашения видят имена и текущие баллы друг друга по доступным шкалам, в том числе состояниям и триадам. Исходные ответы теста остаются личными. Можно видеть темы, выбранные другом. Ответы на ситуации открываются после ответа обоих. В связи хранятся предпочтения, догадки, договорённость и отклики. Любой участник может удалить связь вместе с этими данными. Сохранённые другим человеком копии останутся у него.',
+          'Непринятые приглашения, прежние сравнения без дружбы и сравнения коллег действуют 30 дней с создания ссылки. После этого их записи удаляются при следующем открытии списка. У коллег нет доступа к профилю через сравнение.',
           'Для зарегистрированных пользователей: фамилия, имя, отчество и адрес электронной почты (регистрация и ведение аккаунта); результаты психологического самотестирования (профиль выраженности личностных черт); самооценка настроения на момент прохождения; заметки специалиста-психолога о клиенте (вносятся с согласия клиента). Цель — расчёт и отображение результатов, ведение их динамики и предоставление функционала кабинета психолога.',
           'Для специалистов, оставивших заявку на странице «Для психологов»: имя и адрес электронной почты. Цель — связь по вопросам подключения кабинета психолога.',
           'Обезличенные технические сведения могут собираться метрическими программами для улучшения сервиса.',
@@ -104,7 +105,8 @@ function buildSections(isRu: boolean): Section[] {
     {
       title: '2. What data is processed and why',
       body: [
-        'Better together links two accounts and stores selected strengths, answers to a separate questionnaire, optional guesses, a shared agreement and feedback. Sharing requires both participants to consent. Access ends 30 days after invitation creation. The record is deleted the next time comparisons are listed. Either participant may delete the comparison sooner. Copies already made by the recipient remain.',
+        'In Better together, after an invitation is accepted, friends see each other’s names and current scores on available scales, including states and triads. Original test answers remain private. Friends see selected topics. Situation answers appear after both respond. Preferences, guesses, agreements and feedback are stored with the connection. Either person may remove the connection and its data. Copies saved by the recipient remain.',
+        'Pending invitations, earlier comparisons without friendship and work comparisons expire 30 days after link creation. Records are then deleted the next time comparisons are listed. Work comparisons do not share profiles.',
         'For registered users: full name and email address (registration and account management); psychological self-test results (personality trait profile); mood self-assessment at the time of testing; psychologist notes about a client (added with the client’s consent). Purpose — computing and displaying results, tracking their dynamics, and providing the psychologist cabinet.',
         'For professionals who submit a request on the "For Clinicians" page: name and email address. Purpose — contacting them about setting up the psychologist cabinet.',
         'Anonymized technical data may be collected by analytics tools to improve the service.',

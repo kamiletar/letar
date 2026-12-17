@@ -1,26 +1,39 @@
 import { z } from 'zod/v4'
+import type { PersonalityTypeCode } from '../_data/personality-types'
 import { VIEW_CODES } from '../_lib/perspectives'
 
 export const kind = z.enum(['couple', 'home', 'friends', 'family', 'work'])
 export type Kind = z.infer<typeof kind>
 export const COUNT = 11
+// Особая практика контакта вне банка из 11 вопросов.
+export const CONTACT_PLAN = COUNT
 const list = z.array(z.number().int().min(0).max(2).nullable()).length(COUNT)
 const sheetSchema = z.strictObject({
   traits: z.array(z.enum(VIEW_CODES)).max(3).refine((v) => new Set(v).size === v.length),
   answers: list.refine((v) => v.some((entry) => entry !== null)),
   guesses: list.nullable(),
 })
-export type Sheet = z.infer<typeof sheetSchema>
+export type Point = { code: PersonalityTypeCode; score: number }
+const contact = z.enum(['message', 'initiate', 'schedule', 'space'])
+export type Contact = z.infer<typeof contact>
+export type Sheet = z.infer<typeof sheetSchema> & { scores?: Point[]; contact?: Contact }
 export type Trait = Sheet['traits'][number]
 export type Side = 'a' | 'b'
-const feedback = z.enum(['helped', 'change', 'stop'])
+const feedback = z.enum(['helped', 'change', 'stop', 'noOccasion', 'notTried'])
 export type Feedback = z.infer<typeof feedback>
 export const command = z.discriminatedUnion('type', [
   z.strictObject({ type: z.literal('share'), sheet: sheetSchema }),
+  z.strictObject({ type: z.literal('friend') }),
+  z.strictObject({
+    type: z.literal('answer'),
+    index: z.number().int().min(0).max(COUNT - 1),
+    value: z.number().int().min(0).max(2).nullable(),
+  }),
+  z.strictObject({ type: z.literal('contact'), value: contact.nullable() }),
   z.strictObject({ type: z.literal('withdraw') }),
   z.strictObject({
     type: z.literal('propose'),
-    index: z.number().int().min(0).max(COUNT - 1),
+    index: z.number().int().min(0).max(CONTACT_PLAN),
     text: z.string().trim().max(400),
   }),
   z.strictObject({ type: z.literal('accept') }),
@@ -36,13 +49,14 @@ interface Person {
 }
 export interface Pair {
   // Отзыв начинает новый обмен, даже если пропущено несколько обновлений.
+  friend?: Side | 'live'
   generation?: number
   last?: { side: Side; action: Move['type'] }
   kind: Kind
   code: string
   a: Person
   b: Person
-  plan: { index: number; text: string; until: number | null } | null
+  plan: { version?: 2; index: number; text: string; until: number | null } | null
 }
 function empty(): Person {
   return { sheet: null, ready: false, agreed: false, review: null }
@@ -64,12 +78,18 @@ export function project(pair: Pair, side: Side) {
       ? them.sheet.guesses.map((guess, i) => mine.answers[i] === null || them.sheet?.answers[i] === null ? null : guess)
       : null
     other = {
+      ...(pair.friend === 'live'
+        && { scores: them.sheet.scores, contact: mine.contact ? them.sheet.contact : undefined }),
       traits: them.sheet.traits,
       answers: them.sheet.answers.map((answer, i) => mine.answers[i] === null ? null : answer),
       guesses,
     }
   }
   return {
+    pending: pair.friend === 'live' && them.sheet
+      ? them.sheet.answers.flatMap((v, i) => v !== null && mine?.answers[i] === null ? [i] : [])
+      : [],
+    friend: pair.friend,
     generation: pair.generation ?? 0,
     kind: pair.kind,
     code: pair.code,
@@ -103,7 +123,22 @@ export function change(state: Pair, side: Side, action: Move, now: number): Pair
       p.review = null
     }
   }
+  if (action.type === 'friend') {
+    if (pair.kind === 'work' || pair.friend === 'live' || pair.friend === side) { return null }
+    if (!pair.friend) {
+      pair.friend = side
+      return pair
+    }
+    pair.friend = 'live'
+    // Неподтверждённые черновики старой пары остаются закрытыми.
+    for (const p of [me, them]) {
+      if (!p.ready) { p.sheet = { traits: [], answers: Array(COUNT).fill(null), guesses: null } }
+      p.ready = true
+    }
+    return pair
+  }
   if (action.type === 'withdraw') {
+    if (pair.friend === 'live') { return null }
     reset()
     pair.generation = (pair.generation ?? 0) + 1
     me.ready = false
@@ -113,11 +148,29 @@ export function change(state: Pair, side: Side, action: Move, now: number): Pair
   }
   if (!me.ready || !them.ready || !me.sheet || !them.sheet) { return null }
   switch (action.type) {
+    case 'answer': {
+      if (pair.friend !== 'live') { return null }
+      if (pair.plan?.index === action.index) { reset() }
+      me.sheet = {
+        ...me.sheet,
+        answers: me.sheet.answers.map((v, i) => i === action.index ? action.value : v),
+        guesses: me.sheet.guesses?.map((v, i) => i === action.index ? null : v) ?? null,
+      }
+      break
+    }
+    case 'contact': {
+      if (pair.friend !== 'live') { return null }
+      if (pair.plan?.index === CONTACT_PLAN) { reset() }
+      me.sheet = { ...me.sheet, contact: action.value ?? undefined }
+      break
+    }
     case 'propose': {
       const { index, text } = action
-      if (me.sheet.answers[index] === null || them.sheet.answers[index] === null) { return null }
+      if (index === CONTACT_PLAN) {
+        if (pair.friend !== 'live' || !me.sheet.contact || !them.sheet.contact) { return null }
+      } else if (me.sheet.answers[index] === null || them.sheet.answers[index] === null) { return null }
       reset()
-      pair.plan = { index, text, until: null }
+      pair.plan = { ...(pair.friend === 'live' && { version: 2 as const }), index, text, until: null }
       break
     }
     case 'accept':

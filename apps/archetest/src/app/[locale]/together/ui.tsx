@@ -27,6 +27,8 @@ export function Choice(props: ButtonProps) {
       minH="44px"
       py="2"
       maxW="full"
+      {...((props.variant === 'solid' || props['aria-pressed'])
+        && { bg: 'teal.700', color: 'white', _hover: { bg: 'teal.800' } })}
       {...props}
     />
   )
@@ -62,15 +64,15 @@ export function Hero({ compact = false, description }: { compact?: boolean; desc
         >
           {compact ? <h3>{label}</h3> : <h1>{label}</h1>}
         </Heading>
-        <Text fontSize={compact ? 'md' : 'lg'} lineHeight="tall">
+        <Text fontSize={{ base: 'md', md: compact ? 'md' : 'lg' }} lineHeight="tall">
           {description ?? tr(
-            'Сравните привычки с близким человеком или коллегой. Узнайте, что важно каждому из вас, и выберите одну договорённость на неделю.',
-            'Compare habits with someone close or a colleague. Discover what matters to each of you and choose one agreement to try for a week.',
+            'Два профиля на одном радаре, триады и советы для каждого.',
+            'Two profiles on one radar, triads and practical advice for each of you.',
           )}
         </Text>
         {compact && (
           <Choice asChild variant="solid">
-            <Link href="/together">{tr('Сравнить привычки', 'Compare habits')}</Link>
+            <Link href="/together">{tr('Сравнить профили', 'Compare profiles')}</Link>
           </Choice>
         )}
       </VStack>
@@ -78,7 +80,7 @@ export function Hero({ compact = false, description }: { compact?: boolean; desc
         aria-hidden
         alignSelf="end"
         justifySelf="end"
-        w={{ base: '65%', md: 'full' }}
+        w={{ base: '48%', md: 'full' }}
         aspectRatio={470 / 254}
         bgImage="url(/together.svg)"
         bgSize="contain"

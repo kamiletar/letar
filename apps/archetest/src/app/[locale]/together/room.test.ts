@@ -1,5 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it, vi } from 'vitest'
+import { BANK_SCORING_DATA } from '../_lib/scoring-core'
 
 let actor = ''
 vi.mock(
@@ -15,6 +16,7 @@ describe.skipIf(!process.env.DATABASE_URL)('обмен для двоих в Post
     const { roomAction: run } = await import('./room.action')
     const { prisma: db, getEnhancedPrisma } = await import('@/lib/db')
     const ids: string[] = []
+    const questions: string[] = []
     try {
       for (let i = 0; i < 3; i++) {
         const user = await db.user.create({ data: { email: crypto.randomUUID() + '@example.test', roles: ['USER'] } })
@@ -45,6 +47,8 @@ describe.skipIf(!process.env.DATABASE_URL)('обмен для двоих в Post
       actor = host
       const sheet = { traits: [], answers: Array(11).fill(1), guesses: null }
       const req = { op: 'write', host: true, id, revision: 1, action: { type: 'share', sheet } } as const
+      const forged = { ...sheet, analysis: true as const, scores: [{ code: 'HUM' as const, score: 78 }] }
+      expect((await run({ ...req, action: { type: 'share', sheet: forged } })).status).toBe('unavailable')
       expect((await run({ ...req, action: { type: 'share', sheet: { ...sheet, traits: ['OBC'] } } })).status).toBe(
         'refresh',
       )
@@ -78,6 +82,65 @@ describe.skipIf(!process.env.DATABASE_URL)('обмен для двоих в Post
         .toBe('unavailable')
       expect((await run(write)).status).toBe('saved')
       actor = host
+      const friend = await run({ op: 'create', kind: 'friends', friend: true })
+      if (friend.status !== 'created') { throw Error(friend.status) }
+      actor = guest
+      expect((await run({ op: 'join', token: friend.token })).status).toBe('unavailable')
+      expect((await run({ op: 'join', token: friend.token, friend: true })).status).toBe('joined')
+      const open = { op: 'open', id: friend.id } as const
+      expect((await run({ ...open, knownRevision: 1, viewer: guest })).status).toBe('unchanged')
+      expect((await run({ ...open, knownRevision: 1, viewer: host })).status).toBe('room')
+      const duplicate = await run({ op: 'create', kind: 'friends', friend: true })
+      if (duplicate.status !== 'created') { throw Error(duplicate.status) }
+      actor = host
+      expect((await run({ op: 'join', token: duplicate.token, friend: true })).status).toBe('duplicate')
+      actor = guest
+      await run({ op: 'close', id: duplicate.id })
+      expect(await run(open)).toMatchObject({ report: { friend: 'live', other: { scores: [] } } })
+      const session = await db.quizSession.create({ data: { userId: host, seed: 42, questionBankVersion: 4 } })
+      const rows = Object.entries(BANK_SCORING_DATA.perQuestionMax).filter(([, scores]) => scores.SZD > 0).slice(0, 12)
+      for (const [n, scores] of rows) {
+        const id = 'friend-test-' + crypto.randomUUID()
+        questions.push(id)
+        await db.quizQuestion.create({
+          data: {
+            id,
+            scenario: 'Тест',
+            scenarioEn: 'Test',
+            sortOrder: Number(n) - 1,
+            options: JSON.stringify([{ scoring: { SZD: scores.SZD } }, { scoring: { SZD: 0 } }]),
+          },
+        })
+        await db.quizAnswer.create({
+          data: { questionId: id, sessionId: session.id, questionIndex: Number(n), selectedOption: 0 },
+        })
+      }
+      expect(await run(open)).toMatchObject({
+        report: { other: { scores: expect.arrayContaining([{ code: 'SZD', score: 100 }]) } },
+      })
+      await db.quizAnswer.updateMany({ where: { sessionId: session.id }, data: { selectedOption: 1 } })
+      expect(await run(open)).toMatchObject({
+        report: { other: { scores: expect.arrayContaining([{ code: 'SZD', score: 0 }]) } },
+      })
+      expect((await db.togetherRoom.findUnique({ where: { id: friend.id } }))?.state).not.toContain('scores')
+      actor = stranger
+      expect((await run(open)).status).toBe('unavailable')
+      actor = host
+      await run({ op: 'close', id: friend.id })
+      actor = guest
+      expect((await run(open)).status).toBe('unavailable')
+      actor = host
+      const old = await run({ op: 'create', kind: 'home' })
+      if (old.status !== 'created') { throw Error(old.status) }
+      actor = guest
+      await run({ op: 'join', token: old.token })
+      const upgrade = { op: 'write', id: old.id, revision: 1, host: false, action: { type: 'friend' } } as const
+      expect((await run(upgrade)).status).toBe('saved')
+      actor = host
+      expect(await run({ op: 'open', id: old.id })).toMatchObject({ report: { friend: 'b', other: null } })
+      expect((await run({ ...upgrade, host: true })).status).toBe('saved')
+      expect(await run({ op: 'open', id: old.id })).toMatchObject({ report: { friend: 'live', other: { scores: [] } } })
+      await run({ op: 'close', id: old.id })
       const second = await run({ op: 'create', kind: 'couple' })
       if (second.status !== 'created') { throw Error(second.status) }
       const replacement = await run({ op: 'replace', id: second.id })
@@ -90,6 +153,7 @@ describe.skipIf(!process.env.DATABASE_URL)('обмен для двоих в Post
       expect((await run({ op: 'join', token: replacement.token })).status).toBe('unavailable')
     } finally {
       await db.user.deleteMany({ where: { id: { in: ids } } })
+      await db.quizQuestion.deleteMany({ where: { id: { in: questions } } })
       actor = ''
     }
   }, 20000)

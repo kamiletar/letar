@@ -4,18 +4,41 @@ import { getDbUser, getSession } from '@/lib/auth'
 import { getEnhancedPrisma, prisma } from '@/lib/db'
 import { createHash, randomBytes, randomInt } from 'node:crypto'
 import { z } from 'zod/v4'
-import { VIEW_CODES } from '../_lib/perspectives'
-import { getLeadingCharacterTraits } from '../_lib/profile-sections'
 import { readCumulativeProfile } from '../_lib/server-scoring'
-import { change, command, createState, kind, type Pair, project, type Trait } from './model'
+import { change, command, createState, kind, type Pair, project } from './model'
+import { snapshot } from './snapshot'
 
+// Для действующей дружбы срок ограничен удалением связи или аккаунта.
+const persistent = new Date('9999-12-31T00:00:00Z')
+const names = { select: { name: true } } as const
+function display(name?: string | null) {
+  return name && !name.includes('@') ? name.trim().slice(0, 60) : ''
+}
 const digest = (value: string) => createHash('sha256').update(value).digest('hex')
+// Ссылка одноразовая. После принятия её уникальное место занимает ключ пары,
+// чтобы два встречных приглашения не создали две независимые связи.
+const friendshipKey = (a: string, b: string) => 'pair:' + digest(JSON.stringify([a, b].sort()))
+async function connect(key: string, save: () => Promise<{ count: number }>) {
+  const existing = () => prisma.togetherRoom.findUnique({ where: { inviteHash: key }, select: { id: true } })
+  if (await existing()) { return null }
+  try {
+    return await save()
+  } catch (error) {
+    if (await existing()) { return null }
+    throw error
+  }
+}
 const roomId = z.string().min(1).max(100)
 const request = z.discriminatedUnion('op', [
   z.strictObject({ op: z.literal('list'), token: z.string().regex(/^[\w-]{43}$/).optional() }),
-  z.strictObject({ op: z.literal('create'), kind }),
-  z.strictObject({ op: z.literal('join'), token: z.string().regex(/^[\w-]{43}$/) }),
-  z.strictObject({ op: z.literal('open'), id: roomId }),
+  z.strictObject({ op: z.literal('create'), kind, friend: z.literal(true).optional() }),
+  z.strictObject({ op: z.literal('join'), friend: z.literal(true).optional(), token: z.string().regex(/^[\w-]{43}$/) }),
+  z.strictObject({
+    op: z.literal('open'),
+    id: roomId,
+    knownRevision: z.number().int().nonnegative().optional(),
+    viewer: z.string().optional(),
+  }),
   z.strictObject({ op: z.literal('close'), id: roomId }),
   z.strictObject({ op: z.literal('replace'), id: roomId }),
   z.strictObject({
@@ -32,9 +55,13 @@ type Session = NonNullable<Awaited<ReturnType<typeof getSession>>>
 async function available(session: Session) {
   const db = getEnhancedPrisma(await getDbUser(session))
   const { scores } = await readCumulativeProfile(db, session.user.id)
-  if (!scores) { return [] }
-  const { leaders } = getLeadingCharacterTraits(scores.normalized, scores.relevantCounts, scores.confidence)
-  return leaders.map((item) => item.code).filter((code): code is Trait => VIEW_CODES.some((c) => c === code))
+  return snapshot(scores).traits
+}
+
+async function current(userId: string) {
+  // Идентификаторы берём только из проверенной связи, ответы теста остаются на сервере.
+  const { scores } = await readCumulativeProfile(prisma, userId)
+  return snapshot(scores)
 }
 
 export async function roomAction(input: Request) {
@@ -52,34 +79,46 @@ export async function roomAction(input: Request) {
     const invitation = req.token
       ? await rooms.findFirst({
         where: { inviteHash: digest(req.token), guestId: null, hostId: { not: userId }, expiresAt: { gt: new Date() } },
-        select: { state: true, expiresAt: true },
+        select: { state: true, expiresAt: true, host: names },
       })
       : null
     const rows = await rooms.findMany({
       where: member,
       orderBy: { expiresAt: 'desc' },
-      select: { id: true, expiresAt: true, guestId: true, state: true },
+      select: { id: true, expiresAt: true, guestId: true, state: true, host: names, guest: names },
     })
+    const invite = invitation ? JSON.parse(invitation.state) as Pair : null
+    const entries = rows.map((row) => ({ ...row, pair: JSON.parse(row.state) as Pair }))
     return {
       status: 'list',
       viewerId: userId,
-      invitation: invitation
-        ? { kind: (JSON.parse(invitation.state) as Pair).kind, expires: invitation.expiresAt.getTime() }
+      invitation: invitation && invite
+        ? {
+          ...(invite.friend && { friend: true as const, name: display(invitation.host.name) }),
+          kind: invite.kind,
+          expires: invitation.expiresAt.getTime(),
+        }
         : null,
-      traits: await available(session),
-      rooms: rows.map(({ id, expiresAt, guestId, state }) => ({
+      traits: entries.some(({ pair }) => pair.kind !== 'work' && pair.friend !== 'live')
+        ? await available(session)
+        : [],
+      rooms: entries.map(({ id, expiresAt, guestId, pair, host, guest }) => ({
+        ...(pair.friend === 'live'
+          && { friend: true as const, name: display(guestId === userId ? host.name : guest?.name) }),
         id,
-        kind: (JSON.parse(state) as Pair).kind,
-        code: (JSON.parse(state) as Pair).code,
+        kind: pair.kind,
+        code: pair.code,
         expires: expiresAt.getTime(),
         paired: !!guestId,
       })),
     } as const
   }
   if (req.op === 'create') {
+    if (req.friend && req.kind === 'work') { return failed }
     if (await rooms.count({ where: member }) >= 10) { return { status: 'limit' } as const }
     const token = randomBytes(32).toString('base64url')
     const state = createState(req.kind, randomInt(100000, 1000000).toString())
+    if (req.friend) { state.friend = 'a' }
     const { id } = await rooms.create({
       data: {
         hostId: userId,
@@ -92,13 +131,26 @@ export async function roomAction(input: Request) {
   }
   if (req.op === 'join') {
     const inviteHash = digest(req.token)
-    const row = await rooms.findUnique({ where: { inviteHash }, select: { id: true } })
-    if (!row) { return failed }
-    const { count } = await rooms.updateMany({
-      where: { id: row.id, inviteHash, guestId: null, hostId: { not: userId }, expiresAt: { gt: new Date() } },
-      data: { guestId: userId, inviteHash: null, revision: { increment: 1 } },
-    })
-    return count ? { status: 'joined' as const, id: row.id } : failed
+    const row = await rooms.findUnique({ where: { inviteHash }, select: { id: true, state: true, hostId: true } })
+    if (!row || row.hostId === userId) { return failed }
+    const pair = JSON.parse(row.state) as Pair
+    if (Boolean(pair.friend) !== Boolean(req.friend)) { return failed }
+    const next = req.friend ? change(pair, 'b', { type: 'friend' }, Date.now()) : pair
+    if (!next) { return failed }
+    const key = req.friend ? friendshipKey(row.hostId, userId) : null
+    const join = () =>
+      rooms.updateMany({
+        where: { id: row.id, inviteHash, guestId: null, hostId: { not: userId }, expiresAt: { gt: new Date() } },
+        data: {
+          guestId: userId,
+          inviteHash: key,
+          ...(req.friend && { state: JSON.stringify(next), expiresAt: persistent }),
+          revision: { increment: 1 },
+        },
+      })
+    const result = key ? await connect(key, join) : await join()
+    if (!result) { return { status: 'duplicate' } as const }
+    return result.count ? { status: 'joined' as const, id: row.id } : failed
   }
   const where = { ...member, id: req.id }
   if (req.op === 'close') {
@@ -120,6 +172,21 @@ export async function roomAction(input: Request) {
     const host = row.hostId === userId
     const side = host ? 'a' : 'b'
     if (req.op === 'open') {
+      if (pair.friend === 'live' && req.viewer === userId && req.knownRevision === row.revision) {
+        return { status: 'unchanged' } as const
+      }
+      let name = ''
+      if (pair.friend === 'live' && pair.kind !== 'work' && row.guestId && pair.a.sheet && pair.b.sheet) {
+        const [a, b, person] = await Promise.all([
+          current(row.hostId),
+          current(row.guestId),
+          prisma.user.findUnique({ where: { id: host ? row.guestId : row.hostId }, select: { name: true } }),
+        ])
+        if (!await rooms.findFirst({ where: { ...where, revision: row.revision }, select: { id: true } })) { continue }
+        name = display(person?.name)
+        pair.a.sheet = { ...pair.a.sheet, ...a }
+        pair.b.sheet = { ...pair.b.sheet, ...b }
+      }
       return {
         status: 'room',
         viewerId: userId,
@@ -130,12 +197,14 @@ export async function roomAction(input: Request) {
         host,
         canStart: row.expiresAt.getTime() > Date.now() + 7 * 86400000,
         canReview: !!pair.plan?.until && pair.plan.until <= Date.now(),
+        ...(name && { name }),
         report: project(pair, side),
       } as const
     }
     // Пара независимых ответов может прийти с одной версией до следующего обновления вкладки.
     const parallel = row.revision === req.revision + 1 && pair.last?.action === req.action.type
-      && pair.last.side !== side && ['share', 'accept', 'review'].includes(req.action.type)
+      && pair.last.side !== side
+      && ['share', 'accept', 'review', 'friend', 'answer', 'contact'].includes(req.action.type)
     if (!row.guestId || host !== req.host || (row.revision !== req.revision && !parallel)) {
       return { status: 'changed' } as const
     }
@@ -144,15 +213,25 @@ export async function roomAction(input: Request) {
       if (req.action.sheet.traits.some((code) => !allowed.includes(code))) { return { status: 'refresh' } as const }
     }
     const next = change(pair, side, req.action, Date.now())
-    if (!next || (req.action.type === 'accept' && row.expiresAt.getTime() <= Date.now() + 7 * 86400000)) {
+    if (
+      !next || (['accept', 'propose'].includes(req.action.type) && row.expiresAt.getTime() <= Date.now() + 7 * 86400000)
+    ) {
       return failed
     }
     // Не дать старой вкладке восстановить отозванное согласие или принять другой текст.
-    const { count } = await rooms.updateMany({
-      where: { ...where, revision: row.revision, expiresAt: { gt: new Date() } },
-      data: { state: JSON.stringify(next), revision: { increment: 1 } },
-    })
-    if (count) {
+    const key = pair.friend !== 'live' && next.friend === 'live' ? friendshipKey(row.hostId, row.guestId) : null
+    const write = () =>
+      rooms.updateMany({
+        where: { ...where, revision: row.revision, expiresAt: { gt: new Date() } },
+        data: {
+          ...(key && { expiresAt: persistent, inviteHash: key }),
+          state: JSON.stringify(next),
+          revision: { increment: 1 },
+        },
+      })
+    const result = key ? await connect(key, write) : await write()
+    if (!result) { return { status: 'duplicate' } as const }
+    if (result.count) {
       return { status: 'saved' } as const
     }
   }

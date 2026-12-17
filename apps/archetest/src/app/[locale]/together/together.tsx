@@ -21,12 +21,17 @@ export function Together() {
   const [incoming, setIncoming] = useState('')
   const [link, setLink] = useState('')
   const [login, setLogin] = useState(false)
-  const [busy, setBusy] = useState(false)
+  const [busy, setBusy] = useState(true)
   const [error, setError] = useState('')
   const [kind, setKind] = useState<Kind>('couple')
   const serial = useRef(0)
   const offline = error === 'offline'
 
+  const live = room?.report.friend === 'live'
+  const notice = tr(
+    'Друзья видят имена и текущие баллы всех шкал, включая состояния и триады. Ответы теста остаются личными. Любой может удалить связь.',
+    'Friends see names and current scores on all scales, including states and triads. Test answers stay private. Either of you can remove the connection.',
+  )
   function forget() {
     setIncoming('')
     try {
@@ -34,7 +39,7 @@ export function Together() {
     } catch { /* Хранилище может быть недоступно. */ }
   }
 
-  const run = useCallback(async (req: Request, quiet = false) => {
+  const run = useCallback(async (req: Request, quiet = false, resume = false) => {
     const ticket = ++serial.current
     if (!quiet) {
       setBusy(true)
@@ -43,6 +48,7 @@ export function Together() {
     const current = () => ticket === serial.current
     try {
       let result = await roomAction(req)
+      if (result.status === 'unchanged') { return false }
       const saved = result.status === 'saved'
       if (!current()) { return false }
       if (
@@ -76,11 +82,30 @@ export function Together() {
         setList(result)
         setRoom(undefined)
         setLink('')
+        const key = storage + ':room:' + result.viewerId
+        try {
+          const id = resume ? sessionStorage.getItem(key) : null
+          if (id && result.rooms.some((r) => r.id === id && r.friend)) {
+            result = await roomAction({ op: 'open', id })
+            if (!current()) { return false }
+            if (result.status === 'room') { setRoom(result) }
+          } else { sessionStorage.removeItem(key) }
+        } catch { /* Список доступен без восстановления. */ }
       } else if (result.status === 'room') {
         if (result.paired) { setLink('') }
+        if (result.report.friend === 'live') {
+          try {
+            sessionStorage.setItem(storage + ':room:' + result.viewerId, result.id)
+          } catch { /* Восстановление необязательно. */ }
+        }
+        if (
+          (!quiet && req.op !== 'write'
+            || result.report.friend === 'live' && req.op === 'write' && req.action.type === 'friend') && window.scrollY
+        ) { window.scrollTo(0, 0) }
         setRoom(result)
         return saved
       } else {
+        if (result.status === 'duplicate') { forget() }
         setError(result.status)
         if (result.status === 'unavailable') {
           setRoom(undefined)
@@ -126,7 +151,7 @@ export function Together() {
         setRoom(undefined)
         setIncoming(pending)
       }
-      void run({ op: 'list', token: pending })
+      void run({ op: 'list', token: pending }, false, !pending)
     }
     const start = window.setTimeout(loadInvitation, 0)
     function onHashChange() {
@@ -151,12 +176,24 @@ export function Together() {
   // Если вход изменился в соседней вкладке, нельзя подставлять прежние черты и ответы.
   const switched = room && room.viewerId !== list?.viewerId
   const id = switched ? undefined : room?.id
+  const revision = room?.revision
+  const viewer = room?.viewerId
   useEffect(() => {
     if (!id || busy) { return }
     const refresh = () => {
       if (document.visibilityState === 'visible') { void run({ op: 'open', id }, true) }
     }
-    const timer = setInterval(refresh, 10000)
+    // Проверяем отзыв каждые 10 секунд, баллы — при возврате и раз в минуту.
+    let ticks = 0
+    const timer = setInterval(() => {
+      if (!live || offline || ++ticks % 6 === 0) {
+        refresh()
+        return
+      }
+      if (document.visibilityState === 'visible') {
+        void run({ op: 'open', id, knownRevision: revision, viewer }, true)
+      }
+    }, 10000)
     document.addEventListener('visibilitychange', refresh)
     window.addEventListener('pageshow', refresh)
     window.addEventListener('online', refresh)
@@ -166,7 +203,7 @@ export function Together() {
       window.removeEventListener('pageshow', refresh)
       window.removeEventListener('online', refresh)
     }
-  }, [id, busy, run])
+  }, [id, busy, run, live, offline, revision, viewer])
 
   const back = () => run({ op: 'list', token: incoming || undefined })
   const move = async (action: Move) => {
@@ -174,6 +211,10 @@ export function Together() {
     return (await run({ op: 'write', id: room.id, host: room.host, revision: room.revision, action })) === true
   }
   const errors: Record<string, string> = {
+    duplicate: tr(
+      'Вы уже друзья. Откройте сравнение в списке.',
+      'You are already friends. Open the comparison in your list.',
+    ),
     changed: tr(
       'Другой участник обновил сравнение. Проверьте изменения и подтвердите свой выбор ещё раз.',
       'The comparison changed. Review it and confirm your choice again.',
@@ -198,7 +239,12 @@ export function Together() {
   }
   return (
     <VStack align="stretch" gap="5" data-print-hide="">
-      <Hero description={room && !offline && !switched ? contexts[room.report.kind].summary : undefined} />
+      {!room && !incoming && (login || list && !list.rooms.length) && <Hero />}
+      {(!room && (incoming || Boolean(list?.rooms.length)) || room && !live) && (
+        <Text asChild fontSize="3xl" fontFamily="Georgia, serif">
+          <h1>{tr('Как нам вместе', 'Better together')}</h1>
+        </Text>
+      )}
       {(error || switched) && (
         <Box role="alert">
           <Text mb="2">{errors[switched ? 'switched' : error]}</Text>
@@ -210,14 +256,6 @@ export function Together() {
             )
             : <Choice disabled={busy} onClick={back}>{tr('Обновить список', 'Refresh list')}</Choice>}
         </Box>
-      )}
-      {!room && (
-        <Text>
-          {tr(
-            'У каждого свой аккаунт и 11 коротких вопросов. Вы сами выбираете, что показать. Баллы, ответы основного теста и закрытые шкалы останутся у вас.',
-            'Use separate accounts and answer 11 short questions each. Choose what to show. Your scores, original test answers and private scales stay private.',
-          )}
-        </Text>
       )}
       {login && (
         <Box>
@@ -249,17 +287,38 @@ export function Together() {
                   ? (
                     <>
                       <Title>{tr('Вас пригласили', 'Invitation')} · {contexts[list.invitation.kind].label}</Title>
-                      <ContextPreview kind={list.invitation.kind} />
-                      <Text>{tr('Сравнение доступно до', 'Available until')} {date(list.invitation.expires)}</Text>
-                      <Text>
-                        {tr(
-                          'Принимайте ссылку только от знакомого человека. Он увидит, что вы присоединились. Ваши ответы откроются только после отдельного согласия обоих.',
-                          'Accept only if you know the sender. They will see you joined. Answers require separate consent from both of you.',
+                      {list.invitation.friend
+                        ? (
+                          <>
+                            <Text fontWeight="bold">
+                              {list.invitation.name || tr('Приглашение в друзья', 'Friend invitation')}
+                            </Text>
+                            <Text>{notice}</Text>
+                          </>
+                        )
+                        : (
+                          <>
+                            <ContextPreview kind={list.invitation.kind} />
+                            <Text>
+                              {tr('Сравнение доступно до', 'Available until')} {date(list.invitation.expires)}
+                            </Text>
+                            <Text>
+                              {tr(
+                                'Принимайте ссылку только от знакомого человека. Он увидит, что вы присоединились. Ваши ответы откроются только после отдельного согласия обоих.',
+                                'Accept only if you know the sender. They will see you joined. Answers require separate consent from both of you.',
+                              )}
+                            </Text>
+                          </>
                         )}
-                      </Text>
                       <Wrap>
-                        <Choice variant="solid" disabled={busy} onClick={() => run({ op: 'join', token: incoming })}>
-                          {tr('Принять приглашение', 'Accept invitation')}
+                        <Choice
+                          variant="solid"
+                          disabled={busy}
+                          onClick={() => run({ op: 'join', token: incoming, friend: list.invitation?.friend })}
+                        >
+                          {list.invitation.friend
+                            ? tr('Добавить в друзья', 'Add friend')
+                            : tr('Принять приглашение', 'Accept invitation')}
                         </Choice>
                         <Choice disabled={busy} onClick={forget}>{tr('Отказаться', 'Decline')}</Choice>
                       </Wrap>
@@ -277,32 +336,39 @@ export function Together() {
               <>
                 {list.rooms.length > 0 && (
                   <>
-                    <Title>{tr('Ваши сравнения', 'Your comparisons')}</Title>
+                    <Title>{tr('Друзья и сравнения', 'Friends and comparisons')}</Title>
                     {list.rooms.map((item) => (
                       <Choice
                         key={item.id}
                         disabled={busy}
                         onClick={() => run({ op: 'open', id: item.id })}
                       >
-                        {item.paired
-                          ? tr('Открыть', 'Open')
-                          : tr('Ожидаем второго участника', 'Waiting for the other person')} ·{' '}
-                        {contexts[item.kind].label} · {item.code} · {tr('до', 'until')} {date(item.expires)}
+                        {item.friend
+                          ? <>{item.name || tr('Друг', 'Friend') + ' ' + item.code} · {contexts[item.kind].label} →</>
+                          : (
+                            <>
+                              {item.paired
+                                ? tr('Открыть', 'Open')
+                                : tr('Ожидаем второго участника', 'Waiting for the other person')} ·{' '}
+                              {contexts[item.kind].label} · {item.code} · {tr('до', 'until')} {date(item.expires)}
+                            </>
+                          )}
                       </Choice>
                     ))}
                   </>
                 )}
-                <Title>{tr('Какие отношения хотите обсудить?', 'Which relationship would you like to explore?')}</Title>
+                <Title>{tr('Ваши отношения', 'Your relationship')}</Title>
                 <ContextPicker kind={kind} choose={setKind} />
-                <Text>
-                  {tr(
-                    'У вас будет 30 дней с момента создания ссылки. Любой из вас может удалить сравнение раньше. Сохранённые копии у другого человека останутся.',
-                    'The link starts a 30-day period. Either of you can delete the comparison sooner. Copies already saved by the other person will remain.',
-                  )}
-                </Text>
+                {kind !== 'work' && <Text color="fg.muted" fontSize="sm">{notice}</Text>}
                 <Box>
-                  <Choice variant="solid" disabled={busy} onClick={() => run({ op: 'create', kind })}>
-                    {tr('Создать приглашение', 'Create invitation')}
+                  <Choice
+                    variant="solid"
+                    disabled={busy}
+                    onClick={() => run({ op: 'create', kind, friend: kind === 'work' ? undefined : true })}
+                  >
+                    {kind === 'work'
+                      ? tr('Создать приглашение', 'Create invitation')
+                      : tr('Пригласить в друзья', 'Invite a friend')}
                   </Choice>
                 </Box>
               </>
@@ -312,25 +378,42 @@ export function Together() {
       {room && list && !switched && (
         <VStack
           display={offline ? 'none' : undefined}
-          key={[room.id, room.host, room.report.generation].join(':')}
+          key={[room.id, room.host, room.report.generation, live].join(':')}
           align="stretch"
           gap="5"
         >
-          <Wrap align="center" justify="space-between">
+          <Wrap align="center" justify="space-between" mb="4">
             <Choice disabled={busy} onClick={back}>{tr('Все сравнения', 'All comparisons')}</Choice>
             <Text fontSize="sm">
-              {contexts[room.report.kind].label} · {tr('до', 'until')} {date(room.expires)}
+              {live
+                ? <>{room.name || room.report.code} · {contexts[room.report.kind].label}</>
+                : <>{contexts[room.report.kind].label} · {tr('до', 'until')} {date(room.expires)}</>}
             </Text>
           </Wrap>
+          {room.paired && !live && room.report.kind !== 'work' && (
+            <Box bg="bg.subtle" p="4" borderRadius="xl">
+              <Title>{tr('Сравнить текущие профили', 'Compare current profiles')}</Title>
+              <Text my="2">{notice}</Text>
+              {room.report.friend === (room.host ? 'a' : 'b')
+                ? <Text>{tr('Запрос отправлен', 'Request sent')}</Text>
+                : (
+                  <Choice disabled={busy} variant="solid" onClick={() => move({ type: 'friend' })}>
+                    {tr('Добавить в друзья', 'Add friend')}
+                  </Choice>
+                )}
+            </Box>
+          )}
           {!room.paired
             ? (
               <>
                 <Title>{tr('Отправьте ссылку лично', 'Send the link privately')}</Title>
                 <Text>
-                  {tr(
-                    'Ссылка действует для одного человека. Убедитесь, что он вошёл в свой аккаунт. После подключения вы увидите общий код.',
-                    'The link works once. Ask the recipient to use a separate account. A shared code will appear when they join.',
-                  )}
+                  {room.report.friend
+                    ? tr(
+                      'Первый, кто примет приглашение, получит доступ к вашим результатам. Отправьте ссылку только этому человеку.',
+                      'The first person to accept will see your results. Send the link only to the intended friend.',
+                    )
+                    : tr('Ссылка действует для одного человека.', 'This link is for one person.')}
                 </Text>
                 {link
                   ? (
@@ -373,12 +456,16 @@ export function Together() {
                 busy={busy}
               />
             )}
-          <details>
-            <summary>{tr('Завершить обмен и удалить данные', 'End sharing and delete data')}</summary>
+          <details style={{ marginTop: 24 }}>
+            <summary>
+              {live
+                ? tr('Удалить из друзей', 'Remove friend')
+                : tr('Завершить обмен и удалить данные', 'End sharing and delete data')}
+            </summary>
             <Text my="3">
               {tr(
-                'Сравнение, ответы на эти 11 вопросов и практика исчезнут у обоих. Исходные профили сохранятся. Снимки экрана отозвать нельзя.',
-                'Both of you will lose this comparison, its 11 answers and practice. Original profiles stay intact. Screenshots cannot be recalled.',
+                'Оба потеряют доступ к сравнению. Ответы о привычках, договорённость и отклики удалятся. Исходные профили сохранятся. Снимки экрана отозвать нельзя.',
+                'Both of you will lose this comparison, its answers, agreement and feedback. Original profiles stay intact. Screenshots cannot be recalled.',
               )}
             </Text>
             <Choice colorPalette="red" disabled={busy} onClick={() => run({ op: 'close', id: room.id })}>
