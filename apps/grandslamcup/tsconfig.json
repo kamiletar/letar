@@ -8,7 +8,9 @@
       "@letar/consent": [
         "../../libs/consent/src/index.ts"
       ],
+      "@letar/email-auth/client": ["../../libs/email-auth/src/client/index.ts"],
       "@letar/email-auth/next": ["../../libs/email-auth/src/client/next.ts"],
+      "@letar/email-auth/server": ["../../libs/email-auth/src/server/index.ts"],
       "@letar/env-load": [
         "../../libs/env-load/src/index.ts"
       ],

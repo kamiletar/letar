@@ -2,6 +2,12 @@
 
 Формат основан на [Keep a Changelog](https://keepachangelog.com/ru/1.0.0/).
 
+## [3.42.4] - 2026-12-17
+
+### Fixed
+
+- Обработан ответ Telegram без имени бота. В TypeScript добавлены пути ко всем экспортам `@letar/email-auth` (LT-357).
+
 ## [3.42.3] - 2026-12-13
 
 ### Added

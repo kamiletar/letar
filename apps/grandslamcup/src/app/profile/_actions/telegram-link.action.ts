@@ -32,7 +32,7 @@ async function getBotUsername(): Promise<string | null> {
   }
   try {
     const me = await bot.api.getMe()
-    cachedBotUsername = me.username
+    cachedBotUsername = me.username ?? null
     return cachedBotUsername
   } catch (err) {
     console.error('[telegram-link] не удалось получить username бота:', err)

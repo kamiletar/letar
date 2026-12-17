@@ -378,7 +378,8 @@ function doctor(root, { projects, byId }, today) {
     }
     stack.pop()
   }
-  for (const task of byId.values()) { visit(task) }
+  const tasks = [...byId.values()].sort((left, right) => left.meta.id.localeCompare(right.meta.id))
+  for (const task of tasks) { visit(task) }
   for (const [project, lines] of messages) {
     console.log('[' + project.name + ']')
     for (const line of lines) { console.log('  ' + line) }
