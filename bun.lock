@@ -1061,7 +1061,7 @@
     },
     "apps/studio": {
       "name": "@letar/studio",
-      "version": "0.186.43",
+      "version": "0.186.44",
       "dependencies": {
         "@letar/admin-ui": "workspace:*",
         "@letar/consent": "workspace:*",
