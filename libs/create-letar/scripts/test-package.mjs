@@ -166,6 +166,10 @@ assert.equal(app.name, '@outside/game-library')
 assert.equal(app.dependencies[domain.name], 'workspace:*')
 assert.equal(domain.name, '@outside/game-library-domain')
 assert.equal(domain.dependencies[app.name], undefined)
+const formsPackages = ['@letar/forms', '@letar/forms-core']
+for (const pkg of formsPackages) {
+  assert.equal(app.dependencies[pkg], dependencies[pkg], pkg)
+}
 const manifest = JSON.parse(read('.letar/starter.json'))
 assert.equal(manifest.schemaVersion, 1)
 assert.equal(manifest.pluginVersion, version)
@@ -247,7 +251,11 @@ const appRoot = join(workspace, 'apps/game-library')
 const domainRoot = join(workspace, 'libs/game-library-domain')
 const dependencyPaths = new Map()
 for (
-  const [root, packages] of [[workspace, ['nx', '@letar/nx']], [appRoot, ['next', domain.name]], [domainRoot, ['zod']]]
+  const [root, packages] of [
+    [workspace, ['nx', '@letar/nx']],
+    [appRoot, ['next', domain.name, ...formsPackages]],
+    [domainRoot, ['zod']],
+  ]
 ) {
   const require = createRequire(join(root, 'package.json'))
   for (const pkg of packages) {
@@ -258,6 +266,14 @@ for (
 }
 assert.equal(JSON.parse(readFileSync(dependencyPaths.get('nx'), 'utf8')).version, dependencies.nx)
 assert.equal(JSON.parse(readFileSync(dependencyPaths.get('@letar/nx'), 'utf8')).version, version)
+for (const pkg of formsPackages) {
+  assert.equal(JSON.parse(readFileSync(dependencyPaths.get(pkg), 'utf8')).version, dependencies[pkg], pkg)
+}
+const requireFromForms = createRequire(dependencyPaths.get('@letar/forms'))
+assert.equal(
+  realpathSync(requireFromForms.resolve('@letar/forms-core/package.json')),
+  realpathSync(dependencyPaths.get('@letar/forms-core')),
+)
 assert.equal(rootPackage.packageManager, `bun@${runtime.bun}`)
 assert.equal(rootPackage.engines.bun, runtime.bunCompatible.join(' || '))
 
