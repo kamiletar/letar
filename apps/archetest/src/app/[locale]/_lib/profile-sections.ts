@@ -81,16 +81,17 @@ export function getLeadingCharacterTraits(
   counts?: ScaleValues<number> | null,
   confidence?: ScaleValues<ScaleConfidence> | null,
 ) {
-  if (!counts) { return [] }
-
   const exclude = ALL_SCALE_CODES.filter((code) =>
     !CHARACTER_CODES.includes(code) || !canInterpretProfileScale(getProfileScale(code, scores, counts, confidence))
   )
-  return computeIpsativeRanking(scores, counts, { exclude }).slice(0, 3).map((entry) => ({
+  const ranked = counts ? computeIpsativeRanking(scores, counts, { exclude }) : []
+  // Измеренный ноль остаётся в таблице, но не даёт оснований выделять черту.
+  const leaders = ranked.filter((entry) => entry.normalized > 0).slice(0, 3).map((entry) => ({
     code: entry.code,
     score: entry.normalized,
     interval: entry,
   }))
+  return { leaders, onlyZeros: ranked.length > 0 && leaders.length === 0 }
 }
 
 export function getScaleCodesByScore(

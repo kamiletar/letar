@@ -50,6 +50,7 @@ function buildSections(isRu: boolean): Section[] {
       {
         title: '2. Какие данные обрабатываются и зачем',
         body: [
+          'В разделе «Как нам вместе» мы связываем два аккаунта и храним выбранные сильные стороны, ответы отдельного опроса, добровольные догадки, общую договорённость и отклики. Обмен открывается после согласия обоих. Доступ прекращается через 30 дней после создания приглашения, запись удаляется при следующей загрузке списка сравнений. Каждый участник может удалить сравнение раньше. Уже сделанные копии остаются у получателя.',
           'Для зарегистрированных пользователей: фамилия, имя, отчество и адрес электронной почты (регистрация и ведение аккаунта); результаты психологического самотестирования (профиль выраженности личностных черт); самооценка настроения на момент прохождения; заметки специалиста-психолога о клиенте (вносятся с согласия клиента). Цель — расчёт и отображение результатов, ведение их динамики и предоставление функционала кабинета психолога.',
           'Для специалистов, оставивших заявку на странице «Для психологов»: имя и адрес электронной почты. Цель — связь по вопросам подключения кабинета психолога.',
           'Обезличенные технические сведения могут собираться метрическими программами для улучшения сервиса.',
@@ -103,6 +104,7 @@ function buildSections(isRu: boolean): Section[] {
     {
       title: '2. What data is processed and why',
       body: [
+        'Better together links two accounts and stores selected strengths, answers to a separate questionnaire, optional guesses, a shared agreement and feedback. Sharing requires both participants to consent. Access ends 30 days after invitation creation. The record is deleted the next time comparisons are listed. Either participant may delete the comparison sooner. Copies already made by the recipient remain.',
         'For registered users: full name and email address (registration and account management); psychological self-test results (personality trait profile); mood self-assessment at the time of testing; psychologist notes about a client (added with the client’s consent). Purpose — computing and displaying results, tracking their dynamics, and providing the psychologist cabinet.',
         'For professionals who submit a request on the "For Clinicians" page: name and email address. Purpose — contacting them about setting up the psychologist cabinet.',
         'Anonymized technical data may be collected by analytics tools to improve the service.',
@@ -154,7 +156,9 @@ export default async function PrivacyPage({ params }: Props) {
   return (
     <Container maxW="3xl" py={12}>
       <VStack gap={6} align="stretch">
-        <Heading size="xl">{t('title')}</Heading>
+        <Heading asChild size="xl">
+          <h1>{t('title')}</h1>
+        </Heading>
 
         {sections.map((section) => (
           <Box key={section.title}>

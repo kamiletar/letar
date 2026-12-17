@@ -77,6 +77,8 @@ model User {
   quizAchievements  UserQuizAchievement[]
   quizLeaderboard   QuizLeaderboardEntry?
   resultsTokens     ResultsToken[]
+  togetherInvites   TogetherRoom[] @relation("TogetherHost")
+  togetherVisits    TogetherRoom[] @relation("TogetherGuest")
 
   /// Связи психолог ↔ клиент
   clientLinks       ClientPsychologistLink[] @relation("ClientLinks")
@@ -90,6 +92,24 @@ model User {
   // Психолог видит базовые данные своих активных клиентов
   @@allow('read', clientLinks?[psychologistId == auth().id && status == 'ACTIVE'])
   @@allow('read,update,delete', auth() != null && 'ADMIN' in auth().roles)
+}
+
+/// Временный обмен для двоих. Доступ только через проверяемые серверные действия.
+model TogetherRoom {
+  id         String   @id @default(cuid())
+  hostId     String
+  host       User     @relation("TogetherHost", fields: [hostId], references: [id], onDelete: Cascade)
+  guestId    String?
+  guest      User?    @relation("TogetherGuest", fields: [guestId], references: [id], onDelete: Cascade)
+  inviteHash String?  @unique
+  revision   Int      @default(0)
+  state      String
+  expiresAt  DateTime
+
+  @@deny('all', true)
+  @@index([hostId])
+  @@index([guestId])
+  @@index([expiresAt])
 }
 
 model ResultsToken {

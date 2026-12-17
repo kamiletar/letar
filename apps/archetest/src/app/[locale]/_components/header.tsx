@@ -40,6 +40,7 @@ function NavLink({ href, children, active }: { href: string; children: string; a
  */
 export function Header() {
   const t = useTranslations('nav')
+  const common = useTranslations('common')
   const pathname = usePathname()
   const { data: session } = useSession()
   const { isPsychologist } = useIsPsychologist()
@@ -76,7 +77,7 @@ export function Header() {
                 onSignIn={() => signInWithLetarAuth()}
                 onSignOut={logoutAction}
                 profileHref={profile?.href}
-                labels={{ profile: t('profile') }}
+                labels={{ profile: t('profile'), signIn: common('signIn'), signOut: common('signOut') }}
                 extraItems={personalLinks}
               />
             </HStack>

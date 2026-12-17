@@ -1,7 +1,6 @@
 import type { Metadata } from 'next'
 import { getTranslations, setRequestLocale } from 'next-intl/server'
 import { HomeHero } from './_components/home-hero'
-import { HomeReading } from './_components/home-reading'
 import { LegacyEntryRedirect } from './_components/legacy-entry-redirect'
 import { readHomeProgress } from './_lib/home-progress'
 import { getPublicPageAlternates } from './_lib/public-page-urls'
@@ -29,7 +28,6 @@ export default async function HomePage({ params }: Props) {
     <main id="archetest-landing">
       <LegacyEntryRedirect />
       <HomeHero key={data.userId ?? 'guest'} data={data} />
-      <HomeReading />
     </main>
   )
 }

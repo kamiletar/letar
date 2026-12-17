@@ -449,7 +449,7 @@ export function PersonalityRadarChart({
               В recharts 3 это умолчание, флаг стоит явно — чтобы смена умолчания не прошла тихо */
           }
           <RadarChart data={points} cx="50%" cy="50%" outerRadius={outerRadius} accessibilityLayer>
-            <PolarGrid stroke={resolvedBorder} />
+            <PolarGrid stroke={resolvedBorder} gridType={onScaleSelect && points.length < 3 ? 'circle' : 'polygon'} />
             {(onScaleSelect || showCoverage) && (
               <PolarRadiusAxis domain={[0, 100]} allowDataOverflow tick={false} axisLine={false} />
             )}
@@ -496,7 +496,8 @@ export function PersonalityRadarChart({
               fillOpacity={0.35}
               strokeWidth={2}
               dot={{ r: 2.5, fillOpacity: 1 }}
-              animationDuration={onScaleSelect ? 500 : undefined}
+              // Углы осей в истории меняются вместе с набором шкал, а Recharts сопоставляет точки по индексу.
+              isAnimationActive={onScaleSelect ? false : undefined}
             />
           </RadarChart>
         </ResponsiveContainer>

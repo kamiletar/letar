@@ -7,6 +7,7 @@ import enMessages from '../../../../messages/en.json'
 import ruMessages from '../../../../messages/ru.json'
 import type { PersonalityTypeCode } from '../_data/personality-types'
 import { getPersonalityType, PERSONALITY_TYPES } from '../_data/personality-types'
+import { readPracticeBookmark, resolvePracticeBookmark } from '../_lib/practice-bookmark'
 import { QuizResults } from './quiz-results'
 
 const clinical = vi.hoisted(() => ({ value: false }))
@@ -90,6 +91,43 @@ describe('QuizResults: строки интерфейса из messages', () => {
   }
 
   beforeEach(() => viewport(false))
+
+  it.each(['ru', 'en'] as const)('%s: меняет ситуацию вместе с чертой и сохраняет её практику', (locale) => {
+    const ru = locale === 'ru'
+    const messages = ru ? ruMessages : enMessages
+    const userId = 'review-owner'
+    localStorage.clear()
+    renderResults(locale, {
+      isAuthenticated: true,
+      userId,
+      scores: { ...scores, PAR: 75, OBC: 65, SZD: 100, DEP: 0 },
+      relevantCounts: { PAR: 9, OBC: 15, SZD: 2, DEP: 10 },
+    })
+    const summary = within(screen.getByRole('region', { name: messages.quiz.portionSummary.title }))
+    const selector = summary.getByRole('combobox', { name: messages.quiz.portionSummary.choose })
+    expect(selector).toHaveValue('PAR')
+    expect(summary.getByText(ru ? 'Когда помогает' : 'When it helps')).toBeVisible()
+    expect(summary.getByText(ru ? 'Когда мешает' : 'When it gets in the way')).toBeVisible()
+    fireEvent.change(selector, { target: { value: 'OBC' } })
+    expect(summary.getByText(ru ? 'Ответов по шкале: 15' : 'Answers for this scale: 15')).toBeVisible()
+    expect(summary.getByText('65%')).toBeVisible()
+    fireEvent.click(summary.getByRole('button', { name: messages.practiceBookmark.save }))
+    expect(summary.getByRole('button', { name: messages.practiceBookmark.saved })).toHaveAttribute(
+      'aria-disabled',
+      'true',
+    )
+    const bookmark = resolvePracticeBookmark(readPracticeBookmark(userId))
+    expect(bookmark?.code).toBe('OBC')
+    expect(summary.getByText(ru ? bookmark!.practice.text : bookmark!.practice.textEn)).toBeVisible()
+    localStorage.clear()
+  })
+  it('при измеренном нуле показывает балл без персональной практики', () => {
+    renderResults('ru', { relevantCounts: { PAR: 9 }, isAuthenticated: false })
+    const summary = within(screen.getByRole('region', { name: ruMessages.quiz.portionSummary.title }))
+    expect(summary.getByText(ruMessages.profileSections.zeroCharacterScores)).toBeVisible()
+    expect(summary.queryByText(ruMessages.quiz.portionSummary.practice)).toBeNull()
+  })
+
   afterEach(() => {
     vi.unstubAllGlobals()
     window.history.replaceState(null, '', window.location.pathname)

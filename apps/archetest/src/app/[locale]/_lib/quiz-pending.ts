@@ -1,5 +1,6 @@
 import { z } from 'zod/v4'
 import { ALL_SCALE_CODES } from '../_data/personality-types'
+import { evidenceSchema } from './answer-evidence'
 import { EXPRESS_RESULT_KEY, PENDING_QUIZ_KEY } from './storage-keys'
 
 const previewRelevantCountsSchema = z.partialRecord(z.enum(ALL_SCALE_CODES), z.number().int().min(0))
@@ -17,6 +18,7 @@ const pendingSchema = z.object({
   mood: z.object({ valence: z.number().min(1).max(3), energy: z.number().min(1).max(3) }).nullable().default(null),
   locale: z.enum(['ru', 'en']).optional(),
   // Только предварительный показ: при сохранении сервер заново считает баллы из ответов.
+  previewEvidence: evidenceSchema.optional().catch(undefined),
   previewScores: z.record(z.string(), z.number().min(0).max(100)).optional(),
   previewRelevantCounts: previewRelevantCountsSchema.optional().catch(undefined),
 })

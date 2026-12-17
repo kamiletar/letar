@@ -159,6 +159,14 @@ for (const locale of ['ru', 'en'] as const) {
         document.documentElement.style.fontSize = '150%'
       })
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360)
+      // После смены масштаба ResizeObserver публикует новую высоту только на следующем кадре.
+      // Проверяем видимость фокуса уже с реальной высотой баннера.
+      await expect.poll(() =>
+        page.locator('[data-letar-cookie-banner]').evaluate((banner) => {
+          const bottom = Number.parseFloat(getComputedStyle(document.documentElement).scrollPaddingBottom)
+          return Math.abs(bottom - banner.getBoundingClientRect().height)
+        })
+      ).toBeLessThan(1)
       if (browserName === 'webkit') {
         // Профиль WebKit по умолчанию обходит ссылки клавишей Tab. Обратный ход
         // проверяем на кнопках, достижимость ссылок отдельно через focus и геометрию.

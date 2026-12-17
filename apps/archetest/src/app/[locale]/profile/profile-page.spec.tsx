@@ -1,7 +1,9 @@
 import { ChakraProvider, defaultSystem } from '@chakra-ui/react'
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
+import { NextIntlClientProvider } from 'next-intl'
 import { beforeEach, expect, it, vi } from 'vitest'
 import en from '../../../../messages/en.json'
+import { readPracticeBookmark, resolvePracticeBookmark, savePracticeBookmark } from '../_lib/practice-bookmark'
 import ProfilePage from './page'
 
 const mocks = vi.hoisted(() => ({
@@ -17,7 +19,10 @@ const mocks = vi.hoisted(() => ({
 }))
 
 vi.mock('@/lib/auth', () => ({ getSession: mocks.session }))
-vi.mock('@/i18n/navigation', () => ({ Link: () => null }))
+vi.mock(
+  '@/i18n/navigation',
+  () => ({ Link: ({ href, children }: React.ComponentProps<'a'>) => <a href={'/en' + href}>{children}</a> }),
+)
 vi.mock('next/navigation', () => ({ redirect: mocks.redirect }))
 vi.mock('next-intl/server', () => ({
   getTranslations: async () => (key: keyof typeof en.profilePage) => en.profilePage[key],
@@ -31,13 +36,12 @@ vi.mock('../_actions/quiz.action', () => ({
 vi.mock('../_actions/disclaimer.action', () => ({ acceptDisclaimerAction: mocks.disclaimer }))
 vi.mock('../_actions/result-history.action', () => ({ getResultHistoryAction: mocks.history }))
 vi.mock('../_components/cumulative-profile', () => ({
-  CumulativeProfile: ({ userId }: { userId: string }) => <div>Report for {userId}</div>,
-}))
-vi.mock('./_components/profile-actions', () => ({
-  ProfileActions: ({ userId }: { userId: string }) => {
-    const testHref = '/en/test'
-    return <a href={testHref}>Go to test for {userId}</a>
-  },
+  CumulativeProfile: ({ userId, children }: { userId: string; children?: React.ReactNode }) => (
+    <>
+      <div>Report for {userId}</div>
+      {children}
+    </>
+  ),
 }))
 vi.mock('./_components/profile-change-summary', () => ({
   ProfileChangeSummary: ({ snapshots }: { snapshots: unknown[] }) => <div>Summary points: {snapshots.length}</div>,
@@ -47,10 +51,37 @@ const props = { params: Promise.resolve({ locale: 'en' }) }
 const owner = { user: { id: 'fixture-owner' } }
 
 async function profile() {
-  return <ChakraProvider value={defaultSystem}>{await ProfilePage(props)}</ChakraProvider>
+  return (
+    <ChakraProvider value={defaultSystem}>
+      <NextIntlClientProvider locale="en" messages={en}>{await ProfilePage(props)}</NextIntlClientProvider>
+    </ChakraProvider>
+  )
 }
 
-beforeEach(() => vi.clearAllMocks())
+beforeEach(() => {
+  vi.clearAllMocks()
+  localStorage.clear()
+})
+
+it('возвращает практику перед отчётом, меняет отметку и удаляет её с закладкой', async () => {
+  mocks.session.mockResolvedValue(owner)
+  mocks.progress.mockResolvedValue({ cumulativeScores: { normalized: {} }, sessionsCount: 1 })
+  savePracticeBookmark(owner.user.id, 'OBC', 0)
+  render(await profile())
+  const title = screen.getByText(en.practiceBookmark.title)
+  expect(title.compareDocumentPosition(screen.getByText('Report for fixture-owner')) & Node.DOCUMENT_POSITION_FOLLOWING)
+    .toBeTruthy()
+  for (const key of ['later', 'hard', 'helped'] as const) {
+    const button = screen.getByRole('button', { name: en.practiceBookmark[key] })
+    fireEvent.click(button)
+    expect(button).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByText(en.practiceBookmark.next[key])).toBeVisible()
+    expect(resolvePracticeBookmark(readPracticeBookmark(owner.user.id))?.outcome).toEqual(key)
+  }
+  fireEvent.click(screen.getByRole('button', { name: en.practiceBookmark.remove }))
+  expect(readPracticeBookmark(owner.user.id)).toBeNull()
+  expect(screen.getByRole('heading', { name: en.profilePage.title })).toHaveFocus()
+})
 
 it('возвращает гостя в профиль на английском и не читает личный прогресс', async () => {
   mocks.session.mockResolvedValue(null)

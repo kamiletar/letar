@@ -24,6 +24,8 @@ const ignoredDirectories = new Set(['generated'])
 // один такой случай оказался небрежной копипастой мимо Chakra-пропа и был исправлен, а не
 // занесён сюда).
 const allowedMatches = new Map([
+  // Холст PNG сохраняет одну палитру при любой теме. Canvas 2D не разрешает токены Chakra.
+  ['src/app/[locale]/_components/strength-card.tsx',new Set(['#faf5eb','#cea272','#71948c','#443563','#fff0c8','#25655b','#ae804d'])],
   // Класс 1 — metadata: `themeColor` во viewport читается браузером до гидратации, CSS-переменных
   // темы там нет. Значения повторяют `bg` (gray.50 / gray.900).
   ['src/app/[locale]/layout.tsx', new Set(['#FAFAFA', '#18181B'])],

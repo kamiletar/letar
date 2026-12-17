@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { CHARACTER_CODES } from '../_lib/profile-sections'
 import { getGrowthPractices, GROWTH_PROFILES, PRACTICE_METHOD_LABELS, type PracticeMethod } from './growth-practices'
 import { ALL_SCALE_CODES } from './personality-types'
 import { getPositiveProfile, POSITIVE_PROFILES } from './positive-profiles'
@@ -6,6 +7,19 @@ import { getPositiveProfile, POSITIVE_PROFILES } from './positive-profiles'
 const VALID_METHODS: PracticeMethod[] = ['cbt', 'dbt', 'schema', 'general']
 
 describe('growth-practices (5.6.1)', () => {
+  it('у каждой черты характера есть один двуязычный разбор с собственной практикой', () => {
+    for (const code of CHARACTER_CODES) {
+      const examples = getGrowthPractices(code).filter((practice) => practice.example)
+      expect(examples, code).toHaveLength(1)
+      for (const language of ['ru', 'en'] as const) {
+        const example = examples[0].example![language]
+        expect(example.title.trim()).toBeTruthy()
+        expect(example.strength.trim()).toBeTruthy()
+        expect(example.trap.trim()).toBeTruthy()
+      }
+    }
+  })
+
   it('покрывает все 27 шкалы ядра 1:1, без дублей', () => {
     const codes = GROWTH_PROFILES.map((p) => p.code)
     expect(new Set(codes).size).toBe(codes.length)

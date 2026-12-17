@@ -49,6 +49,8 @@ describe.skipIf(process.env.ARCHETEST_RESULTS_DB_TEST !== '1')('API резуль
     second = (await prismaAuth.user.create({ data: { email: `${fixture}-b@example.test` } })).id
     question = (await prismaAuth.quizQuestion.create({
       data: {
+        // Фикстура истории не должна менять активный банк во время параллельной выдачи квиза.
+        active: false,
         scenario: 'Тестовый вопрос',
         scenarioEn: 'Fixture question',
         sortOrder: Number(number) - 1,

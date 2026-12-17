@@ -28,6 +28,8 @@ export default defineConfig({
   },
   resolve: {
     alias: [
+      { find: '@letar/analytics', replacement: resolve(import.meta.dirname, '../../libs/analytics/src/index.ts') },
+      { find: '@letar/ui/use-analytics-consent', replacement: resolve(import.meta.dirname, '../../libs/ui/src/lib/use-analytics-consent.ts') },
       { find: '@', replacement: resolve(import.meta.dirname, './src') },
       {
         find: /^server-only$/,

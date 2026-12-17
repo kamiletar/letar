@@ -23,6 +23,7 @@ export function ResultHistory({ data }: { data: History }) {
   const [playing, setPlaying] = useState(false)
   const [scaleCode, setScaleCode] = useState<string | null>(null)
   const activeScale = data.scales.find(({ code }) => code === scaleCode)
+  const recentButton = useRef<HTMLButtonElement>(null)
   const detailHeading = useRef<HTMLHeadingElement>(null)
   const scalePicker = useRef<HTMLDivElement>(null)
   const radar = useRef<HTMLDivElement>(null)
@@ -32,9 +33,9 @@ export function ResultHistory({ data }: { data: History }) {
   const radarData = useMemo(
     () =>
       profile
-        ? data.scales.map(({ code, label }) => {
-          const row = getProfileScale(code, profile.normalized, profile.relevantCounts, profile.confidence)
-          return { type: code, label, value: row.score, answered: row.answered }
+        ? data.scales.flatMap(({ code, label }) => {
+          const { score, answered } = getProfileScale(code, profile.normalized, profile.relevantCounts)
+          return score === null ? [] : [{ type: code, label, value: score, answered }]
         })
         : [],
     [data.scales, profile],
@@ -80,6 +81,10 @@ export function ResultHistory({ data }: { data: History }) {
     const trigger = scaleTrigger.current
     scaleTrigger.current = null
     const focusPicker = () => scalePicker.current?.querySelector('select')?.focus()
+    if (trigger === 'recent') {
+      recentButton.current?.focus()
+      return
+    }
     if (trigger === 'picker') {
       const frame = requestAnimationFrame(focusPicker)
       return () => cancelAnimationFrame(frame)
@@ -182,6 +187,22 @@ export function ResultHistory({ data }: { data: History }) {
                     })}
                   </Text>
                   <Text color="fg.muted" fontSize="sm">{t('recentChangeHint')}</Text>
+                  {!activeScale && (
+                    <Button
+                      ref={recentButton}
+                      variant="outline"
+                      colorPalette="brand"
+                      alignSelf="start"
+                      minH="44px"
+                      h="auto"
+                      whiteSpace="normal"
+                      py="2"
+                      maxW="full"
+                      onClick={() => openScale(recent.code, 'recent')}
+                    >
+                      {t('exploreChange')}
+                    </Button>
+                  )}
                 </VStack>
               )
               : <Text mt="2" color="fg.muted" fontSize="sm">{t('noRecentChange')}</Text>}
@@ -196,7 +217,7 @@ export function ResultHistory({ data }: { data: History }) {
                   <h2 ref={detailHeading} tabIndex={-1}>{activeScale.label}</h2>
                 </Heading>
                 {points.length > 0
-                  ? <ProfileComparison key={activeScale.code} rows={points} />
+                  ? <ProfileComparison code={activeScale.code} key={activeScale.code} rows={points} />
                   : <Text color="fg.muted">{t('notEnoughAnswers')}</Text>}
               </>
             )
@@ -229,37 +250,34 @@ export function ResultHistory({ data }: { data: History }) {
                           <Heading asChild size="lg">
                             <h3>{format.dateTime(selected.completedAt, { dateStyle: 'long' })}</h3>
                           </Heading>
-                          {profile && <Text color="fg.muted" fontSize="sm">{t('radarHint')}</Text>}
+                          {radarData.length > 0 && <Text color="fg.muted" fontSize="sm">{t('radarHint')}</Text>}
                         </VStack>
-                        {profile
+                        {radarData.length > 0
                           ? (
-                            <>
-                              <Box ref={radar}>
-                                <PersonalityRadarChart
-                                  data={radarData}
-                                  title={t('radarTitle')}
-                                  color="brand.fg"
-                                  confidence={profile.confidence}
-                                  onScaleSelect={(code) => openScale(code, code)}
-                                />
-                              </Box>
-                              <Box ref={scalePicker} maxW="sm" w="full" mx="auto">
-                                <HistorySelect
-                                  label={t('openScale')}
-                                  value=""
-                                  onChange={(code) => openScale(code, 'picker')}
-                                  options={[
-                                    { value: '', label: t('selectScale') },
-                                    ...data.scales.map(({ code, label }) => ({
-                                      value: code,
-                                      label,
-                                    })),
-                                  ]}
-                                />
-                              </Box>
-                            </>
+                            <Box ref={radar}>
+                              <PersonalityRadarChart
+                                data={radarData}
+                                title={t('radarTitle')}
+                                color="brand.fg"
+                                confidence={profile?.confidence}
+                                onScaleSelect={(code) => openScale(code, code)}
+                              />
+                            </Box>
                           )
                           : <Text color="fg.muted" textAlign="center">{t('noSavedAnswers')}</Text>}
+                        {profile && (
+                          <Box ref={scalePicker} maxW="sm" w="full" mx="auto">
+                            <HistorySelect
+                              label={t('openScale')}
+                              value=""
+                              onChange={(code) => openScale(code, 'picker')}
+                              options={[
+                                { value: '', label: t('selectScale') },
+                                ...data.scales.map(({ code, label }) => ({ value: code, label })),
+                              ]}
+                            />
+                          </Box>
+                        )}
                       </VStack>
                     </>
                   )

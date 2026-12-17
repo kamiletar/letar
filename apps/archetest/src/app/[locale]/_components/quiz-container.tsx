@@ -10,7 +10,9 @@ import { ACHIEVEMENTS_MAP } from '../_data/achievements'
 import { DISCLAIMER_CONSENT_KEY } from '../_data/disclaimer'
 import type { PersonalityTypeCode } from '../_data/personality-types'
 import { QUESTION_BANK_VERSION } from '../_data/question-bank-version'
+import { collectEvidence, type Evidence } from '../_lib/answer-evidence'
 import { computeClientRelevantCounts, computeClientScores } from '../_lib/client-scoring'
+import { getLeadingCharacterTraits } from '../_lib/profile-sections'
 import {
   clearQuizDraft,
   hasInvalidQuizDraft,
@@ -87,6 +89,7 @@ export function QuizContainer({
   /** Достоверность шкал (от сервера) */
   const [confidence, setConfidence] = useState<Record<PersonalityTypeCode, ScaleConfidence> | null>(null)
   /** Число отвеченных релевантных вопросов по шкалам (от сервера) — вход ipsative-интервалов (5.6) */
+  const [evidence, setEvidence] = useState<Evidence>([])
   const [relevantCounts, setRelevantCounts] = useState<Partial<Record<PersonalityTypeCode, number>> | null>(null)
   const [averagedScores, setAveragedScores] = useState<Record<PersonalityTypeCode, number> | null>(
     initialProgress?.averagedScores ?? null,
@@ -260,6 +263,7 @@ export function QuizContainer({
     setCanRepeatPortion(false)
     setScores(null)
     setConfidence(null)
+    setEvidence([])
     setRelevantCounts(null)
     setSubmitError(null)
     setNewAchievements([])
@@ -312,6 +316,7 @@ export function QuizContainer({
     setSkipped(new Set(pending.skipped))
     setMood(pending.mood)
     if (pending.previewScores) { setScores(pending.previewScores as Record<PersonalityTypeCode, number>) }
+    setEvidence(pending.previewEvidence ?? [])
     setRelevantCounts(pending.previewRelevantCounts ?? null)
     if (!isAuthenticated) {
       setState('results')
@@ -422,6 +427,12 @@ export function QuizContainer({
     const clientScores = calculateClientScores(answers)
     const clientRelevantCounts = computeClientRelevantCounts(answers, currentQuestions)
     setRelevantCounts(clientRelevantCounts)
+    const examples = collectEvidence(
+      currentQuestions,
+      answers,
+      getLeadingCharacterTraits(clientScores, clientRelevantCounts).leaders.map((l) => l.code),
+    )
+    setEvidence(examples)
     // Очередь отправки создаётся только при явном завершении, отдельно от черновика.
     const calculatedAt = new Date().toISOString()
     const completed: PendingQuiz = {
@@ -435,6 +446,7 @@ export function QuizContainer({
       skipped: completedSkipped,
       mood,
       locale: sessionLocale,
+      previewEvidence: examples,
       previewScores: clientScores,
       previewRelevantCounts: clientRelevantCounts,
     }
@@ -523,6 +535,7 @@ export function QuizContainer({
       setSkipReminderShown(false)
       setScores(null)
       setConfidence(null)
+      setEvidence([])
       setRelevantCounts(null)
       setSubmitError(null)
       setNewAchievements([])
@@ -552,6 +565,7 @@ export function QuizContainer({
     setCanRepeatPortion(false)
     setScores(null)
     setConfidence(null)
+    setEvidence([])
     setRelevantCounts(null)
     setAveragedScores(null)
     setSubmitError(null)
@@ -790,6 +804,7 @@ export function QuizContainer({
           </Container>
         )}
         <QuizResults
+          evidence={evidence}
           scores={scores}
           confidence={confidence}
           relevantCounts={relevantCounts}
@@ -804,7 +819,9 @@ export function QuizContainer({
             skipped: skipped.size,
             saveStatus: submitError ? 'failed' : isAuthenticated ? 'saved' : 'inTab',
           }}
-          onRestart={canContinue ? () => handleReturnToIntro() : handleRestartAttempt}
+          onRestart={canContinue
+            ? () => handleReturnToIntro()
+            : handleRestartAttempt}
           onContinue={canContinue ? handleContinue : undefined}
           newAchievements={newAchievements}
           rankInfo={rankInfo}

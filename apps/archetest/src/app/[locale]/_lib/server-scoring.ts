@@ -1,6 +1,8 @@
 import type { getEnhancedPrisma } from '@/lib/db'
 import { bankV4Replacements, getBankSlot } from '../_data/bank-v4/registry'
+import { type Evidence, selectEvidence } from './answer-evidence'
 import { appendCumulativeAnswer, type CumulativeAnswer } from './cumulative-answers'
+import { getLeadingCharacterTraits } from './profile-sections'
 import {
   type AnsweredQuestionInput,
   BANK_V4_SCORING_DATA_V2,
@@ -14,17 +16,28 @@ type ScoringDb = ReturnType<typeof getEnhancedPrisma>
 type StoredProfileAnswer = { questionId: string | null; selectedOption: number }
 type ProfileQuestion = Omit<CumulativeAnswer, 'selectedOption'>
 
-export function scoreCumulativeAnswers(
+function latestAnswers(
   answers: readonly StoredProfileAnswer[],
   questions: ReadonlyMap<string, ProfileQuestion>,
-  data?: ScoringData,
 ) {
   const latest = new Map<string, CumulativeAnswer>()
   for (const { questionId, selectedOption } of answers) {
     const question = questionId ? questions.get(questionId) : undefined
     if (question) { appendCumulativeAnswer(latest, question, selectedOption) }
   }
-  return { totalAnswered: latest.size, scores: latest.size ? computeScoresCore([...latest.values()], data) : null }
+  return [...latest.values()]
+}
+
+function summarize(latest: CumulativeAnswer[], data?: ScoringData) {
+  return { totalAnswered: latest.length, scores: latest.length ? computeScoresCore(latest, data) : null }
+}
+
+export function scoreCumulativeAnswers(
+  answers: readonly StoredProfileAnswer[],
+  questions: ReadonlyMap<string, ProfileQuestion>,
+  data?: ScoringData,
+) {
+  return summarize(latestAnswers(answers, questions), data)
 }
 
 /** Авторитетный подсчёт по сохранённым ключам вопросов. */
@@ -79,4 +92,34 @@ export async function readProfileInputs(db: ScoringDb, userId: string, beforeBan
 export async function readCumulativeProfile(db: ScoringDb, userId: string, data?: ScoringData) {
   const { answers, questions } = await readProfileInputs(db, userId)
   return scoreCumulativeAnswers(answers, questions, data)
+}
+
+// Только для владельца. Общие отчёты и API не получают тексты ответов.
+export async function readOwnerProfile(db: ScoringDb, userId: string) {
+  const { answers, questions } = await readProfileInputs(db, userId)
+  const latest = latestAnswers(answers, questions)
+  const profile = summarize(latest)
+  const { scores } = profile
+  const evidence: Evidence = []
+  if (scores) {
+    const { leaders } = getLeadingCharacterTraits(scores.normalized, scores.relevantCounts, scores.confidence)
+    const rows = selectEvidence(
+      latest,
+      new Map(latest.map((q) => [q.id, q.selectedOption])),
+      leaders.map((l) => l.code),
+    )
+    if (rows.length) {
+      const texts = await db.quizQuestion.findMany({
+        where: { id: { in: rows.map((r) => r.question.id) } },
+        select: { id: true, scenario: true, scenarioEn: true },
+      })
+      for (const { question, code, kind, answer, answerEn } of rows) {
+        const item = texts.find((q) => q.id === question.id)
+        if (item) {
+          evidence.push({ code, kind, answer, answerEn, scenario: item.scenario, scenarioEn: item.scenarioEn })
+        }
+      }
+    }
+  }
+  return { ...profile, evidence }
 }

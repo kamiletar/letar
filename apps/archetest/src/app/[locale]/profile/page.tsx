@@ -1,3 +1,4 @@
+import { Link } from '@/i18n/navigation'
 import { getSession } from '@/lib/auth'
 import { Button, Container, Heading, Text, VStack } from '@chakra-ui/react'
 import type { Metadata } from 'next'
@@ -6,7 +7,7 @@ import { redirect } from 'next/navigation'
 import { getQuizProgressAction, type QuizProgress } from '../_actions/quiz.action'
 import { getResultHistoryAction } from '../_actions/result-history.action'
 import { CumulativeProfile } from '../_components/cumulative-profile'
-import { ProfileActions } from './_components/profile-actions'
+import { CurrentPractice, ProfileActions } from './_components/profile-actions'
 import { ProfileChangeSummary } from './_components/profile-change-summary'
 
 export const metadata: Metadata = { robots: { index: false, follow: false } }
@@ -22,7 +23,7 @@ export default async function ProfilePage({ params }: { params: Promise<{ locale
   const t = await getTranslations({ locale, namespace: 'profilePage' })
   let progress: QuizProgress | null
   try {
-    progress = await getQuizProgressAction()
+    progress = await getQuizProgressAction(true)
   } catch {
     return (
       <Container maxW="6xl" py="8">
@@ -46,19 +47,25 @@ export default async function ProfilePage({ params }: { params: Promise<{ locale
   return (
     <Container maxW="1480px" py="8">
       <VStack key={session.user.id} align="stretch" gap="6">
-        <Heading asChild scrollMarginTop="6rem">
-          <h1 id="profile-summary" tabIndex={-1}>{t('title')}</h1>
-        </Heading>
-        {progress.cumulativeScores && (
-          <ProfileChangeSummary
-            current={progress.cumulativeScores}
-            snapshots={history?.snapshots.filter(({ profile }) => profile !== null).slice(-2) ?? []}
-          />
-        )}
+        <CurrentPractice userId={session.user.id} />
         {progress.cumulativeScores || progress.averagedScores
-          ? <CumulativeProfile progress={progress} userId={session.user.id} />
+          ? (
+            <CumulativeProfile progress={progress} userId={session.user.id}>
+              {progress.cumulativeScores && (
+                <ProfileChangeSummary
+                  current={progress.cumulativeScores}
+                  snapshots={history?.snapshots.filter(({ profile }) => profile !== null).slice(-2) ?? []}
+                />
+              )}
+              {progress.availableCount > 0 && (
+                <Button asChild colorPalette="brand" h="auto" minH="44px" py="2" whiteSpace="normal">
+                  <Link href="/test" prefetch={false}>{t('explore')}</Link>
+                </Button>
+              )}
+            </CumulativeProfile>
+          )
           : <Text>{t('empty')}</Text>}
-        <ProfileActions userId={session.user.id} notice={progress.scoringNotice ?? []} />
+        <ProfileActions notice={progress.scoringNotice ?? []} />
       </VStack>
     </Container>
   )

@@ -1,11 +1,14 @@
 /// <reference lib="dom" />
 
-import { expect, type Page } from '@playwright/test'
+import type { Page } from '@playwright/test'
 
 export const REPORT_OWNER = 'e2e-report-owner@archetest.test'
 
 export function isLocalReportUrl(baseURL?: string) {
-  return !!baseURL && ['localhost', '127.0.0.1'].includes(new URL(baseURL).hostname)
+  if (!baseURL) { return false }
+  const url = URL.parse(baseURL)
+  return !!url && !url.username && !url.password && !url.search && !url.hash && url.pathname === '/'
+    && ['http://localhost:3012', 'http://127.0.0.1:3012'].includes(url.origin)
 }
 
 export async function signInReportFixture(page: Page, baseURL: string | undefined, email = REPORT_OWNER) {
@@ -15,11 +18,13 @@ export async function signInReportFixture(page: Page, baseURL: string | undefine
   }
   const url = new URL('/api/auth/dev-session', baseURL)
   url.searchParams.set('email', email)
-  const response = await page.request.get(url.href, {
-    headers: { 'x-dev-session-token': token },
-    maxRedirects: 0,
-  })
-  expect(response.status()).toBe(307)
+  // Служебный заголовок не должен попадать в журнал Playwright.
+  const response = await fetch(url, { headers: { 'x-dev-session-token': token }, redirect: 'manual' }).catch(() => null)
+  const name = 'better-auth.session_token'
+  const cookie = response?.headers.getSetCookie().find((value) => value.startsWith(name + '='))
+  const value = cookie?.split(';')[0].slice(name.length + 1)
+  if (response?.status !== 307 || !value) { throw new Error('Не удалось подготовить локальную сессию') }
+  await page.context().addCookies([{ url: url.origin + '/', name, value, httpOnly: true, sameSite: 'Lax' }])
 }
 
 export async function stageGuestReport(page: Page, locale: 'ru' | 'en') {

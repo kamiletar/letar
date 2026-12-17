@@ -39,6 +39,25 @@ function renderChart() {
 }
 
 describe('PersonalityRadarChart: расшифровка сокращений', () => {
+  it.each([1, 2])('рисует круговую сетку и нулевую точку при %s оси в истории', (count) => {
+    const { container, getByRole } = render(
+      <ChakraProvider value={defaultSystem}>
+        <NextIntlClientProvider locale="ru" messages={ruMessages}>
+          <PersonalityRadarChart
+            data={[{ ...data[0], value: 0 }, data[1]].slice(0, count)}
+            title="Профиль"
+            color="currentColor"
+            onScaleSelect={() => {}}
+          />
+        </NextIntlClientProvider>
+      </ChakraProvider>,
+    )
+    expect(getByRole('button', { name: data[0].label })).toHaveTextContent('0%')
+    expect(container.querySelectorAll('[role="button"][data-radar-scale]')).toHaveLength(count)
+    expect(container.querySelector('.recharts-polar-grid-concentric-circle')).toBeInTheDocument()
+    expect(container.querySelectorAll('.recharts-radar-dot')).toHaveLength(count)
+  })
+
   it('показывает все коды с именами и покрытием, не подменяя отсутствие данных нулём', () => {
     const rows = buildResultReport({ locale: 'ru', scores: { PAR: 0, MAC: 95 }, relevantCounts: { PAR: 2, MAC: 0 } })
     const { container } = render(

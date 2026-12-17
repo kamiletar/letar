@@ -22,7 +22,7 @@ async function answerAndFinish(page: Page, locale: 'ru' | 'en', copy: Copy) {
     locator: page.getByRole('heading', { name: copy.example.title }),
     state: 'visible',
   })
-  await expect(page.getByRole('heading', { name: copy.quiz.intro.examplePractice })).toBeVisible()
+  await expect(page.getByRole('heading', { name: copy.quiz.portionSummary.practice })).toBeVisible()
   await expect(page.locator('article img, details img')).toHaveCount(0)
   await page.goBack()
   await clickWithHydrationRetry(entry, {
@@ -80,6 +80,12 @@ test.use({ trace: 'off', screenshot: 'off', video: 'off' })
 
 test.beforeEach(async ({ baseURL, page }) => {
   test.skip(!isLocalReportUrl(baseURL), 'Проверка использует только локальный сервер')
+  // Здесь вход подменяет локальная сессия. Не даём автоматическому OIDC-редиректу
+  // перебить возврат на экран результата. Сам обмен OIDC проверяем отдельно.
+  await page.route(
+    (url) => url.pathname === '/sign-in' && url.searchParams.has('callbackURL'),
+    (route) => route.fulfill({ contentType: 'text/html', body: '<!doctype html><title>Test sign in</title>' }),
+  )
   await page.route('**/api/consent', (route) => route.fulfill({ status: 204 }))
 })
 
@@ -97,7 +103,7 @@ for (const locale of ['ru', 'en'] as const) {
     const guide = row.locator('a[href$="/archetypes/nar"]')
     await guide.press('Enter')
     await expect(page).toHaveURL((url) => url.pathname === prefix + '/archetypes/nar' && !url.search)
-    await expect(page.getByRole('heading', { name: copy.archetypeGuide.situation, level: 2 })).toBeVisible()
+    await expect(page.getByRole('heading', { name: copy.archetypeGuide.life, level: 2 })).toBeVisible()
     await page.goBack()
     await expect(guide).toBeVisible()
     await expect.poll(() => page.evaluate(() => JSON.parse(sessionStorage.getItem('quiz_pending:guest') ?? 'null')))
@@ -127,7 +133,11 @@ for (const locale of ['ru', 'en'] as const) {
     await signInReportFixture(page, baseURL, email)
     await page.goto(`${originPath}/test#quiz-results`)
     await expect(page.getByText(copy.quiz.submitError, { exact: true })).toBeVisible({ timeout: 20_000 })
+    // Возврат по #quiz-results переводит фокус в сводку на следующем кадре.
+    // Дождёмся перехода, чтобы Enter пришёл на кнопку повтора.
+    await expect(page.locator('#quiz-results')).toBeFocused()
     await page.getByRole('button', { name: copy.quiz.container.retry, exact: true }).press('Enter')
+    await expect.poll(() => transfers.length).toBe(2)
     await expect(page.getByText(copy.quiz.portionSummary.status.saved, { exact: true })).toBeVisible({
       timeout: 30_000,
     })
@@ -148,6 +158,16 @@ for (const locale of ['ru', 'en'] as const) {
     await page.goto(`${originPath}/profile`)
     await expect(page.getByText(copy.profilePage.empty, { exact: true })).toBeVisible()
     expect(transfers).toHaveLength(2)
+  })
+
+  test(`AT-163 ${locale}: заголовки политики и пример для шкалы без жизненных ситуаций`, async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 740 })
+    await page.goto(originPath + '/privacy')
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(copy.privacy.title)
+    await expect(page.getByRole('heading', { level: 2 }).first()).toBeVisible()
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(1)
+    await page.goto(originPath + '/archetypes/ina')
+    await expect(page.getByRole('heading', { name: copy.archetypeGuide.situation, level: 2 })).toBeVisible()
   })
 
   test(`AT-104 ${locale}: старые ссылки, различие нуля и пропуска, SVG пояснения`, async ({ page }) => {

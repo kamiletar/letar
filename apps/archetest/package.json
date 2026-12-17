@@ -1,6 +1,6 @@
 {
   "name": "@letar/archetest",
-  "version": "0.42.48",
+  "version": "0.48.1",
   "private": true,
   "nx": {
     "name": "archetest",

@@ -106,6 +106,11 @@ export function QuizIntro({
             </Text>
           )}
         </Box>
+        {!noQuestions && !bankUnavailable && !invalidDraft && (
+          <Box borderInlineStartWidth="3px" borderColor="brand.fg" ps="4" maxW="62ch">
+            <Text lineHeight="tall">{t('intro.approach')}</Text>
+          </Box>
+        )}
         <LegacyExpressResult isAuthenticated={isAuthenticated} />
         {isAuthenticated && progress?.scoringNotice && onAcknowledgeNotice && (
           <ScoringUpdateNotice

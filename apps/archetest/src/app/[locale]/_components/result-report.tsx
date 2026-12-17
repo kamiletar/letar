@@ -65,9 +65,9 @@ export function ResultReport(
   }
   const rows = buildResultReport({ ...input, locale })
   const rowsByCode = new Map(rows.map((row) => [row.code, row]))
-  const leading = getLeadingCharacterTraits(input.scores, input.relevantCounts, input.confidence).map(({ code }) =>
-    code
-  )
+  const leading = getLeadingCharacterTraits(input.scores, input.relevantCounts, input.confidence).leaders.map((
+    { code },
+  ) => code)
   const rankByCode = new Map(leading.map((code, index) => [code, index + 1]))
   const groups = PROFILE_SECTIONS.map(({ title, codes }) => ({
     title,
@@ -238,8 +238,8 @@ function BriefReport({ id, source, metadataLine, input }: {
   const t = useTranslations('resultReport')
   const sections = useTranslations('profileSections')
   const rows = buildResultReport({ ...input, locale, showClinical: false })
-  const ranked = getLeadingCharacterTraits(input.scores, input.relevantCounts, input.confidence)
-  const leading = ranked.flatMap(({ code }) => rows.filter((row) => row.code === code))
+  const { leaders, onlyZeros } = getLeadingCharacterTraits(input.scores, input.relevantCounts, input.confidence)
+  const leading = leaders.flatMap(({ code }) => rows.filter((row) => row.code === code))
   const practice = leading.find((row) => row.practices.length > 0)?.practices[0]
 
   return (
@@ -265,7 +265,7 @@ function BriefReport({ id, source, metadataLine, input }: {
             </ul>
           </section>
         )
-        : <p>{sections('noCharacterData')}</p>}
+        : <p>{sections(onlyZeros ? 'zeroCharacterScores' : 'noCharacterData')}</p>}
       {practice && (
         <section data-brief-practice="">
           <h2>{t('briefPractice')}</h2>

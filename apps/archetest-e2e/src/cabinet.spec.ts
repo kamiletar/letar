@@ -63,8 +63,13 @@ test.describe('кабинет психолога', () => {
     // 2. Клиент привязывает психолога по email
     const client = await signIn(browser, CLIENT_EMAIL)
     await client.goto('/ru/settings')
-    await client.getByPlaceholder('Email психолога').fill(PSY_EMAIL)
+    await client.getByRole('textbox', { name: 'Email психолога' }).fill(PSY_EMAIL)
     await client.getByRole('button', { name: 'Привязать' }).click()
+    const preview = client.getByRole('dialog', { name: 'Доступ психолога' })
+    await expect(preview.getByText(PSY_EMAIL, { exact: true })).toBeVisible()
+    await expect(preview.getByText(/Не увидит: ваши ответы/)).toBeVisible()
+    await preview.getByRole('button', { name: 'Подтвердить доступ' }).click()
+    await expect(preview).toBeHidden()
     await expect(client.getByText(PSY_EMAIL).first()).toBeVisible({ timeout: 30_000 })
 
     // 3. Психолог видит клиента и добавляет заметку

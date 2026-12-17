@@ -24,6 +24,8 @@ describe('Печатный отчёт', () => {
       </ChakraProvider>,
     )
     const report = document.getElementById('method-test')!
+    expect(report.querySelector('[data-brief-trait], [data-brief-practice], [data-report-scale="PAR"] li')).toBeNull()
+    expect(report).toHaveTextContent('0%')
     expect(report.querySelectorAll('[data-report-methodology]')).toHaveLength(1)
     const line = 'December 5, 2026 · Question bank 3 · Scoring 2'
     expect(report.querySelector('[data-report-methodology]')).toHaveTextContent(line)

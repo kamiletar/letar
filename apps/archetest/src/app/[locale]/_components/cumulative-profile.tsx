@@ -8,10 +8,12 @@ import type { QuizProgress } from '../_actions/quiz.action'
 import { getGrowthPractices } from '../_data/growth-practices'
 import { formatArchetypeName, PERSONALITY_TYPES } from '../_data/personality-types'
 import { getLeadingCharacterTraits, getProfileScale } from '../_lib/profile-sections'
+import { Hero as TogetherHero } from '../together/ui'
 import { ProfileDetails } from './profile-details'
 import { ReportCharts } from './report-charts'
 import { ReportPrintControls } from './report-print-controls'
 import { ReportReadingLayout } from './report-reading-layout'
+import { TraitReview } from './trait-review'
 
 export function ProfileHistoryLink() {
   const t = useTranslations('history')
@@ -27,7 +29,9 @@ export function ProfileHistoryLink() {
 
 const REPORT_ID = 'cumulative-result-report'
 
-export function CumulativeProfile({ progress, userId }: { progress: QuizProgress; userId: string }) {
+export function CumulativeProfile(
+  { progress, userId, children }: { progress: QuizProgress; userId: string; children?: React.ReactNode },
+) {
   const t = useTranslations('quiz.intro')
   const isRu = useLocale() === 'ru'
   const cumulative = progress.cumulativeScores
@@ -35,9 +39,8 @@ export function CumulativeProfile({ progress, userId }: { progress: QuizProgress
 
   if (!scores) { return <ProfileHistoryLink /> }
 
-  const hasPractices = cumulative !== null
-    && getLeadingCharacterTraits(scores, cumulative.relevantCounts, cumulative.confidence)
-      .some(({ code }) => getGrowthPractices(code).length > 0)
+  const traits = getLeadingCharacterTraits(scores, cumulative?.relevantCounts, cumulative?.confidence)
+  const hasPractices = traits.leaders.some(({ code }) => getGrowthPractices(code).length > 0)
 
   const chartData = PERSONALITY_TYPES.map((type) => {
     const scale = getProfileScale(type.code, scores, cumulative?.relevantCounts)
@@ -52,6 +55,19 @@ export function CumulativeProfile({ progress, userId }: { progress: QuizProgress
 
   return (
     <VStack gap={8} w="full">
+      {cumulative && (
+        <Box w="full" maxW="5xl" borderRadius="2xl" borderWidth="1px" bg="bg.surface" p={{ base: 4, md: 8 }}>
+          <TraitReview
+            {...traits}
+            evidence={progress.evidence}
+            confidence={cumulative.confidence}
+            userId={userId}
+            cumulative
+          />
+        </Box>
+      )}
+      {children}
+      <TogetherHero compact />
       <ProfileHistoryLink />
       <ReportReadingLayout summaryId="profile-summary" hasDetails={!!cumulative} hasPractices={hasPractices}>
         <ReportCharts

@@ -4,7 +4,6 @@ import { useShowClinicalNames } from '@/app/_hooks/use-psychologist'
 import { Box, Card, Heading, HStack, SimpleGrid, Text, VStack } from '@chakra-ui/react'
 import { useLocale, useTranslations } from 'next-intl'
 import { Fragment, useMemo } from 'react'
-import { LuCircleCheck, LuTriangleAlert } from 'react-icons/lu'
 import { getGrowthPractices } from '../_data/growth-practices'
 import type { PersonalityTypeCode } from '../_data/personality-types'
 import {
@@ -14,7 +13,7 @@ import {
   HEXAGRAM_SCALE_CODES,
   replaceTypeCodes,
 } from '../_data/personality-types'
-import { getInteraction, getMoodModifier } from '../_data/type-interactions'
+import { getMoodModifier } from '../_data/type-interactions'
 import {
   ATTENTION_CODES,
   AUDHD_SOURCE_URL,
@@ -31,6 +30,7 @@ import { DevelopmentalProfileCard } from './developmental-profile-card'
 import { ProfileDisclosure } from './profile-disclosure'
 import { ScaleGuideLink } from './scale-guide-link'
 import { ScoreBar } from './score-bar'
+import { TraitPair } from './trait-pair'
 import { useScaleConfidenceLabel } from './use-scale-confidence-label'
 
 interface ProfileDetailsProps {
@@ -56,14 +56,11 @@ export function ProfileDetails(
   const confidenceLabel = useScaleConfidenceLabel()
   const showClinical = useShowClinicalNames()
 
-  const top3 = useMemo(
-    () =>
-      getLeadingCharacterTraits(scores, relevantCounts, confidence).map((entry) => ({
-        ...getPersonalityType(entry.code),
-        ...entry,
-      })),
+  const { leaders, onlyZeros } = useMemo(
+    () => getLeadingCharacterTraits(scores, relevantCounts, confidence),
     [scores, relevantCounts, confidence],
   )
+  const top3 = leaders.map((entry) => ({ ...getPersonalityType(entry.code), ...entry }))
   const remainingTraits = CHARACTER_CODES.filter((code) =>
     !top3.some((trait) => trait.code === code)
     && (code === 'SZD' || getProfileScale(code, scores, relevantCounts).score !== null)
@@ -108,7 +105,7 @@ export function ProfileDetails(
                 <h3>{t('title')}</h3>
               </Heading>
             )
-            : <Text color="fg.muted">{sections('noCharacterData')}</Text>}
+            : <Text color="fg.muted">{sections(onlyZeros ? 'zeroCharacterScores' : 'noCharacterData')}</Text>}
           {top3.map((type, i) => {
             const scale = getProfileScale(type.code, scores, relevantCounts, confidence)
             // Перекрывающиеся интервалы соседей = статистически неразличимы: честно говорим,
@@ -142,83 +139,7 @@ export function ProfileDetails(
 
           {remainingTraits.length > 0 && <ProfileScaleRows codes={remainingTraits} {...scaleProps} />}
 
-          {/* Взаимодействие топ-2 */}
-          {top3.length >= 2
-            && (() => {
-              const interaction = getInteraction(top3[0].code, top3[1].code)
-              if (!interaction) {
-                return null
-              }
-              const label1 = formatArchetypeName(top3[0], isRu)
-              const label2 = formatArchetypeName(top3[1], isRu)
-              return (
-                <Card.Root w="100%" variant="outline">
-                  <Card.Body>
-                    <Heading size="md" mb={3}>
-                      {label1} + {label2}
-                    </Heading>
-                    <ProfileDisclosure compact={compact}>
-                      <VStack align="start" gap={3}>
-                        <Box>
-                          <Text fontWeight="bold" fontSize="sm" color="fg.muted" mb={1}>
-                            {t('dynamic')}
-                          </Text>
-                          <Text fontSize="sm">
-                            {replaceTypeCodes(
-                              isRu ? interaction.dynamic : interaction.dynamicEn || interaction.dynamic,
-                              isRu,
-                              showClinical,
-                            )}
-                          </Text>
-                        </Box>
-                        <Box>
-                          <HStack mb={1}>
-                            <Box asChild color="success.fg">
-                              <LuCircleCheck aria-hidden="true" />
-                            </Box>
-                            <Text fontWeight="bold" fontSize="sm" color="fg">{t('strengths')}</Text>
-                          </HStack>
-                          <Text fontSize="sm">
-                            {replaceTypeCodes(
-                              isRu ? interaction.strengths : interaction.strengthsEn || interaction.strengths,
-                              isRu,
-                              showClinical,
-                            )}
-                          </Text>
-                        </Box>
-                        <Box>
-                          <HStack mb={1}>
-                            <Box asChild color="warning.fg">
-                              <LuTriangleAlert aria-hidden="true" />
-                            </Box>
-                            <Text fontWeight="bold" fontSize="sm" color="fg">{t('risks')}</Text>
-                          </HStack>
-                          <Text fontSize="sm">
-                            {replaceTypeCodes(
-                              isRu ? interaction.risks : interaction.risksEn || interaction.risks,
-                              isRu,
-                              showClinical,
-                            )}
-                          </Text>
-                        </Box>
-                        <Box p={3} bg="bg.subtle" borderRadius="md" w="100%">
-                          <Text fontWeight="bold" fontSize="sm" mb={1}>
-                            {t('advice')}
-                          </Text>
-                          <Text fontSize="sm">
-                            {replaceTypeCodes(
-                              isRu ? interaction.advice : interaction.adviceEn || interaction.advice,
-                              isRu,
-                              showClinical,
-                            )}
-                          </Text>
-                        </Box>
-                      </VStack>
-                    </ProfileDisclosure>
-                  </Card.Body>
-                </Card.Root>
-              )
-            })()}
+          {top3[0] && top3[1] && <TraitPair first={top3[0].code} second={top3[1].code} />}
 
           {/* Модификатор PAG ≥ 40% (состояния BAR/DPR вынесены в отдельный блок «Состояния») */}
           {(['PAG'] as const).map((code) => {

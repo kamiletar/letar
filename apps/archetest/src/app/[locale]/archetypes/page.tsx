@@ -31,19 +31,38 @@ export default async function ArchetypeIndexPage({ params }: Props) {
     <Container maxW="5xl" pt={{ base: '6', md: '12' }} pb="calc(var(--letar-cookie-banner-height, 0px) + 2rem)">
       <VStack align="stretch" gap="6">
         <VStack align="stretch" gap="2">
-          <Heading asChild size={{ base: '2xl', md: '3xl' }}>
+          <Heading
+            asChild
+            fontFamily="Georgia, serif"
+            fontSize={{ base: '4xl', md: '5xl' }}
+            lineHeight="1.1"
+            fontWeight="normal"
+          >
             <h1>{guide('title')}</h1>
           </Heading>
-          <Text color="fg.muted">{guide('description')}</Text>
+          <Text color="fg.muted" lineHeight="tall" maxW="65ch">{guide('description')}</Text>
         </VStack>
         <SimpleGrid columns={{ base: 1, md: 2 }} gap="4" alignItems="start">
           {PROFILE_SECTIONS.map(({ title, codes }) => (
-            <VStack asChild key={title} align="stretch" gap="2" p="4" borderWidth="1px" borderRadius="lg">
+            <VStack
+              asChild
+              key={title}
+              align="stretch"
+              gap="2"
+              p="4"
+              borderTopWidth="1px"
+              gridColumn={title === 'character' ? '1 / -1' : undefined}
+            >
               <section>
                 <Heading asChild size="md">
                   <h2>{sections(title)}</h2>
                 </Heading>
-                <VStack asChild align="stretch" listStyleType="none" gap="0">
+                <SimpleGrid
+                  asChild
+                  columns={title === 'character' ? { base: 1, md: 2 } : 1}
+                  listStyleType="none"
+                  gap="0"
+                >
                   <ul>
                     {codes.map((code) => (
                       <li key={code}>
@@ -57,7 +76,7 @@ export default async function ArchetypeIndexPage({ params }: Props) {
                       </li>
                     ))}
                   </ul>
-                </VStack>
+                </SimpleGrid>
               </section>
             </VStack>
           ))}

@@ -9,12 +9,13 @@ import type { PersonalityTypeCode } from '../_data/personality-types'
 import { ALL_SCALE_CODES } from '../_data/personality-types'
 import { QUESTION_BANK_UNAVAILABLE, QUESTION_BANK_VERSION } from '../_data/question-bank-version'
 import { isValidityQuestion, VALIDITY_PER_SESSION } from '../_data/validity-checks'
+import type { Evidence } from '../_lib/answer-evidence'
 import { groupQuizCandidates, readQuizBankActivity, readQuizBankProgress } from '../_lib/quiz-bank-progress'
 import type { ReportMethodology } from '../_lib/result-report'
 import type { QuizOptionData, QuizScores } from '../_lib/scoring-core'
 import { getScaleBankCoverage, SCORING_VERSION } from '../_lib/scoring-core'
 import { getScoringNotice } from '../_lib/scoring-notice'
-import { calculateScores, readCumulativeProfile } from '../_lib/server-scoring'
+import { calculateScores, readCumulativeProfile, readOwnerProfile } from '../_lib/server-scoring'
 import { averageQuizPortions, comparableBankVersions } from '../_lib/session-average'
 import { fisherYatesShuffle, stratifiedSelect } from '../_lib/stratified-shuffle'
 import { computeValidityFlags } from '../_lib/validity'
@@ -322,6 +323,7 @@ async function getAveragedScores(
 
 /** Прогресс прохождения квиза пользователя */
 export interface QuizProgress {
+  evidence?: Evidence
   /** Сколько вопросов ответил всего (все сессии) */
   totalAnswered: number
   /** Сколько вопросов пропустил всего */
@@ -348,7 +350,7 @@ export interface QuizProgress {
  * Получить прогресс прохождения квиза.
  * Накопительные баллы считаются по ВСЕМ ответам из всех сессий (единый расчёт).
  */
-export async function getQuizProgressAction(): Promise<QuizProgress | null> {
+export async function getQuizProgressAction(withExamples = false): Promise<QuizProgress | null> {
   const session = await getSession()
   if (!session?.user?.id) {
     return null
@@ -358,7 +360,7 @@ export async function getQuizProgressAction(): Promise<QuizProgress | null> {
 
   const [progress, profile, scoringNotice] = await Promise.all([
     readQuizBankProgress(db, session.user.id),
-    readCumulativeProfile(db, session.user.id),
+    withExamples === true ? readOwnerProfile(db, session.user.id) : readCumulativeProfile(db, session.user.id),
     getScoringNotice(db, session.user.id),
   ])
 
@@ -372,6 +374,7 @@ export async function getQuizProgressAction(): Promise<QuizProgress | null> {
       scoringVersion: SCORING_VERSION,
       calculatedAt: new Date().toISOString(),
     },
+    ...('evidence' in profile && Array.isArray(profile.evidence) ? { evidence: profile.evidence } : {}),
     cumulativeScores: profile.scores,
     averagedScores,
   }

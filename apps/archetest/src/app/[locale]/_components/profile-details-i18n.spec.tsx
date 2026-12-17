@@ -93,6 +93,13 @@ describe('ProfileDetails + DevelopmentalProfileCard: строки из messages'
     },
   )
 
+  it.each(['ru', 'en'] as const)('%s: ноль остаётся в таблице и не становится ведущей чертой', (locale) => {
+    const { container } = renderIn(locale, fill(0), { PAR: 9 }, null)
+    expect(container.querySelector('[data-profile-scale="PAR"]')).toHaveTextContent('0%')
+    expect(container.querySelector('[data-trait-card]')).toBeNull()
+    expect(container.querySelector('#report-practices')).toBeNull()
+  })
+
   it.each(['ru', 'en'] as const)('%s: оставляет 100% с одним ответом только в измеренных строках', (locale) => {
     const values = { ...fill(0), SZD: 100 }
     const counts = { SZD: 1 }

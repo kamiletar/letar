@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 470 254" aria-hidden="true" fill="none">
+<defs><linearGradient id="sun" x2="0" y2="1"><stop stop-color="#ec8651"/><stop offset="1" stop-color="#ffcd76"/></linearGradient></defs>
+<circle cx="300" cy="146" r="94" fill="url(#sun)"/>
+<g stroke="#b77545" opacity=".46"><circle cx="300" cy="146" r="108"/><circle cx="300" cy="146" r="122"/></g>
+<path d="M80 254Q161 160 262 162T470 93V254" fill="#95b3a4"/>
+<path d="M30 254Q196 111 351 196T470 200V254" fill="#498476"/>
+<path d="M146 254Q278 211 339 166T470 144V254" fill="#22554f"/>
+<path d="M5 254Q249 172 470 226V254" fill="#163e3b"/>
+<path d="M130 254Q183 217 290 206Q334 202 276 184Q265 180 300 169Q280 179 292 182Q390 208 298 214Q238 218 193 254" fill="#f7cc87"/>
+<path stroke="#25453d" stroke-linecap="round" stroke-width="2.5" d="M151 98q14 -4 23 6 4 -14 20 -16M192 72q10 -1 15 5 4 -10 14 -11"/>
+<g transform="translate(337 184)"><circle r="5" cy="-29" fill="#213b38"/><path d="M-8 -3L-5 -20Q0 -27 5 -20L8 -3Z" fill="#ff9a5c"/><path stroke="#193e37" stroke-width="3" d="M-4 -3v9M4 -3v9"/></g>
+<g transform="translate(361 179)"><circle r="5" cy="-32" fill="#213b38"/><path d="M-7 -2L-5 -23Q0 -30 5 -23L7 -2Z" fill="#fff1bf"/><path stroke="#193e37" stroke-width="3" d="M-4 -2v9M4 -2v9"/></g>
+</svg>

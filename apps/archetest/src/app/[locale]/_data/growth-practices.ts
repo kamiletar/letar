@@ -24,6 +24,11 @@ export const PRACTICE_METHOD_LABELS: Record<PracticeMethod, { ru: string; en: st
 
 /** Одна конкретная практика (действие) для развития/нивелирования черты */
 export interface GrowthPractice {
+  /** Жизненный пример для короткой сводки. Индекс практики используется и в закладках. */
+  example?: {
+    ru: { title: string; strength: string; trap: string }
+    en: { title: string; strength: string; trap: string }
+  }
   /** Конкретное действие (русский) */
   text: string
   /** Конкретное действие (английский) */
@@ -63,6 +68,29 @@ export const GROWTH_PROFILES: GrowthProfile[] = [
           'Once a week run a small “trust experiment”: take one step toward someone in your inner circle without bracing for a trap, and note what actually happened. Reality is usually gentler than the forecast.',
         method: 'cbt',
       },
+      {
+        method: 'general',
+        text:
+          'Когда короткий ответ заденет вас, назовите ещё два возможных объяснения. Если от ответа зависит решение, уточните его у собеседника.',
+        textEn:
+          'When a brief reply stings, think of two other explanations. If a decision depends on it, ask the other person what they meant.',
+        example: {
+          ru: {
+            title: 'Настороженность',
+            strength:
+              'В переписке вы замечаете, что заказчик изменил срок. Один вопрос сейчас помогает избежать спора при сдаче работы.',
+            trap:
+              'Коллега отвечает коротким «ок». Если принять это за недовольство, можно начать оправдываться ещё до разговора.',
+          },
+          en: {
+            title: 'Vigilance',
+            strength:
+              'You notice a client has changed a deadline in an email. Checking it now can prevent an argument later.',
+            trap:
+              'A colleague replies with a short “OK”. Reading it as disapproval can leave you defending yourself before you’ve spoken.',
+          },
+        },
+      },
     ],
   },
   {
@@ -81,6 +109,29 @@ export const GROWTH_PROFILES: GrowthProfile[] = [
         textEn:
           'Notice moments when autonomy hides an old rule “closeness is unsafe”. Name that rule out loud — naming it already loosens its grip on your choices.',
         method: 'schema',
+      },
+      {
+        method: 'general',
+        text:
+          'Когда понадобится время наедине, договоритесь о возвращении к разговору. «Мне нужно всё обдумать. Давай созвонимся вечером?»',
+        textEn:
+          'When you need space, agree on a time to reconnect. “I need some time to think. Can we talk this evening?”',
+        example: {
+          ru: {
+            title: 'Самостоятельность',
+            strength:
+              'После шумного обсуждения вы берёте час на размышление. В тишине легче собрать разрозненные идеи в план.',
+            trap:
+              'Вы уходите обдумать спорный вопрос без предупреждения. Друг может решить, что разговор для вас закончен.',
+          },
+          en: {
+            title: 'Independence',
+            strength:
+              'After a noisy discussion, you take an hour to think. In the quiet, scattered ideas start to form a plan.',
+            trap:
+              'You step away to think during a disagreement. Without a word from you, a friend may assume the conversation is over.',
+          },
+        },
       },
     ],
   },
@@ -101,6 +152,28 @@ export const GROWTH_PROFILES: GrowthProfile[] = [
           'When the flood of images and meanings overwhelms, use 5-4-3-2-1 grounding: name 5 things you see, 4 you hear, and so on. It returns you to the here-and-now without dulling your originality.',
         method: 'dbt',
       },
+      {
+        method: 'general',
+        text:
+          'Когда неожиданная идея кажется очевидной, назовите одно сходство и покажите на примере, как оно поможет решить задачу.',
+        textEn:
+          'When a new connection seems obvious to you, name one similarity and give an example of how it could solve the problem.',
+        example: {
+          ru: {
+            title: 'Необычные связи',
+            strength:
+              'Вы замечаете сходство между очередью в кафе и потоком заявок на работе. Так появляется идея, как сократить ожидание.',
+            trap: 'Вам уже понятна связь между двумя идеями, а коллеги ещё пытаются понять, почему вы сменили тему.',
+          },
+          en: {
+            title: 'Unusual connections',
+            strength:
+              'You see a parallel between a café queue and requests piling up at work. It gives you an idea for cutting wait times.',
+            trap:
+              'You already see the link between two ideas while others are still wondering why you changed the subject.',
+          },
+        },
+      },
     ],
   },
   // ===== Кластер B =====
@@ -120,6 +193,28 @@ export const GROWTH_PROFILES: GrowthProfile[] = [
         textEn:
           'In decisions that affect others, add one question: “who pays for this, and did they agree?”. Weighing the cost to others turns fearlessness from a risk into leadership.',
         method: 'cbt',
+      },
+      {
+        method: 'general',
+        text:
+          'Перед тем как обойти привычный порядок, узнайте, кто зависит от этого шага. Предложите проверить упрощённый вариант на одной задаче.',
+        textEn: 'Before skipping a step, find out who relies on it. Suggest trying a simpler process on one task.',
+        example: {
+          ru: {
+            title: 'Готовность спорить с правилами',
+            strength:
+              'Команда годами заполняет отчёт, который никто не читает. Вы ставите привычный порядок под вопрос и экономите время коллег.',
+            trap:
+              'Вы пропускаете согласование, чтобы быстрее закончить задачу. Коллега узнаёт об изменениях слишком поздно и переделывает свою часть.',
+          },
+          en: {
+            title: 'Questioning rules',
+            strength:
+              'Your team has spent years filling in a report nobody reads. Asking why it exists can save everyone time.',
+            trap:
+              'You skip a review to finish faster. A colleague learns about the change too late and has to redo their part.',
+          },
+        },
       },
     ],
   },
@@ -147,6 +242,29 @@ export const GROWTH_PROFILES: GrowthProfile[] = [
           'Keep a brief emotion log: situation → feeling → intensity 0–100 → what helped. Within a couple of weeks your triggers and effective anchors emerge — a map that makes the storm navigable.',
         method: 'dbt',
       },
+      {
+        method: 'general',
+        text:
+          'Если хочется ответить сгоряча, оставьте сообщение в черновиках. Перечитайте его через несколько минут и скажите, что для вас важно сейчас.',
+        textEn:
+          'When you want to reply in the heat of the moment, save a draft. Read it again in a few minutes and say what matters to you right now.',
+        example: {
+          ru: {
+            title: 'Эмоциональная чуткость',
+            strength:
+              'Вас задевает перемена в тоне близкого человека. Вы замечаете напряжение и предлагаете обсудить, что случилось.',
+            trap:
+              'Друг отменяет встречу. В первый момент обида так сильна, что хочется написать «тебе всегда некогда» и закрыть разговор.',
+          },
+          en: {
+            title: 'Emotional sensitivity',
+            strength:
+              'A change in a loved one’s tone catches your attention. You notice tension and make room to talk about it.',
+            trap:
+              'A friend cancels a plan. The hurt feels so intense that you want to write “You never have time for me” and end the conversation.',
+          },
+        },
+      },
     ],
   },
   {
@@ -166,6 +284,28 @@ export const GROWTH_PROFILES: GrowthProfile[] = [
           'In conversation practice listening pauses: ask a question and resist turning the focus back to yourself until the other person finishes. Your charisma grows when it also shines on others.',
         method: 'general',
       },
+      {
+        method: 'general',
+        text:
+          'Когда захочется рассказать о похожем случае, сначала задайте один вопрос о том, что услышали. Дайте собеседнику закончить мысль.',
+        textEn:
+          'Before sharing a similar story, ask one question about what you just heard. Give the other person time to finish.',
+        example: {
+          ru: {
+            title: 'Выразительность',
+            strength:
+              'В новой компании разговор не клеится. Вы рассказываете смешную историю, и другим становится проще заговорить.',
+            trap:
+              'Друг делится важной новостью. Вы тут же вспоминаете похожую историю из своей жизни, и он не успевает договорить.',
+          },
+          en: {
+            title: 'Expressiveness',
+            strength:
+              'Conversation stalls in a new group. You tell a funny story and others find it easier to join in.',
+            trap: 'A friend shares big news. You jump in with a similar story of your own before they finish.',
+          },
+        },
+      },
     ],
   },
   {
@@ -184,6 +324,28 @@ export const GROWTH_PROFILES: GrowthProfile[] = [
         textEn:
           'Once a week acknowledge one of your mistakes out loud, with no “but”. Being able to tolerate imperfection without your self-worth collapsing is a sign of mature, not fragile, confidence.',
         method: 'schema',
+      },
+      {
+        method: 'general',
+        text:
+          'При следующем возражении перескажите мысль собеседника своими словами. Спросите, правильно ли вы поняли, что его беспокоит.',
+        textEn:
+          'The next time someone disagrees, put their point into your own words. Ask if you understood their concern correctly.',
+        example: {
+          ru: {
+            title: 'Уверенность в своих идеях',
+            strength:
+              'Команда сомневается, стоит ли браться за новую задачу. Вы предлагаете ясный план и берётесь за первый шаг.',
+            trap:
+              'Коллега замечает слабое место в плане. Если сразу защищать свою идею, можно пропустить полезное замечание.',
+          },
+          en: {
+            title: 'Confidence in your ideas',
+            strength:
+              'The team hesitates to take on something new. You lay out a clear plan and volunteer for the first step.',
+            trap: 'A colleague spots a flaw in the plan. Rushing to defend your idea can cost you a useful insight.',
+          },
+        },
       },
     ],
   },
@@ -205,6 +367,28 @@ export const GROWTH_PROFILES: GrowthProfile[] = [
           'When you predict rejection, test the forecast against fact: take the step and record what actually happened. Over time you accumulate evidence that the world is less critical of you than it feels.',
         method: 'cbt',
       },
+      {
+        method: 'general',
+        text:
+          'Попробуйте поделиться одной черновой мыслью с человеком, которому доверяете. Сравните его ответ с тем, чего вы ожидали.',
+        textEn: 'Share one unfinished idea with someone you trust. Compare their response with what you expected.',
+        example: {
+          ru: {
+            title: 'Чувствительность к оценке',
+            strength:
+              'Перед встречей вы представляете, какие вопросы зададут слушатели. Это помогает подготовить понятный пример.',
+            trap:
+              'Вы ждёте, пока идея станет безупречной, чтобы её не раскритиковали. К концу встречи решение уже принято.',
+          },
+          en: {
+            title: 'Sensitivity to feedback',
+            strength:
+              'Before a meeting, you imagine what the audience might ask. That helps you prepare a clear example.',
+            trap:
+              'You wait until your idea feels criticism-proof before speaking up. By then the group has already decided.',
+          },
+        },
+      },
     ],
   },
   {
@@ -224,6 +408,29 @@ export const GROWTH_PROFILES: GrowthProfile[] = [
           'Learn one assertive formula: “I hear you, and at the same time it matters to me that…”. A direct request without apologizing for your own needs is a skill that keeps your care from turning into self-erasure.',
         method: 'cbt',
       },
+      {
+        method: 'general',
+        text:
+          'Перед тем как спросить совета, запишите свой выбор и одну причину. После разговора проверьте, что изменилось в вашем решении.',
+        textEn:
+          'Before asking for advice, write down your choice and one reason for it. After the conversation, see what changed in your decision.',
+        example: {
+          ru: {
+            title: 'Опора на близких',
+            strength:
+              'Перед переездом вы советуетесь с близкими. Кто-то напоминает о важной детали, которую вы упустили.',
+            trap:
+              'Вам нравится квартира, но у каждого своё мнение. После нескольких звонков уже трудно вспомнить, чего хотели вы сами.',
+          },
+          en: {
+            title: 'Seeking support',
+            strength:
+              'Before moving, you ask people close to you for advice. Someone reminds you of a detail you overlooked.',
+            trap:
+              'You like an apartment, but everyone has an opinion. A few calls later, it’s hard to remember what mattered to you.',
+          },
+        },
+      },
     ],
   },
   {
@@ -242,6 +449,28 @@ export const GROWTH_PROFILES: GrowthProfile[] = [
         textEn:
           'Once a week deliberately leave one small thing imperfect and observe that nothing collapses. Tolerance for uncertainty is trained in small doses and makes your strength more flexible.',
         method: 'cbt',
+      },
+      {
+        method: 'general',
+        text:
+          'Перед следующей задачей назовите два признака готового результата. Когда оба условия выполнены, отправьте работу на проверку.',
+        textEn:
+          'Before your next task, write down two signs that it’s ready. Once you’ve met both, send the work for review.',
+        example: {
+          ru: {
+            title: 'Внимание к деталям',
+            strength:
+              'Проверяя смету, вы замечаете, что одну услугу посчитали дважды. Исправить это до отправки легко.',
+            trap:
+              'Суммы уже проверены, а вы в третий раз выравниваете столбцы. Коллеги всё ещё ждут смету, чтобы начать работу.',
+          },
+          en: {
+            title: 'Attention to detail',
+            strength: 'You review an estimate and spot a service listed twice. It’s easy to fix before you send it.',
+            trap:
+              'You’ve checked the figures, yet you’re aligning the columns for a third time. The team is still waiting for the estimate.',
+          },
+        },
       },
     ],
   },

@@ -63,6 +63,23 @@ it('показывает накопленный балл и монтирует �
   expect(document.querySelector('[data-report-methodology]')).toHaveTextContent(/Question bank 4.*Scoring 2/)
 })
 
+it('разбирает черту по накопленным ответам и убирает разбор у старого профиля без счётчиков', () => {
+  const scores = computeScoresCore([])
+  const view = render(profile({
+    ...empty,
+    cumulativeScores: {
+      ...scores,
+      normalized: { ...scores.normalized, PAR: 60 },
+      relevantCounts: { ...scores.relevantCounts, PAR: 18 },
+      confidence: { ...scores.confidence, PAR: 'moderate' },
+    },
+  }))
+  expect(screen.getByText(en.quiz.portionSummary.profileCaveat)).toBeVisible()
+  expect(screen.getByText('Vigilance')).toBeVisible()
+  view.rerender(profile({ ...empty, averagedScores: scores.normalized }))
+  expect(screen.queryByText('Vigilance')).toBeNull()
+})
+
 it('показывает средние без PDF, а пустому профилю оставляет переход в историю', () => {
   const scores = computeScoresCore([])
   const view = render(profile({ ...empty, averagedScores: { ...scores.normalized, PAR: 21 } }))

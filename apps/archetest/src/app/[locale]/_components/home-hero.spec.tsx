@@ -1,5 +1,5 @@
 import { ChakraProvider, defaultSystem } from '@chakra-ui/react'
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
 import { NextIntlClientProvider } from 'next-intl'
 import type { ComponentProps } from 'react'
 import { renderToString } from 'react-dom/server'
@@ -33,6 +33,12 @@ it.each(['ru', 'en'] as const)('%s: читает первый экран до э
   expect(screen.getByRole('heading', { name: copy.quiz.intro.title })).toBeVisible()
   expect(screen.getByRole('link', { name: copy.home.action.start })).toHaveAttribute('href', '/test')
   expect(screen.getByRole('link', { name: copy.home.explore })).toHaveAttribute('href', '/example')
+  expect(screen.getByText(copy.home.direct.practice)).toBeVisible()
+  const next = screen.getByRole('button', { name: copy.home.care.label })
+  fireEvent.click(next)
+  expect(next).toHaveAttribute('aria-pressed', 'true')
+  expect(screen.getByText(copy.home.care.practice)).toBeVisible()
+  expect(screen.queryByText(copy.home.direct.practice)).toBeNull()
 })
 
 it('показывает прогресс и сворачивает образец владельца', () => {

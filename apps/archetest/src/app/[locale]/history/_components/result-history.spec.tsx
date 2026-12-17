@@ -28,7 +28,7 @@ vi.mock('../../_components/personality-radar-chart', () => ({
 type HistoryData = ComponentProps<typeof ResultHistory>['data']
 const baseline = computeScoresCore([])
 
-function snapshot(id: string, date: string, score: number, relevant: number): HistoryData['snapshots'][number] {
+function snapshot(id: string, date: string, score: number, relevant: number) {
   return {
     id,
     completedAt: new Date(date),
@@ -37,7 +37,7 @@ function snapshot(id: string, date: string, score: number, relevant: number): Hi
       relevantCounts: { ...baseline.relevantCounts, PAR: relevant },
       confidence: { ...baseline.confidence, PAR: relevant ? 'low' : 'insufficient' },
     },
-  }
+  } satisfies HistoryData['snapshots'][number]
 }
 
 const snapshots = [
@@ -46,15 +46,24 @@ const snapshots = [
   snapshot('third', '2026-12-04T12:00:00Z', 31, 15),
 ]
 
-function setup(items = snapshots) {
+function setup(items = snapshots, scales: HistoryData['scales'] = [{ code: 'PAR', label: 'Guardian' }]) {
   return render(
     <ChakraProvider value={defaultSystem}>
       <NextIntlClientProvider locale="en" messages={en} timeZone="UTC">
-        <ResultHistory data={{ portions: [], scales: [{ code: 'PAR', label: 'Guardian' }], snapshots: items }} />
+        <ResultHistory data={{ portions: [], scales, snapshots: items }} />
       </NextIntlClientProvider>
     </ChakraProvider>,
   )
 }
+
+it('открывает сравнение для недавнего изменения и возвращает фокус', async () => {
+  setup()
+  fireEvent.click(screen.getByRole('button', { name: en.history.exploreChange }))
+  expect(screen.getByText(en.history.observe)).toBeVisible()
+  expect(screen.getByText(en.history.added.replace('{count}', '3'))).toBeVisible()
+  fireEvent.click(screen.getByRole('button', { name: en.history.backToRadar }))
+  expect(await screen.findByRole('button', { name: en.history.exploreChange })).toHaveFocus()
+})
 
 function buttons() {
   return within(screen.getByRole('group', { name: en.history.timeline })).getAllByRole('button')
@@ -119,9 +128,27 @@ it.each(
   ] as const,
 )('при %s пригодной точке отображает только пояснение', (valid, message) => {
   setup([snapshot('first', '2026-12-02T12:00:00Z', 0, valid ? 9 : 0)])
-  fireEvent.click(screen.getByRole('button', { name: /^PAR/ }))
+  fireEvent.change(screen.getByRole('combobox', { name: en.history.openScale }), { target: { value: 'PAR' } })
   expect(screen.getByText(message)).toBeVisible()
   expect(screen.queryByRole('group', { name: en.history.chart })).toBeNull()
+})
+
+it('показывает оси только с баллом на выбранную дату и сохраняет измеренный ноль', () => {
+  const later = snapshot('later', '2026-12-04T12:00:00Z', 20, 9)
+  later.profile.normalized.HON = 60
+  later.profile.relevantCounts.HON = 2
+  setup([
+    snapshot('empty', '2026-12-02T12:00:00Z', 90, 0),
+    snapshot('zero', '2026-12-03T12:00:00Z', 0, 9),
+    later,
+  ], [{ code: 'PAR', label: 'Guardian' }, { code: 'HON', label: 'Honesty' }])
+  expect(screen.getByRole('button', { name: 'HON 60' })).toBeVisible()
+  fireEvent.click(buttons()[1])
+  expect(screen.getByRole('button', { name: 'PAR 0' })).toBeVisible()
+  expect(screen.queryByRole('button', { name: /^HON/ })).toBeNull()
+  fireEvent.click(buttons()[0])
+  expect(screen.queryByLabelText('Fixture radar')).toBeNull()
+  expect(screen.getByText(en.history.noSavedAnswers)).toBeVisible()
 })
 
 it('две даты показывают отрицательную разницу и возвращают фокус на ось', async () => {

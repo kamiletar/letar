@@ -24,10 +24,22 @@ export function QuizPausedPortion(
     <Container maxW="md" pt={8} pb="calc(var(--letar-cookie-banner-height, 0px) + 2rem)">
       <VStack gap={4} textAlign="center">
         <Heading ref={headingRef} tabIndex={-1} size="lg">{t('title')}</Heading>
-        <Text color="fg.muted">{t('local')}</Text>
+        <Text>{t('rest')}</Text>
+        {!temporary && <Text color="fg.muted">{t('local')}</Text>}
         {temporary && <Text role="status" color="warning.fg">{t('temporary')}</Text>}
         <HStack wrap="wrap" justify="center">
-          <Button size="lg" colorPalette="brand" onClick={onResume}>{t('resume', { number })}</Button>
+          <Button
+            size="lg"
+            maxW="full"
+            whiteSpace="normal"
+            py="2"
+            h="auto"
+            minH="44px"
+            colorPalette="brand"
+            onClick={onResume}
+          >
+            {t('resume', { number })}
+          </Button>
           <Button size="lg" variant="ghost" onClick={() => setConfirmReset(true)}>{t('reset')}</Button>
         </HStack>
       </VStack>

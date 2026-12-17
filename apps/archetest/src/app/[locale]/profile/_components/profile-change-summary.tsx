@@ -38,7 +38,7 @@ export function ProfileChangeSummary({ current, snapshots }: {
   const name = (code: typeof ALL_SCALE_CODES[number]) =>
     isFocusScale(code) ? sections(`scales.${code}.label`) : getScaleName(code, { audience: 'user' }, locale === 'ru')
   return (
-    <Box asChild p={{ base: '4', md: '5' }} borderWidth="1px" borderRadius="lg">
+    <Box asChild w="full" maxW="5xl" p={{ base: '4', md: '5' }} borderWidth="1px" borderRadius="lg">
       <section aria-labelledby="profile-change-summary">
         <VStack align="stretch" gap="2">
           <Heading asChild size="md">
@@ -56,6 +56,7 @@ export function ProfileChangeSummary({ current, snapshots }: {
                   }),
                 })}
               </Text>
+              <Text color="fg.muted">{t('context')}</Text>
               <Box
                 asChild
                 textDecoration="underline"

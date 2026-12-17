@@ -1,9 +1,11 @@
 'use client'
 
 import { Box, Heading, HStack, Icon, SimpleGrid, Text, VStack } from '@chakra-ui/react'
-import { useFormatter, useTranslations } from 'next-intl'
+import { useFormatter, useLocale, useTranslations } from 'next-intl'
 import { useId, useState } from 'react'
 import { LuArrowRight, LuChevronDown } from 'react-icons/lu'
+import type { PersonalityTypeCode } from '../../_data/personality-types'
+import { SCALE_GUIDE } from '../../_data/scale-guide'
 import type { HistoryScalePoint } from '../../_lib/profile-history'
 import { HistoryScaleChart } from './history-scale-chart'
 
@@ -44,7 +46,8 @@ export function HistorySelect({ label, value, onChange, options }: {
   )
 }
 
-export function ProfileComparison({ rows }: { rows: HistoryScalePoint[] }) {
+export function ProfileComparison({ rows, code }: { rows: HistoryScalePoint[]; code: PersonalityTypeCode }) {
+  const lang = useLocale() === 'ru' ? 'ru' : 'en'
   const t = useTranslations('history')
   const format = useFormatter()
   const [baseId, setBaseId] = useState(rows.at(-2)?.id)
@@ -143,6 +146,18 @@ export function ProfileComparison({ rows }: { rows: HistoryScalePoint[] }) {
               options={rows.slice(1).map((row) => ({ value: row.id, label: label(row) }))}
             />
           </SimpleGrid>
+          <Box borderInlineStartWidth="3px" borderColor="brand.fg" ps="4" my="3" maxW="68ch">
+            <Heading asChild size="lg">
+              <h3>{t('observe')}</h3>
+            </Heading>
+            <Text role="note" mt="2" color="fg.muted">
+              {later.relevantCount > earlier.relevantCount
+                ? t('added', { count: later.relevantCount - earlier.relevantCount })
+                : t('sameCount')}
+            </Text>
+            <Text mt="3">{t('cue')} {SCALE_GUIDE[code][lang][0]}</Text>
+            <Text mt="2" fontWeight="medium">{t('prompt')}</Text>
+          </Box>
         </VStack>
       )}
     </VStack>

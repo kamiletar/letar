@@ -22,12 +22,13 @@ import { useCallback, useMemo, useState } from 'react'
 import { LuArrowRight, LuTriangleAlert } from 'react-icons/lu'
 import { getGrowthPractices } from '../_data/growth-practices'
 import type { PersonalityTypeCode } from '../_data/personality-types'
-import { formatArchetypeName, getPersonalityType, PERSONALITY_TYPES } from '../_data/personality-types'
+import { formatArchetypeName, PERSONALITY_TYPES } from '../_data/personality-types'
 import { getLeadingCharacterTraits, getProfileScale } from '../_lib/profile-sections'
 import { getQuizSignInHref } from '../_lib/quiz-navigation'
 import { buildResultReport, type ReportMethodology } from '../_lib/result-report'
 import { needsDarkReassurance, needsSafetyNet } from '../_lib/safety-net'
 import type { ScaleConfidence } from '../_lib/scoring-core'
+import { Hero as TogetherHero } from '../together/ui'
 import { AchievementCard } from './achievement-card'
 import { type BankProgress, BankProgressSummary } from './bank-progress-summary'
 import { ProfileDetails } from './profile-details'
@@ -40,8 +41,11 @@ import { ReportReadingLayout } from './report-reading-layout'
 import { DarkReassuranceNote, SafetyNetBlock } from './safety-net-block'
 import { ShareResultButton } from './share-result-button'
 import { StatesBlock } from './states-block'
+import { TraitReview } from './trait-review'
 
+import type { Evidence } from '../_lib/answer-evidence'
 interface QuizResultsProps {
+  evidence?: Evidence
   scores: Record<PersonalityTypeCode, number>
   /** Достоверность шкал (от сервера) */
   confidence?: Record<PersonalityTypeCode, ScaleConfidence> | null
@@ -108,6 +112,7 @@ function getWarnings(
 
 /** Метка достоверности для UI */
 export function QuizResults({
+  evidence,
   scores,
   confidence,
   relevantCounts,
@@ -184,11 +189,7 @@ export function QuizResults({
   const showSafetyNet = useMemo(() => needsSafetyNet(scores), [scores])
   // Мягкая формулировка при высоких «тёмных» шкалах
   const showDarkReassurance = useMemo(() => needsDarkReassurance(scores), [scores])
-  const leaders = getLeadingCharacterTraits(scores, relevantCounts, confidence)
-  const leading = leaders[0]
-  const leadingType = leading && getPersonalityType(leading.code)
-  const leadingAnswers = leading && relevantCounts?.[leading.code]
-  const practice = leading && getGrowthPractices(leading.code)[0]
+  const traits = getLeadingCharacterTraits(scores, relevantCounts, confidence)
   const hasRecentChange = portion.saveStatus === 'saved' && (progress?.sessionsCount ?? 0) >= 2
 
   return (
@@ -199,8 +200,8 @@ export function QuizResults({
       pb="calc(var(--letar-cookie-banner-height, 0px) + 2rem)"
       tabIndex={-1}
     >
-      <VStack gap={{ base: 5, md: 8 }}>
-        <Heading as="h1" size="xl" textAlign="center">
+      <VStack gap={{ base: 5, md: 8 }} overflowWrap="anywhere">
+        <Heading as="h1" size={{ base: '2xl', md: '4xl' }} letterSpacing="tight" textAlign="center">
           {t('results.title')}
         </Heading>
 
@@ -215,30 +216,16 @@ export function QuizResults({
           </Alert.Root>
         ))}
 
-        <VStack w="full" maxW="3xl" align="stretch" minW={0} gap="5">
+        <VStack w="full" maxW="5xl" align="stretch" minW={0} gap="5">
           <QuizPortionSummary portion={portion}>
-            <Box mt="4">
-              {leadingType && leadingAnswers !== undefined
-                ? (
-                  <>
-                    <Heading as="h3" size="md">
-                      {formatArchetypeName(leadingType, isRu)}
-                    </Heading>
-                    <Text fontSize="sm" mt="1" color="fg.muted">
-                      {t('portionSummary.traitAnswers', { count: leadingAnswers })}
-                    </Text>
-                    <Text fontSize="sm" color="fg.muted">{t('portionSummary.traitCaveat')}</Text>
-                    {practice && (
-                      <Box mt="3">
-                        <Text fontWeight="semibold">{t('portionSummary.practice')}</Text>
-                        <Text fontSize="sm">{isRu ? practice.text : practice.textEn}</Text>
-                      </Box>
-                    )}
-                  </>
-                )
-                : <Text fontSize="sm" color="fg.muted">{t('portionSummary.noTrait')}</Text>}
-            </Box>
+            <TraitReview
+              {...traits}
+              evidence={evidence}
+              confidence={confidence}
+              userId={isAuthenticated ? userId : null}
+            />
           </QuizPortionSummary>
+          <TogetherHero compact />
 
           {!isAuthenticated && (
             <VStack w="full" align="start" gap="2" data-print-hide="">
@@ -251,7 +238,7 @@ export function QuizResults({
         </VStack>
         <ReportReadingLayout
           summaryId="quiz-results"
-          hasPractices={leaders.some(({ code }) => getGrowthPractices(code).length > 0)}
+          hasPractices={traits.leaders.some(({ code }) => getGrowthPractices(code).length > 0)}
           onOpenRadar={openRadar}
         >
           <ReportCharts
@@ -343,7 +330,7 @@ export function QuizResults({
           </Box>
 
           {/* Действия — на бумаге не нужны (7.6), дисклеймер ниже печатается */}
-          <VStack gap={3} data-print-hide="">
+          <VStack gap={3} maxW="full" minW="0" data-print-hide="">
             {onContinue && progress && progress.availableCount > 0
               ? (
                 <Button size="md" variant="ghost" onClick={onRestart}>
@@ -354,6 +341,11 @@ export function QuizResults({
                 <Button
                   size="lg"
                   colorPalette="brand"
+                  maxW="full"
+                  whiteSpace="normal"
+                  minH="44px"
+                  h="auto"
+                  py="3"
                   loading={isRestarting}
                   onClick={() => hasUnsavedResult ? setConfirmRestart(true) : void restart()}
                 >
@@ -369,6 +361,7 @@ export function QuizResults({
             {/* Сохранить в PDF / распечатать (7.6) */}
             <Box
               id="report-export"
+              maxW="full"
               tabIndex={-1}
               role="region"
               aria-label={t('resultNavigation.report')}

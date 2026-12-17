@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { getGrowthPractices, GROWTH_PRACTICES_VERSION } from '../_data/growth-practices'
 import {
   readPracticeBookmark,
+  recordPracticeOutcome,
   removePracticeBookmark,
   resolvePracticeBookmark,
   savePracticeBookmark,
@@ -22,6 +23,20 @@ describe('закладка практики', () => {
     expect(removePracticeBookmark('a')).toBe(true)
     expect(readPracticeBookmark('a')).toBeNull()
     expect(localStorage.getItem('other-data')).toBe('keep')
+  })
+
+  it('привязывает отклик к конкретной практике и защищает новую закладку от старой вкладки', () => {
+    savePracticeBookmark('a', 'OBC', 1)
+    expect(recordPracticeOutcome('a', 'OBC', 1, 'helped')).toBe(true)
+    savePracticeBookmark('a', 'OBC', 1)
+    expect(resolvePracticeBookmark(readPracticeBookmark('a'))?.outcome).toBe('helped')
+    expect(recordPracticeOutcome('b', 'OBC', 1, 'hard')).toBe(false)
+    savePracticeBookmark('a', 'PAR', 1)
+    expect(recordPracticeOutcome('a', 'OBC', 1, 'later')).toBe(false)
+    expect(resolvePracticeBookmark(readPracticeBookmark('a'))?.outcome).toBeUndefined()
+    expect(recordPracticeOutcome('a', 'PAR', 1, 'hard')).toBe(true)
+    expect(removePracticeBookmark('a')).toBe(true)
+    expect(readPracticeBookmark('a')).toBeNull()
   })
 
   it('опускает повреждённую запись или указатель на неизвестную практику', () => {
