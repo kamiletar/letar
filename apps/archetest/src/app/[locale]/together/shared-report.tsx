@@ -5,9 +5,10 @@ import { Charts } from './charts'
 import { contactAgreement } from './guidance'
 import type { Interaction } from './interview'
 import { CONTACT_PLAN, type Sheet } from './model'
-import { ContactPlan, Overview } from './overview'
+import { ContactPlan, Duo, Overview } from './overview'
 import { Practice } from './practice'
-import { phrase } from './situations'
+import { ProfileScenarios } from './profile-scenarios'
+import { offerWorkHelp, phrase } from './situations'
 import { appreciation, connects, order, reading, relation, support, thanksFromMe, topic } from './topics'
 import { Choice, Title, useCopy } from './ui'
 
@@ -171,6 +172,7 @@ export function SharedReport(props: Interaction) {
           {(mine.scores?.length || other.scores?.length)
             ? <Charts mine={mine.scores ?? []} other={other.scores ?? []} name={name} host={room.host} />
             : null}
+          <ProfileScenarios first={mine.traits[0]} second={other.traits[0]} name={name} host={room.host} />
         </>
       )}
       <Title>
@@ -216,9 +218,19 @@ export function SharedReport(props: Interaction) {
           <Title>{tr('Как поддержать друг друга', 'Support in both directions')}</Title>
           {care(mine, other, true)}
           {care(other, mine, false)}
-          <Text>
-            {topic(4, lang, kind).plan}
-          </Text>
+          {kind === 'work'
+            ? (
+              <>
+                <Text fontWeight="semibold">{tr('Что сказать в следующий раз', 'What to say next time')}</Text>
+                <Duo
+                  host={room.host}
+                  name={tr('Коллега', 'Your colleague')}
+                  first={offerWorkHelp(other, lang)}
+                  second={offerWorkHelp(mine, lang)}
+                />
+              </>
+            )
+            : <Text>{topic(4, lang, kind).plan}</Text>}
         </VStack>
       )}
       {(['alike', 'different', 'talk', 'missing'] as const).map((key) => {

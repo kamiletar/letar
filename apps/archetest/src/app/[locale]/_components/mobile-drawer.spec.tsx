@@ -51,7 +51,7 @@ it.each([['ru', true, false], ['en', true, true], ['en', false, false]] as const
     render(
       <ChakraProvider value={defaultSystem}>
         <NextIntlClientProvider locale={locale} messages={copy}>
-          <MobileDrawer />
+          <MobileDrawer contactNotices={1} />
         </NextIntlClientProvider>
       </ChakraProvider>,
     )
@@ -63,9 +63,12 @@ it.each([['ru', true, false], ['en', true, true], ['en', false, false]] as const
       copy.nav.example,
       copy.nav.methodology,
       copy.nav.forProfessionals,
+      ...(owner ? [copy.nav.contactsWithRequests.replace('{count}', '1')] : []),
     ])
     expect(within(navigation).getByRole('link', { name: copy.nav.methodology })).toHaveAttribute('aria-current', 'page')
     if (owner) {
+      expect(within(navigation).getByRole('link', { name: copy.nav.contactsWithRequests.replace('{count}', '1') }))
+        .toHaveAttribute('href', prefix + '/together#contacts')
       expect(within(dialog).getByRole('link', { name: copy.nav.profile })).toHaveAttribute('href', prefix + '/profile')
       expect(within(dialog).getByRole('link', { name: copy.nav.history })).toHaveAttribute('href', prefix + '/history')
       expect(within(dialog).getByRole('link', { name: copy.nav.settings })).toHaveAttribute(

@@ -23,8 +23,8 @@ import {
 import { ColorModeSelect } from '@letar/chakra-provider'
 import { createConsentConfig, MobileAuthSection, Pressable } from '@letar/ui'
 import { useTranslations } from 'next-intl'
-import { type ComponentType, type ReactNode, useState } from 'react'
-import { LuCookie, LuMenu, LuX } from 'react-icons/lu'
+import { type ComponentType, type MouseEvent, type ReactNode, useState } from 'react'
+import { LuCookie, LuMenu, LuUsers, LuX } from 'react-icons/lu'
 
 import { logoutAction } from '@/app/_actions/auth.actions'
 import { useHighContrast } from '@/app/_hooks/use-high-contrast'
@@ -34,6 +34,7 @@ import { signInWithLetarAuth, useSession } from '@/lib/auth-client'
 
 import { PUBLIC_ENTRY_LINKS, usePersonalEntryLinks } from '../_lib/entry-links'
 import { LanguageSwitcher } from './language-switcher'
+import { openContactList } from './use-contact-notices'
 
 /** Событие, которое открывает настройки cookie-баннера (в мобильной шапке отдельной кнопки нет) */
 const COOKIE_SETTINGS_EVENT = createConsentConfig('archetest').openSettingsEvent
@@ -50,7 +51,7 @@ function NavItem({
   icon: ComponentType<{ size?: number }>
   label: string
   active: boolean
-  onNavigate: () => void
+  onNavigate: (event: MouseEvent<HTMLAnchorElement>) => void
 }) {
   return (
     <Pressable borderRadius="none">
@@ -100,7 +101,7 @@ function SettingRow({ label, children }: { label: string; children: ReactNode })
  * внутри шапки — шапка раздувалась по высоте, а панель висела «коробкой» не на всю высоту
  * экрана (аудит 2026-09-24).
  */
-export function MobileDrawer() {
+export function MobileDrawer({ contactNotices = 0 }: { contactNotices?: number }) {
   const t = useTranslations('nav')
   const pathname = usePathname()
   const { data: session, isPending: isSessionPending } = useSession()
@@ -149,6 +150,18 @@ export function MobileDrawer() {
                       onNavigate={close}
                     />
                   ))}
+                  {session && (
+                    <NavItem
+                      href="/together#contacts"
+                      icon={LuUsers}
+                      label={contactNotices ? t('contactsWithRequests', { count: contactNotices }) : t('contacts')}
+                      active={isActive('/together')}
+                      onNavigate={(event) => {
+                        close()
+                        openContactList(event, isActive('/together'))
+                      }}
+                    />
+                  )}
                 </nav>
               </VStack>
 

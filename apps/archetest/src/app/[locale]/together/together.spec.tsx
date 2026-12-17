@@ -24,6 +24,8 @@ it('показывает тему до согласия и повторно об
     status: 'list',
     viewerId: 'viewer',
     rooms: [],
+    contacts: [],
+    requests: [],
     traits: [],
     invitation: { kind: 'work', expires: Date.now() + 100000 },
   })
@@ -35,7 +37,7 @@ it('показывает тему до согласия и повторно об
     </ChakraProvider>,
   )
   expect(await screen.findByText('Вас пригласили · Коллеги')).toBeTruthy()
-  expect(screen.getByText(/Черты профиля и игра отключены/)).toBeTruthy()
+  expect(screen.getByText(/Радары и триады доступны при взаимном обмене профилями/)).toBeTruthy()
   expect(location.hash).toBe('')
   fireEvent.click(screen.getByRole('button', { name: 'Отказаться' }))
   expect(sessionStorage.getItem('archetest:together:invite')).toBeNull()

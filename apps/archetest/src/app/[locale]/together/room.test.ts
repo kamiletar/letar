@@ -81,6 +81,34 @@ describe.skipIf(!process.env.DATABASE_URL)('обмен для двоих в Post
       expect((await run({ ...write, action: { type: 'share', sheet: { ...sheet, guesses: sheet.answers } } })).status)
         .toBe('unavailable')
       expect((await run(write)).status).toBe('saved')
+      const openWork = { op: 'open', id: work.id } as const
+      expect(await run(openWork)).not.toHaveProperty('workScores')
+      expect((await run({ ...write, revision: 2, action: { type: 'workProfiles', enabled: true } })).status).toBe(
+        'saved',
+      )
+      expect(await run(openWork)).not.toHaveProperty('workScores')
+      actor = host
+      expect(await run({ op: 'notices' })).toEqual({ status: 'notices', count: 1 })
+      expect(await run({ op: 'list' })).toMatchObject({ requests: [{ id: work.id }] })
+      expect(
+        (await run({
+          ...write,
+          host: true,
+          revision: 2,
+          action: { type: 'workProfiles', enabled: true },
+        })).status,
+      ).toBe('saved')
+      expect(await run(openWork)).toMatchObject({ workScores: { mine: { scores: [] }, other: { scores: [] } } })
+      expect(await run({ op: 'notices' })).toEqual({ status: 'notices', count: 0 })
+      expect(
+        (await run({
+          ...write,
+          host: true,
+          revision: 4,
+          action: { type: 'workProfiles', enabled: false },
+        })).status,
+      ).toBe('saved')
+      expect(await run(openWork)).not.toHaveProperty('workScores')
       actor = host
       const friend = await run({ op: 'create', kind: 'friends', friend: true })
       if (friend.status !== 'created') { throw Error(friend.status) }
@@ -118,6 +146,12 @@ describe.skipIf(!process.env.DATABASE_URL)('обмен для двоих в Post
       expect(await run(open)).toMatchObject({
         report: { other: { scores: expect.arrayContaining([{ code: 'SZD', score: 100 }]) } },
       })
+      expect(await run(openWork)).toMatchObject({
+        workScores: { other: { scores: expect.arrayContaining([{ code: 'SZD', score: 100 }]) } },
+      })
+      expect(await run({ op: 'list' })).toMatchObject({
+        contacts: [{ roles: [{ kind: 'friends' }, { kind: 'work' }] }],
+      })
       await db.quizAnswer.updateMany({ where: { sessionId: session.id }, data: { selectedOption: 1 } })
       expect(await run(open)).toMatchObject({
         report: { other: { scores: expect.arrayContaining([{ code: 'SZD', score: 0 }]) } },
@@ -129,6 +163,7 @@ describe.skipIf(!process.env.DATABASE_URL)('обмен для двоих в Post
       await run({ op: 'close', id: friend.id })
       actor = guest
       expect((await run(open)).status).toBe('unavailable')
+      expect(await run(openWork)).not.toHaveProperty('workScores')
       actor = host
       const old = await run({ op: 'create', kind: 'home' })
       if (old.status !== 'created') { throw Error(old.status) }

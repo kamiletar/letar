@@ -24,6 +24,7 @@ export type Feedback = z.infer<typeof feedback>
 export const command = z.discriminatedUnion('type', [
   z.strictObject({ type: z.literal('share'), sheet: sheetSchema }),
   z.strictObject({ type: z.literal('friend') }),
+  z.strictObject({ type: z.literal('workProfiles'), enabled: z.boolean() }),
   z.strictObject({
     type: z.literal('answer'),
     index: z.number().int().min(0).max(COUNT - 1),
@@ -50,6 +51,7 @@ interface Person {
 export interface Pair {
   // Отзыв начинает новый обмен, даже если пропущено несколько обновлений.
   friend?: Side | 'live'
+  workProfiles?: Side | 'live'
   generation?: number
   last?: { side: Side; action: Move['type'] }
   kind: Kind
@@ -90,6 +92,7 @@ export function project(pair: Pair, side: Side) {
       ? them.sheet.answers.flatMap((v, i) => v !== null && mine?.answers[i] === null ? [i] : [])
       : [],
     friend: pair.friend,
+    workProfiles: pair.workProfiles,
     generation: pair.generation ?? 0,
     kind: pair.kind,
     code: pair.code,
@@ -110,7 +113,7 @@ export function change(state: Pair, side: Side, action: Move, now: number): Pair
   const them = pair[opposite(side)]
   if (action.type === 'share') {
     if (me.ready) { return null }
-    // В рабочем режиме сравниваем только выбор в рабочих ситуациях.
+    // Ответы о работе не содержат черт профиля или догадок.
     if (pair.kind === 'work' && (action.sheet.traits.length || action.sheet.guesses !== null)) { return null }
     me.sheet = action.sheet
     me.ready = true
@@ -122,6 +125,17 @@ export function change(state: Pair, side: Side, action: Move, now: number): Pair
       p.agreed = false
       p.review = null
     }
+  }
+  if (action.type === 'workProfiles') {
+    if (pair.kind !== 'work') { return null }
+    if (!action.enabled) {
+      if (!pair.workProfiles) { return null }
+      delete pair.workProfiles
+      return pair
+    }
+    if (pair.workProfiles === side || pair.workProfiles === 'live') { return null }
+    pair.workProfiles = pair.workProfiles ? 'live' : side
+    return pair
   }
   if (action.type === 'friend') {
     if (pair.kind === 'work' || pair.friend === 'live' || pair.friend === side) { return null }

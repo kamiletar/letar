@@ -114,6 +114,8 @@
     }
   },
   "nav": {
+    "contacts": "Контакты",
+    "contactsWithRequests": "Контакты ({count})",
     "test": "Тест",
     "example": "Пример",
     "methodology": "Методика",

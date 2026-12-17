@@ -31,6 +31,7 @@ async function connect(key: string, save: () => Promise<{ count: number }>) {
 const roomId = z.string().min(1).max(100)
 const request = z.discriminatedUnion('op', [
   z.strictObject({ op: z.literal('list'), token: z.string().regex(/^[\w-]{43}$/).optional() }),
+  z.strictObject({ op: z.literal('notices') }),
   z.strictObject({ op: z.literal('create'), kind, friend: z.literal(true).optional() }),
   z.strictObject({ op: z.literal('join'), friend: z.literal(true).optional(), token: z.string().regex(/^[\w-]{43}$/) }),
   z.strictObject({
@@ -74,6 +75,15 @@ export async function roomAction(input: Request) {
   const userId = session.user.id
   const rooms = prisma.togetherRoom
   const member = { OR: [{ hostId: userId }, { guestId: userId }], expiresAt: { gt: new Date() } }
+  if (req.op === 'notices') {
+    const rows = await rooms.findMany({ where: member, select: { hostId: true, guestId: true, state: true } })
+    let count = 0
+    for (const row of rows) {
+      const pair: Pair = JSON.parse(row.state)
+      if (row.guestId && pair.workProfiles === (row.hostId === userId ? 'b' : 'a')) { count++ }
+    }
+    return { status: 'notices', count } as const
+  }
   if (req.op === 'list') {
     await rooms.deleteMany({ where: { expiresAt: { lte: new Date() } } })
     const invitation = req.token
@@ -85,10 +95,30 @@ export async function roomAction(input: Request) {
     const rows = await rooms.findMany({
       where: member,
       orderBy: { expiresAt: 'desc' },
-      select: { id: true, expiresAt: true, guestId: true, state: true, host: names, guest: names },
+      select: { id: true, expiresAt: true, hostId: true, guestId: true, state: true, host: names, guest: names },
     })
     const invite = invitation ? JSON.parse(invitation.state) as Pair : null
     const entries = rows.map((row) => ({ ...row, pair: JSON.parse(row.state) as Pair }))
+    const summaries = entries.map(({ id, expiresAt, guestId, pair }) => ({
+      id,
+      kind: pair.kind,
+      code: pair.code,
+      expires: expiresAt.getTime(),
+      paired: !!guestId,
+      friend: pair.friend === 'live',
+    }))
+    const contacts = new Map<string, { name: string; roles: typeof summaries }>()
+    for (const [i, { hostId, guestId, pair, host, guest }] of entries.entries()) {
+      if (!guestId) { continue }
+      const otherId = hostId === userId ? guestId : hostId
+      const entry = contacts.get(otherId) ?? { name: '', roles: [] }
+      // Имя доступно при обмене профилями. В старом рабочем отчёте остаётся знакомый код.
+      if (!entry.name && (pair.friend === 'live' || pair.workProfiles === 'live')) {
+        entry.name = display(guestId === userId ? host.name : guest?.name)
+      }
+      entry.roles.push(summaries[i])
+      contacts.set(otherId, entry)
+    }
     return {
       status: 'list',
       viewerId: userId,
@@ -102,15 +132,11 @@ export async function roomAction(input: Request) {
       traits: entries.some(({ pair }) => pair.kind !== 'work' && pair.friend !== 'live')
         ? await available(session)
         : [],
-      rooms: entries.map(({ id, expiresAt, guestId, pair, host, guest }) => ({
-        ...(pair.friend === 'live'
-          && { friend: true as const, name: display(guestId === userId ? host.name : guest?.name) }),
-        id,
-        kind: pair.kind,
-        code: pair.code,
-        expires: expiresAt.getTime(),
-        paired: !!guestId,
-      })),
+      rooms: summaries,
+      contacts: [...contacts.values()],
+      requests: entries.flatMap(({ hostId, guestId, pair, id }) =>
+        guestId && pair.workProfiles === (hostId === userId ? 'b' : 'a') ? [{ id, code: pair.code }] : []
+      ),
     } as const
   }
   if (req.op === 'create') {
@@ -176,16 +202,35 @@ export async function roomAction(input: Request) {
         return { status: 'unchanged' } as const
       }
       let name = ''
-      if (pair.friend === 'live' && pair.kind !== 'work' && row.guestId && pair.a.sheet && pair.b.sheet) {
+      let workScores:
+        | { mine: Awaited<ReturnType<typeof current>>; other: Awaited<ReturnType<typeof current>> }
+        | undefined
+      const work = pair.kind === 'work' && row.guestId
+      const friendship = work && row.guestId
+        ? await rooms.findFirst({
+          where: { ...member, inviteHash: friendshipKey(row.hostId, row.guestId) },
+          select: { id: true },
+        })
+        : null
+      const workProfiles = work && (pair.workProfiles === 'live' || friendship)
+      const friendProfiles = pair.kind !== 'work' && pair.friend === 'live' && pair.a.sheet && pair.b.sheet
+      if (row.guestId && (workProfiles || friendProfiles)) {
         const [a, b, person] = await Promise.all([
           current(row.hostId),
           current(row.guestId),
           prisma.user.findUnique({ where: { id: host ? row.guestId : row.hostId }, select: { name: true } }),
         ])
         if (!await rooms.findFirst({ where: { ...where, revision: row.revision }, select: { id: true } })) { continue }
+        if (
+          workProfiles && friendship && pair.workProfiles !== 'live'
+          && !await rooms.findFirst({ where: { ...member, id: friendship.id }, select: { id: true } })
+        ) { continue }
         name = display(person?.name)
-        pair.a.sheet = { ...pair.a.sheet, ...a }
-        pair.b.sheet = { ...pair.b.sheet, ...b }
+        if (workProfiles) { workScores = host ? { mine: a, other: b } : { mine: b, other: a } }
+        if (pair.a.sheet && pair.b.sheet && friendProfiles) {
+          pair.a.sheet = { ...pair.a.sheet, ...a }
+          pair.b.sheet = { ...pair.b.sheet, ...b }
+        }
       }
       return {
         status: 'room',
@@ -198,13 +243,16 @@ export async function roomAction(input: Request) {
         canStart: row.expiresAt.getTime() > Date.now() + 7 * 86400000,
         canReview: !!pair.plan?.until && pair.plan.until <= Date.now(),
         ...(name && { name }),
+        ...(workScores && { workScores }),
+        ...(friendship && { friendshipId: friendship.id }),
         report: project(pair, side),
       } as const
     }
     // Пара независимых ответов может прийти с одной версией до следующего обновления вкладки.
     const parallel = row.revision === req.revision + 1 && pair.last?.action === req.action.type
       && pair.last.side !== side
-      && ['share', 'accept', 'review', 'friend', 'answer', 'contact'].includes(req.action.type)
+      && (['share', 'accept', 'review', 'friend', 'answer', 'contact'].includes(req.action.type)
+        || req.action.type === 'workProfiles' && req.action.enabled && pair.workProfiles === pair.last.side)
     if (!row.guestId || host !== req.host || (row.revision !== req.revision && !parallel)) {
       return { status: 'changed' } as const
     }

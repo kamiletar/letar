@@ -74,8 +74,8 @@ export function useContexts() {
         'Agree on how to start tasks, review drafts and distinguish urgent requests from those that can wait.',
       ),
       boundary: tr(
-        'Здесь видны только рабочие предпочтения, которыми вы оба решили поделиться. Черты профиля и игра отключены. Участие добровольное, оценки сотрудников нет.',
-        'Only work preferences you both choose to share are compared. Profile strengths and guessing are off. Participation is optional. No one is rated.',
+        'Рабочие ответы видны после ответа обоих. Радары и триады доступны при взаимном обмене профилями. Участие добровольное, оценки сотрудников нет.',
+        'Work answers appear when both reply. Radars and triads are available when you both share profiles. Participation is optional. No one is rated.',
       ),
     },
   } satisfies Record<Kind, { label: string; summary: string; boundary: string }>

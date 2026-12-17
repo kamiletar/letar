@@ -1,6 +1,27 @@
 import type { Kind, Sheet } from './model'
 import { topic } from './topics'
 
+// Варианты соответствуют ответу получателя на вопрос «Когда работа встала».
+const workHelp = [
+  [
+    '«На каком шаге застопорилось? Хочешь, я задам пару вопросов, чтобы найти причину?»',
+    '“Where did you get stuck? Want me to ask a couple of questions so we can figure out why?”',
+  ],
+  [
+    '«Могу показать, как мы решили похожую задачу. Какую часть примера тебе полезнее увидеть?»',
+    '“I can show you how we solved a similar task. Which part of the example would help most?”',
+  ],
+  [
+    '«Давай десять минут разберём один трудный шаг. С какого начнём?»',
+    '“Shall we spend ten minutes on one tricky step? Which one should we start with?”',
+  ],
+]
+
+export function offerWorkHelp(receiver: Sheet, lang: string) {
+  const wanted = receiver.answers[4]
+  return wanted === null ? topic(4, lang, 'work').ask : workHelp[wanted][lang === 'ru' ? 0 : 1]
+}
+
 // Фразы привязаны к вариантам ответа домашнего банка.
 const responses: [string, string][][] = [
   [['Укажем, кто отвечает за ужин от покупки до уборки?', 'Who owns dinner from shopping to clearing up?'], [

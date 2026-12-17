@@ -10,6 +10,7 @@ import type { Kind, Move } from './model'
 import { type Request, type Response, type Room, roomAction } from './room.action'
 import { SharedReport } from './shared-report'
 import { Choice, Hero, Title, useCopy } from './ui'
+import { WorkProfiles } from './work-profiles'
 
 const storage = 'archetest:together:invite'
 type List = Extract<Response, { status: 'list' }>
@@ -28,9 +29,10 @@ export function Together() {
   const offline = error === 'offline'
 
   const live = room?.report.friend === 'live'
+  const invitations = list?.rooms.filter((item) => !item.paired) ?? []
   const notice = tr(
-    'Друзья видят имена и текущие баллы всех шкал, включая состояния и триады. Ответы теста остаются личными. Любой может удалить связь.',
-    'Friends see names and current scores on all scales, including states and triads. Test answers stay private. Either of you can remove the connection.',
+    'Друзья видят имена и текущие баллы доступных шкал, включая состояния и триады. Ответы теста остаются личными. Любой может удалить связь.',
+    'Friends see names and current scores on available scales, including states and triads. Test answers stay private. Either of you can remove the connection.',
   )
   function forget() {
     setIncoming('')
@@ -51,6 +53,9 @@ export function Together() {
       if (result.status === 'unchanged') { return false }
       const saved = result.status === 'saved'
       if (!current()) { return false }
+      if ((saved || result.status === 'closed') && !quiet) {
+        window.dispatchEvent(new Event('archetest-profile-requests'))
+      }
       if (
         result.status === 'created' || result.status === 'joined' || result.status === 'saved'
         || result.status === 'changed'
@@ -130,8 +135,17 @@ export function Together() {
     const invalidate = () => {
       serial.current++
     }
+    const showContacts = () => {
+      if (location.hash === '#contacts') { history.replaceState(null, '', location.pathname + location.search) }
+      setIncoming('')
+      void run({ op: 'list' })
+    }
     // Ссылку могут открыть повторно в той же вкладке после отказа.
     function loadInvitation() {
+      if (location.hash === '#contacts') {
+        showContacts()
+        return
+      }
       const token = /^#join=([\w-]{43})$/.exec(location.hash)?.[1]
       let pending = token
       if (token) {
@@ -155,7 +169,7 @@ export function Together() {
     }
     const start = window.setTimeout(loadInvitation, 0)
     function onHashChange() {
-      if (location.hash.startsWith('#join=')) {
+      if (location.hash.startsWith('#join=') || location.hash === '#contacts') {
         window.clearTimeout(start)
         loadInvitation()
         window.scrollTo(0, 0)
@@ -165,9 +179,11 @@ export function Together() {
     // Читаем фрагмент до восстановления маршрута и убираем его до второго события.
     window.addEventListener('popstate', onHashChange, true)
     window.addEventListener('hashchange', onHashChange)
+    window.addEventListener('archetest-open-contacts', showContacts)
     return () => {
       window.removeEventListener('popstate', onHashChange, true)
       window.removeEventListener('hashchange', onHashChange)
+      window.removeEventListener('archetest-open-contacts', showContacts)
       window.clearTimeout(start)
       invalidate()
     }
@@ -334,25 +350,68 @@ export function Together() {
             )
             : (
               <>
-                {list.rooms.length > 0 && (
+                {list.requests.length > 0 && (
+                  <VStack align="stretch" bg="orange.subtle" borderRadius="xl" p="4" gap="2">
+                    <Title>{tr('Уведомления', 'Notifications')}</Title>
+                    {list.requests.map((request) => (
+                      <Choice
+                        key={request.id}
+                        disabled={busy}
+                        onClick={() => run({ op: 'open', id: request.id })}
+                      >
+                        {tr('Коллега предложил сравнить профили', 'A colleague requested profile sharing')} ·{' '}
+                        {request.code}
+                      </Choice>
+                    ))}
+                  </VStack>
+                )}
+                <Title>{tr('Контакты', 'Contacts')}</Title>
+                {list.contacts.length > 0
+                  ? list.contacts.map(({ name, roles }) => (
+                    <Box key={roles[0].id} bg="bg.subtle" borderRadius="xl" p="4">
+                      <Text asChild fontWeight="semibold" mb="2">
+                        <h3>{name || tr('Контакт', 'Contact') + ' · ' + roles[0].code}</h3>
+                      </Text>
+                      <Wrap>
+                        {roles.map((role) => (
+                          <Choice
+                            key={role.id}
+                            disabled={busy}
+                            onClick={() => run({ op: 'open', id: role.id })}
+                          >
+                            {role.kind === 'friends'
+                              ? tr('Друг', 'Friend')
+                              : role.kind === 'work'
+                              ? tr('Коллега', 'Colleague')
+                              : contexts[role.kind].label}
+                            {roles.filter((item) =>
+                                item.kind === role.kind
+                              ).length > 1
+                              ? ' · ' + role.code
+                              : ''}
+                          </Choice>
+                        ))}
+                      </Wrap>
+                    </Box>
+                  ))
+                  : (
+                    <Text color="fg.muted">
+                      {tr(
+                        'Здесь появятся люди, с которыми у вас есть принятое сравнение.',
+                        'People appear here once a comparison invitation has been accepted.',
+                      )}
+                    </Text>
+                  )}
+                {invitations.length > 0 && (
                   <>
-                    <Title>{tr('Друзья и сравнения', 'Friends and comparisons')}</Title>
-                    {list.rooms.map((item) => (
+                    <Title>{tr('Ожидают ответа', 'Awaiting a response')}</Title>
+                    {invitations.map((item) => (
                       <Choice
                         key={item.id}
                         disabled={busy}
                         onClick={() => run({ op: 'open', id: item.id })}
                       >
-                        {item.friend
-                          ? <>{item.name || tr('Друг', 'Friend') + ' ' + item.code} · {contexts[item.kind].label} →</>
-                          : (
-                            <>
-                              {item.paired
-                                ? tr('Открыть', 'Open')
-                                : tr('Ожидаем второго участника', 'Waiting for the other person')} ·{' '}
-                              {contexts[item.kind].label} · {item.code} · {tr('до', 'until')} {date(item.expires)}
-                            </>
-                          )}
+                        {contexts[item.kind].label} · {item.code} · {tr('до', 'until')} {date(item.expires)}
                       </Choice>
                     ))}
                   </>
@@ -383,13 +442,23 @@ export function Together() {
           gap="5"
         >
           <Wrap align="center" justify="space-between" mb="4">
-            <Choice disabled={busy} onClick={back}>{tr('Все сравнения', 'All comparisons')}</Choice>
+            <Choice disabled={busy} onClick={back}>{tr('Все контакты', 'All contacts')}</Choice>
             <Text fontSize="sm">
               {live
                 ? <>{room.name || room.report.code} · {contexts[room.report.kind].label}</>
                 : <>{contexts[room.report.kind].label} · {tr('до', 'until')} {date(room.expires)}</>}
             </Text>
           </Wrap>
+          {room.paired && room.report.kind === 'work' && !offline && (
+            <WorkProfiles
+              room={room}
+              busy={busy}
+              move={move}
+              openFriend={() => {
+                if (room.friendshipId) { void run({ op: 'open', id: room.friendshipId }) }
+              }}
+            />
+          )}
           {room.paired && !live && room.report.kind !== 'work' && (
             <Box bg="bg.subtle" p="4" borderRadius="xl">
               <Title>{tr('Сравнить текущие профили', 'Compare current profiles')}</Title>
@@ -397,7 +466,11 @@ export function Together() {
               {room.report.friend === (room.host ? 'a' : 'b')
                 ? <Text>{tr('Запрос отправлен', 'Request sent')}</Text>
                 : (
-                  <Choice disabled={busy} variant="solid" onClick={() => move({ type: 'friend' })}>
+                  <Choice
+                    disabled={busy}
+                    variant="solid"
+                    onClick={() => move({ type: 'friend' })}
+                  >
                     {tr('Добавить в друзья', 'Add friend')}
                   </Choice>
                 )}

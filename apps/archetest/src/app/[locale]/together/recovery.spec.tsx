@@ -40,15 +40,18 @@ const click = (name: string | RegExp) => fireEvent.click(screen.getByRole('butto
 
 async function start() {
   vi.stubGlobal('requestAnimationFrame', vi.fn())
+  const role = { id: 'test', code: '123456', kind: 'work', expires: room.expires, paired: true, friend: false } as const
   vi.mocked(roomAction).mockResolvedValueOnce({
     status: 'list',
     viewerId: 'viewer',
     traits: [],
-    rooms: [{ id: 'test', code: '123456', kind: 'work', expires: room.expires, paired: true }],
+    rooms: [role],
+    contacts: [{ name: '', roles: [role] }],
+    requests: [],
     invitation: null,
   }).mockResolvedValueOnce(room)
   render(wrap(<Together />))
-  fireEvent.click(await screen.findByRole('button', { name: /Открыть/ }))
+  fireEvent.click(await screen.findByRole('button', { name: 'Коллега' }))
   fireEvent.click(await screen.findByRole('button', { name: 'Перейти к вопросам' }))
   const option = document.querySelector('button[aria-pressed]')!
   fireEvent.click(option)

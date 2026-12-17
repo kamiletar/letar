@@ -4,6 +4,7 @@ import { Box, Button, Container, Heading, HStack } from '@chakra-ui/react'
 import { ColorModeButton } from '@letar/chakra-provider'
 import { UserMenu } from '@letar/ui'
 import { useTranslations } from 'next-intl'
+import type { MouseEvent } from 'react'
 
 import { logoutAction } from '@/app/_actions/auth.actions'
 import { Link, usePathname } from '@/i18n/navigation'
@@ -16,9 +17,15 @@ import { CookieSettingsButton } from './cookie-settings-button'
 import { HighContrastToggle } from './high-contrast-toggle'
 import { LanguageSwitcher } from './language-switcher'
 import { MobileDrawer } from './mobile-drawer'
+import { openContactList, useContactNotices } from './use-contact-notices'
 
 /** Пункт навигации десктопа с подсветкой текущего раздела */
-function NavLink({ href, children, active }: { href: string; children: string; active: boolean }) {
+function NavLink({ href, children, active, onClick }: {
+  href: string
+  children: string
+  active: boolean
+  onClick?: (event: MouseEvent<HTMLAnchorElement>) => void
+}) {
   return (
     <Button
       asChild
@@ -28,7 +35,12 @@ function NavLink({ href, children, active }: { href: string; children: string; a
       color={active ? 'brand.fg' : undefined}
       bg={active ? 'brand.subtle' : undefined}
     >
-      <Link href={href} prefetch={href === '/test' ? false : undefined} aria-current={active ? 'page' : undefined}>
+      <Link
+        href={href}
+        onClick={onClick}
+        prefetch={href === '/test' ? false : undefined}
+        aria-current={active ? 'page' : undefined}
+      >
         {children}
       </Link>
     </Button>
@@ -43,6 +55,8 @@ export function Header() {
   const common = useTranslations('common')
   const pathname = usePathname()
   const { data: session } = useSession()
+  const contactNotices = useContactNotices(session?.user.id)
+  const contactsLabel = contactNotices ? t('contactsWithRequests', { count: contactNotices }) : t('contacts')
   const { isPsychologist } = useIsPsychologist()
 
   const [profile, ...personalLinks] = usePersonalEntryLinks(Boolean(session && isPsychologist))
@@ -63,6 +77,15 @@ export function Header() {
                 {PUBLIC_ENTRY_LINKS.map(({ href, label }) => (
                   <NavLink key={href} href={href} active={isActive(href)}>{t(label)}</NavLink>
                 ))}
+                {session && (
+                  <NavLink
+                    href="/together#contacts"
+                    active={isActive('/together')}
+                    onClick={(event) => openContactList(event, isActive('/together'))}
+                  >
+                    {contactsLabel}
+                  </NavLink>
+                )}
               </nav>
             </HStack>
 
@@ -89,7 +112,7 @@ export function Header() {
             }
             <HStack gap={1} display={{ base: 'flex', xl: 'none' }}>
               <ColorModeButton aria-label={t('toggleTheme')} boxSize="11" minW="11" minH="11" />
-              <MobileDrawer />
+              <MobileDrawer contactNotices={contactNotices} />
             </HStack>
           </HStack>
         </Container>
