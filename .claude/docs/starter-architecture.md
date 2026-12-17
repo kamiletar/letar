@@ -329,7 +329,7 @@ unique keys; повторный запуск не меняет пользова�
 ## 8. Обновляемые файлы и manifest
 
 С 0.5.3 в начале сессии агент запускает `node node_modules/@letar/nx/cli/check-update.js`.
-Команда сравнивает `starterVersion` с числовой версией `@letar/nx@next` в публичном npm.
+С 0.5.6 команда сравнивает `starterVersion` с числовой версией `@letar/nx@latest` в публичном npm.
 Срок следующей проверки хранится локально в `.nx/letar-update-<версия>` (семь дней,
 при ошибке реестра — сутки). Если есть `migrations.json` и версия установленного
 плагина отличается от `starterVersion`, проверка пропускается до финализации.
@@ -366,7 +366,13 @@ Manifest schemaVersion=1: `starterVersion`, `templateVersion`, `pluginPackage`, 
 Обновление: пользовательский checkpoint → `nx migrate @letar/nx@<target> --no-interactive` →
 ревью package.json/migrations.json → bun install → `nx g @letar/nx:upgrade-plan` →
 `nx migrate --run-migrations --agentic=false --create-commits=false --skip-install` →
-форматирование migrations.json + generate + lint/typecheck/test/build → `nx g @letar/nx:upgrade-finalize --checks-passed`.
+`bun install` → форматирование migrations.json + generate + lint/typecheck/test/build →
+`nx g @letar/nx:upgrade-finalize --checks-passed`.
+
+Миграция 0.5.7 меняет точный пин `@letar/forms` с 3.1.1 до 3.2.1 в манифестах проектов Nx
+и корня workspace. В тех же манифестах прямой пин `@letar/forms-core` 0.31.0 обновляется до 0.33.0.
+Повторная установка после миграций синхронизирует `bun.lock` и установленные пакеты перед проверками.
+
 Флаг финализации — подтверждение разработчика, что проверки прошли. Финализация дополнительно
 сверяет состояние шагов, целевой снимок и вход кэша. `upgrade` в compatibility manifest
 перечисляет допустимые исходные версии, Node/Nx, шаги и стратегии управляемых файлов.

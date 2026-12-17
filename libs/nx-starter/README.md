@@ -352,6 +352,7 @@ bun run nx migrate @letar/nx@0.5.6 --no-interactive
 bun install
 bun run nx g @letar/nx:upgrade-plan
 bun run nx migrate --run-migrations --agentic=false --create-commits=false --skip-install
+bun install
 bun run dprint fmt migrations.json
 ```
 

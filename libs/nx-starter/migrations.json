@@ -79,6 +79,11 @@
       "version": "0.5.2",
       "description": "Уточнить правила общей работы с проектным навыком Codex и Claude Code",
       "factory": "./migrations/install-workspace-skills#installSkillsOnUpgrade"
+    },
+    "update-forms-pin": {
+      "version": "0.5.7",
+      "description": "Обновить точный пин @letar/forms с 3.1.1 до 3.2.1 и согласовать пин ядра",
+      "factory": "./migrations/update-forms-pin#updateFormsPin"
     }
   },
   "packageJsonUpdates": {

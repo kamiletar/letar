@@ -50,6 +50,7 @@ unit-тестов и подключения E2E описан в разделе
 bun install
 bun run nx g @letar/nx:upgrade-plan
 bun run nx migrate --run-migrations --agentic=false --create-commits=false --skip-install
+bun install
 ```
 
 Запусти проверки и сборку из предыдущего раздела. Если они прошли, обнови манифест

@@ -47,6 +47,7 @@ export function upgradePlan(tree: Tree) {
       'Сохрани рабочий checkpoint. Проверь изменения package.json и порядок в migrations.json.',
       'Выполни bun run nx migrate --run-migrations --agentic=false --create-commits=false --skip-install.',
       'При конфликте сохрани локальные правки, выполни указанный ручной шаг и повтори ту же команду.',
+      'После миграций выполни bun install, чтобы обновить lockfile и установленные зависимости.',
       'Отформатируй сгенерированный migrations.json: bun run format migrations.json.',
       'Выполни команды проверки из README. Если в package.json есть generate, выполни bun run generate перед проверками.',
       'После успешных проверок: bun run nx g @letar/nx:upgrade-finalize --checks-passed.',
