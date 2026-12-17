@@ -32,6 +32,7 @@ export function Footer() {
             <Flex gap={{ base: 8, md: 14 }} justify={{ base: 'start', md: 'end' }} flexWrap="wrap">
               <FooterLink href="https://studio.letar.best" label="Studio Letar" />
               <FooterLink href="https://kami.letar.best" label="Kami" />
+              <FooterLink href="https://t.me/letar_family" label="Чат в Telegram" />
               <FooterLink href="#catalog" label="Каталог" external={false} />
             </Flex>
           </Grid>

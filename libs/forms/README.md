@@ -4,6 +4,8 @@
 
 [English documentation](https://github.com/kamiletar/letar/blob/main/libs/forms/README.en.md)
 
+Вопросы по формам и обсуждение библиотеки — в [чате Letar Family в Telegram](https://t.me/letar_family).
+
 ## Quick Start
 
 В проекте React 19 с TypeScript установите зависимости.

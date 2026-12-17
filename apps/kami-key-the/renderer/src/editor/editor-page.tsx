@@ -7,20 +7,32 @@
  * Toast-уведомления, валидация импорта, flash-анимация клавиш.
  */
 
-import { Box, Flex } from '@chakra-ui/react'
-import { useCallback, useEffect, useRef, useState } from 'react'
-import type { SymbolEntry } from '../../../shared/ipc-types'
+import { Box, Button, Dialog, Flex, Portal } from '@chakra-ui/react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import type { CloseRequest, HotkeyRegistrationStatus, SymbolEntry } from '../../../shared/ipc-types'
+import { firstReservedMapping, reservedShortcut } from '../../../shared/reserved-shortcuts'
 import type { KeymapConfig, KeyMapping } from '../../../src/types'
 import { toaster } from '../lib/toaster'
 import { ActionBar } from './action-bar'
-import { type EditorRoute, parseRoute, pushRouteToLocation, stepBack, syncRouteToLocation } from './editor-route'
+import { CloseDraftDialog } from './close-draft-dialog'
+import { DraftConflictDialog } from './draft-conflict-dialog'
+import {
+  editorHistoryDepth,
+  type EditorRoute,
+  parseRoute,
+  pushRouteToLocation,
+  stepBack,
+  syncRouteToLocation,
+} from './editor-route'
+import { getEditorCommand } from './editor-shortcuts'
+import { HotkeyRegistrationNotice } from './hotkey-registration-notice'
 import { KeyPage } from './key-page'
-import { findKeyByVk } from './keyboard-data'
+import { displayChar, findKeyByVk } from './keyboard-data'
 import { KeyboardView } from './keyboard-view'
 import { LayoutTabs } from './layout-tabs'
 import { describeSymbolConflict, findSymbolConflict } from './symbol-conflict'
 
-const MAX_UNDO = 50
+import { type Draft, edit, initial, receive, resolveConflict, same, travel, valid } from './draft-state'
 
 /** Глубина route — 0 клавиатура, 1 выбрана клавиша, 2 ещё открыта категория пикера */
 function routeDepth(route: EditorRoute): number {
@@ -28,6 +40,12 @@ function routeDepth(route: EditorRoute): number {
     return 0
   }
   return route.category == null ? 1 : 2
+}
+
+function describeReservedAssignment({ vk, slot, reason }: { vk: number; slot: 'char' | 'shiftChar'; reason: string }) {
+  const key = findKeyByVk(vk)
+  const label = vk === 0xc0 ? 'Ё' : key?.label || 'VK ' + vk.toString(16).toUpperCase()
+  return (slot === 'shiftChar' ? 'AltGr + Shift + ' : 'AltGr + ') + label + ' — ' + reason
 }
 
 interface EditorPageProps {
@@ -64,39 +82,67 @@ function validateImportData(data: unknown): data is { name: string; mappings: Ke
 }
 
 export function EditorPage({ isActive }: EditorPageProps) {
-  const [config, setConfig] = useState<KeymapConfig | null>(null)
+  const [draft, update] = useState<Draft>()
+  const [conflictOpen, setConflictOpen] = useState(false)
+  const [closeRequest, setCloseRequest] = useState<CloseRequest | null>(null)
+  const [closeSaving, setCloseSaving] = useState(false)
+  const config = draft?.current
+  const [tab, select] = useState<string>()
+  const activeLayoutIndex = config
+    ? Math.max(
+      0,
+      config.layouts.findIndex((l) =>
+        l.name === (config.layouts.some((t) => t.name === tab) ? tab : config.activeLayout)
+      ),
+    )
+    : 0
+  const setConfig = useCallback((next: KeymapConfig) => update((d) => d && edit(d, next)), [])
+  const pending = useRef<{ config: KeymapConfig; acknowledged: boolean } | null>(null)
+  const [registration, setRegistration] = useState<HotkeyRegistrationStatus>()
+  const [removePair, setRemovePair] = useState<{ layout: string; vk: number; char: string; shiftChar: string }>()
+  const removeTrigger = useRef<HTMLButtonElement>(null)
+  const cancelRemoval = useRef<HTMLButtonElement>(null)
   const [symbols, setSymbols] = useState<SymbolEntry[]>([])
+  const editorRoot = useRef<HTMLDivElement>(null)
+  const focusOnReturn = useRef<number | null>(null)
+  const restoringHistory = useRef(false)
   const [route, setRoute] = useState(() => parseRoute(window.location.hash))
   const selectedKey = route.keyVk != null ? findKeyByVk(route.keyVk) ?? null : null
-  const [activeLayoutIndex, setActiveLayoutIndex] = useState(0)
-  const [undoStack, setUndoStack] = useState<string[]>([])
-  const [redoStack, setRedoStack] = useState<string[]>([])
   const [flashVk, setFlashVk] = useState<number | null>(null)
-  const [originalJson, setOriginalJson] = useState('')
   const flashTimer = useRef<ReturnType<typeof setTimeout>>(undefined)
 
-  // Загрузка данных
   useEffect(() => {
-    Promise.all([window.electronAPI.config.get(), window.electronAPI.symbols.getAll()]).then(([cfg, syms]) => {
-      setConfig(cfg)
-      setSymbols(syms)
-      setOriginalJson(JSON.stringify(cfg))
-      const idx = Math.max(
-        0,
-        cfg.layouts.findIndex((l) => l.name === cfg.activeLayout),
-      )
-      setActiveLayoutIndex(idx)
+    let live = true
+    const stop = window.electronAPI.on.configChanged((base) => {
+      const sent = pending.current
+      if (sent && same(sent.config, base)) { sent.acknowledged = true }
+      update((d) => d ? receive(d, base, sent?.config) : initial(base))
     })
+    void window.electronAPI.config.get().then((c) => {
+      if (live) { update((d) => d ?? initial(c)) }
+    })
+    void window.electronAPI.symbols.getAll().then((s) => {
+      if (live) { setSymbols(s) }
+    })
+    return () => {
+      live = false
+      stop()
+    }
   }, [])
 
-  // Подписка на изменения конфига из main process
   useEffect(() => {
-    return window.electronAPI.on.configChanged((newConfig) => {
-      setConfig(newConfig)
-      setOriginalJson(JSON.stringify(newConfig))
-      setUndoStack([])
-      setRedoStack([])
+    let current = true
+    const unsubscribe = window.electronAPI.on.hotkeyRegistrationChanged((status) => {
+      current = false
+      setRegistration(status)
     })
+    void window.electronAPI.system.getHotkeyRegistrationStatus().then((status) => {
+      if (current) { setRegistration(status) }
+    })
+    return () => {
+      current = false
+      unsubscribe()
+    }
   }, [])
 
   // Зеркалим route в адресную строку — только пока страница активна, иначе перезапишет #settings.
@@ -106,6 +152,11 @@ export function EditorPage({ isActive }: EditorPageProps) {
   const prevRouteRef = useRef(route)
   useEffect(() => {
     if (!isActive) {
+      return
+    }
+    if (restoringHistory.current) {
+      restoringHistory.current = false
+      prevRouteRef.current = route
       return
     }
     if (routeDepth(route) > routeDepth(prevRouteRef.current)) {
@@ -121,93 +172,129 @@ export function EditorPage({ isActive }: EditorPageProps) {
     if (!isActive) {
       return
     }
-    const handler = () => setRoute(parseRoute(window.location.hash))
+    const handler = () => {
+      const next = parseRoute(window.location.hash)
+      restoringHistory.current = true
+      if (next.keyVk == null) {
+        focusOnReturn.current = prevRouteRef.current.keyVk
+      }
+      setRoute(next)
+    }
     window.addEventListener('popstate', handler)
     return () => window.removeEventListener('popstate', handler)
   }, [isActive])
 
   const goBack = useCallback(() => {
-    if (isActive) {
-      // history.back() запустит popstate выше — состояние route обновится из адресной строки,
-      // а не будет пересчитано вручную здесь (единый источник истины — история браузера)
-      window.history.back()
-    } else {
-      setRoute(stepBack)
+    if (routeDepth(route) === 0) {
+      return
     }
-  }, [isActive])
+    if (editorHistoryDepth() > 0) {
+      window.history.back()
+      return
+    }
+    const next = stepBack(route)
+    if (next.keyVk == null) {
+      focusOnReturn.current = route.keyVk
+    }
+    setRoute(next)
+  }, [route])
+
+  const goToKeyboard = useCallback(() => {
+    const depth = routeDepth(route)
+    if (depth && editorHistoryDepth() >= depth) {
+      window.history.go(-depth)
+      return
+    }
+    focusOnReturn.current = route.keyVk
+    setRoute({ keyVk: null, category: null })
+  }, [route])
 
   const onCategoryChange = useCallback((id: string) => {
-    setRoute((prev) => ({ ...prev, category: id === 'all' ? null : id }))
-  }, [])
+    if (id === 'all' && route.category) {
+      goBack()
+    } else {
+      setRoute((prev) => ({ ...prev, category: id === 'all' ? null : id }))
+    }
+  }, [goBack, route.category])
 
-  const isDirty = config ? JSON.stringify(config) !== originalJson : false
-
-  const pushUndo = useCallback(() => {
-    if (!config) {
+  useLayoutEffect(() => {
+    if (!isActive) {
       return
     }
-    setUndoStack((prev) => {
-      const next = [...prev, JSON.stringify(config)]
-      return next.length > MAX_UNDO ? next.slice(1) : next
-    })
-    setRedoStack([])
-  }, [config])
+    const root = editorRoot.current
+    if (route.keyVk != null) {
+      root?.querySelector<HTMLInputElement>('[data-editor-search]')?.focus()
+    } else if (focusOnReturn.current != null) {
+      const key = root?.querySelector<HTMLButtonElement>(
+        '[data-editor-vk="' + focusOnReturn.current + '"]',
+      )
+      const fallback = root?.querySelector<HTMLButtonElement>('[role="tab"][aria-selected="true"]')
+      const target = key ?? fallback
+      target?.focus()
+      focusOnReturn.current = null
+    }
+  }, [isActive, route.keyVk])
 
-  const doUndo = useCallback(() => {
-    setUndoStack((prev) => {
-      if (prev.length === 0) {
-        return prev
-      }
-      const last = prev[prev.length - 1]
-      setRedoStack((r) => [...r, JSON.stringify(config)])
-      const restored = JSON.parse(last) as KeymapConfig
-      setConfig(restored)
-      setActiveLayoutIndex((i) => Math.min(i, restored.layouts.length - 1))
-      return prev.slice(0, -1)
-    })
-  }, [config])
+  const hasConflict = Boolean(draft?.conflicts.length)
+  useEffect(() => {
+    setConflictOpen(hasConflict)
+  }, [hasConflict])
 
-  const doRedo = useCallback(() => {
-    setRedoStack((prev) => {
-      if (prev.length === 0) {
-        return prev
-      }
-      const last = prev[prev.length - 1]
-      setUndoStack((u) => [...u, JSON.stringify(config)])
-      const restored = JSON.parse(last) as KeymapConfig
-      setConfig(restored)
-      setActiveLayoutIndex((i) => Math.min(i, restored.layouts.length - 1))
-      return prev.slice(0, -1)
-    })
-  }, [config])
-
+  const isDirty = !!draft && !same(config, draft.base)
+  const doUndo = useCallback(() => update((d) => d && travel(d, 'undo')), [])
+  const doRedo = useCallback(() => update((d) => d && travel(d, 'redo')), [])
   const doSave = useCallback(async () => {
-    if (!config) {
-      return
+    if (!config || !draft || draft.conflicts.length || !valid(config) || pending.current) { return false }
+    if (!isDirty) { return true }
+    const conflict = config.layouts.map((layout) => firstReservedMapping(layout.mappings, config.specialActions)).find(
+      Boolean,
+    )
+    if (conflict) {
+      toaster.error({ title: 'Сочетание занято', description: describeReservedAssignment(conflict) })
+      return false
     }
+    const request = { config, acknowledged: false }
+    pending.current = request
     try {
       await window.electronAPI.config.save(config)
-      setOriginalJson(JSON.stringify(config))
-      setUndoStack([])
-      setRedoStack([])
+      if (!request.acknowledged) { update((d) => d && receive(d, config, config)) }
       toaster.success({ title: 'Сохранено', duration: 2000 })
+      return true
     } catch {
-      toaster.error({ title: 'Ошибка сохранения', duration: 3000 })
+      toaster.error({ title: 'Не удалось сохранить. Повторите попытку', duration: 3000 })
+      return false
+    } finally {
+      pending.current = null
     }
-  }, [config])
+  }, [config, draft, isDirty])
 
-  const doReset = useCallback(async () => {
-    const cfg = await window.electronAPI.config.get()
-    setConfig(cfg)
-    setOriginalJson(JSON.stringify(cfg))
-    setUndoStack([])
-    setRedoStack([])
+  useEffect(() =>
+    window.electronAPI.on.closeRequested((request) => {
+      setCloseRequest((existing) => existing ?? request)
+    }), [])
+  const answerClose = useCallback((allow: boolean) => {
+    if (!closeRequest) {
+      return
+    }
+    window.electronAPI.answerCloseRequest(closeRequest.id, allow)
+    setCloseRequest(null)
+  }, [closeRequest])
+  useEffect(() => {
+    if (closeRequest && !isDirty && !closeSaving && !pending.current) {
+      answerClose(true)
+    }
+  }, [answerClose, closeRequest, isDirty, closeSaving])
+  const saveForClose = async () => {
+    setCloseSaving(true)
+    await doSave()
+    // Эффект сверит актуальный черновик после подтверждения записи.
+    setCloseSaving(false)
+  }
+
+  const doReset = useCallback(() => {
+    update((d) => d && initial(d.base))
+    select(undefined)
     setRoute({ keyVk: null, category: null })
-    const idx = Math.max(
-      0,
-      cfg.layouts.findIndex((l) => l.name === cfg.activeLayout),
-    )
-    setActiveLayoutIndex(idx)
     toaster.create({ title: 'Сброшено к сохранённой версии', type: 'info', duration: 2000 })
   }, [])
 
@@ -217,22 +304,27 @@ export function EditorPage({ isActive }: EditorPageProps) {
       return
     }
     const handler = (e: KeyboardEvent) => {
-      if (e.ctrlKey && !e.shiftKey && e.key === 'z') {
+      if (
+        closeRequest || conflictOpen || removePair || e.defaultPrevented
+        || (e.target instanceof Element && e.target.closest('[role="dialog"], [role="alertdialog"]'))
+      ) { return }
+      const command = getEditorCommand(e)
+      if (command) {
         e.preventDefault()
-        doUndo()
-      } else if (e.ctrlKey && (e.key === 'y' || (e.shiftKey && e.key === 'Z'))) {
-        e.preventDefault()
-        doRedo()
-      } else if (e.ctrlKey && e.key === 's') {
-        e.preventDefault()
-        doSave()
+        if (command === 'undo') {
+          doUndo()
+        } else if (command === 'redo') {
+          doRedo()
+        } else {
+          void doSave()
+        }
       } else if (e.key === 'Escape') {
         goBack()
       }
     }
     window.addEventListener('keydown', handler)
     return () => window.removeEventListener('keydown', handler)
-  }, [isActive, doUndo, doRedo, doSave, goBack])
+  }, [isActive, closeRequest, conflictOpen, removePair, doUndo, doRedo, doSave, goBack])
 
   // Flash-анимация на клавише
   const triggerFlash = useCallback((vk: number) => {
@@ -277,7 +369,11 @@ export function EditorPage({ isActive }: EditorPageProps) {
           if (!config) {
             return
           }
-          pushUndo()
+          const reserved = firstReservedMapping(raw.mappings, config.specialActions)
+          if (reserved) {
+            toaster.error({ title: 'Раскладка не импортирована', description: describeReservedAssignment(reserved) })
+            return
+          }
           let name = raw.name
           const existing = config.layouts.map((l) => l.name)
           let n = 1
@@ -289,7 +385,7 @@ export function EditorPage({ isActive }: EditorPageProps) {
             layouts: [...config.layouts, { name, mappings: raw.mappings }],
           }
           setConfig(newConfig)
-          setActiveLayoutIndex(newConfig.layouts.length - 1)
+          select(name)
           setRoute({ keyVk: null, category: null })
           toaster.success({
             title: `Раскладка "${name}" импортирована`,
@@ -302,7 +398,7 @@ export function EditorPage({ isActive }: EditorPageProps) {
       }
       reader.readAsText(file)
     },
-    [config, pushUndo],
+    [config, setConfig],
   )
 
   // Назначение символа
@@ -311,7 +407,9 @@ export function EditorPage({ isActive }: EditorPageProps) {
       if (!config || !selectedKey) {
         return
       }
-      pushUndo()
+      if (reservedShortcut(selectedKey.vk, slot, config.specialActions)) {
+        return
+      }
       const layout = config.layouts[activeLayoutIndex]
       const mappings = [...layout.mappings]
       const idx = mappings.findIndex((m) => m.vk === selectedKey.vk)
@@ -324,13 +422,10 @@ export function EditorPage({ isActive }: EditorPageProps) {
         } else {
           mappings[idx] = { ...mappings[idx], char, label: name }
         }
+      } else if (idx === -1 || !mappings[idx].char) {
+        return
       } else {
-        if (idx === -1) {
-          // AltGr ещё нет — создаём оба слота сразу
-          mappings.push({ vk: selectedKey.vk, char, label: name, shiftChar: char, shiftLabel: name })
-        } else {
-          mappings[idx] = { ...mappings[idx], shiftChar: char, shiftLabel: name }
-        }
+        mappings[idx] = { ...mappings[idx], shiftChar: char, shiftLabel: name }
       }
 
       const layouts = config.layouts.map((l, i) => (i === activeLayoutIndex ? { ...l, mappings } : l))
@@ -340,7 +435,7 @@ export function EditorPage({ isActive }: EditorPageProps) {
         toaster.create({ title: describeSymbolConflict(conflict), type: 'warning', duration: 4000 })
       }
     },
-    [config, selectedKey, activeLayoutIndex, pushUndo, triggerFlash],
+    [config, selectedKey, activeLayoutIndex, setConfig, triggerFlash],
   )
 
   // Drag-and-drop: назначение символа на произвольную клавишу
@@ -349,7 +444,9 @@ export function EditorPage({ isActive }: EditorPageProps) {
       if (!config) {
         return
       }
-      pushUndo()
+      if (reservedShortcut(vk, slot, config.specialActions)) {
+        return
+      }
       const layout = config.layouts[activeLayoutIndex]
       const mappings = [...layout.mappings]
       const idx = mappings.findIndex((m) => m.vk === vk)
@@ -362,13 +459,10 @@ export function EditorPage({ isActive }: EditorPageProps) {
         } else {
           mappings[idx] = { ...mappings[idx], char, label: name }
         }
+      } else if (idx === -1 || !mappings[idx].char) {
+        return
       } else {
-        if (idx === -1) {
-          // Для shiftChar нужен основной маппинг — создаём оба
-          mappings.push({ vk, char, label: name, shiftChar: char, shiftLabel: name })
-        } else {
-          mappings[idx] = { ...mappings[idx], shiftChar: char, shiftLabel: name }
-        }
+        mappings[idx] = { ...mappings[idx], shiftChar: char, shiftLabel: name }
       }
 
       const layouts = config.layouts.map((l, i) => (i === activeLayoutIndex ? { ...l, mappings } : l))
@@ -378,15 +472,14 @@ export function EditorPage({ isActive }: EditorPageProps) {
         toaster.create({ title: describeSymbolConflict(conflict), type: 'warning', duration: 4000 })
       }
     },
-    [config, activeLayoutIndex, pushUndo, triggerFlash],
+    [config, activeLayoutIndex, setConfig, triggerFlash],
   )
 
   const removeMapping = useCallback(
-    (slot: 'char' | 'shiftChar') => {
+    (slot: 'char' | 'shiftChar', confirmed = false) => {
       if (!config || !selectedKey) {
         return
       }
-      pushUndo()
       const layout = config.layouts[activeLayoutIndex]
       let mappings = [...layout.mappings]
       const idx = mappings.findIndex((m) => m.vk === selectedKey.vk)
@@ -394,6 +487,12 @@ export function EditorPage({ isActive }: EditorPageProps) {
         return
       }
 
+      if (slot === 'char' && mappings[idx].shiftChar && !confirmed) {
+        const { char, shiftChar } = mappings[idx]
+        if (document.activeElement instanceof HTMLButtonElement) { removeTrigger.current = document.activeElement }
+        setRemovePair({ layout: layout.name, vk: selectedKey.vk, char, shiftChar })
+        return
+      }
       if (slot === 'char') {
         mappings = mappings.filter((_, i) => i !== idx)
       } else {
@@ -406,12 +505,12 @@ export function EditorPage({ isActive }: EditorPageProps) {
       const layouts = config.layouts.map((l, i) => (i === activeLayoutIndex ? { ...l, mappings } : l))
       setConfig({ ...config, layouts })
     },
-    [config, selectedKey, activeLayoutIndex, pushUndo],
+    [config, selectedKey, activeLayoutIndex, setConfig],
   )
 
   return (
-    <Flex direction="column" h="full" display={isActive ? 'flex' : 'none'}>
-      {!config
+    <Flex ref={editorRoot} direction="column" h="full" minH="0" display={isActive ? 'flex' : 'none'}>
+      {!config?.layouts[activeLayoutIndex] || !draft
         ? (
           <Flex flex="1" align="center" justify="center" color="fg.subtle">
             Загрузка...
@@ -420,37 +519,48 @@ export function EditorPage({ isActive }: EditorPageProps) {
         : (
           <>
             <Box px="5" pt="4" pb="3" flexShrink={0}>
+              {draft.conflicts.length > 0 && (
+                <Flex role="alert" align="center" gap="2" mb="2" color="fg.warning">
+                  Есть конфликт раскладок. Сохранение приостановлено.
+                  <Button size="xs" variant="outline" onClick={() => setConflictOpen(true)}>Сравнить</Button>
+                </Flex>
+              )}
+              {registration && (
+                <HotkeyRegistrationNotice
+                  status={registration}
+                  onOpenKey={(vk) => setRoute({ keyVk: vk, category: null })}
+                />
+              )}
               <LayoutTabs
                 config={config}
                 activeIndex={activeLayoutIndex}
+                appliedLayout={draft.base.activeLayout}
                 onSelect={(i) => {
-                  setActiveLayoutIndex(i)
+                  select(config.layouts[i].name)
                   setRoute({ keyVk: null, category: null })
                 }}
                 onAdd={(name) => {
-                  pushUndo()
                   const newConfig = {
                     ...config,
                     layouts: [...config.layouts, { name, mappings: [] }],
                   }
                   setConfig(newConfig)
-                  setActiveLayoutIndex(newConfig.layouts.length - 1)
+                  select(name)
                   setRoute({ keyVk: null, category: null })
                   toaster.success({ title: `Раскладка "${name}" создана`, duration: 2000 })
                 }}
                 onDelete={(i) => {
-                  pushUndo()
                   const deletedName = config.layouts[i].name
                   const layouts = config.layouts.filter((_, idx) => idx !== i)
                   const wasActiveLayoutDeleted = config.layouts[i].name === config.activeLayout
                   const newActiveLayout = wasActiveLayoutDeleted ? layouts[0].name : config.activeLayout
                   setConfig({ ...config, layouts, activeLayout: newActiveLayout })
-                  setActiveLayoutIndex((prev) => (i <= prev ? Math.max(0, prev - 1) : prev))
+                  if (i === activeLayoutIndex) { select(undefined) }
                   setRoute({ keyVk: null, category: null })
                   toaster.create({ title: `Раскладка "${deletedName}" удалена`, type: 'info', duration: 2000 })
                 }}
                 onRename={(i, name) => {
-                  pushUndo()
+                  if (i === activeLayoutIndex) { select(name) }
                   const layouts = config.layouts.map((l, idx) => (idx === i ? { ...l, name } : l))
                   const newConfig = {
                     ...config,
@@ -460,9 +570,7 @@ export function EditorPage({ isActive }: EditorPageProps) {
                   setConfig(newConfig)
                 }}
                 onMakeActive={(i) => {
-                  pushUndo()
                   setConfig({ ...config, activeLayout: config.layouts[i].name })
-                  toaster.success({ title: `Раскладка "${config.layouts[i].name}" теперь активна`, duration: 2000 })
                 }}
                 onExport={doExport}
                 onImport={doImport}
@@ -474,6 +582,8 @@ export function EditorPage({ isActive }: EditorPageProps) {
                 ? (
                   <KeyPage
                     keyDef={selectedKey}
+                    reservedBase={reservedShortcut(selectedKey.vk, 'char', config.specialActions)}
+                    reservedShift={reservedShortcut(selectedKey.vk, 'shiftChar', config.specialActions)}
                     mapping={config.layouts[activeLayoutIndex].mappings.find((m) => m.vk === selectedKey.vk) ?? null}
                     symbols={symbols}
                     isDirty={isDirty}
@@ -482,7 +592,7 @@ export function EditorPage({ isActive }: EditorPageProps) {
                     onAssign={assignSymbol}
                     onRemove={removeMapping}
                     onSave={doSave}
-                    onBack={goBack}
+                    onBack={goToKeyboard}
                   />
                 )
                 : (
@@ -498,10 +608,77 @@ export function EditorPage({ isActive }: EditorPageProps) {
                 )}
             </Box>
 
+            {removePair && (
+              <Dialog.Root
+                open
+                role="alertdialog"
+                initialFocusEl={() => cancelRemoval.current}
+                finalFocusEl={() => removeTrigger.current}
+                onOpenChange={(event) => {
+                  if (!event.open) { setRemovePair(undefined) }
+                }}
+              >
+                <Portal>
+                  <Dialog.Backdrop />
+                  <Dialog.Positioner>
+                    <Dialog.Content>
+                      <Dialog.Header>
+                        <Dialog.Title>
+                          {'Снять ' + displayChar(removePair.char) + ' и ' + displayChar(removePair.shiftChar)
+                            + ' с клавиши ' + (findKeyByVk(removePair.vk)?.label || 'Пробел') + '?'}
+                        </Dialog.Title>
+                      </Dialog.Header>
+                      <Dialog.Footer>
+                        <Dialog.ActionTrigger asChild>
+                          <Button ref={cancelRemoval} variant="ghost">Отмена</Button>
+                        </Dialog.ActionTrigger>
+                        <Button
+                          colorPalette="red"
+                          onClick={() => {
+                            const layout = config.layouts[activeLayoutIndex]
+                            const mapping = layout.mappings.find((item) => item.vk === removePair.vk)
+                            if (
+                              selectedKey?.vk === removePair.vk && layout.name === removePair.layout
+                              && mapping?.char === removePair.char && mapping.shiftChar === removePair.shiftChar
+                            ) {
+                              removeMapping('char', true)
+                            }
+                            setRemovePair(undefined)
+                          }}
+                        >
+                          Снять оба
+                        </Button>
+                      </Dialog.Footer>
+                    </Dialog.Content>
+                  </Dialog.Positioner>
+                </Portal>
+              </Dialog.Root>
+            )}
+            <DraftConflictDialog
+              draft={draft}
+              open={isActive && !closeRequest && conflictOpen && draft.conflicts.length > 0}
+              onOpenChange={setConflictOpen}
+              onChoose={(choice) => {
+                update((current) => current && resolveConflict(current, choice))
+                setConflictOpen(draft.conflicts.length > 1)
+              }}
+            />
+            {closeRequest && isDirty && (
+              <CloseDraftDialog
+                request={closeRequest}
+                saving={closeSaving}
+                saveBlocked={hasConflict || !valid(config)}
+                onCancel={() => answerClose(false)}
+                onDiscard={() => answerClose(true)}
+                onSave={() => void saveForClose()}
+              />
+            )}
             <ActionBar
+              isActive={isActive}
               isDirty={isDirty}
-              canUndo={undoStack.length > 0}
-              canRedo={redoStack.length > 0}
+              canSave={isDirty && !draft.conflicts.length && valid(config)}
+              canUndo={!draft.conflicts.length && draft.undo.length > 0}
+              canRedo={!draft.conflicts.length && draft.redo.length > 0}
               onSave={doSave}
               onReset={doReset}
               onUndo={doUndo}

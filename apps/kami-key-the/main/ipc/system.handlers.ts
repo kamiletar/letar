@@ -9,7 +9,7 @@
 
 import { app, ipcMain } from 'electron'
 import type { LayoutInfo } from '../../shared/ipc-types'
-import { getConfig, isHotkeyEnabled, setHotkeyEnabled } from '../background'
+import { getConfig, getHotkeyRegistrationStatus, isHotkeyEnabled, setHotkeyEnabled } from '../background'
 import { checkForUpdatesManually } from '../updater'
 
 export function registerSystemHandlers(): void {
@@ -35,6 +35,8 @@ export function registerSystemHandlers(): void {
     console.log(`Автозагрузка: ${actual ? 'включена' : 'выключена'}`)
     return actual
   })
+
+  ipcMain.handle('system:getHotkeyRegistrationStatus', () => getHotkeyRegistrationStatus())
 
   ipcMain.handle('system:isHotkeyEnabled', (): boolean => {
     return isHotkeyEnabled()

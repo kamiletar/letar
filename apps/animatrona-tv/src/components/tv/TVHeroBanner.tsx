@@ -4,8 +4,9 @@
  * Netflix-стиль: крупный постер с градиентом, название, прогресс
  */
 
+import { TVPressable } from '@/components/tv/TVPressable'
 import React from 'react'
-import { Animated, Image, ImageBackground, Pressable, StyleSheet, Text, View } from 'react-native'
+import { Animated, Image, ImageBackground, StyleSheet, Text, View } from 'react-native'
 
 import { useTVFocusAnimation } from '@/hooks/useTVFocusAnimation'
 import { formatDuration } from '@letar/animatrona-shared'
@@ -79,15 +80,15 @@ export function TVHeroBanner({
 
               {/* Кнопка */}
               <Animated.View style={{ transform: [{ scale }] }}>
-                <Pressable
+                <TVPressable
                   style={styles.continueButton}
                   onPress={onContinue}
-                  hasTVPreferredFocus={hasTVPreferredFocus}
+                  preferFocus={hasTVPreferredFocus}
                   onFocus={onFocus}
                   onBlur={onBlur}
                 >
                   <Text style={styles.continueButtonText}>▶ Продолжить</Text>
-                </Pressable>
+                </TVPressable>
                 {/* Анимированная граница фокуса */}
                 <Animated.View style={[styles.buttonFocusBorder, { opacity: focusOpacity }]} pointerEvents="none" />
               </Animated.View>

@@ -65,7 +65,7 @@ function ArrowCluster(props: KeyRowProps) {
 }
 
 /** Подсказка под клавиатурой: что значат цвета, счётчик назначенных символов */
-function KeyboardLegend({ assignedCount }: { assignedCount: number }) {
+function KeyboardLegend({ keyCount, shortcutCount }: { keyCount: number; shortcutCount: number }) {
   return (
     <Flex align="center" justify="center" gap="5" mt="4" flexWrap="wrap" fontSize="xs" color="fg.subtle">
       <Flex align="center" gap="1.5">
@@ -82,7 +82,8 @@ function KeyboardLegend({ assignedCount }: { assignedCount: number }) {
         </Text>
         AltGr + Shift
       </Flex>
-      <Text>Назначено символов: {assignedCount}</Text>
+      <Text>Клавиш с назначениями: {keyCount}</Text>
+      <Text>Сочетаний: {shortcutCount}</Text>
       <Text>Выберите клавишу, чтобы назначить символ</Text>
     </Flex>
   )
@@ -100,7 +101,12 @@ export function KeyboardView(props: KeyboardViewProps) {
   const [containerRef, width] = useElementWidth<HTMLDivElement>()
   const unit = width > 0 ? Math.min(MAX_UNIT, Math.max(MIN_UNIT, Math.floor((width + 2 * GAP) / 18.4))) : MIN_UNIT
   const rowProps: KeyRowProps = { ...props, unit, gap: GAP }
-  const assignedCount = props.mappingByVk.size
+  const mappings = [...props.mappingByVk.values()]
+  const keyCount = mappings.filter((mapping) => mapping.char || mapping.shiftChar).length
+  const shortcutCount = mappings.reduce(
+    (sum, mapping) => sum + Number(Boolean(mapping.char)) + Number(Boolean(mapping.shiftChar)),
+    0,
+  )
 
   return (
     <Box ref={containerRef}>
@@ -114,7 +120,7 @@ export function KeyboardView(props: KeyboardViewProps) {
         </Box>
         <ArrowCluster {...rowProps} />
       </Flex>
-      <KeyboardLegend assignedCount={assignedCount} />
+      <KeyboardLegend keyCount={keyCount} shortcutCount={shortcutCount} />
     </Box>
   )
 }

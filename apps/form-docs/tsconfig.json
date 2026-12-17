@@ -6,9 +6,6 @@
       "@/*": [
         "./src/*"
       ],
-      "@/.source/*": [
-        "./.source/*"
-      ],
       "@letar/forms": [
         "../../libs/forms/src/index.ts"
       ],
@@ -130,7 +127,6 @@
     "src/**/*.jsx",
     "src/**/*.ts",
     "src/**/*.tsx",
-    "source.config.ts",
-    ".source/**/*.ts"
+    "source.config.ts"
   ]
 }

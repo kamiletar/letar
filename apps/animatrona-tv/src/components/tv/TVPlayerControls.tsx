@@ -4,6 +4,7 @@
  * Большие кнопки для D-Pad навигации
  */
 
+import { TVPressable } from '@/components/tv/TVPressable'
 import React from 'react'
 import { Pressable, StyleSheet, Text, View } from 'react-native'
 
@@ -61,13 +62,13 @@ export function TVPlayerControls({
           </Pressable>
 
           {/* Play/Pause */}
-          <Pressable
+          <TVPressable
             style={focusableStyle([styles.playButton], styles.playButtonFocused)}
             onPress={onPlayPause}
-            hasTVPreferredFocus
+            preferFocus
           >
             <Text style={styles.playButtonText}>{isPlaying ? '⏸' : '▶'}</Text>
-          </Pressable>
+          </TVPressable>
 
           {/* +10 секунд */}
           <Pressable

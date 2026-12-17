@@ -1,6 +1,6 @@
 # Очередь задач Animatrona TV
 
-Клиент Animatrona для Android TV (React Native 0.87): библиотека, плеер, управление пультом.
+Клиент Animatrona для Android TV (React Native 0.89): библиотека, плеер, управление пультом.
 
 ## Старт
 

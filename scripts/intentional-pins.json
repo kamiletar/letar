@@ -34,7 +34,7 @@
       "unpinWhen": "Electron Rebuild штатно использует node-gyp 13 или новее с исправленным tar."
     },
     {
-      "package": "@zenstackhq/cli@3.10.4>@hono/node-server",
+      "package": "@zenstackhq/cli@3.10.5>@hono/node-server",
       "override": "^2.1.11",
       "since": "2026-12-11",
       "reason": "Исправление GHSA-rmxm-3fg6-px4f требует Node-адаптер Hono 2.",
@@ -199,11 +199,11 @@
     },
     {
       "package": "hermes-compiler",
-      "version": "250829098.0.17",
+      "version": "260318099.0.9",
       "field": "devDependencies",
       "since": "2026-09-03",
       "commit": "dcc67aee",
-      "reason": "Дедуп с react-native (0.87.1): его dependencies-запись требует hermes-compiler ТОЧНО \"250829098.0.17\" (без диапазона) — bun.lock подтверждает `\"react-native\": [\"react-native@0.87.1\", \"\", { \"dependencies\": { ..., \"hermes-compiler\": \"250829098.0.17\", ... } }]`. Та же схема, что у jiti/nextron: caret на корне рискует разъехаться с точным требованием react-native при следующем bun update, разводя на две физические копии нативного компилятора — для Hermes расхождение версии рантайма и компилятора не просто дубль в node_modules, а потенциально несовместимый байткод при сборке APK. animatrona-mobile/animatrona-tv уже держат СВОИ отдельные точные копии на 250829098.0.16 (другая версия react-native в этих приложениях) — подтверждает, что версия жёстко следует за конкретным react-native, не общий диапазон.",
+      "reason": "React Native 0.89.1 требует hermes-compiler 260318099.0.9. Точный пин синхронизирует компилятор байткода с рантаймом Hermes в Animatrona Mobile и TV.",
       "doc": "PLAN-INFRA-6.md §143 § Разбор unexplained-пинов",
       "unpinWhen": "react-native перейдёт на диапазон вместо точного hermes-compiler в своей dependencies, либо появится задокументированное решение владельца, что расхождение версий компилятора и рантайма Hermes безопасно (маловероятно — нативный байткод)."
     }

@@ -42,6 +42,11 @@ const options = [
 <Form.Field.Select name="role" options={options} />
 ```
 
+В Chakra-скине выбранное значение доступно через `new FormData(form)` по полному имени поля,
+например `address.region`. Поиск в открытом списке сохраняет значение для отправки, даже когда
+выбранный пункт скрыт фильтром. Кнопка `Form.Button.Reset` возвращает исходное значение, включая
+пустой выбор с подсказкой.
+
 ## Поиск внутри Select (`searchable`)
 
 **API:** `searchable`, `renderEmpty` у `Form.Field.Select` (Chakra-скин)

@@ -4,9 +4,10 @@
  * Показывает информацию об аниме и список эпизодов
  */
 
+import { TVPressable } from '@/components/tv/TVPressable'
 import type { NativeStackScreenProps } from '@react-navigation/native-stack'
 import React, { useCallback, useEffect, useState } from 'react'
-import { ActivityIndicator, Animated, FlatList, Image, Pressable, StyleSheet, Text, View } from 'react-native'
+import { ActivityIndicator, Animated, FlatList, Image, StyleSheet, Text, View } from 'react-native'
 
 import { getAnimeDetails, getPosterUrl } from '@/api/client'
 import { TVErrorScreen } from '@/components/tv/TVErrorScreen'
@@ -163,12 +164,12 @@ function EpisodeItem({
 
   return (
     <Animated.View style={[styles.episodeItemWrapper, { transform: [{ scale }] }]}>
-      <Pressable
+      <TVPressable
         style={styles.episodeItem}
         onPress={onPress}
         onFocus={onFocus}
         onBlur={onBlur}
-        hasTVPreferredFocus={hasTVPreferredFocus}
+        preferFocus={hasTVPreferredFocus}
       >
         {/* Номер эпизода */}
         <View style={styles.episodeNumber}>
@@ -199,7 +200,7 @@ function EpisodeItem({
             <Text style={styles.watchedText}>✓</Text>
           </View>
         )}
-      </Pressable>
+      </TVPressable>
 
       {/* Анимированная рамка фокуса */}
       <Animated.View style={[styles.episodeFocusBorder, { opacity: focusOpacity }]} pointerEvents="none" />

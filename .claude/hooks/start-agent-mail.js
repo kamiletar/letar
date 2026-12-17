@@ -10,6 +10,7 @@
 
 const { execFileSync } = require('child_process')
 const path = require('path')
+const { existsSync } = require('fs')
 const net = require('net')
 const http = require('http')
 
@@ -89,6 +90,14 @@ function isDockerAvailable() {
 }
 
 async function main() {
+  const localAppData = process.env.LOCALAPPDATA
+  if (localAppData && existsSync(path.join(localAppData, 'Letar', 'AgentMailRust', 'rust.enabled'))) {
+    console.log(
+      'Agent Mail Letar использует Rust. Для фиксированного агента используй rust_session.py или unretire_agent с новым токеном. '
+        + 'Вызовы register_agent и macro_start_session для готового имени меняют токен.',
+    )
+    return
+  }
   if (!isDockerAvailable()) {
     process.exit(0)
   }

@@ -46,7 +46,7 @@ android {
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
         versionCode 1
-        versionName "0.5.0"
+        versionName "0.7.16"
         // Только 64-bit — armeabi-v7a ломает CMake с gold линкером на Windows
         ndk {
             abiFilters "arm64-v8a", "x86_64"

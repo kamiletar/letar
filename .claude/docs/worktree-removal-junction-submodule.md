@@ -1,9 +1,11 @@
 # Удаление worktree с submodule и junction на `node_modules`
 
-**Короткий вывод:** `git worktree remove` на worktree с submodule отказывает, а рекурсивное
-удаление каталога с junction `node_modules` может пойти по ссылке и снести **реальные**
-зависимости всего монорепо. Порядок: проверить submodule → `--force` → `git branch -d` →
-`git worktree prune` → снять junction через `rmdir` → только потом удалять остальное.
+Для worktree с подмодулями Git может потребовать принудительное удаление.
+Сначала проверь, что все рабочие файлы и вложенные коммиты сохранены. При наличии
+локальных данных используй [архивацию](/.agents/skills/repo/references/worktree-archive.md)
+с сохранением служебного Git-каталога и резервных refs. Junction на общие зависимости
+требует отдельной проверки перед удалением. Обычный рекурсивный обход способен
+затронуть реальный `node_modules` монорепозитория.
 
 Найдено 2026-10-22 при уборке влитого worktree с submodule `apps/domwellbes`. Worktree с
 junction создаётся по [git.md](/.claude/rules/git.md) (`mklink /J node_modules C:\web\letar\node_modules`).
@@ -21,7 +23,9 @@ git -C <worktree>/apps/<submodule> log --not --remotes --oneline   # пусто 
 git -C C:/web/letar/apps/<submodule> cat-file -t <sha>             # каждый нужный sha есть в основном checkout
 ```
 
-Пусто и `commit` — `git worktree remove --force <путь>`. Иначе сначала push submodule.
+Сверь также индекс, неотслеживаемые и полезные игнорируемые файлы. Применяй удаление
+только после подтверждения, что данных для архива не осталось. Если найдены
+локальные коммиты, сохрани их в архиве. Публикация зависит от поручения пользователя.
 
 ## Ловушка 2. После `--force` каталог остался, а ветку не удалить
 

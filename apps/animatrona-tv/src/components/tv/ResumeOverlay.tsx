@@ -4,6 +4,7 @@
  * Показывается при открытии эпизода, если есть сохранённая позиция.
  */
 
+import { TVPressable } from '@/components/tv/TVPressable'
 import React from 'react'
 import { Pressable, StyleSheet, Text, View } from 'react-native'
 
@@ -29,13 +30,13 @@ export function ResumeOverlay(
         <Text style={styles.title}>Продолжить просмотр?</Text>
         <Text style={styles.text}>Вы остановились на {formatDuration(savedPosition)}</Text>
         <View style={styles.buttons}>
-          <Pressable
+          <TVPressable
             style={focusableStyle([styles.button], styles.buttonFocused)}
             onPress={onResume}
-            hasTVPreferredFocus
+            preferFocus
           >
             <Text style={styles.buttonText}>Продолжить</Text>
-          </Pressable>
+          </TVPressable>
           <Pressable
             style={focusableStyle([styles.button, styles.buttonSecondary], styles.buttonFocused)}
             onPress={onStartFromBeginning}

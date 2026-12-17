@@ -8,8 +8,9 @@
  * - Загрузку изображений
  */
 
+import { TVPressable } from '@/components/tv/TVPressable'
 import React, { useState } from 'react'
-import { Animated, Image, Pressable, StyleSheet, Text, View } from 'react-native'
+import { Animated, Image, StyleSheet, Text, View } from 'react-native'
 
 import { useTVFocusAnimation } from '@/hooks/useTVFocusAnimation'
 
@@ -47,10 +48,10 @@ export function FocusableCard({
 
   return (
     <Animated.View style={[styles.cardWrapper, { transform: [{ scale }] }]}>
-      <Pressable
+      <TVPressable
         style={styles.card}
         onPress={onPress}
-        hasTVPreferredFocus={hasTVPreferredFocus}
+        preferFocus={hasTVPreferredFocus}
         onFocus={onFocus}
         onBlur={onBlur}
       >
@@ -90,7 +91,7 @@ export function FocusableCard({
             </Text>
           )}
         </View>
-      </Pressable>
+      </TVPressable>
 
       {/* Анимированная граница при фокусе */}
       <Animated.View style={[styles.focusBorder, { opacity: focusOpacity }]} pointerEvents="none" />

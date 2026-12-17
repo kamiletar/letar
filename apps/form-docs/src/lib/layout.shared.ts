@@ -38,6 +38,10 @@ export function baseOptions(locale: string): BaseLayoutProps {
         text: 'npm',
         url: 'https://www.npmjs.com/package/@letar/forms',
       },
+      {
+        text: locale === 'ru' ? 'Чат в Telegram' : 'Telegram community',
+        url: 'https://t.me/letar_family',
+      },
     ],
   }
 }

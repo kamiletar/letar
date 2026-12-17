@@ -84,6 +84,7 @@ export function KeyButton({ keyDef, mapping, isSelected, isFlashing, unit, gap, 
 
   return (
     <chakra.button
+      data-editor-vk={keyDef.vk}
       type="button"
       aria-label={buildAriaLabel(keyDef, mapping)}
       aria-pressed={isSelected}

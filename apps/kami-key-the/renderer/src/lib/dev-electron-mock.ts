@@ -115,6 +115,7 @@ export function installDevElectronMock(): void {
       getLayoutInfo: () => Promise.resolve({ name: 'Русская (dev)', count: 1 }),
       isAutostartEnabled: () => Promise.resolve(false),
       setAutostart: (on: boolean) => Promise.resolve(on),
+      getHotkeyRegistrationStatus: () => Promise.resolve({ enabled: hotkeyEnabled, issues: [] }),
       isHotkeyEnabled: () => Promise.resolve(hotkeyEnabled),
       setHotkeyEnabled: (on: boolean) => {
         hotkeyEnabled = on
@@ -126,10 +127,17 @@ export function installDevElectronMock(): void {
       checkForUpdates: () => Promise.resolve(),
     },
     platform: 'win32',
+    answerCloseRequest: () => {},
     on: {
+      closeRequested: () => () => {},
       configChanged: (cb: (cfg: KeymapConfig) => void) => {
         configListeners.add(cb)
         return () => configListeners.delete(cb)
+      },
+      hotkeyRegistrationChanged: (cb) => {
+        const listener = (enabled: boolean) => cb({ enabled, issues: [] })
+        hotkeyListeners.add(listener)
+        return () => hotkeyListeners.delete(listener)
       },
       hotkeyEnabledChanged: (cb: (on: boolean) => void) => {
         hotkeyListeners.add(cb)

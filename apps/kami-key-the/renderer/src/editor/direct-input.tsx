@@ -8,10 +8,14 @@
 
 import { Box, chakra, Flex, Input, Text } from '@chakra-ui/react'
 import { useState } from 'react'
+import { symbolActionName } from './symbol-action-name'
 
 interface DirectInputProps {
   onAssign: (char: string, name: string, slot: 'char' | 'shiftChar') => void
   keyLabel: string
+  blockBase: boolean
+  blockShift: boolean
+  shiftHintId?: string
 }
 
 /** Разобрать ввод: hex-код или прямой символ */
@@ -47,13 +51,13 @@ function parseInput(value: string): { char: string; label: string } | null {
   return null
 }
 
-export function DirectInput({ onAssign, keyLabel }: DirectInputProps) {
+export function DirectInput({ onAssign, keyLabel, blockBase, blockShift, shiftHintId }: DirectInputProps) {
   const [value, setValue] = useState('')
 
   const parsed = parseInput(value)
 
   const assign = (slot: 'char' | 'shiftChar') => {
-    if (!parsed) {
+    if (!parsed || (slot === 'char' ? blockBase : blockShift)) {
       return
     }
     onAssign(parsed.char, parsed.label, slot)
@@ -93,7 +97,8 @@ export function DirectInput({ onAssign, keyLabel }: DirectInputProps) {
           color="brand.fg"
           _hover={{ bg: 'brand.emphasized' }}
           _disabled={{ opacity: 0.4, cursor: 'default' }}
-          disabled={!parsed}
+          aria-label={parsed ? 'Назначить ' + symbolActionName(parsed.char) + ' на AltGr+' + keyLabel : undefined}
+          disabled={!parsed || blockBase}
           onClick={() => assign('char')}
         >
           AltGr+{keyLabel}
@@ -109,10 +114,14 @@ export function DirectInput({ onAssign, keyLabel }: DirectInputProps) {
           color="accent.fg"
           _hover={{ bg: 'accent.emphasized' }}
           _disabled={{ opacity: 0.4, cursor: 'default' }}
-          disabled={!parsed}
+          aria-label={parsed
+            ? 'Назначить ' + symbolActionName(parsed.char) + ' на AltGr + Shift + ' + keyLabel
+            : undefined}
+          aria-describedby={shiftHintId}
+          disabled={!parsed || blockShift}
           onClick={() => assign('shiftChar')}
         >
-          +Shift+{keyLabel}
+          AltGr + Shift + {keyLabel}
         </chakra.button>
       </Flex>
       {value.trim() && !parsed && (

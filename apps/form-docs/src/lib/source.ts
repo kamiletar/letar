@@ -1,5 +1,5 @@
-import { docs } from '@/.source/server'
 import { loader, type LoaderOutput, type Meta, type Page } from 'fumadocs-core/source'
+import { defineDocs } from 'fumadocs-mdx/macro'
 import { i18n } from './i18n'
 
 // fumadocs-core's `StaticSource<Config>` несёт Config только через индексный доступ
@@ -8,6 +8,11 @@ import { i18n } from './i18n'
 // откатываются к базовым `PageData`/`MetaData` — воспроизведено и на tsc, и на tsgo,
 // не зависит от версии fumadocs-core/-mdx. Явные типы `docs.docs[number]`/`docs.meta[number]`
 // (без `infer`) обходят это ограничение.
+const docs = defineDocs({
+  dir: 'content/docs',
+  docs: { async: false },
+})
+
 type DocPageData = (typeof docs.docs)[number]
 type DocMetaData = (typeof docs.meta)[number]
 

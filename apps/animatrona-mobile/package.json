@@ -1,6 +1,6 @@
 {
   "name": "@letar/animatrona-mobile",
-  "version": "0.7.14",
+  "version": "0.7.16",
   "private": true,
   "main": "index.js",
   "scripts": {
@@ -14,12 +14,12 @@
     "@letar/exoplayer-ass": "*",
     "@letar/exoplayer-sync": "*",
     "@letar/hooks": "*",
-    "@react-native/codegen": "*",
-    "@react-native/gradle-plugin": "*",
-    "react-native": "*",
-    "react-native-reanimated": "^4.6.0",
+    "@react-native/codegen": "0.89.1",
+    "@react-native/gradle-plugin": "0.89.1",
+    "react-native": "0.89.1",
+    "react-native-reanimated": "~4.8.1",
     "react-native-vision-camera": "^4.7.3",
-    "react-native-worklets": "0.12.1"
+    "react-native-worklets": "0.14.2"
   },
   "codegenConfig": {
     "name": "AnimatronaMobileSpec",
@@ -28,6 +28,10 @@
     "android": {
       "javaPackageName": "com.letar.animatrona.mobile"
     }
+  },
+  "devDependencies": {
+    "@babel/core": "^7.29.20",
+    "@react-native/community-cli-plugin": "0.89.1"
   },
   "engines": {
     "node": ">=22.11"

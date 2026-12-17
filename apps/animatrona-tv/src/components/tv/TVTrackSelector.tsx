@@ -4,6 +4,7 @@
  * D-Pad навигация по списку дорожек
  */
 
+import { TVPressable } from '@/components/tv/TVPressable'
 import React from 'react'
 import { FlatList, Modal, Pressable, StyleSheet, Text, View } from 'react-native'
 
@@ -42,6 +43,8 @@ export function TVTrackSelector({
   onClose,
   showDisableOption = false,
 }: TVTrackSelectorProps): React.JSX.Element {
+  const selectedIndex = tracks.findIndex((track) => track.isSelected)
+
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
       <View style={styles.overlay}>
@@ -55,17 +58,17 @@ export function TVTrackSelector({
             keyExtractor={(item) => item.id}
             style={styles.list}
             renderItem={({ item, index }) => (
-              <Pressable
+              <TVPressable
                 style={focusableStyle(
                   [styles.trackItem, item.isSelected && styles.trackItemSelected],
                   styles.trackItemFocused,
                 )}
                 onPress={() => onSelect(item.id)}
-                hasTVPreferredFocus={item.isSelected || index === 0}
+                preferFocus={index === Math.max(0, selectedIndex)}
               >
                 <Text style={[styles.trackLabel, item.isSelected && styles.trackLabelSelected]}>{item.label}</Text>
                 {item.isSelected && <Text style={styles.checkmark}>✓</Text>}
-              </Pressable>
+              </TVPressable>
             )}
             ListFooterComponent={showDisableOption
               ? (

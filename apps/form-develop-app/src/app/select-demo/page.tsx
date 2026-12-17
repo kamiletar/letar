@@ -2,6 +2,7 @@
 
 import { Box, Heading, Text, VStack } from '@chakra-ui/react'
 import { Form } from '@letar/forms'
+import { FormActions } from '@letar/ui'
 import { useState } from 'react'
 import { z } from 'zod/v4'
 import { DemoPageLayout, SubmittedDataPreview } from '../_components'
@@ -251,7 +252,9 @@ export default function SelectDemoPage() {
           />
         </Box>
 
-        <Form.Button.Submit>Submit</Form.Button.Submit>
+        <FormActions secondary={<Form.Button.Reset variant="outline">Reset</Form.Button.Reset>}>
+          <Form.Button.Submit>Submit</Form.Button.Submit>
+        </FormActions>
       </Form>
 
       <SubmittedDataPreview data={submitted} />

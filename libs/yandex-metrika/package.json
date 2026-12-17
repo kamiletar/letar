@@ -1,6 +1,6 @@
 {
   "name": "@letar/yandex-metrika",
-  "version": "0.0.1",
+  "version": "0.0.2",
   "main": "./src/index.ts",
   "types": "./src/index.ts",
   "exports": {
@@ -10,5 +10,9 @@
       "default": "./src/index.ts"
     },
     "./package.json": "./package.json"
+  },
+  "dependencies": {
+    "@babel/runtime": "^8.1.8",
+    "core-js": "^3.51.0"
   }
 }

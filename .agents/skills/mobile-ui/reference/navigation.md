@@ -1,312 +1,76 @@
-# Navigation
+# Навигация и фокус
 
-Мобильная навигация с Chakra UI v3.
-
-## Mobile Drawer Menu
-
-Основной паттерн мобильной навигации — боковая панель:
+Для одной строки ссылок достаточно `nav`. Если ссылки не помещаются, используй [Drawer Chakra](https://chakra-ui.com/docs/components/drawer).
+В шапке сопоставь `hideFrom="md"` у триггера и `hideBelow="md"` у широкой навигации.
+Ниже пример для обычных путей. В локализованном приложении используй его компонент Link.
 
 ```tsx
-// Файл: apps/<app>/src/app/_components/navigation/mobile-menu.tsx
-import {
-  Avatar,
-  Button,
-  CloseButton,
-  Drawer,
-  HStack,
-  IconButton,
-  Portal,
-  Separator,
-  Text,
-  VStack,
-} from '@chakra-ui/react'
+'use client'
+
+import { Button, CloseButton, Drawer, Portal } from '@chakra-ui/react'
 import Link from 'next/link'
-import { LuMenu } from 'react-icons/lu'
 
 export function MobileMenu() {
-  const [open, setOpen] = useState(false)
-
   return (
-    <Drawer.Root placement="start" size="xs" open={open} onOpenChange={(e) => setOpen(e.open)}>
+    <Drawer.Root placement="start">
       <Drawer.Trigger asChild>
-        <IconButton
-          variant="ghost"
-          aria-label="Открыть меню"
-          display={{ base: 'flex', lg: 'none' }} // Только mobile
-        >
-          <LuMenu />
-        </IconButton>
+        <Button hideFrom="md" minH="44px">Меню</Button>
       </Drawer.Trigger>
-
       <Portal>
         <Drawer.Backdrop />
         <Drawer.Positioner>
           <Drawer.Content>
-            {/* Header с пользователем */}
-            <Drawer.Header borderBottomWidth="1px">
-              <HStack gap={3}>
-                <Avatar name="Иван Иванов" size="sm" />
-                <Text fontWeight="medium">Иван Иванов</Text>
-              </HStack>
-              <Drawer.CloseTrigger asChild position="absolute" top={3} right={3}>
-                <CloseButton size="sm" />
-              </Drawer.CloseTrigger>
+            <Drawer.Header>
+              <Drawer.Title>Разделы сайта</Drawer.Title>
             </Drawer.Header>
-
-            {/* Navigation links */}
-            <Drawer.Body p={0}>
-              <VStack align="stretch" gap={0}>
-                <NavLink href="/dashboard" onClick={() => setOpen(false)}>
-                  Главная
-                </NavLink>
-                <NavLink href="/profile" onClick={() => setOpen(false)}>
-                  Профиль
-                </NavLink>
-                <NavLink href="/orders" onClick={() => setOpen(false)}>
-                  Заказы
-                </NavLink>
-
-                <Separator />
-
-                <NavLink href="/settings" onClick={() => setOpen(false)}>
-                  Настройки
-                </NavLink>
-              </VStack>
+            <Drawer.CloseTrigger asChild>
+              <CloseButton aria-label="Закрыть меню" minW="44px" minH="44px" />
+            </Drawer.CloseTrigger>
+            <Drawer.Body overflowY="auto">
+              <nav aria-label="Основная">
+                <Drawer.ActionTrigger asChild>
+                  <Button asChild variant="ghost" minH="44px">
+                    <Link href="/catalog">Каталог</Link>
+                  </Button>
+                </Drawer.ActionTrigger>
+              </nav>
             </Drawer.Body>
-
-            {/* Footer с logout */}
-            <Drawer.Footer borderTopWidth="1px">
-              <Button variant="outline" w="full" onClick={handleLogout}>
-                Выйти
-              </Button>
-            </Drawer.Footer>
           </Drawer.Content>
         </Drawer.Positioner>
       </Portal>
     </Drawer.Root>
   )
 }
-
-// Компонент навигационной ссылки
-function NavLink({ href, children, onClick }) {
-  return (
-    <Button
-      asChild
-      variant="ghost"
-      justifyContent="flex-start"
-      h="auto"
-      py={3}
-      px={4}
-      borderRadius={0}
-      onClick={onClick}
-    >
-      <Link href={href}>{children}</Link>
-    </Button>
-  )
-}
 ```
 
----
+Если панель [раздувает шапку](/.claude/docs/chakra-drawer-missing-positioner-inline-render.md),
+проверь `Drawer.Positioner` вокруг `Content`. Сравни высоту шапки и положение логотипа
+до открытия и после. Заголовок `Drawer.Title` даёт диалогу имя.
 
-## Header с adaptive navigation
+## Приёмка модальной панели
 
-```tsx
-// Файл: apps/<app>/src/app/_components/header/header.tsx
-import { Box, Flex, HStack, IconButton } from '@chakra-ui/react'
-import Link from 'next/link'
-import { LuMenu, LuPhone } from 'react-icons/lu'
+По [WAI-ARIA APG](https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/) проверь следующее.
 
-export function Header() {
-  return (
-    <Box asChild position="relative">
-      <header>
-        {/* Мобильные кнопки — fixed позиция */}
-        <IconButton
-          position="fixed"
-          zIndex={20}
-          top={3}
-          left={3}
-          display={{ base: 'flex', md: 'none' }} // Только mobile
-          aria-label="Открыть меню"
-          variant="ghost"
-          size="lg"
-        >
-          <LuMenu />
-        </IconButton>
+1. На узкой ширине проверь имя из `Drawer.Title` в дереве доступности и цикл Tab/Shift+Tab
+   внутри панели. Открой через Enter и касанием. Фокус внутри, начало длинного текста видно.
+   При необходимости задай `initialFocusEl` на заголовок с `tabIndex={-1}`.
+2. Фон недоступен. Последняя ссылка достижима прокруткой. Есть видимая кнопка закрытия.
+3. Escape и кнопка закрывают панель и возвращают фокус на триггер. При переходе по ссылке
+   проверь адрес, закрытие и логичное начало работы на новой странице.
+4. Расширь окно с открытой панелью. До порога повтори проверку имени и цикла фокуса.
+   При пересечении порога Portal может остаться видимым после скрытия триггера.
+   Если меню должно закрыться, управляй `open` и `onOpenChange`, верни фокус на видимую
+   ссылку широкой навигации через `finalFocusEl`. Проверь снятие блокировки прокрутки
+   и следующий Tab. При возврате к узкой ширине меню остаётся закрытым и открывается снова.
 
-        <IconButton
-          position="fixed"
-          zIndex={20}
-          top={3}
-          right={3}
-          display={{ base: 'flex', md: 'none' }} // Только mobile
-          aria-label="Позвонить"
-          variant="ghost"
-          size="lg"
-          asChild
-        >
-          <a href="tel:+79001234567">
-            <LuPhone />
-          </a>
-        </IconButton>
+## Другие сценарии
 
-        {/* Desktop навигация */}
-        <Flex
-          display={{ base: 'none', md: 'flex' }} // Только desktop
-          justify="space-between"
-          align="center"
-          py={4}
-          px={6}
-        >
-          <Logo />
-
-          <HStack asChild gap={6}>
-            <nav>
-              <Link href="/catalog">Каталог</Link>
-              <Link href="/about">О нас</Link>
-              <Link href="/contacts">Контакты</Link>
-            </nav>
-          </HStack>
-
-          <HStack gap={4}>
-            <CartButton />
-            <UserMenu />
-          </HStack>
-        </Flex>
-      </header>
-    </Box>
-  )
-}
-```
-
----
-
-## Bottom Navigation
-
-Популярный паттерн для мобильных приложений:
-
-```tsx
-import { Box, HStack, IconButton, Text, VStack } from '@chakra-ui/react'
-import Link from 'next/link'
-import { usePathname } from 'next/navigation'
-import { LuHome, LuSearch, LuShoppingCart, LuUser } from 'react-icons/lu'
-
-export function BottomNavigation() {
-  const pathname = usePathname()
-
-  return (
-    <Box
-      asChild
-      position="fixed"
-      bottom={0}
-      left={0}
-      right={0}
-      bg="bg"
-      borderTopWidth="1px"
-      display={{ base: 'block', md: 'none' }} // Только mobile
-      zIndex="sticky"
-      pb="env(safe-area-inset-bottom)" // iPhone notch
-    >
-      <nav>
-        <HStack justify="space-around" py={2}>
-          <NavItem href="/" icon={LuHome} label="Главная" active={pathname === '/'} />
-          <NavItem href="/search" icon={LuSearch} label="Поиск" active={pathname === '/search'} />
-          <NavItem href="/cart" icon={LuShoppingCart} label="Корзина" active={pathname === '/cart'} />
-          <NavItem href="/profile" icon={LuUser} label="Профиль" active={pathname.startsWith('/profile')} />
-        </HStack>
-      </nav>
-    </Box>
-  )
-}
-
-function NavItem({ href, icon: Icon, label, active }) {
-  return (
-    <VStack asChild gap={0.5} color={active ? 'fg.500' : 'fg.muted'} minW="60px">
-      <Link href={href}>
-        <Icon size={24} />
-        <Text fontSize="xs">{label}</Text>
-      </Link>
-    </VStack>
-  )
-}
-```
-
-### Учёт Bottom Navigation в layout
-
-```tsx
-// Добавь padding снизу для контента
-<Box pb={{ base: '80px', md: 0 }}>
-  {children}
-</Box>
-<BottomNavigation />
-```
-
----
-
-## Breadcrumbs (скрытие на mobile)
-
-```tsx
-// Файл: apps/<app>/src/app/_components/navigation/app-header.tsx
-<Breadcrumb.Root display={{ base: 'none', md: 'block' }}>
-  <Breadcrumb.List>
-    <Breadcrumb.Item>
-      <Breadcrumb.Link href="/">Главная</Breadcrumb.Link>
-    </Breadcrumb.Item>
-    <Breadcrumb.Separator />
-    <Breadcrumb.Item>
-      <Breadcrumb.CurrentLink>Страница</Breadcrumb.CurrentLink>
-    </Breadcrumb.Item>
-  </Breadcrumb.List>
-</Breadcrumb.Root>
-```
-
----
-
-## Tabs (scrollable на mobile)
-
-```tsx
-<Tabs.Root defaultValue="tab1">
-  <Tabs.List overflowX="auto" flexWrap="nowrap">
-    <Tabs.Trigger value="tab1">Описание</Tabs.Trigger>
-    <Tabs.Trigger value="tab2">Характеристики</Tabs.Trigger>
-    <Tabs.Trigger value="tab3">Отзывы</Tabs.Trigger>
-    <Tabs.Trigger value="tab4">Доставка</Tabs.Trigger>
-  </Tabs.List>
-
-  <Tabs.Content value="tab1">...</Tabs.Content>
-</Tabs.Root>
-```
-
----
-
-## Back Button (mobile pattern)
-
-```tsx
-'use client'
-
-import { IconButton } from '@chakra-ui/react'
-import { useRouter } from 'next/navigation'
-import { LuArrowLeft } from 'react-icons/lu'
-
-export function BackButton() {
-  const router = useRouter()
-
-  return (
-    <IconButton
-      display={{ base: 'flex', md: 'none' }}
-      variant="ghost"
-      aria-label="Назад"
-      onClick={() => router.back()}
-    >
-      <LuArrowLeft />
-    </IconButton>
-  )
-}
-```
-
----
-
-## См. также
-
-- [layouts.md](layouts.md) — Sidebar layout
-- [touch-friendly.md](touch-friendly.md) — Touch targets для кнопок
+- Нижняя навигация по маршрутам — `nav` со ссылками и `aria-current="page"` у текущей.
+  Дай различимые подписи и активное состояние помимо цвета. Для фиксированной панели
+  добавь `pb="calc(0.5rem + env(safe-area-inset-bottom, 0px))"`. Зарезервируй в прокрутке
+  фактическую высоту панели вместе с этим отступом один раз. [Проверь баннеры](testing.md).
+- Для переключения панелей внутри страницы используй `Tabs.Root`, `Tabs.List`,
+  `Tabs.Trigger` и `Tabs.Content` с согласованными `value`. Если список прокручивается
+  горизонтально, проверь стрелки и автоматическое появление активной вкладки в поле зрения.
+- При сокращении хлебных крошек оставь понятный путь к родителю. Кнопку истории проверь
+  при прямом открытии URL без предыдущей страницы приложения.

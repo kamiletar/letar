@@ -1,6 +1,6 @@
 {
   "name": "@letar/animatrona-tv",
-  "version": "0.6.4",
+  "version": "0.6.5",
   "private": true,
   "main": "index.js",
   "scripts": {
@@ -12,9 +12,12 @@
     "@letar/animatrona-shared": "*",
     "@letar/exoplayer-ass": "*",
     "@letar/exoplayer-sync": "*",
-    "react-native": "*",
-    "@react-native/codegen": "*",
-    "@react-native/gradle-plugin": "*"
+    "react-native": "0.89.1",
+    "@react-native/codegen": "0.89.1",
+    "@react-native/gradle-plugin": "0.89.1"
+  },
+  "devDependencies": {
+    "@react-native/community-cli-plugin": "0.89.1"
   },
   "engines": {
     "node": ">=22.11"

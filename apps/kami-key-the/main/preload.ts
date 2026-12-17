@@ -6,7 +6,7 @@
  */
 
 import { contextBridge, ipcRenderer } from 'electron'
-import type { ElectronAPI } from '../shared/ipc-types'
+import type { CloseRequest, ElectronAPI } from '../shared/ipc-types'
 import type { KeymapConfig } from '../src/types'
 
 const electronAPI: ElectronAPI = {
@@ -31,16 +31,28 @@ const electronAPI: ElectronAPI = {
     getLayoutInfo: () => ipcRenderer.invoke('system:getLayoutInfo'),
     isAutostartEnabled: () => ipcRenderer.invoke('system:isAutostartEnabled'),
     setAutostart: (on: boolean): Promise<boolean> => ipcRenderer.invoke('system:setAutostart', on),
+    getHotkeyRegistrationStatus: () => ipcRenderer.invoke('system:getHotkeyRegistrationStatus'),
     isHotkeyEnabled: () => ipcRenderer.invoke('system:isHotkeyEnabled'),
     setHotkeyEnabled: (on: boolean) => ipcRenderer.invoke('system:setHotkeyEnabled', on),
     checkForUpdates: () => ipcRenderer.invoke('system:checkForUpdates'),
   },
   platform: process.platform,
+  answerCloseRequest: (id, allow) => ipcRenderer.send('app:answer-close', id, allow),
   on: {
+    closeRequested: (cb) => {
+      const handler = (_event: Electron.IpcRendererEvent, request: CloseRequest) => cb(request)
+      ipcRenderer.on('app:request-close', handler)
+      return () => ipcRenderer.removeListener('app:request-close', handler)
+    },
     configChanged: (cb: (config: KeymapConfig) => void) => {
       const handler = (_event: Electron.IpcRendererEvent, config: KeymapConfig) => cb(config)
       ipcRenderer.on('config:changed', handler)
       return () => ipcRenderer.removeListener('config:changed', handler)
+    },
+    hotkeyRegistrationChanged: (cb) => {
+      const handler = (_event: Electron.IpcRendererEvent, status: Parameters<typeof cb>[0]) => cb(status)
+      ipcRenderer.on('system:hotkeyRegistrationChanged', handler)
+      return () => ipcRenderer.removeListener('system:hotkeyRegistrationChanged', handler)
     },
     hotkeyEnabledChanged: (cb: (on: boolean) => void) => {
       const handler = (_event: Electron.IpcRendererEvent, on: boolean) => cb(on)

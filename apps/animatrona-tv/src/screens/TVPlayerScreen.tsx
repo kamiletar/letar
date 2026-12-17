@@ -9,6 +9,7 @@
  * - Выбор аудио/субтитров
  */
 
+import { TVPressable } from '@/components/tv/TVPressable'
 import { isAssFormat, NativeAssView, useAssContent } from '@letar/exoplayer-ass'
 import { type OnErrorData, SyncVideoPlayer, type SyncVideoPlayerRef } from '@letar/exoplayer-sync'
 import type { NativeStackScreenProps } from '@react-navigation/native-stack'
@@ -318,9 +319,7 @@ export function TVPlayerScreen({ navigation, route }: Props): React.JSX.Element 
       )}
 
       {/* Невидимый Pressable — ловит D-Pad center когда контролы скрыты */}
-      {!showControls && (
-        <Pressable style={StyleSheet.absoluteFill} onPress={showControlsTemporarily} hasTVPreferredFocus />
-      )}
+      {!showControls && <TVPressable style={StyleSheet.absoluteFill} onPress={showControlsTemporarily} preferFocus />}
 
       {/* Overlay контролов */}
       {showControls && (

@@ -3,11 +3,12 @@
  *
  * Повторяющийся паттерн: центрированное сообщение + одна-две кнопки
  * ("Повторить"/"Назад"/"Отключиться"). Кнопка повтора (если есть) забирает
- * hasTVPreferredFocus, иначе фокус достаётся вторичной кнопке.
+ * начальный фокус, иначе он достаётся вторичной кнопке.
  */
 
+import { TVPressable } from '@/components/tv/TVPressable'
 import React from 'react'
-import { Pressable, StyleSheet, Text, View } from 'react-native'
+import { StyleSheet, Text, View } from 'react-native'
 
 import { focusableStyle } from '@/utils/tvStyles'
 
@@ -44,25 +45,25 @@ export function TVErrorScreen({
       <Text style={[styles.errorText, title && styles.errorTextMuted]}>{message}</Text>
       <View style={styles.errorButtons}>
         {onRetry && (
-          <Pressable
+          <TVPressable
             style={focusableStyle([styles.retryButton], styles.retryButtonFocused)}
             onPress={onRetry}
-            hasTVPreferredFocus
+            preferFocus
           >
             <Text style={styles.retryButtonText}>{retryLabel}</Text>
-          </Pressable>
+          </TVPressable>
         )}
         {onSecondary && (
-          <Pressable
+          <TVPressable
             style={focusableStyle(
               [styles.retryButton, onRetry && styles.retryButtonSecondary],
               styles.retryButtonFocused,
             )}
             onPress={onSecondary}
-            hasTVPreferredFocus={!onRetry}
+            preferFocus={!onRetry}
           >
             <Text style={styles.retryButtonText}>{secondaryLabel}</Text>
-          </Pressable>
+          </TVPressable>
         )}
       </View>
     </View>

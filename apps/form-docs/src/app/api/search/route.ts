@@ -31,7 +31,7 @@ async function resolveStructuredData(page: StructuredDataPage): Promise<Structur
 }
 
 // Статический кэш поискового индекса — сборка предвычисляет полный экспорт один раз
-// (`staticGET`), клиент (`src/components/search.tsx`, `staticClient` из
+// (`staticGET`), клиент (`src/components/search.tsx`, `useStaticSearch` из
 // `fumadocs-core/search/client/orama-static`) фильтрует по query/tag/locale на своей стороне.
 // Так и было задумано `revalidate = false`, но клиент раньше был подключён как `type: 'fetch'`
 // (ожидает фильтрацию НА сервере) — несовпадение чинится вместе с этой правкой, попутно

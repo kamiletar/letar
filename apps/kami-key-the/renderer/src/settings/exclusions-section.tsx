@@ -6,10 +6,12 @@
 import { chakra, Flex, IconButton, Input, Stack, Text } from '@chakra-ui/react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { LuCrosshair, LuX } from 'react-icons/lu'
+import { toaster } from '../lib/toaster'
 import { SettingsCard } from './settings-card'
 
 export function ExclusionsSection() {
   const [processes, setProcesses] = useState<string[]>([])
+  const listWriteInProgress = useRef(false)
   const [inputValue, setInputValue] = useState('')
   const [countdown, setCountdown] = useState(0)
   const countdownRef = useRef<ReturnType<typeof setInterval> | null>(null)
@@ -21,9 +23,22 @@ export function ExclusionsSection() {
 
   // Сохранение списка
   const saveList = useCallback(async (updated: string[]) => {
+    if (listWriteInProgress.current) {
+      return false
+    }
+    listWriteInProgress.current = true
     setProcesses(updated)
-    await window.electronAPI.exclusions.saveList(updated)
-  }, [])
+    try {
+      await window.electronAPI.exclusions.saveList(updated)
+      return true
+    } catch {
+      setProcesses(processes)
+      toaster.error({ title: 'Не удалось сохранить исключения. Повторите попытку' })
+      return false
+    } finally {
+      listWriteInProgress.current = false
+    }
+  }, [processes])
 
   // Добавить процесс вручную
   const addManual = useCallback(() => {
@@ -39,8 +54,11 @@ export function ExclusionsSection() {
       setInputValue('')
       return
     }
-    saveList([...processes, name])
-    setInputValue('')
+    void saveList([...processes, name]).then((saved) => {
+      if (saved) {
+        setInputValue((current) => current === inputValue ? '' : current)
+      }
+    })
   }, [inputValue, processes, saveList])
 
   // Удалить процесс из списка

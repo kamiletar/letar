@@ -1,6 +1,6 @@
 {
   "name": "kami-key-the",
-  "version": "1.9.35",
+  "version": "1.9.53",
   "private": true,
   "description": "Системная утилита для ввода типографских символов через AltGr",
   "main": "app/background.js",

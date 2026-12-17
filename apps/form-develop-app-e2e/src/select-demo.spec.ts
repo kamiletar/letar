@@ -224,6 +224,59 @@ test.describe('Select Demo (NativeSelect & CascadingSelect)', () => {
     })
   })
 
+  test('выбирает технологию клавиатурой и отправляет значение формы', async ({ page }) => {
+    const trigger = page.getByRole('combobox', { name: 'Technology (grouped)' })
+    const vueOption = page.getByRole('option', { name: 'Vue', exact: true })
+    await expect(async () => {
+      if (await trigger.getAttribute('aria-expanded') === 'false') {
+        await trigger.press('ArrowDown')
+      }
+      await expect(trigger).toHaveAttribute('aria-expanded', 'true', { timeout: 500 })
+    }).toPass({ timeout: 5000 })
+    await expect(vueOption).toBeVisible()
+    await page.keyboard.press('Escape')
+    await expect(vueOption).toBeHidden()
+    await expect(trigger).toBeFocused()
+    await trigger.press('ArrowDown')
+    await expect(vueOption).toBeVisible()
+    await page.keyboard.press('v')
+    await page.keyboard.press('Enter')
+    await expect(trigger).toContainText('Vue')
+    await expect(trigger).toBeFocused()
+
+    const form = page.locator('form')
+    expect(await form.evaluate((element: HTMLFormElement) => new FormData(element).getAll('technology'))).toEqual([
+      'vue',
+    ])
+    await page.getByRole('button', { name: 'Reset', exact: true }).click()
+    await expect(trigger).toContainText('Select technology...')
+    await trigger.click()
+    await vueOption.click()
+    await page.getByRole('button', { name: 'Submit', exact: true }).click()
+    await expect(page.getByTestId('submitted-data')).toContainText('"technology": "vue"')
+  })
+
+  test.describe('Одиночный Select на сенсорном экране', () => {
+    test.use({ hasTouch: true, viewport: { width: 390, height: 844 } })
+
+    test('выбирает технологию касанием и синхронизирует нативный сброс', async ({ page }) => {
+      const trigger = page.getByRole('combobox', { name: 'Technology (grouped)' })
+      await expect(async () => {
+        if (await trigger.getAttribute('aria-expanded') === 'false') {
+          await trigger.tap()
+        }
+        await expect(trigger).toHaveAttribute('aria-expanded', 'true', { timeout: 500 })
+      }).toPass({ timeout: 5000 })
+      await page.getByRole('option', { name: 'Svelte', exact: true }).tap()
+      await expect(trigger).toContainText('Svelte')
+
+      const form = page.locator('form')
+      expect(await form.evaluate((element: HTMLFormElement) => new FormData(element).get('technology'))).toBe('svelte')
+      await form.evaluate((element: HTMLFormElement) => element.reset())
+      await expect(trigger).toContainText('Select technology...')
+    })
+  })
+
   // === Form Submission Test ===
 
   test.skip('should submit form with all selected values', async ({ page, browserName }) => {

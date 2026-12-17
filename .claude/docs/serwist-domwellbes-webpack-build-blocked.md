@@ -33,6 +33,10 @@ Webpack снова включает корневой `loading.tsx` в синте
 `@img/sharp-win32-x64`, но не ссылку из дерева зависимостей `sharp`. Для HTTP-проверки
 ссылку восстановили внутри временной сборки. Linux-бинарники `sharp` требуют прогона на Linux.
 
+16 декабря в LT-343 сборка Next.js 16.5.2 на записанном SHA Domwellbes
+повторила Chakra `ContextError` на `/_global-error` с пустой PostgreSQL и
+применённой схемой. Переход на 16.5 ведётся в LT-342.
+
 ## Причина 1 — исчерпание памяти V8 на дефолтном лимите
 
 С дефолтным лимитом heap (`node ../../node_modules/next/dist/bin/next build --webpack`, без

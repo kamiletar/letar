@@ -6,12 +6,14 @@
  * Koffi модули (hotkeys, overlay, notification) работают без изменений.
  */
 
-import { app, BrowserWindow, Menu, Tray } from 'electron'
+import { app, BrowserWindow, ipcMain, Menu, Tray } from 'electron'
 import path from 'path'
+import type { CloseRequest, HotkeyRegistrationStatus } from '../shared/ipc-types'
 import { cycleLayout, loadConfig, saveConfig } from '../src/config'
 import { setAppProfiles, setExcludedProcesses } from '../src/exclusions'
 import {
   destroyHotkeyWindow,
+  getHotkeyRegistrationIssues,
   initHotkeyWindow,
   registerHotkeys,
   registerSystemHotkeys,
@@ -59,6 +61,10 @@ let hotkeysEnabled = true
 /** Electron объекты */
 let tray: Tray | null = null
 let editorWindow: BrowserWindow | null = null
+let closeRequest: CloseRequest | null = null
+let nextCloseRequestId = 0
+let allowWindowClose = false
+let allowQuit = false
 
 /** URL Vite dev server (задаётся через env) */
 const VITE_DEV_SERVER_URL = process.env.VITE_DEV_SERVER_URL
@@ -70,9 +76,9 @@ export function getConfig(): KeymapConfig {
 }
 
 export function applyConfig(newConfig: KeymapConfig): void {
+  saveConfig(newConfig)
   config = newConfig
-  saveConfig(config)
-  reloadHotkeys(config)
+  reloadHotkeys(config, hotkeysEnabled)
   rebuildVkMap()
   if (config.appProfiles?.length) {
     setAppProfiles(config.appProfiles)
@@ -81,16 +87,11 @@ export function applyConfig(newConfig: KeymapConfig): void {
 
   // Уведомить renderer об изменении конфига
   broadcastConfigChanged()
+  broadcastRegistrationStatus()
 }
 
 export function doCycleLayout(): KeymapConfig {
-  config = cycleLayout(config)
-  saveConfig(config)
-  reloadHotkeys(config)
-  rebuildVkMap()
-  if (config.appProfiles?.length) {
-    setAppProfiles(config.appProfiles)
-  }
+  applyConfig(cycleLayout(config))
   return config
 }
 
@@ -114,6 +115,7 @@ export function setHotkeyEnabled(on: boolean): void {
   }
   updateTrayMenu()
   broadcastHotkeyEnabledChanged()
+  broadcastRegistrationStatus()
 }
 
 /** Отправить состояние перехвата во все окна renderer — трей и переключатель в шапке синхронны */
@@ -126,6 +128,19 @@ function broadcastHotkeyEnabledChanged(): void {
   }
 }
 
+export function getHotkeyRegistrationStatus(): HotkeyRegistrationStatus {
+  return { enabled: hotkeysEnabled, issues: hotkeysEnabled ? getHotkeyRegistrationIssues() : [] }
+}
+
+function broadcastRegistrationStatus(): void {
+  const status = getHotkeyRegistrationStatus()
+  for (const window of BrowserWindow.getAllWindows()) {
+    if (!window.isDestroyed()) {
+      window.webContents.send('system:hotkeyRegistrationChanged', status)
+    }
+  }
+}
+
 /** Отправить обновлённый конфиг во все окна renderer */
 function broadcastConfigChanged(): void {
   const windows = BrowserWindow.getAllWindows()
@@ -134,6 +149,26 @@ function broadcastConfigChanged(): void {
       win.webContents.send('config:changed', config)
     }
   }
+}
+
+function requestEditorClose(reason: CloseRequest['reason']): boolean {
+  const window = editorWindow
+  if (!window || window.isDestroyed() || window.webContents.isCrashed() || window.webContents.isLoadingMainFrame()) {
+    return false
+  }
+  if (closeRequest) {
+    return true
+  }
+  closeRequest = { id: ++nextCloseRequestId, reason }
+  if (reason === 'quit') {
+    if (window.isMinimized()) {
+      window.restore()
+    }
+    window.show()
+    window.focus()
+  }
+  window.webContents.send('app:request-close', closeRequest)
+  return true
 }
 
 // === Управление окнами ===
@@ -179,7 +214,16 @@ export function openEditorWindow(page: 'editor' | 'settings' = 'editor'): void {
     editorWindow.loadFile(path.join(__dirname, 'renderer', 'index.html'), { hash: page })
   }
 
+  editorWindow.on('close', (event) => {
+    if (!allowQuit && !allowWindowClose && requestEditorClose('window')) {
+      event.preventDefault()
+    }
+  })
+  editorWindow.webContents.on('render-process-gone', () => {
+    closeRequest = null
+  })
   editorWindow.on('closed', () => {
+    closeRequest = null
     editorWindow = null
   })
 }
@@ -356,11 +400,15 @@ app.whenReady().then(() => {
   setSystemHotkeyCallbacks(
     // AltGr+Ё → переключить раскладку
     () => {
-      config = doCycleLayout()
-      const name = getActiveLayoutName()
-      showNotification(`Раскладка: ${name}`)
-      console.log(`Раскладка переключена: ${name}`)
-      broadcastConfigChanged()
+      try {
+        doCycleLayout()
+        const name = getActiveLayoutName()
+        showNotification(`Раскладка: ${name}`)
+        console.log(`Раскладка переключена: ${name}`)
+      } catch (error) {
+        console.error('Не удалось переключить раскладку', error)
+        showNotification('Не удалось сохранить раскладку')
+      }
     },
     // AltGr+Shift+Ё → открыть редактор
     () => {
@@ -373,6 +421,31 @@ app.whenReady().then(() => {
 
   // Регистрируем IPC handlers
   registerAllHandlers()
+  ipcMain.on('app:answer-close', (event, id: unknown, allow: unknown) => {
+    const window = editorWindow
+    if (
+      !window || !closeRequest || event.sender !== window.webContents
+      || event.senderFrame !== window.webContents.mainFrame || id !== closeRequest.id || typeof allow !== 'boolean'
+    ) {
+      return
+    }
+    const { reason } = closeRequest
+    closeRequest = null
+    if (!allow) {
+      return
+    }
+    if (reason === 'quit') {
+      allowQuit = true
+      app.quit()
+      return
+    }
+    allowWindowClose = true
+    try {
+      window.close()
+    } finally {
+      allowWindowClose = false
+    }
+  })
 
   // Создаём иконку в трее
   createTray()
@@ -396,7 +469,11 @@ app.on('window-all-closed', () => {
   // Ничего — app живёт в трее
 })
 
-app.on('before-quit', () => {
+app.on('before-quit', (event) => {
+  if (!allowQuit && requestEditorClose('quit')) {
+    event.preventDefault()
+    return
+  }
   shutdown()
 })
 

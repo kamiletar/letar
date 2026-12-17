@@ -53,6 +53,11 @@ const Schema = z.object({
 })
 ```
 
+In the Chakra skin, `new FormData(form)` includes the selected value under the full field name,
+such as `address.region`. Searching within the open list preserves the submitted value even when
+the filter hides the selected option. `Form.Button.Reset` restores the initial value, including an
+empty selection with a placeholder.
+
 ## Search inside Select (`searchable`)
 
 **API:** `searchable`, `renderEmpty` on `Form.Field.Select` (Chakra skin)

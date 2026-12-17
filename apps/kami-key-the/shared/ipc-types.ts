@@ -26,6 +26,23 @@ export interface LayoutInfo {
   count: number
 }
 
+export interface CloseRequest {
+  id: number
+  reason: 'window' | 'quit'
+}
+
+export interface HotkeyRegistrationIssue {
+  vk: number
+  modifiers: number
+  reason: string
+  command?: string
+}
+
+export interface HotkeyRegistrationStatus {
+  enabled: boolean
+  issues: HotkeyRegistrationIssue[]
+}
+
 /** API, доступный через window.electronAPI */
 export interface ElectronAPI {
   config: {
@@ -50,13 +67,17 @@ export interface ElectronAPI {
     isAutostartEnabled(): Promise<boolean>
     setAutostart(on: boolean): Promise<boolean>
     isHotkeyEnabled(): Promise<boolean>
+    getHotkeyRegistrationStatus(): Promise<HotkeyRegistrationStatus>
     setHotkeyEnabled(on: boolean): Promise<void>
     checkForUpdates(): Promise<void>
   }
   /** Платформа процесса (process.platform) — нужна для расчёта отступа под системные кнопки окна */
   platform: string
+  answerCloseRequest(id: number, allow: boolean): void
   on: {
+    closeRequested(cb: (request: CloseRequest) => void): () => void
     configChanged(cb: (config: KeymapConfig) => void): () => void
+    hotkeyRegistrationChanged(cb: (status: HotkeyRegistrationStatus) => void): () => void
     hotkeyEnabledChanged(cb: (on: boolean) => void): () => void
     navigate(cb: (page: 'editor' | 'settings') => void): () => void
   }

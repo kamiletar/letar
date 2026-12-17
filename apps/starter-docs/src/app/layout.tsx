@@ -30,6 +30,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           <div className="shell footer-inner">
             <Link href="/">Letar Starter</Link>
             <Link href="/docs">Документация</Link>
+            <a href="https://t.me/letar_family">Чат в Telegram</a>
           </div>
         </footer>
       </body>

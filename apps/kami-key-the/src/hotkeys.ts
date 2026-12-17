@@ -13,17 +13,15 @@
  */
 
 import koffi from 'koffi'
+import type { HotkeyRegistrationIssue } from '../shared/ipc-types'
+import { MOD_ALTGR, MOD_SHIFT, reservedShortcut, VK_OEM_3 } from '../shared/reserved-shortcuts'
 import { getAppProfileLayout, isCurrentWindowExcluded } from './exclusions.js'
 import { getCharByHotkeyId, getKeymap, getShiftKeymap, getSpecialActions, updateKeymap } from './keymap.js'
 import type { KeymapConfig } from './types.js'
 
 // --- Win32 константы ---
 
-const MOD_ALT = 0x0001
-const MOD_CONTROL = 0x0002
-const MOD_SHIFT = 0x0004
 // AltGr на Windows = Ctrl+Alt
-const MOD_ALTGR = MOD_CONTROL | MOD_ALT
 
 const WM_HOTKEY = 0x0312
 
@@ -38,7 +36,6 @@ const VK_END = 0x23
 const VK_DELETE = 0x2e
 const VK_SHIFT = 0x10
 const VK_RMENU = 0xa5 // Right Alt (AltGr)
-const VK_OEM_3 = 0xc0 // клавиша Ё / `
 
 /** Порог удержания AltGr для показа overlay (мс) */
 const ALTGR_HOLD_THRESHOLD = 500
@@ -125,6 +122,12 @@ const ERROR_CODES: Record<number, string> = {
 let pumpTimer: ReturnType<typeof setTimeout> | null = null
 let registered = false
 let systemHotkeysRegistered = false
+let mappingIssues: HotkeyRegistrationIssue[] = []
+let systemIssues: HotkeyRegistrationIssue[] = []
+
+export function getHotkeyRegistrationIssues(): HotkeyRegistrationIssue[] {
+  return [...mappingIssues, ...systemIssues]
+}
 
 /** Общее количество зарегистрированных hotkey ID (маппинги) */
 let totalHotkeyCount = 0
@@ -388,8 +391,9 @@ export function setLayoutCharCallback(cb: (layoutName: string, hotkeyId: number)
 /** Зарегистрировать маппинг-хоткеи (AltGr+клавиша, AltGr+Shift+клавиша, спецдействия) */
 export function registerHotkeys(): boolean {
   if (registered) {
-    return true
+    return mappingIssues.length === 0
   }
+  mappingIssues = []
 
   const keymap = getKeymap()
   const shiftKeymap = getShiftKeymap()
@@ -400,10 +404,15 @@ export function registerHotkeys(): boolean {
 
   // Слой 1: AltGr+клавиша
   for (const mapping of keymap) {
+    if (reservedShortcut(mapping.vk, 'char', specialActions)) {
+      id++
+      continue
+    }
     const result = RegisterHotKey(hotkeyHwnd, id, MOD_ALTGR, mapping.vk)
     if (!result) {
       const err = GetLastError()
       const reason = ERROR_CODES[err] ?? `код ${err}`
+      mappingIssues.push({ vk: mapping.vk, modifiers: MOD_ALTGR, reason })
       console.error(`  ✗ AltGr+${mapping.label} — ${reason}`)
       ok = false
     } else {
@@ -414,10 +423,15 @@ export function registerHotkeys(): boolean {
 
   // Слой 2: AltGr+Shift+клавиша (shift-варианты из KEYMAP)
   for (const mapping of shiftKeymap) {
+    if (reservedShortcut(mapping.vk, 'shiftChar', specialActions)) {
+      id++
+      continue
+    }
     const result = RegisterHotKey(hotkeyHwnd, id, MOD_ALTGR | MOD_SHIFT, mapping.vk)
     if (!result) {
       const err = GetLastError()
       const reason = ERROR_CODES[err] ?? `код ${err}`
+      mappingIssues.push({ vk: mapping.vk, modifiers: MOD_ALTGR | MOD_SHIFT, reason })
       console.error(`  ✗ AltGr+Shift+${mapping.shiftLabel} — ${reason}`)
       ok = false
     } else {
@@ -433,6 +447,7 @@ export function registerHotkeys(): boolean {
     if (!result) {
       const err = GetLastError()
       const reason = ERROR_CODES[err] ?? `код ${err}`
+      mappingIssues.push({ vk: action.vk, modifiers: action.modifiers, command: action.label, reason })
       console.error(`  ✗ ${action.label} — ${reason}`)
       ok = false
     } else {
@@ -457,6 +472,7 @@ export function unregisterHotkeys(): void {
   }
 
   registered = false
+  mappingIssues = []
   console.log('Хоткеи сняты')
 }
 
@@ -466,11 +482,14 @@ export function registerSystemHotkeys(): void {
     return
   }
 
+  systemIssues = []
   // AltGr+Ё → переключить раскладку
   const r1 = RegisterHotKey(hotkeyHwnd, SYSTEM_HOTKEY_CYCLE_LAYOUT, MOD_ALTGR, VK_OEM_3)
   if (!r1) {
     const err = GetLastError()
-    console.error(`  ✗ AltGr+Ё (переключение раскладки) — ${ERROR_CODES[err] ?? `код ${err}`}`)
+    const reason = ERROR_CODES[err] ?? 'Ошибка Windows ' + err
+    systemIssues.push({ vk: VK_OEM_3, modifiers: MOD_ALTGR, command: 'Следующая раскладка', reason })
+    console.error('AltGr+Ё — ' + reason)
   } else {
     console.log('  🔄 AltGr+Ё → переключение раскладки')
   }
@@ -479,7 +498,9 @@ export function registerSystemHotkeys(): void {
   const r2 = RegisterHotKey(hotkeyHwnd, SYSTEM_HOTKEY_OPEN_EDITOR, MOD_ALTGR | MOD_SHIFT, VK_OEM_3)
   if (!r2) {
     const err = GetLastError()
-    console.error(`  ✗ AltGr+Shift+Ё (редактор) — ${ERROR_CODES[err] ?? `код ${err}`}`)
+    const reason = ERROR_CODES[err] ?? 'Ошибка Windows ' + err
+    systemIssues.push({ vk: VK_OEM_3, modifiers: MOD_ALTGR | MOD_SHIFT, command: 'Открыть редактор', reason })
+    console.error('AltGr+Shift+Ё — ' + reason)
   } else {
     console.log('  ⌨ AltGr+Shift+Ё → редактор маппингов')
   }
@@ -498,14 +519,17 @@ export function unregisterSystemHotkeys(): void {
   }
 
   systemHotkeysRegistered = false
+  systemIssues = []
 }
 
 /** Перерегистрация маппинг-хоткеев: unregister → updateKeymap → register */
-export function reloadHotkeys(config: KeymapConfig): void {
+export function reloadHotkeys(config: KeymapConfig, enabled: boolean): void {
   unregisterHotkeys()
   updateKeymap(config)
-  console.log('Перерегистрация хоткеев:')
-  registerHotkeys()
+  if (enabled) {
+    console.log('Перерегистрация хоткеев:')
+    registerHotkeys()
+  }
 }
 
 /** Запустить AltGr hold detection (WM_HOTKEY обрабатывается WndProc) */

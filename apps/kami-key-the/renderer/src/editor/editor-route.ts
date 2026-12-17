@@ -41,7 +41,7 @@ function buildHash(route: EditorRoute): string {
 export function syncRouteToLocation(route: EditorRoute): void {
   const hash = buildHash(route)
   const url = hash || window.location.pathname + window.location.search
-  window.history.replaceState(null, '', url)
+  window.history.replaceState(window.history.state, '', url)
 }
 
 /**
@@ -52,7 +52,7 @@ export function syncRouteToLocation(route: EditorRoute): void {
 export function pushRouteToLocation(route: EditorRoute): void {
   const hash = buildHash(route)
   const url = hash || window.location.pathname + window.location.search
-  window.history.pushState(null, '', url)
+  window.history.pushState({ editorDepth: editorHistoryDepth() + 1 }, '', url)
 }
 
 /** Один шаг «назад»: сначала закрыть категорию пикера, потом — саму клавишу */
@@ -64,4 +64,8 @@ export function stepBack(route: EditorRoute): EditorRoute {
     return EMPTY_ROUTE
   }
   return route
+}
+
+export function editorHistoryDepth(): number {
+  return window.history.state?.editorDepth ?? 0
 }

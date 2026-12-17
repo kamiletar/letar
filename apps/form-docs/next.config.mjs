@@ -1,9 +1,6 @@
 import { createMDX } from 'fumadocs-mdx/next'
 
-// macro: false — фича fumadocs-mdx/macro не используется в form-docs, а её дефолтный
-// include (**/*.ts, **/*.tsx по всему workspace) цепляет обычные TS-файлы вроде
-// libs/glitchtip/src/client/index.ts и падает на `export interface`
-const withMDX = createMDX({ macro: false })
+const withMDX = createMDX({ macro: { include: ['src/lib/source.ts'] } })
 
 /** @type {import('next').NextConfig} */
 const config = {

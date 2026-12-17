@@ -5,6 +5,7 @@
  * Обратный отсчёт 10 секунд, кнопки "Смотреть" и "Отмена".
  */
 
+import { TVPressable } from '@/components/tv/TVPressable'
 import React, { useCallback, useEffect, useRef, useState } from 'react'
 import { Animated, Pressable, StyleSheet, Text, View } from 'react-native'
 
@@ -98,15 +99,15 @@ export function TVNextEpisodeOverlay({
         {/* Кнопки */}
         <View style={styles.buttons}>
           <Animated.View style={{ transform: [{ scale }] }}>
-            <Pressable
+            <TVPressable
               style={styles.playButton}
               onPress={handlePlayNow}
-              hasTVPreferredFocus
+              preferFocus
               onFocus={onFocus}
               onBlur={onBlur}
             >
               <Text style={styles.playButtonText}>▶ Смотреть</Text>
-            </Pressable>
+            </TVPressable>
             <Animated.View style={[styles.buttonFocusBorder, { opacity: focusOpacity }]} pointerEvents="none" />
           </Animated.View>
 

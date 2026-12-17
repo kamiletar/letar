@@ -7,6 +7,7 @@
  * - Информация о приложении
  */
 
+import { TVPressable } from '@/components/tv/TVPressable'
 import type { NativeStackScreenProps } from '@react-navigation/native-stack'
 import React, { useCallback, useEffect, useRef, useState } from 'react'
 import {
@@ -138,14 +139,14 @@ export function TVSettingsScreen({ navigation }: Props): React.JSX.Element {
                 />
                 {error && <Text style={styles.errorText}>{error}</Text>}
                 <View style={styles.editButtons}>
-                  <Pressable
+                  <TVPressable
                     style={focusableStyle([styles.button, styles.buttonPrimary], styles.buttonFocused)}
                     onPress={handleSaveUrl}
                     disabled={isSaving}
-                    hasTVPreferredFocus
+                    preferFocus
                   >
                     <Text style={styles.buttonText}>{isSaving ? 'Сохранение...' : 'Сохранить'}</Text>
-                  </Pressable>
+                  </TVPressable>
                   <Pressable
                     style={focusableStyle([styles.button, styles.buttonSecondary], styles.buttonFocused)}
                     onPress={handleCancelEdit}
@@ -162,13 +163,13 @@ export function TVSettingsScreen({ navigation }: Props): React.JSX.Element {
                   <Text style={styles.settingLabel}>URL сервера</Text>
                   <Text style={styles.settingValue}>{connection?.serverUrl || 'Не подключен'}</Text>
                 </View>
-                <Pressable
+                <TVPressable
                   style={focusableStyle([styles.button, styles.buttonSecondary], styles.buttonFocused)}
                   onPress={handleEditUrl}
-                  hasTVPreferredFocus
+                  preferFocus
                 >
                   <Text style={styles.buttonText}>Изменить</Text>
-                </Pressable>
+                </TVPressable>
               </View>
             )}
 

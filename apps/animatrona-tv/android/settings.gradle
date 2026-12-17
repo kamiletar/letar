@@ -12,7 +12,9 @@ plugins {
 }
 
 extensions.configure(com.facebook.react.ReactSettingsExtension) { ex ->
-    ex.autolinkLibrariesFromCommand()
+    ex.autolinkLibrariesFromCommand(
+        ["node", new File(rootDir.parentFile, "node_modules/react-native/cli.js").absolutePath, "config"]
+    )
 }
 
 rootProject.name = 'AnimatronaTV'

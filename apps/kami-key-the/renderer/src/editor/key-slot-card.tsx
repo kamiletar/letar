@@ -5,17 +5,28 @@
 import { Box, chakra, Flex, IconButton, Text } from '@chakra-ui/react'
 import { LuX } from 'react-icons/lu'
 import { displayChar, toUnicode } from './keyboard-data'
+import { symbolActionName } from './symbol-action-name'
 
 interface KeySlotCardProps {
   title: string
+  pairedChar?: string
+  hintId?: string
+  reservedReason?: string
   accent: 'brand' | 'accent'
   char: string | undefined
   label: string | undefined
+  catalogName?: string
   emptyHint: string
   onRemove: () => void
 }
 
-export function KeySlotCard({ title, accent, char, label, emptyHint, onRemove }: KeySlotCardProps) {
+export function KeySlotCard(
+  { title, pairedChar, hintId, reservedReason, accent, char, label, catalogName, emptyHint, onRemove }:
+    KeySlotCardProps,
+) {
+  const code = char ? toUnicode(char) : undefined
+  const caption = code && label?.trim().toUpperCase() === code ? catalogName : label || catalogName
+  const showCode = code && !caption?.toUpperCase().includes(code)
   const fgToken = `${accent}.fg`
 
   return (
@@ -25,12 +36,20 @@ export function KeySlotCard({ title, accent, char, label, emptyHint, onRemove }:
           {title}
         </Text>
         {char && (
-          <IconButton aria-label="Убрать символ" size="xs" variant="ghost" color="fg.muted" onClick={onRemove}>
+          <IconButton
+            aria-label={'Снять ' + symbolActionName(char) + (pairedChar ? ' и ' + symbolActionName(pairedChar) : '')
+              + ' с ' + title}
+            size="xs"
+            variant="ghost"
+            color="fg.muted"
+            onClick={onRemove}
+          >
             <LuX size={14} />
           </IconButton>
         )}
       </Flex>
 
+      {reservedReason && <Text id={hintId} fontSize="sm" mb="2" color="fg.muted">{reservedReason}</Text>}
       {char
         ? (
           <Flex align="center" gap="3">
@@ -38,19 +57,17 @@ export function KeySlotCard({ title, accent, char, label, emptyHint, onRemove }:
               {displayChar(char)}
             </chakra.span>
             <Box>
-              <Text fontSize="sm" color="fg">
-                {label}
-              </Text>
-              <Text fontSize="xs" color="fg.subtle" fontFamily="mono">
-                {toUnicode(char)}
-              </Text>
+              {caption && <Text fontSize="sm" color="fg">{caption}</Text>}
+              {showCode && <Text fontSize="xs" color="fg.subtle" fontFamily="mono">{code}</Text>}
             </Box>
           </Flex>
         )
         : (
-          <Text color="fg.subtle" fontSize="sm" fontStyle="italic">
-            {emptyHint}
-          </Text>
+          !reservedReason && (
+            <Text id={hintId} color="fg.subtle" fontSize="sm" fontStyle="italic">
+              {emptyHint}
+            </Text>
+          )
         )}
     </Box>
   )

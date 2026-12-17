@@ -16,9 +16,9 @@ interface AppShellProps {
 
 export function AppShell({ titleBar, children }: AppShellProps) {
   return (
-    <Grid h="100vh" templateRows={`${TITLE_BAR_HEIGHT}px 1fr`}>
+    <Grid h="100vh" templateRows={`${TITLE_BAR_HEIGHT}px minmax(0, 1fr)`}>
       {titleBar}
-      <Grid minH="0" overflow="hidden">
+      <Grid minH="0" templateRows="minmax(0, 1fr)" overflow="hidden">
         {children}
       </Grid>
     </Grid>

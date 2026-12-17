@@ -252,49 +252,41 @@ dev-сервера, как можно было бы предположить. `n
 
 ## Agent Mail MCP {#agent-mail}
 
-HTTP MCP-сервер для координации нескольких Claude Code инстансов в монорепо. Обеспечивает обмен сообщениями, резервирование файлов и обнаружение соседних агентов.
+На Windows Letar использует [Agent Mail Rust 0.3.41](https://github.com/Dicklesworthstone/mcp_agent_mail_rust/releases/tag/v0.3.41)
+по прежнему адресу `http://127.0.0.1:8765/mcp`. Сервер слушает только loopback.
+Задача Планировщика Windows `Letar Agent Mail Rust` запускает его при входе и перезапускает
+при сбое. Обёртка задачи опрашивает `/health/readiness` каждые три секунды и
+поддерживает свежесть асинхронной проверки SQLite при простое. Данные хранятся в
+`%LOCALAPPDATA%/Letar/AgentMailRust/mailbox`.
 
-**Upstream:** [github.com/Dicklesworthstone/mcp_agent_mail](https://github.com/Dicklesworthstone/mcp_agent_mail)\
-**Docker образ:** `ghcr.io/dicklesworthstone/mcp_agent_mail:latest`\
-**Compose:** `C:\web\letar\infra\agent-mail\mcp_agent_mail\compose.yaml`
+17 декабря 2026 года сервер запущен с пустой базой проекта `c-web-letar`.
+46 фиксированных имён получили новые токены, записанные в приватную таблицу.
+История, резервы и временные профили остались в остановленном Python-окружении.
 
-### Запуск
+Для существующего имени используй [порядок старта сессии Agent Mail](/.claude/rules/agent-mail.md#старт-сессии).
+Команда `rust_session.py` проверяет токен через `unretire_agent`. Вызовы
+`register_agent` и `macro_start_session` отключены в Rust-сервере, потому что
+повторная регистрация заменяет токен. Для нового имени предусмотрен `create_agent_identity`.
+Поля `send_message.sender_token` и `reply_message.sender_token` принимают актуальный токен.
 
-```bash
-cd C:/web/letar/infra/agent-mail/mcp_agent_mail
-docker compose up -d
-```
+### Откат на Python
 
-Сервер стартует на `http://127.0.0.1:8765`. Данные хранятся в SQLite внутри Docker volume `agent_mail_data`.
+Нативный запуск управляется задачей Планировщика и файлом
+`%LOCALAPPDATA%/Letar/AgentMailRust/rust.enabled`. Для отката останови задачу,
+проверь, что порт свободен, и убери этот признак. Восстанови старые токены из
+`agent-fixed-names-python-backup.md` в каталоге установки. Затем верни политику
+перезапуска и запусти исходные контейнеры по сохранённому файлу
+`python-containers-before.json`. Контейнеры и их SQLite-том сохранены, в том
+числе хранилище архива в слоях контейнеров.
 
-### Обновление
-
-```bash
-cd C:/web/letar/infra/agent-mail/mcp_agent_mail
-docker compose pull && docker compose up -d
-```
-
-### После переустановки сервера / пересоздания volume
-
-При `docker compose down -v` или переустановке хоста SQLite volume уничтожается: все проекты, агенты, сообщения и резервации теряются.
-
-**Что нужно сделать:**
-
-1. Каждый агент при следующем старте сессии вызывает `macro_start_session` — проект и агент создаются заново автоматически.
-2. `human_key: "C:/web/letar"` остаётся стабильным идентификатором — именно по нему проект находится/создаётся.
-3. Все исторические треды (темы, сообщения, inbox прошлых агентов) безвозвратно утеряны — воспринимай как чистый лист.
-
-**Симптом что volume пересоздан:** `macro_start_session` возвращает 403 Forbidden → пробуй ещё раз после перезапуска контейнера (`docker compose up -d`).
-
-### Основные инструменты
-
-| Инструмент               | Описание                                               |
-| ------------------------ | ------------------------------------------------------ |
-| `macro_start_session`    | Регистрация агента при старте сессии                   |
-| `send_message`           | Отправить сообщение другому агенту                     |
-| `fetch_inbox`            | Получить входящие сообщения                            |
-| `list_agents`            | Список всех активных агентов                           |
-| `file_reservation_paths` | Зарезервировать файлы для эксклюзивного редактирования |
+Перед поиском исторических писем проверь `STORAGE_ROOT` каждого старого контейнера
+через `docker inspect`, затем пути его слоя через `docker diff`. У обоих контейнеров
+Windows-значение `C:/Program Files/Git/data/mailbox` на Linux разрешилось в
+`/app/C:/Program Files/Git/data/mailbox`. В этих слоях нашлись более свежие письма,
+чем в архиве общего тома `/data`. Для сверки делай отдельные копии исходников и
+сопоставляй письма с SQLite по проекту, отправителю, теме, времени и телу. Одинаковый
+ID встречался у разных писем, поэтому автоматическая дедупликация по ID здесь
+непригодна.
 
 ---
 

@@ -1,8 +1,7 @@
 /**
  * Вкладки раскладок — переключение, добавление, переименование, экспорт/импорт, удаление
  *
- * Вкладка, совпадающая с `config.activeLayout` (работает сейчас в системе через AltGr+Ё),
- * отмечена зелёной точкой — это может отличаться от выбранной в UI вкладки (`activeIndex`).
+ * Подпись «Активна» относится к сохранённой раскладке. Рамка отмечает выбранную вкладку.
  * Меню «⋯» — только у выбранной вкладки, действия применяются к ней по индексу, не по
  * подразумеваемому activeIndex (баг старой версии: удаление всегда стирало именно activeIndex).
  */
@@ -15,6 +14,7 @@ import type { KeymapConfig } from '../../../src/types'
 interface LayoutTabsProps {
   config: KeymapConfig
   activeIndex: number
+  appliedLayout: string
   onSelect: (index: number) => void
   onAdd: (name: string) => void
   onDelete: (index: number) => void
@@ -25,7 +25,8 @@ interface LayoutTabsProps {
 }
 
 export function LayoutTabs(
-  { config, activeIndex, onSelect, onAdd, onDelete, onRename, onMakeActive, onExport, onImport }: LayoutTabsProps,
+  { config, activeIndex, appliedLayout, onSelect, onAdd, onDelete, onRename, onMakeActive, onExport, onImport }:
+    LayoutTabsProps,
 ) {
   // Диалог переименования
   const [renameOpen, setRenameOpen] = useState(false)
@@ -79,7 +80,7 @@ export function LayoutTabs(
       <Flex gap="1.5" align="center" flexWrap="wrap">
         {config.layouts.map((layout, i) => (
           <Flex key={i} align="center" gap="0.5">
-            <ChakraTooltip.Root open={layout.name === config.activeLayout ? undefined : false} openDelay={300}>
+            <ChakraTooltip.Root open={layout.name === appliedLayout ? undefined : false} openDelay={300}>
               <ChakraTooltip.Trigger asChild>
                 <chakra.button
                   type="button"
@@ -103,8 +104,8 @@ export function LayoutTabs(
                   onClick={() => onSelect(i)}
                   onDoubleClick={() => openRename(i)}
                 >
-                  {layout.name === config.activeLayout && (
-                    <chakra.span w="6px" h="6px" rounded="full" bg="brand.solid" flexShrink={0} />
+                  {layout.name === appliedLayout && (
+                    <chakra.span color="brand.fg" fontSize="xs" flexShrink={0}>Активна</chakra.span>
                   )}
                   {layout.name}
                 </chakra.button>
@@ -194,6 +195,13 @@ export function LayoutTabs(
           }}
         />
       </Flex>
+
+      {config.activeLayout !== appliedLayout && (
+        <Text role="status" mt="2" fontSize="sm" color="fg.muted">
+          {config.layouts.every((layout) => layout.name !== appliedLayout) && `Сейчас активна «${appliedLayout}». `}
+          {`После сохранения будет активна «${config.activeLayout}».`}
+        </Text>
+      )}
 
       {/* Диалог переименования */}
       <Dialog.Root

@@ -24,6 +24,7 @@ import { useVirtualizer } from '@tanstack/react-virtual'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { LuSearch } from 'react-icons/lu'
 import type { SymbolEntry } from '../../../shared/ipc-types'
+import { symbolActionName } from './symbol-action-name'
 import { matchesCategory, SYMBOL_CATEGORIES } from './symbol-categories'
 
 const RECENT_KEY = 'kami-key-the-recent-symbols'
@@ -54,12 +55,17 @@ interface SymbolSearchProps {
   symbols: SymbolEntry[]
   onAssign: (char: string, name: string, slot: 'char' | 'shiftChar') => void
   keyLabel: string
+  blockBase: boolean
+  blockShift: boolean
+  shiftHintId?: string
   /** Активная категория (id из SYMBOL_CATEGORIES), null — «Все». Управляется извне — часть route. */
   category: string | null
   onCategoryChange: (id: string) => void
 }
 
-export function SymbolSearch({ symbols, onAssign, keyLabel, category, onCategoryChange }: SymbolSearchProps) {
+export function SymbolSearch(
+  { symbols, onAssign, keyLabel, blockBase, blockShift, shiftHintId, category, onCategoryChange }: SymbolSearchProps,
+) {
   const [query, setQuery] = useState('')
   const debouncedQuery = useDebounce(query, 300)
   const [results, setResults] = useState<SymbolEntry[]>([])
@@ -140,6 +146,9 @@ export function SymbolSearch({ symbols, onAssign, keyLabel, category, onCategory
   }, [categoryId])
 
   const handleAssign = (entry: SymbolEntry, slot: 'char' | 'shiftChar') => {
+    if (slot === 'char' ? blockBase : blockShift) {
+      return
+    }
     const cp = parseInt(entry.c, 16)
     const ch = String.fromCodePoint(cp)
     pushRecent(entry.c)
@@ -229,6 +238,7 @@ export function SymbolSearch({ symbols, onAssign, keyLabel, category, onCategory
       <InputGroup startElement={<LuSearch size={15} />} flexShrink={0} mb="2">
         <Input
           autoFocus
+          data-editor-search=""
           placeholder="Поиск символа по названию..."
           value={query}
           onChange={(e) => setQuery(e.target.value)}
@@ -269,7 +279,15 @@ export function SymbolSearch({ symbols, onAssign, keyLabel, category, onCategory
       )}
 
       {fullList.length > 0 && (
-        <Box ref={resultsRef} flex="1" minH="0" overflowY="auto" borderWidth="1px" borderColor="border" rounded="l2">
+        <Box
+          ref={resultsRef}
+          flex="1"
+          minH="128px"
+          overflowY="auto"
+          borderWidth="1px"
+          borderColor="border"
+          rounded="l2"
+        >
           <Box position="relative" width="100%" height={`${virtualizer.getTotalSize()}px`}>
             {virtualizer.getVirtualItems().map((virtualRow) => {
               const s = fullList[virtualRow.index]
@@ -297,10 +315,8 @@ export function SymbolSearch({ symbols, onAssign, keyLabel, category, onCategory
                   cursor="grab"
                   draggable
                   onDragStart={(e) => handleDragStart(e, s)}
-                  onMouseEnter={() =>
-                    setHighlightIndex(virtualRow.index)}
-                  onClick={() =>
-                    handleAssign(s, 'char')}
+                  onMouseEnter={() => setHighlightIndex(virtualRow.index)}
+                  onClick={() => handleAssign(s, 'char')}
                 >
                   <Flex align="center" justify="center" w="36px" h="36px" rounded="l1" bg="bg.muted" flexShrink={0}>
                     <chakra.span fontSize="xl" pointerEvents="none">
@@ -328,6 +344,8 @@ export function SymbolSearch({ symbols, onAssign, keyLabel, category, onCategory
                       py="1"
                       rounded="l1"
                       fontSize="xs"
+                      aria-label={'Назначить ' + symbolActionName(ch, s.n) + ' на AltGr + ' + keyLabel}
+                      disabled={blockBase}
                       bg="brand.subtle"
                       color="brand.fg"
                       _hover={{ bg: 'brand.emphasized' }}
@@ -345,6 +363,9 @@ export function SymbolSearch({ symbols, onAssign, keyLabel, category, onCategory
                       py="1"
                       rounded="l1"
                       fontSize="xs"
+                      aria-label={'Назначить ' + symbolActionName(ch, s.n) + ' на AltGr + Shift + ' + keyLabel}
+                      aria-describedby={shiftHintId}
+                      disabled={blockShift}
                       bg="accent.subtle"
                       color="accent.fg"
                       _hover={{ bg: 'accent.emphasized' }}

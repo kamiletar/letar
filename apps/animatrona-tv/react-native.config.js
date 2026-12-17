@@ -6,6 +6,9 @@
  */
 module.exports = {
   dependencies: {
+    // Эти модули подключаются вручную в settings.gradle и MainApplication.
+    '@letar/exoplayer-ass': { platforms: { android: null } },
+    '@letar/exoplayer-sync': { platforms: { android: null } },
     '@react-native-async-storage/async-storage': {},
     'react-native-safe-area-context': {},
   },

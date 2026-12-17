@@ -3,6 +3,8 @@
 Переносимая основа стартера, Nx-проект `letar-nx`, версия `0.5.6`.
 Пресет создаёт самостоятельный workspace через `create-letar`.
 
+Вопросы по Letar Starter можно задать в [чате Letar Family в Telegram](https://t.me/letar_family).
+
 [Порядок unit и E2E-тестирования](src/agents/base.md#обязательные-тесты) входит в общие
 инструкции сгенерированного workspace.
 

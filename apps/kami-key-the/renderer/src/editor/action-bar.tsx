@@ -7,10 +7,15 @@
 
 import { chakra, Flex, IconButton, Kbd, Text } from '@chakra-ui/react'
 import { Tooltip } from '@letar/ui'
+import { useLayoutEffect, useRef } from 'react'
 import { LuCircleCheck, LuRedo2, LuRotateCcw, LuUndo2 } from 'react-icons/lu'
 
+import { EDITOR_TOAST_OFFSET } from '../lib/toaster'
+
 interface ActionBarProps {
+  isActive: boolean
   isDirty: boolean
+  canSave: boolean
   canUndo: boolean
   canRedo: boolean
   onSave: () => void
@@ -19,9 +24,33 @@ interface ActionBarProps {
   onRedo: () => void
 }
 
-export function ActionBar({ isDirty, canUndo, canRedo, onSave, onReset, onUndo, onRedo }: ActionBarProps) {
+export function ActionBar(
+  { isActive, isDirty, canSave, canUndo, canRedo, onSave, onReset, onUndo, onRedo }: ActionBarProps,
+) {
+  const panel = useRef<HTMLDivElement>(null)
+  useLayoutEffect(() => {
+    const bar = panel.current
+    if (!isActive || !bar) {
+      return
+    }
+    const updateOffset = () => {
+      const bottom = window.innerHeight - bar.getBoundingClientRect().top + 8
+      document.body.style.setProperty(EDITOR_TOAST_OFFSET, `${bottom}px`)
+    }
+    updateOffset()
+    const observer = new ResizeObserver(updateOffset)
+    observer.observe(bar)
+    window.addEventListener('resize', updateOffset)
+    return () => {
+      observer.disconnect()
+      window.removeEventListener('resize', updateOffset)
+      document.body.style.removeProperty(EDITOR_TOAST_OFFSET)
+    }
+  }, [isActive])
+
   return (
     <Flex
+      ref={panel}
       align="center"
       wrap="wrap"
       gap="3"
@@ -100,7 +129,7 @@ export function ActionBar({ isDirty, canUndo, canRedo, onSave, onReset, onUndo, 
         flexShrink={0}
         _hover={{ bg: 'brand.emphasized' }}
         _disabled={{ opacity: 0.5, cursor: 'default' }}
-        disabled={!isDirty}
+        disabled={!canSave}
         onClick={onSave}
       >
         Сохранить

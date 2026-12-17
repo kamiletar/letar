@@ -7,6 +7,8 @@ Declarative form components for React with **40+ field types**, powered by [TanS
 
 [Документация на русском](https://github.com/kamiletar/letar/blob/main/libs/forms/README.md)
 
+Ask questions and discuss the library in the [Letar Family Telegram chat](https://t.me/letar_family).
+
 Upgrading from 2.x: [docs/MIGRATION-3.md](./docs/MIGRATION-3.md) (in Russian).
 
 ## Quick Start

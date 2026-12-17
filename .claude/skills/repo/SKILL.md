@@ -1,7 +1,7 @@
 ---
 name: repo
-description: Используй этот скилл, когда нужен аудит или статус монорепо Letar, пробное объединение очередей («как свести задачи без потерь», «можно ли применить старую карту»), проверка битых ссылок в карточках и README очередей, проверка давности обновлений и скана зависимостей, выбор задачи из корневой очереди или проверка зеркала навыков. Подходит для вопросов «что расходится между ветками», «не заняли ли один номер дважды», «почему закрытая задача снова ждёт меня», «что свободно», «с чего продолжать серию», «кто уже взял первый шаг» и «чьи правки мешают синхронизации и как давно». Для вопросов «что забыли влить», «можно ли убрать ветку» и «откуда изменения bun.lock» сверяй коммиты, подмодули и версии.
-allowed-tools: Bash(git grep:*), Bash(git log:*), Bash(git rev-parse:*), Bash(git status:*), Bash(git diff:*), Bash(bun scripts/tasks.mjs:*), Bash(git rev-list:*), Bash(bun scripts/check-task-collisions.mjs:*), Bash(bun scripts/check-all.mjs --only=docs-index-integrity), Bash(bun scripts/sync-agent-skills.ts --check), Bash(git merge-base:*), Bash(git merge-tree:*), Bash(git ls-tree:*), Bash(git hash-object:*), Bash(git show:*), Bash(git worktree list:*), Bash(git ls-files:*), Bash(bun scripts/check-lock-workspace-versions.mjs:*)
+description: Используй этот скилл, когда нужен аудит или статус монорепо Letar, пробное объединение очередей, архивация worktree, сверка перед push, проверка битых ссылок в карточках и README очередей, проверка давности обновлений и скана зависимостей, выбор задачи из корневой очереди или проверка зеркала навыков. Подходит для вопросов «что расходится между ветками», «не заняли ли один номер дважды», «почему закрытая задача снова ждёт меня», «что свободно», «с чего продолжать серию», «кто уже взял первый шаг» и «чьи правки мешают синхронизации и как давно». Для вопросов «что забыли влить», «можно ли убрать ветку» и «откуда изменения bun.lock» сверяй коммиты, подмодули и версии. Применяй также к запросам «продолжи ночные прогоны Qwen» и «проверь временные веса лаборатории». Для вопросов «чем занят диск» и «можно ли зачистить .next» проверь локальные сборки и артефакты Windows.
+allowed-tools: Bash(git grep:*), Bash(git log:*), Bash(git rev-parse:*), Bash(git status:*), Bash(git diff:*), Bash(bun scripts/tasks.mjs:*), Bash(git rev-list:*), Bash(bun scripts/check-task-collisions.mjs:*), Bash(bun scripts/check-all.mjs --only=docs-index-integrity), Bash(bun scripts/sync-agent-skills.ts --check), Bash(git merge-base:*), Bash(git merge-tree:*), Bash(git ls-tree:*), Bash(git hash-object:*), Bash(git show:*), Bash(git worktree list:*), Bash(git for-each-ref:*), Bash(git submodule status:*), Bash(git ls-files:*), Bash(bun scripts/check-lock-workspace-versions.mjs:*)
 ---
 
 # Очередь Letar
@@ -14,6 +14,9 @@ allowed-tools: Bash(git grep:*), Bash(git log:*), Bash(git rev-parse:*), Bash(gi
 - Для общего статуса (по умолчанию), давности зависимостей или ожиданий владельца
   прочитай [Общий отчёт](references/report.md).
 - Для выбора в серии используй раздел ниже. При запросе обоих результатов подпиши их отдельно.
+- Для ночных прогонов Qwen, сравнения NF4 с GGUF Q8 или уборки временных весов
+  прочитай [Ночную лабораторию](references/qwen-night-lab.md). В явно порученной ночной
+  сессии действует условие остановки из этого маршрута.
 - Для выяснения происхождения правок или синхронизации навыка прочитай
   [Проверку зеркала](references/mirror.md). Для отчёта закончи после сверки.
   Поручение завершить другую задачу не даёт разрешения на запись в этой.
@@ -28,7 +31,11 @@ allowed-tools: Bash(git grep:*), Bash(git log:*), Bash(git rev-parse:*), Bash(gi
 Копию собирай только по поручению. Для вопроса о применимости карты ограничься сверкой.
 
 Для поиска невлитых изменений, проверки подмодулей и версий `bun.lock` прочитай
-[Сверку Git](references/git-audit.md).
+[Сверку Git](references/git-audit.md). Перед push проверь весь отправляемый диапазон.
+Для уборки worktree и веток, включая копии с локальными файлами, прочитай
+[Архивацию worktree](references/worktree-archive.md). Запись выполняй по поручению об уборке.
+Для диагностики места на диске, уборки сборок и старых прогонов прочитай
+[Локальную очистку диска Windows](references/local-disk-cleanup.md).
 
 ## Ссылки в очередях
 

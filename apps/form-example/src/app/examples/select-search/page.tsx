@@ -42,7 +42,7 @@ export default function SelectSearchPage() {
           with more than 9 options shows a search field inside the open list — no prop needed. Type{' '}
           <Code>ghbdtn</Code>-style queries in the wrong keyboard layout and it still finds the option. Turn it off with
           {' '}
-          <Code>searchable=&#123;false&#125;</Code>.
+          <Code>searchable=&#123;false&#125;</Code>. Filtering the list keeps your selected value for submission.
         </Text>
       </div>
 

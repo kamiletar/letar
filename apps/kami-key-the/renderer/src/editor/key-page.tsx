@@ -14,6 +14,8 @@ import type { KeyDef } from './keyboard-data'
 
 interface KeyPageProps {
   keyDef: KeyDef
+  reservedBase?: string
+  reservedShift?: string
   mapping: KeyMapping | null
   symbols: SymbolEntry[]
   isDirty: boolean
@@ -27,7 +29,7 @@ interface KeyPageProps {
 
 export function KeyPage({ keyDef, onBack, ...panelProps }: KeyPageProps) {
   return (
-    <Flex direction="column" h="full" gap="4" minH="520px">
+    <Flex direction="column" h="full" gap="4" minH="0">
       <Flex align="center" gap="3">
         <chakra.button
           type="button"

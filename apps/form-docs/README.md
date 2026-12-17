@@ -17,6 +17,10 @@ nx dev form-docs  # порт 3020
 
 **Продакшн:** [forms.letar.best](https://forms.letar.best)
 
+Коллекция MDX объявлена в [src/lib/source.ts](src/lib/source.ts). Webpack обрабатывает её через macro-плагин Fumadocs,
+а параметры подсветки задаются в [source.config.ts](source.config.ts). Статический индекс поиска строится
+на этапе сборки, браузер фильтрует его по языку.
+
 ## Структура
 
 ```
