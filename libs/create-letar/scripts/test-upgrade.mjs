@@ -4,6 +4,7 @@ import { createHash } from 'node:crypto'
 import { once } from 'node:events'
 import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { createServer } from 'node:http'
+import { createRequire } from 'node:module'
 import { join } from 'node:path'
 
 const baseline = '0.0.0-fixture'
@@ -100,6 +101,12 @@ export async function checkUpgrade({ workspace, archive, artifacts, dist, env, d
   rootPackage.devDependencies[plugin] = `file:.letar/packages/letar-nx-${baseline}.tgz`
   rootPackage.config = { customTool: 'keep this setting' }
   save('package.json', rootPackage)
+  const appPackagePath = 'apps/game-library/package.json'
+  const appPackage = json(appPackagePath)
+  save(appPackagePath, {
+    ...appPackage,
+    dependencies: { ...appPackage.dependencies, '@letar/forms': '3.1.1', '@letar/forms-core': '0.31.0' },
+  })
   write('nx.json', previousNx)
   write(agentsPath, previousAgents)
   save(manifestPath, previousManifest())
@@ -140,17 +147,24 @@ export async function checkUpgrade({ workspace, archive, artifacts, dist, env, d
         'prepare-workspace-for-starter-doctor',
         'prepare-workspace-for-end-session',
         'refresh-project-skill-guidance',
+        'update-forms-pin',
       ],
     )
     await run(['install', '--registry', registry + '/'])
     assert.equal(json('node_modules/@letar/nx/package.json').version, targetVersion)
     await run(['install', '--frozen-lockfile', '--registry', registry + '/'])
+    assert.match(nxOutput(...plan), /0\.0\.0-fixture →/)
+    assert.match(nxOutput(...plan), /upgrade-finalize/)
+    nxReject([...finalize, '--checks-passed'], /Выполни миграции Nx/)
+    nx(...runMigrations)
+    assert.deepEqual(json(appPackagePath), appPackage)
+    await run(['install', '--registry', registry + '/'])
+    await run(['install', '--frozen-lockfile', '--registry', registry + '/'])
+    const requireApp = createRequire(join(workspace, appPackagePath))
+    assert.equal(requireApp('@letar/forms/package.json').version, '3.2.1')
+    assert.equal(requireApp('@letar/forms-core/package.json').version, '0.33.0')
   })
 
-  assert.match(nxOutput(...plan), /0\.0\.0-fixture →/)
-  assert.match(nxOutput(...plan), /upgrade-finalize/)
-  nxReject([...finalize, '--checks-passed'], /Выполни миграции Nx/)
-  nx(...runMigrations)
   assert.equal(read(agentsPath), targetAgents)
   assert.match(read(upgradeSkills[0]), /files-workspace\/update-starter\/SKILL\.md/)
   assert.equal(read(upgradeSkills[0]), read(upgradeSkills[1]))

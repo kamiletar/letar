@@ -78,6 +78,7 @@ function applyUpgrade(from: string, target: string) {
     bun('install')
     nx('g', `${plugin}:upgrade-plan`, '--no-interactive')
     nx('migrate', `--run-migrations=${updatePlanPath}`, '--agentic=false', '--create-commits=false', '--skip-install')
+    bun('install')
     if (workspacePackage().scripts?.generate) { bun('run', 'generate') }
     bun('run', 'check')
     nx('g', `${plugin}:upgrade-finalize`, '--checks-passed', '--no-interactive')
