@@ -1,0 +1,22 @@
+services:
+  honey-readings-preview:
+    image: nginx:1.28-alpine
+    restart: unless-stopped
+    volumes:
+      - ${HONEY_PREVIEW_RELEASE:-/home/deploy/honey-readings-preview/current}/site:/usr/share/nginx/html:ro
+      - ${HONEY_PREVIEW_RELEASE:-/home/deploy/honey-readings-preview/current}/htpasswd:/etc/nginx/preview.htpasswd:ro
+      - ./nginx.conf:/etc/nginx/conf.d/default.conf:ro
+    labels:
+      traefik.enable: 'true'
+      traefik.docker.network: kami-network
+      traefik.http.routers.honey-readings-preview.rule: 'Host(`honey-readings-preview.letar.best`)'
+      traefik.http.routers.honey-readings-preview.entrypoints: websecure
+      traefik.http.routers.honey-readings-preview.tls: 'true'
+      traefik.http.routers.honey-readings-preview.tls.certresolver: dns
+      traefik.http.services.honey-readings-preview.loadbalancer.server.port: '8080'
+    networks:
+      - kami-network
+
+networks:
+  kami-network:
+    external: true
