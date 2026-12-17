@@ -5,7 +5,10 @@ services:
     volumes:
       - ${HONEY_PREVIEW_RELEASE:-/home/deploy/honey-readings-preview/current}/site:/usr/share/nginx/html:ro
       - ${HONEY_PREVIEW_RELEASE:-/home/deploy/honey-readings-preview/current}/htpasswd:/etc/nginx/preview.htpasswd:ro
-      - ./nginx.conf:/etc/nginx/conf.d/default.conf:ro
+      - ${HONEY_PREVIEW_RELEASE:-/home/deploy/honey-readings-preview/current}/media-key.conf:/etc/nginx/preview-media-key.conf:ro
+      - ./nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./preview.conf:/etc/nginx/conf.d/preview.conf:ro
+      - ./media.js:/etc/nginx/media.js:ro
     labels:
       traefik.enable: 'true'
       traefik.docker.network: kami-network
