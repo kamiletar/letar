@@ -67,3 +67,6 @@
 [submodule "apps/blog"]
 	path = apps/blog
 	url = git@github.com:kamiletar/letar-private-blog.git
+[submodule "apps/greenway"]
+	path = apps/greenway
+	url = git@github.com:YAZATA3D/letar-private-greenway.git
