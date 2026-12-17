@@ -106,6 +106,10 @@ export function PsychologistAccessPreview({ onLinked, onPreview }: {
         closeOnInteractOutside={!submitting}
         initialFocusEl={() => cancel.current}
         finalFocusEl={() => focusEmail.current ? emailInput.current : initiator.current ?? trigger.current}
+        onExitComplete={() => {
+          // При быстром закрытии диалог может не успеть перехватить фокус.
+          if (focusEmail.current) { emailInput.current?.focus({ preventScroll: true }) }
+        }}
       >
         <Portal>
           <Dialog.Backdrop />

@@ -542,7 +542,7 @@
     },
     "apps/archetest": {
       "name": "@letar/archetest",
-      "version": "0.48.2",
+      "version": "0.48.3",
       "dependencies": {
         "@letar/email-auth": "0.1.0",
         "@letar/env-load": "workspace:*",

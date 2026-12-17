@@ -1,5 +1,5 @@
 import { ChakraProvider, defaultSystem } from '@chakra-ui/react'
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { NextIntlClientProvider } from 'next-intl'
 import type { ReactNode } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -81,6 +81,31 @@ describe('предпросмотр доступа психолога', () => {
     expect(await screen.findByText('Access revoked.')).toBeVisible()
     expect(screen.queryByRole('button', { name: messages.settings.revoke })).not.toBeInTheDocument()
     await waitFor(() => expect(screen.getByRole('heading', { name: messages.settings.myPsychologist })).toHaveFocus())
+  })
+
+  it('возвращает фокус в email при редактировании до установки начального фокуса диалога', async () => {
+    vi.useFakeTimers({ toFake: ['requestAnimationFrame', 'cancelAnimationFrame'] })
+    try {
+      const messages = renderEntry('en', false)
+      const email = screen.getByRole('textbox', { name: messages.settings.psychologistEmail })
+      const trigger = screen.getByRole('button', { name: messages.settings.link })
+      fireEvent.change(email, { target: { value: 'preview@example.test' } })
+      trigger.focus()
+      fireEvent.click(trigger)
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(16)
+      })
+      const dialog = within(screen.getByRole('dialog'))
+      expect(dialog.getByRole('button', { name: messages.settings.cancel })).not.toHaveFocus()
+
+      fireEvent.click(dialog.getByRole('button', { name: 'Edit' }))
+      await act(async () => {
+        await vi.runAllTimersAsync()
+      })
+      expect(email).toHaveFocus()
+    } finally {
+      vi.useRealTimers()
+    }
   })
 
   it.each([['ru', false], ['en', true]] as const)('%s: показывает один объём, отменяет и редактирует адрес', async (
