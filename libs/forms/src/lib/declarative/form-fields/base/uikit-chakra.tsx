@@ -13,11 +13,12 @@ import {
   Select as ChakraSelect,
   Spinner,
   Text,
+  useFieldContext,
 } from '@chakra-ui/react'
 import { getOptionText, groupOptions } from '@letar/forms-core/uikit'
 import type { UIKitCorePrimitives, UIKitExtendedPrimitives, UIKitTone } from '@letar/forms-core/uikit'
 import type { ReactElement, ReactNode } from 'react'
-import { useEffect, useId, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { FieldError } from './field-error'
 import { FieldLabel } from './field-label'
 import { FieldTooltip } from './field-tooltip'
@@ -177,7 +178,22 @@ export const chakraUIKit: ChakraUIKit = {
   }): ReactElement {
     // Управляемое открытие: поле закрывает список перед окном приложения (`controlRef.close`)
     const [open, setOpen] = useState(false)
+    const [insideNativeDialog, setInsideNativeDialog] = useState(false)
     const triggerRef = useRef<HTMLButtonElement | null>(null)
+    const nativeSelectRef = useRef<HTMLSelectElement | null>(null)
+    const [initialNativeValue] = useState(value ?? '')
+    // Текущее значение синхронизируем отдельно, чтобы нативный reset восстанавливал исходное.
+    useLayoutEffect(() => {
+      const nativeSelect = nativeSelectRef.current
+      if (nativeSelect && nativeSelect.value !== (value ?? '')) {
+        nativeSelect.value = value ?? ''
+      }
+    }, [options, value])
+    const setTrigger = useCallback((node: HTMLButtonElement | null) => {
+      triggerRef.current = node
+      setInsideNativeDialog(!!node?.closest('dialog'))
+    }, [])
+    const field = useFieldContext()
     const highlightedRef = useRef<string | null>(null)
     const hintId = useId()
     const listId = useId()
@@ -303,9 +319,11 @@ export const chakraUIKit: ChakraUIKit = {
         value={selected}
         onValueChange={(details) => onValueChange(details.value[0] as string | undefined)}
         onInteractOutside={onBlur}
+        name={rest['data-field-name']}
         disabled={disabled}
         readOnly={readOnly}
         open={open}
+        positioning={insideNativeDialog ? { strategy: 'fixed', hideWhenDetached: true } : undefined}
         // С полем поиска фокус остаётся в нём: listbox переезжает с Content на `Select.List`
         composite={search ? false : undefined}
         onOpenChange={(details) => setOpen(details.open)}
@@ -314,23 +332,39 @@ export const chakraUIKit: ChakraUIKit = {
         }}
         data-field-name={rest['data-field-name']}
       >
-        <ChakraSelect.HiddenSelect />
+        <ChakraSelect.Context>
+          {(select) => (
+            // Поиск фильтрует пункты списка, но не должен удалять выбранный пункт из FormData.
+            <select {...select.getHiddenSelectProps()} ref={nativeSelectRef} defaultValue={initialNativeValue}>
+              {!hasEmptyOption && <option value="" disabled />}
+              {options.map((option) => (
+                <option key={option.value} value={option.value} disabled={option.disabled || option.pending}>
+                  {getOptionText(option)}
+                </option>
+              ))}
+            </select>
+          )}
+        </ChakraSelect.Context>
         {label && (
           <ChakraSelect.Label>
             <HStack gap={1}>{label}</HStack>
           </ChakraSelect.Label>
         )}
-        <ChakraSelect.Control>
+        <ChakraSelect.Control
+          onBlur={(event) => {
+            if (!open && !event.currentTarget.contains(event.relatedTarget)) {
+              onBlur?.()
+            }
+          }}
+        >
           <ChakraSelect.Trigger
-            ref={triggerRef}
+            ref={setTrigger}
             pe={controlActions ? (clearable ? '5.5rem' : '4rem') : undefined}
             // Выбранное значение ждёт сервера (§16.7): подпись уже новая, спиннер рядом
             aria-busy={selectedOption?.pending ? true : undefined}
             aria-keyshortcuts={onEditHotkey ? 'F2' : undefined}
-            aria-describedby={[onEditHotkey && editHotkeyHint ? hintId : undefined, describedBy].filter(Boolean).join(
-              ' ',
-            )
-              || undefined}
+            aria-describedby={[field?.ariaDescribedby, onEditHotkey && editHotkeyHint ? hintId : undefined, describedBy]
+              .filter(Boolean).join(' ') || undefined}
             onKeyDown={onEditHotkey
               ? (event) => {
                 // Закрытый список: F2 правит выбранное значение
@@ -363,7 +397,8 @@ export const chakraUIKit: ChakraUIKit = {
           </ChakraSelect.IndicatorGroup>
         </ChakraSelect.Control>
         {onEditHotkey && editHotkeyHint && <Box id={hintId} srOnly>{editHotkeyHint}</Box>}
-        <Portal>
+        {/* Список нативного модального окна должен оставаться в его верхнем слое. */}
+        <Portal disabled={insideNativeDialog}>
           <ChakraSelect.Positioner>
             <ChakraSelect.Content
               // Роль dialog (composite: false) получает имя от метки; без метки — своё
