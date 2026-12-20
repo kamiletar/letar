@@ -1,5 +1,5 @@
 'use client'
-import { Box, Grid, Text, VStack, Wrap } from '@chakra-ui/react'
+import { Box, Grid, NativeSelect, Text, VStack, Wrap } from '@chakra-ui/react'
 import { useTranslations } from 'next-intl'
 import { useState } from 'react'
 import { getScaleDisplayCode, getScaleName, type PersonalityTypeCode as Code } from '../_data/personality-types'
@@ -28,6 +28,7 @@ function Chart({ mine, other, host, name, triads, focus, insights, onSelect }: D
     triads ? 'both' : highlighted.some((c) => !axes('character').includes(c)) ? 'all' : 'character'
   )
   const [picked, pick] = useState<Code | undefined>(() => highlighted.find((c) => axes(mode).includes(c)))
+  const fullRadar = mode === 'all'
   const codes = axes(mode)
   const groups = mode === 'both' ? [light, dark] : [codes]
   const label = (c: Code) => getScaleDisplayCode(c, { triadAlias: triads })
@@ -46,7 +47,10 @@ function Chart({ mine, other, host, name, triads, focus, insights, onSelect }: D
   const delta = (c: Code) => Math.abs((value(mine, c) ?? NaN) - (value(other, c) ?? NaN))
   const common = codes.filter((c) => Number.isFinite(delta(c))).sort((a, b) => delta(b) - delta(a))
   const active = picked && codes.includes(picked) ? picked : common[0] ?? codes[0]
-  const related = insights?.filter((item) => item.left.code === active || item.right.code === active) ?? []
+  const related =
+    insights?.filter((item) =>
+      [item.left, item.right, item.extraLeft, item.extraRight].some((point) => point?.code === active)
+    ) ?? []
   const linked = focus && related.includes(focus) ? focus : related[0]
   const options: Mode[] = triads ? ['both', 'light', 'dark'] : ['character', 'all']
   const labels = {
@@ -64,8 +68,8 @@ function Chart({ mine, other, host, name, triads, focus, insights, onSelect }: D
     color: 'orange.fg',
   }]
   return (
-    <VStack align="stretch" gap="3" minW="0" borderWidth="1px" borderRadius="2xl" p={{ base: 3, md: 5 }}>
-      <Title>{title}</Title>
+    <VStack align="stretch" gap="4" minW="0" borderWidth="1px" borderRadius="2xl" p={{ base: 3, md: 5 }}>
+      <Title level={3}>{title}</Title>
       <Wrap role="group" aria-label={title} gap="1">
         {options.map((m) => (
           <Choice
@@ -83,8 +87,21 @@ function Chart({ mine, other, host, name, triads, focus, insights, onSelect }: D
         ))}
       </Wrap>
       <Wrap justify="center" gap="4" fontSize="sm" fontWeight="semibold">
-        {people.map((p, i) => <Text key={i} color={p.color}>{i ? '■ ┄' : '● ━'} {p.who}</Text>)}
+        {people.map((p, i) => <Text key={i} color={p.color} overflowWrap="anywhere">{i ? '■ ┄' : '● ━'} {p.who}</Text>)}
       </Wrap>
+      {fullRadar && (
+        <Box asChild>
+          <label>
+            <Text as="span" fontSize="sm" fontWeight="medium">{tr('Шкала радара', 'Radar scale')}</Text>
+            <NativeSelect.Root mt="1">
+              <NativeSelect.Field minH="44px" value={active} onChange={(e) => pick(e.target.value as Code)}>
+                {codes.map((c) => <option key={c} value={c}>{label(c)} · {full(c)}</option>)}
+              </NativeSelect.Field>
+              <NativeSelect.Indicator />
+            </NativeSelect.Root>
+          </label>
+        </Box>
+      )}
       <Box maxW="400px" mx="auto" w="full">
         <svg viewBox="0 0 360 360" width="100%" role="group" aria-label={title}>
           <g stroke="currentColor" fill="none" opacity=".21">
@@ -153,8 +170,33 @@ function Chart({ mine, other, host, name, triads, focus, insights, onSelect }: D
               </g>
             </Box>
           ))}
-          {codes.map((c) => {
+          {(fullRadar ? [active] : codes).map((c) => {
             const { x, y } = at(c, 116)
+            const mark = (
+              <>
+                <rect
+                  x={x - 21}
+                  y={y - 17}
+                  width="42"
+                  height="34"
+                  rx="9"
+                  fill="currentColor"
+                  opacity={c === active ? .2 : highlighted.includes(c) ? .11 : 0}
+                />
+                <text
+                  x={x}
+                  y={y + 5}
+                  textAnchor="middle"
+                  fontWeight={active === c ? 800 : 550}
+                  fontSize="16"
+                  fill="currentColor"
+                >
+                  {label(c)}
+                </text>
+              </>
+            )
+            // На полном радаре шкалы выбираются через список, чтобы области нажатия не пересекались.
+            if (fullRadar) { return <g key={c} aria-hidden="true">{mark}</g> }
             return (
               <g
                 key={c}
@@ -184,31 +226,13 @@ function Chart({ mine, other, host, name, triads, focus, insights, onSelect }: D
                   }
                 }}
               >
-                <rect
-                  x={x - 21}
-                  y={y - 15}
-                  width="42"
-                  height="30"
-                  rx="9"
-                  fill="currentColor"
-                  opacity={c === active ? .2 : highlighted.includes(c) ? .11 : 0}
-                />
-                <text
-                  x={x}
-                  y={y + 5}
-                  textAnchor="middle"
-                  fontWeight={active === c ? 800 : 550}
-                  fontSize={mode === 'all' ? 13 : 16}
-                  fill="currentColor"
-                >
-                  {label(c)}
-                </text>
+                {mark}
               </g>
             )
           })}
         </svg>
       </Box>
-      <Box aria-live="polite" bg="bg.subtle" p="4" borderRadius="xl">
+      <Box aria-live="polite" bg="bg.subtle" p="4" borderRadius="xl" overflowWrap="anywhere">
         <Text fontWeight="bold">{label(active)} · {full(active)}</Text>
         <Text my="1">{you} {fmt(mine, active)} · {name} {fmt(other, active)}</Text>
         <Text fontSize="sm">{t(getProfileDefinitionKey(active))}</Text>
@@ -249,7 +273,15 @@ function Chart({ mine, other, host, name, triads, focus, insights, onSelect }: D
       )}
       <details>
         <summary>{tr('Все значения', 'All values')} · {codes.length}</summary>
-        <table style={{ width: '100%', fontSize: '0.9rem', textAlign: 'left', tableLayout: 'fixed' }}>
+        <table
+          style={{
+            width: '100%',
+            fontSize: '0.9rem',
+            textAlign: 'start',
+            tableLayout: 'fixed',
+            overflowWrap: 'anywhere',
+          }}
+        >
           <thead>
             <tr>
               <th style={{ width: '54%' }}>{title}</th>
@@ -260,7 +292,9 @@ function Chart({ mine, other, host, name, triads, focus, insights, onSelect }: D
           <tbody>
             {codes.map((c) => (
               <tr key={c}>
-                <th scope="row" style={{ fontWeight: 400, paddingBlock: 6 }}>{label(c)} · {full(c)}</th>
+                <th scope="row" style={{ fontWeight: 400, paddingBlock: 6, paddingInlineEnd: 8 }}>
+                  {label(c)} · {full(c)}
+                </th>
                 <td>{fmt(mine, c)}</td>
                 <td>{fmt(other, c)}</td>
               </tr>
@@ -274,19 +308,19 @@ function Chart({ mine, other, host, name, triads, focus, insights, onSelect }: D
 export function Charts(data: Data) {
   const { tr } = useCopy()
   return (
-    <VStack gap="3" align="stretch" id="charts" tabIndex={-1} scrollMarginTop="24">
+    <VStack gap="4" align="stretch" id="charts" tabIndex={-1} scrollMarginTop="24">
       <Title>{tr('Ваши профили', 'Your profiles')}</Title>
-      <Text>
+      <Text maxW="70ch">
         {tr(
-          'Нажмите на подпись оси или перейдите к ней стрелками, чтобы увидеть оба балла. Чем дальше точка от центра, тем выше результат по шкале. Баллы описывают ваши ответы. По ним нельзя поставить диагноз или предсказать отношения.',
-          'Click an axis label or use arrow keys to compare scores. A point farther from the centre indicates a higher score. Scores describe your answers. They cannot diagnose anyone or predict a relationship.',
+          'Выберите ось на графике или шкалу из списка в полном профиле. Чем дальше точка от центра, тем выше балл. Баллы описывают ваши ответы и не предсказывают отношения.',
+          'Pick an axis on the chart or choose a scale from the full profile list. A point farther from the centre means a higher score. Scores describe your answers and cannot predict a relationship.',
         )}
       </Text>
-      <Grid templateColumns={{ base: 'minmax(0,1fr)', md: 'repeat(2,minmax(0,1fr))' }} gap="4" alignItems="start">
+      <Grid templateColumns={{ base: 'minmax(0,1fr)', lg: 'repeat(2,minmax(0,1fr))' }} gap="5" alignItems="start">
         <Chart {...data} triads={false} />
         <Chart {...data} triads />
       </Grid>
-      <Text color="fg.muted" fontSize="sm">
+      <Text color="fg.muted" fontSize="sm" maxW="70ch">
         {tr(
           'ANT на радаре и PSY в тёмной триаде — один показатель. NAR тоже повторяется. SAD и MAS видны в полном профиле.',
           'ANT on the radar and PSY in the dark triad share one score. NAR also appears twice. See SAD and MAS in the full profile.',

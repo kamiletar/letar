@@ -30,10 +30,11 @@ export function Choice(props: ButtonProps) {
     />
   )
 }
-export function Title({ children }: { children: ReactNode }) {
+export function Title({ children, level = 2 }: { children: ReactNode; level?: 2 | 3 }) {
+  const Tag = level === 2 ? 'h2' : 'h3'
   return (
     <Heading asChild fontFamily="Georgia, serif" fontWeight="normal" size="2xl" lineHeight="short">
-      <h2>{children}</h2>
+      <Tag>{children}</Tag>
     </Heading>
   )
 }

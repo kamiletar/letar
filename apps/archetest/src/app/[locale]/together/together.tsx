@@ -480,13 +480,14 @@ export function Together() {
           align="stretch"
           gap="5"
         >
-          <Wrap align="center" justify="space-between" mb="4">
+          <Wrap align="center" justify="space-between">
             <Choice disabled={busy} onClick={back}>{tr('Все контакты', 'All contacts')}</Choice>
-            <Text fontSize="sm">
-              {profiles
-                ? <>{room.name || room.report.code}{!live && <>· {tr('до', 'until')} {date(room.expires)}</>}</>
-                : <>{contexts[room.report.kind].label} · {tr('до', 'until')} {date(room.expires)}</>}
-            </Text>
+            {!live && (
+              <Text fontSize="sm" color="fg.muted">
+                {!profiles && <>{contexts[room.report.kind].label} ·</>}
+                {tr('До', 'Until')} {date(room.expires)}
+              </Text>
+            )}
           </Wrap>
           {room.paired && !live && room.report.kind !== 'work' && (
             <Box bg="bg.subtle" p="4" borderRadius="xl">

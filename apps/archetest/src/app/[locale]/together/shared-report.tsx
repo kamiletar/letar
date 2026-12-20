@@ -18,10 +18,26 @@ export function SharedReport({ kind, ...profiles }: Profiles & { kind: Kind }) {
   const { tr } = useCopy()
   const [context, choose] = useState(kind)
   return (
-    <VStack align="stretch" gap="5">
-      <Text asChild fontFamily="Georgia, serif" fontSize={{ base: '3xl', md: '5xl' }} lineHeight="short">
-        <h1>{tr('Ваша совместимость', 'Your compatibility')}</h1>
-      </Text>
+    <VStack align="stretch" gap={{ base: '6', md: '8' }}>
+      <Grid gap="3" alignItems="end" templateColumns={{ base: 'minmax(0,1fr)', md: 'minmax(0,1fr) auto' }}>
+        <Box minW="0">
+          <Text asChild fontFamily="Georgia, serif" fontSize={{ base: '3xl', md: '5xl' }} lineHeight="short">
+            <h1>{tr('Ваша совместимость', 'Your compatibility')}</h1>
+          </Text>
+          <Text mt="1.5" overflowWrap="anywhere" color="fg.muted" fontWeight="semibold">
+            {tr('Вы и ', 'You and ')}
+            {profiles.name}
+          </Text>
+        </Box>
+        {(profiles.mine.length > 0 || profiles.other.length > 0) && (
+          <Choice
+            justifySelf="start"
+            onClick={() => goTo('charts')}
+          >
+            {tr('Радар и триады', 'Radar and triads')} ↓
+          </Choice>
+        )}
+      </Grid>
       <ContextPicker kind={context} choose={choose} preview />
       <ReportBody key={context} kind={context} {...profiles} />
     </VStack>
@@ -126,33 +142,33 @@ function ReportBody({ kind, ...profiles }: Profiles & { kind: Kind }) {
     <>
       {active
         ? (
-          <VStack id="interaction" tabIndex={-1} align="stretch" gap="4" scrollMarginTop="24">
-            <Box borderTopWidth="1px" pt="5" aria-live="polite">
+          <VStack id="interaction" tabIndex={-1} align="stretch" gap={{ base: '5', md: '6' }} scrollMarginTop="24">
+            <Box borderTopWidth="1px" pt={{ base: '5', md: '6' }} aria-live="polite">
               <Text color="teal.fg" fontWeight="medium" fontSize="sm">
                 {relation(active)} · {active.left.code} × {active.right.code}
               </Text>
               <Title>{active.title}</Title>
-              <Text mt="3" maxW="76ch">
+              <Text mt="3" maxW="70ch">
                 <strong>{tr('Что помогает. ', 'What helps. ')}</strong>
                 {active.plus}
               </Text>
-              <Text mt="2" maxW="76ch">
+              <Text mt="3" maxW="70ch">
                 <strong>{tr('Где можно застрять. ', 'Where things may stall. ')}</strong>
                 {active.risk}
               </Text>
             </Box>
             {active.mine === active.theirs
               ? (
-                <Box bg="teal.subtle" rounded="xl" p="4">
+                <Box bg="teal.subtle" rounded="xl" p={{ base: '4', md: '5' }}>
                   <Text fontWeight="bold">{tr('Каждому из вас', 'For both of you')}</Text>
-                  <Text>{active.mine}</Text>
+                  <Text mt="2" maxW="70ch">{active.mine}</Text>
                 </Box>
               )
               : <Duo first={active.mine} second={active.theirs} name={name} host={host} />}
 
-            <Box borderInlineStartWidth="3px" borderColor="teal.muted" ps="4">
+            <Box borderInlineStartWidth="3px" borderColor="teal.muted" ps="4" maxW="70ch">
               <Text fontWeight="semibold">{tr('Попробуйте вместе', 'Try together')}</Text>
-              <Text>{active.example}</Text>
+              <Text mt="1">{active.example}</Text>
               <Text mt="2">
                 <strong>{tr('Что может помешать. ', 'What may backfire. ')}</strong>
                 {pitfalls[kind][active.theme][lang === 'ru' ? 0 : 1]}
@@ -162,7 +178,7 @@ function ReportBody({ kind, ...profiles }: Profiles & { kind: Kind }) {
                 <Text mt="2">{recovery[active.theme][lang === 'ru' ? 0 : 1]}</Text>
               </details>
             </Box>
-            <Box fontSize="sm">
+            <Box borderTopWidth="1px" pt="4" fontSize="sm" overflowWrap="anywhere">
               <Text fontWeight="semibold" mb="1">{tr('На чём основан разбор', 'Behind this suggestion')}</Text>
               <Text color={host ? 'teal.fg' : 'orange.fg'}>
                 {tr('Вы', 'You')} · {source(active.left)}
@@ -183,26 +199,28 @@ function ReportBody({ kind, ...profiles }: Profiles & { kind: Kind }) {
                     )
                   )}
               </details>
-              <Text my="2" color="fg.muted">
+              <Text mt="3" color="fg.muted" maxW="70ch">
                 {tr(
                   'Это возможная ситуация по результатам теста. У вас она может проявляться иначе.',
                   'This is a possible pattern based on your scores. Your experience may differ.',
                 )}
               </Text>
-              <Choice
-                fontSize="sm"
-                onClick={() => {
-                  target((prev) => ({ id: insightId(active), revision: prev.revision + 1 }))
-                  goTo('charts')
-                }}
-              >
-                {tr('Показать на графиках', 'Show on charts')} ↓
-              </Choice>
-              {more.length > 0 && (
-                <Choice variant="plain" fontSize="sm" onClick={() => goTo('situations')}>
-                  {tr('Другие ситуации', 'More situations')} ↓
+              <Box display="flex" flexWrap="wrap" gap="2" mt="3">
+                <Choice
+                  fontSize="sm"
+                  onClick={() => {
+                    target((prev) => ({ id: insightId(active), revision: prev.revision + 1 }))
+                    goTo('charts')
+                  }}
+                >
+                  {tr('Показать эти шкалы', 'Show these scales')} ↓
                 </Choice>
-              )}
+                {more.length > 0 && (
+                  <Choice variant="plain" fontSize="sm" onClick={() => goTo('situations')}>
+                    {tr('Другие ситуации', 'More situations')} ↓
+                  </Choice>
+                )}
+              </Box>
             </Box>
           </VStack>
         )
@@ -268,14 +286,14 @@ function ReportBody({ kind, ...profiles }: Profiles & { kind: Kind }) {
       {states.length > 0 && (
         <Box>
           <Text fontWeight="semibold">{tr('Состояния могут меняться', 'States can change')}</Text>
-          <Text fontSize="sm" color="fg.muted">
+          <Text fontSize="sm" color="fg.muted" maxW="70ch">
             {tr(
               'Эти показатели описывают отдельный период и не участвуют в подборе советов.',
               'These scores reflect a particular period and are excluded from advice.',
             )}
           </Text>
           {states.map((code) => (
-            <Text key={code} fontSize="sm">
+            <Text key={code} fontSize="sm" overflowWrap="anywhere">
               {getScaleName(code, { audience: 'user' }, lang === 'ru')} · {tr('Вы', 'You')} {score(mine, code)} · {name}
               {' '}
               {score(other, code)}
