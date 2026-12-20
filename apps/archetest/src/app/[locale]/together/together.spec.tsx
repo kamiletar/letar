@@ -26,7 +26,6 @@ it('показывает тему до согласия и повторно об
     rooms: [],
     contacts: [],
     requests: [],
-    traits: [],
     invitation: { kind: 'work', expires: Date.now() + 100000 },
   })
   render(
@@ -37,7 +36,7 @@ it('показывает тему до согласия и повторно об
     </ChakraProvider>,
   )
   expect(await screen.findByText('Вас пригласили · Коллеги')).toBeTruthy()
-  expect(screen.getByText(/Радары и триады доступны при взаимном обмене профилями/)).toBeTruthy()
+  expect(screen.getByText(/Доступ к профилям можно открыть после присоединения/)).toBeTruthy()
   expect(location.hash).toBe('')
   fireEvent.click(screen.getByRole('button', { name: 'Отказаться' }))
   expect(sessionStorage.getItem('archetest:together:invite')).toBeNull()

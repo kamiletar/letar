@@ -1,9 +1,7 @@
 'use client'
 
 import { Box, Text, Wrap } from '@chakra-ui/react'
-import { Charts } from './charts'
-import type { Interaction } from './interview'
-import { ProfileScenarios } from './profile-scenarios'
+import type { Interaction } from './room.action'
 import { Choice, Title, useCopy } from './ui'
 
 export function WorkProfiles({ room, busy, move, openFriend }: Interaction & { openFriend: () => void }) {
@@ -12,21 +10,15 @@ export function WorkProfiles({ room, busy, move, openFriend }: Interaction & { o
   const mine = room.host ? 'a' : 'b'
   const waiting = state === mine
   const incoming = !!state && state !== 'live' && !waiting
-  const name = room.name || tr('Коллега', 'Your colleague')
   const scores = room.workScores
   return (
     <>
       <Box bg="bg.subtle" borderRadius="xl" p={{ base: 4, md: 5 }}>
-        <Title>{tr('Радары и триады', 'Radar and triads')}</Title>
+        <Title>{tr('Обмен профилями', 'Profile sharing')}</Title>
         {scores
           ? (
             <>
-              <Text my="2">
-                {tr(
-                  'Сопоставьте тестовые шкалы и обсудите, что из этого заметно в работе.',
-                  'Compare test scores and discuss which patterns you recognise at work.',
-                )}
-              </Text>
+              <Text my="2">{tr('Профили открыты друг другу.', 'Profiles are shared.')}</Text>
               <Wrap>
                 {room.friendshipId && (
                   <Choice disabled={busy} onClick={openFriend}>
@@ -83,26 +75,6 @@ export function WorkProfiles({ room, busy, move, openFriend }: Interaction & { o
             </>
           )}
       </Box>
-      {scores && (
-        <>
-          {scores.mine.scores.length || scores.other.scores.length
-            ? <Charts mine={scores.mine.scores} other={scores.other.scores} name={name} host={room.host} />
-            : (
-              <Text color="fg.muted">
-                {tr(
-                  'Пока не хватает ответов для графиков. Они появятся здесь после прохождения теста.',
-                  'There aren’t enough answers for charts yet. They will appear here after the test.',
-                )}
-              </Text>
-            )}
-          <ProfileScenarios
-            first={scores.mine.traits[0]}
-            second={scores.other.traits[0]}
-            name={name}
-            host={room.host}
-          />
-        </>
-      )}
     </>
   )
 }

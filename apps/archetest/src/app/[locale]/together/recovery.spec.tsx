@@ -44,7 +44,6 @@ async function start() {
   vi.mocked(roomAction).mockResolvedValueOnce({
     status: 'list',
     viewerId: 'viewer',
-    traits: [],
     rooms: [role],
     contacts: [{ name: '', roles: [role] }],
     requests: [],
@@ -52,22 +51,19 @@ async function start() {
   }).mockResolvedValueOnce(room)
   render(wrap(<Together />))
   fireEvent.click(await screen.findByRole('button', { name: 'Коллега' }))
-  fireEvent.click(await screen.findByRole('button', { name: 'Перейти к вопросам' }))
-  const option = document.querySelector('button[aria-pressed]')!
-  fireEvent.click(option)
-  click('Дальше')
-  expect(screen.getByText(/2 \/ 11/)).toBeTruthy()
+  expect(await screen.findByRole('button', { name: 'Предложить обмен профилями' })).toBeTruthy()
+  expect(screen.queryByText('Перейти к вопросам')).toBeNull()
 }
 
 it.each(['same', 'logout', 'account', 'closed', 'role', 'withdraw'] as const)(
-  'при обрыве проверяет доступ перед возвратом черновика — %s',
+  'при обрыве проверяет доступ перед возвратом отчёта — %s',
   async (mode) => {
     await start()
     const api = vi.mocked(roomAction)
     api.mockRejectedValueOnce(new Error('offline'))
     fireEvent(document, new Event('visibilitychange'))
     const retry = await screen.findByRole('button', { name: 'Проверить доступ' })
-    expect(screen.queryByText(/2 \/ 11/)).toBeNull()
+    expect(screen.queryByText('Обмен профилями')).toBeNull()
     api.mockResolvedValueOnce(
       mode === 'logout'
         ? { status: 'login' }
@@ -83,12 +79,10 @@ it.each(['same', 'logout', 'account', 'closed', 'role', 'withdraw'] as const)(
     )
     fireEvent.click(retry)
     await waitFor(() => expect(screen.queryByRole('button', { name: 'Проверить доступ' })).toBeNull())
-    if (mode === 'same') {
-      expect(screen.getByText(/2 \/ 11/)).toBeTruthy()
-      click('Назад')
-      expect(document.querySelector('button[aria-pressed="true"]')).toBeTruthy()
+    if (['same', 'role', 'withdraw'].includes(mode)) {
+      expect(screen.getByText('Обмен профилями')).toBeTruthy()
     } else {
-      expect(screen.queryByText(/2 \/ 11/)).toBeNull()
+      expect(screen.queryByText('Обмен профилями')).toBeNull()
     }
   },
 )
@@ -121,22 +115,15 @@ it('сохраняет правку при втором согласии и от
   expect(move).toHaveBeenCalledWith({ type: 'propose', index: 5, text: 'Новый вариант' })
 })
 
-it.each([false, true])('после обрыва при отправке проверяет, сохранился ли лист — %s', async (saved) => {
-  vi.spyOn(window, 'scrollTo').mockImplementation(() => {})
+it.each([false, true])('после обрыва проверяет запрос профилей без повтора — %s', async (saved) => {
   await start()
-  for (let n = 1; n < 11; n++) { click('Пропустить') }
-  fireEvent.click(screen.getByRole('checkbox'))
   const api = vi.mocked(roomAction)
   api.mockRejectedValueOnce(new Error('offline'))
-  click('Подтвердить обмен')
+  click('Предложить обмен профилями')
   const retry = await screen.findByRole('button', { name: 'Проверить доступ' })
-  api.mockResolvedValueOnce(saved ? { ...room, report: { ...room.report, mine: sheet, ready: true } } : room)
+  api.mockResolvedValueOnce(saved ? { ...room, report: { ...room.report, workProfiles: 'a' } } : room)
   fireEvent.click(retry)
-  if (saved) {
-    expect(await screen.findByText('Ждём второго согласия')).toBeTruthy()
-  } else {
-    expect((await screen.findByRole('checkbox') as HTMLInputElement).checked).toBe(false)
-    expect((screen.getByRole('button', { name: 'Подтвердить обмен' }) as HTMLButtonElement).disabled).toBe(true)
-  }
+  expect(await screen.findByRole('button', { name: saved ? 'Отменить запрос' : 'Предложить обмен профилями' }))
+    .toBeTruthy()
   expect(api.mock.calls.filter(([req]) => req.op === 'write')).toHaveLength(1)
 })

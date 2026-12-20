@@ -71,7 +71,17 @@ describe.skipIf(!process.env.DATABASE_URL)('обмен для двоих в Post
       expect((await run({ op: 'open', id })).status).toBe('unavailable')
       const work = await run({ op: 'create', kind: 'work' })
       if (work.status !== 'created') { throw Error(work.status) }
+      const sharedWork = await run({ op: 'create', kind: 'work', workProfiles: true })
+      if (sharedWork.status !== 'created') { throw Error(sharedWork.status) }
       actor = guest
+      expect(await run({ op: 'join', token: work.token, workProfiles: true })).toMatchObject({ status: 'unavailable' })
+      expect(await run({ op: 'join', token: sharedWork.token })).toMatchObject({ status: 'unavailable' })
+      expect(await run({ op: 'join', token: sharedWork.token, workProfiles: true })).toMatchObject({ status: 'joined' })
+      expect(await run({ op: 'open', id: sharedWork.id })).toMatchObject({
+        report: { workProfiles: 'live' },
+        workScores: { mine: { scores: [] }, other: { scores: [] } },
+      })
+      await run({ op: 'close', id: sharedWork.id })
       expect((await run({ op: 'join', token: work.token })).status).toBe('joined')
       expect(await run({ op: 'list', token: work.token })).toMatchObject({
         invitation: null,

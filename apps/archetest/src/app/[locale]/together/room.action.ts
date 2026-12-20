@@ -5,7 +5,7 @@ import { getEnhancedPrisma, prisma } from '@/lib/db'
 import { createHash, randomBytes, randomInt } from 'node:crypto'
 import { z } from 'zod/v4'
 import { readCumulativeProfile } from '../_lib/server-scoring'
-import { change, command, createState, kind, type Pair, project } from './model'
+import { change, command, createState, kind, type Move, type Pair, project } from './model'
 import { snapshot } from './snapshot'
 
 // Для действующей дружбы срок ограничен удалением связи или аккаунта.
@@ -32,8 +32,18 @@ const roomId = z.string().min(1).max(100)
 const request = z.discriminatedUnion('op', [
   z.strictObject({ op: z.literal('list'), token: z.string().regex(/^[\w-]{43}$/).optional() }),
   z.strictObject({ op: z.literal('notices') }),
-  z.strictObject({ op: z.literal('create'), kind, friend: z.literal(true).optional() }),
-  z.strictObject({ op: z.literal('join'), friend: z.literal(true).optional(), token: z.string().regex(/^[\w-]{43}$/) }),
+  z.strictObject({
+    op: z.literal('create'),
+    kind,
+    friend: z.literal(true).optional(),
+    workProfiles: z.literal(true).optional(),
+  }),
+  z.strictObject({
+    op: z.literal('join'),
+    friend: z.literal(true).optional(),
+    workProfiles: z.literal(true).optional(),
+    token: z.string().regex(/^[\w-]{43}$/),
+  }),
   z.strictObject({
     op: z.literal('open'),
     id: roomId,
@@ -125,13 +135,12 @@ export async function roomAction(input: Request) {
       invitation: invitation && invite
         ? {
           ...(invite.friend && { friend: true as const, name: display(invitation.host.name) }),
+          ...(invite.kind === 'work' && invite.workProfiles === 'a'
+            && { workProfiles: true as const, name: display(invitation.host.name) }),
           kind: invite.kind,
           expires: invitation.expiresAt.getTime(),
         }
         : null,
-      traits: entries.some(({ pair }) => pair.kind !== 'work' && pair.friend !== 'live')
-        ? await available(session)
-        : [],
       rooms: summaries,
       contacts: [...contacts.values()],
       requests: entries.flatMap(({ hostId, guestId, pair, id }) =>
@@ -140,11 +149,12 @@ export async function roomAction(input: Request) {
     } as const
   }
   if (req.op === 'create') {
-    if (req.friend && req.kind === 'work') { return failed }
+    if ((req.friend && req.kind === 'work') || (req.workProfiles && req.kind !== 'work')) { return failed }
     if (await rooms.count({ where: member }) >= 10) { return { status: 'limit' } as const }
     const token = randomBytes(32).toString('base64url')
     const state = createState(req.kind, randomInt(100000, 1000000).toString())
     if (req.friend) { state.friend = 'a' }
+    if (req.workProfiles) { state.workProfiles = 'a' }
     const { id } = await rooms.create({
       data: {
         hostId: userId,
@@ -161,7 +171,13 @@ export async function roomAction(input: Request) {
     if (!row || row.hostId === userId) { return failed }
     const pair = JSON.parse(row.state) as Pair
     if (Boolean(pair.friend) !== Boolean(req.friend)) { return failed }
-    const next = req.friend ? change(pair, 'b', { type: 'friend' }, Date.now()) : pair
+    // Старое приглашение в рабочую комнату не даёт согласия на показ профилей.
+    if ((pair.kind === 'work' && pair.workProfiles === 'a') !== Boolean(req.workProfiles)) { return failed }
+    const next = req.friend
+      ? change(pair, 'b', { type: 'friend' }, Date.now())
+      : req.workProfiles
+      ? change(pair, 'b', { type: 'workProfiles', enabled: true }, Date.now())
+      : pair
     if (!next) { return failed }
     const key = req.friend ? friendshipKey(row.hostId, userId) : null
     const join = () =>
@@ -170,7 +186,8 @@ export async function roomAction(input: Request) {
         data: {
           guestId: userId,
           inviteHash: key,
-          ...(req.friend && { state: JSON.stringify(next), expiresAt: persistent }),
+          ...((req.friend || req.workProfiles) && { state: JSON.stringify(next) }),
+          ...(req.friend && { expiresAt: persistent }),
           revision: { increment: 1 },
         },
       })
@@ -287,3 +304,4 @@ export async function roomAction(input: Request) {
 }
 export type Response = Awaited<ReturnType<typeof roomAction>>
 export type Room = Extract<Response, { status: 'room' }>
+export type Interaction = { room: Room; busy: boolean; move: (action: Move) => Promise<boolean> }

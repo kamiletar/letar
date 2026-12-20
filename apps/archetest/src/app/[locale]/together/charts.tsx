@@ -4,42 +4,30 @@ import { useTranslations } from 'next-intl'
 import { useState } from 'react'
 import { getScaleDisplayCode, getScaleName, type PersonalityTypeCode as Code } from '../_data/personality-types'
 import { formatProfilePercent, getProfileDefinitionKey } from '../_lib/profile-sections'
+import type { Insight } from './interactions'
 import type { Point } from './model'
 import { axes, coordinates, dark, light, type Mode, segments } from './overlay'
 import { Choice, Title, useCopy } from './ui'
 
-const prompts: Partial<Record<Code, [string, string]>> = {
-  HUM: [
-    'Когда тебе важнее, чтобы я выслушал, чем чтобы предложил решение?',
-    'When would you prefer listening over solutions?',
-  ],
-  KAN: [
-    'Какие решения каждому из нас важно принимать самостоятельно?',
-    'Which choices does each of us want to make independently?',
-  ],
-  FAI: [
-    'В чём тебе достаточно моего слова, а где нужна конкретная договорённость?',
-    'When is my word enough, and when would a specific agreement help?',
-  ],
-  MAC: [
-    'Как нам прямо сказать о своей цели, когда мы хотим разного?',
-    'How can we state our goals openly when we want different things?',
-  ],
-  NAR: [
-    'Как тебе приятнее услышать благодарность за свой вклад?',
-    'How would you like me to recognise your contribution?',
-  ],
-  ANT: [
-    'Какой риск мы готовы взять вместе и где каждый может сказать «стоп»?',
-    'What risk could we take together and where can either of us say stop?',
-  ],
+type Data = {
+  mine: Point[]
+  other: Point[]
+  host: boolean
+  name: string
+  focus?: Insight
+  insights?: Insight[]
+  onSelect?: (item: Insight) => void
 }
-type Data = { mine: Point[]; other: Point[]; host: boolean; name: string }
-function Chart({ mine, other, host, name, triads }: Data & { triads: boolean }) {
+function Chart({ mine, other, host, name, triads, focus, insights, onSelect }: Data & { triads: boolean }) {
   const { lang, tr } = useCopy()
   const t = useTranslations('profileSections')
-  const [mode, setMode] = useState<Mode>(triads ? 'both' : 'character')
-  const [picked, pick] = useState<Code>()
+  const highlighted = focus
+    ? [focus.left.code, focus.right.code, focus.extraLeft?.code, focus.extraRight?.code].filter((c): c is Code => !!c)
+    : []
+  const [mode, setMode] = useState<Mode>(() =>
+    triads ? 'both' : highlighted.some((c) => !axes('character').includes(c)) ? 'all' : 'character'
+  )
+  const [picked, pick] = useState<Code | undefined>(() => highlighted.find((c) => axes(mode).includes(c)))
   const codes = axes(mode)
   const groups = mode === 'both' ? [light, dark] : [codes]
   const label = (c: Code) => getScaleDisplayCode(c, { triadAlias: triads })
@@ -58,6 +46,8 @@ function Chart({ mine, other, host, name, triads }: Data & { triads: boolean }) 
   const delta = (c: Code) => Math.abs((value(mine, c) ?? NaN) - (value(other, c) ?? NaN))
   const common = codes.filter((c) => Number.isFinite(delta(c))).sort((a, b) => delta(b) - delta(a))
   const active = picked && codes.includes(picked) ? picked : common[0] ?? codes[0]
+  const related = insights?.filter((item) => item.left.code === active || item.right.code === active) ?? []
+  const linked = focus && related.includes(focus) ? focus : related[0]
   const options: Mode[] = triads ? ['both', 'light', 'dark'] : ['character', 'all']
   const labels = {
     both: tr('Обе', 'Both'),
@@ -66,7 +56,6 @@ function Chart({ mine, other, host, name, triads }: Data & { triads: boolean }) 
     character: tr('Характер', 'Character'),
     all: tr('Весь профиль', 'Full profile'),
   }
-  const prompt = triads ? prompts[active] : undefined
   const title = triads ? tr('Триады', 'Triads') : tr('Радар', 'Radar')
   const you = tr('Вы', 'You')
   const people = [{ points: host ? mine : other, who: host ? you : name, color: 'teal.fg' }, {
@@ -111,8 +100,8 @@ function Chart({ mine, other, host, name, triads }: Data & { triads: boolean }) 
               x2={at(c, 100).x}
               y2={at(c, 100).y}
               stroke="currentColor"
-              strokeWidth={active === c ? 2 : 1}
-              opacity={active === c ? .65 : .16}
+              strokeWidth={active === c || highlighted.includes(c) ? 2 : 1}
+              opacity={active === c || highlighted.includes(c) ? .7 : .16}
             />
           ))}
           {people.map(({ points, color }, i) => (
@@ -202,7 +191,7 @@ function Chart({ mine, other, host, name, triads }: Data & { triads: boolean }) 
                   height="30"
                   rx="9"
                   fill="currentColor"
-                  opacity={c === active ? .14 : 0}
+                  opacity={c === active ? .2 : highlighted.includes(c) ? .11 : 0}
                 />
                 <text
                   x={x}
@@ -223,7 +212,18 @@ function Chart({ mine, other, host, name, triads }: Data & { triads: boolean }) 
         <Text fontWeight="bold">{label(active)} · {full(active)}</Text>
         <Text my="1">{you} {fmt(mine, active)} · {name} {fmt(other, active)}</Text>
         <Text fontSize="sm">{t(getProfileDefinitionKey(active))}</Text>
-        {prompt && <Text mt="2" fontWeight="medium">{prompt[lang === 'ru' ? 0 : 1]}</Text>}
+        {linked && (
+          <Box mt="3">
+            <Text fontSize="sm" fontWeight="medium" mb="2">{linked.risk}</Text>
+            <Choice fontSize="sm" px="3" onClick={() => onSelect?.(linked)}>{linked.title} →</Choice>
+          </Box>
+        )}
+        {!linked && Number.isFinite(delta(active)) && (
+          <Text mt="2" fontSize="sm">
+            {tr('Разница в баллах', 'Score gap')} · {Number(delta(active).toFixed(1)).toLocaleString(lang)}{' '}
+            {tr('из 100', 'out of 100')}
+          </Text>
+        )}
       </Box>
       {common.length > 1 && delta(common[0]) > delta(common[common.length - 1]) && (
         <Box>
@@ -274,7 +274,7 @@ function Chart({ mine, other, host, name, triads }: Data & { triads: boolean }) 
 export function Charts(data: Data) {
   const { tr } = useCopy()
   return (
-    <VStack gap="3" align="stretch" id="charts" scrollMarginTop="24">
+    <VStack gap="3" align="stretch" id="charts" tabIndex={-1} scrollMarginTop="24">
       <Title>{tr('Ваши профили', 'Your profiles')}</Title>
       <Text>
         {tr(

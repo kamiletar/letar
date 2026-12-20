@@ -4,9 +4,9 @@ import { Link } from '@/i18n/navigation'
 import { Box, Text, VStack, Wrap } from '@chakra-ui/react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { CopyChoice } from '../_components/copy-choice'
-import { ContextPicker, ContextPreview, useContexts } from './context'
-import { Interview } from './interview'
+import { ContextPicker, useContexts } from './context'
 import type { Kind, Move } from './model'
+import { PreviousExchange } from './previous-exchange'
 import { type Request, type Response, type Room, roomAction } from './room.action'
 import { SharedReport } from './shared-report'
 import { Choice, Hero, Title, useCopy } from './ui'
@@ -24,7 +24,7 @@ export function Together() {
   const [login, setLogin] = useState(false)
   const [busy, setBusy] = useState(true)
   const [error, setError] = useState('')
-  const [kind, setKind] = useState<Kind>('couple')
+  const [kind, setKind] = useState<Kind>('friends')
   const serial = useRef(0)
   const offline = error === 'offline'
 
@@ -34,6 +34,13 @@ export function Together() {
     'Друзья видят имена и текущие баллы доступных шкал, включая состояния и триады. Ответы теста остаются личными. Любой может удалить связь.',
     'Friends see names and current scores on available scales, including states and triads. Test answers stay private. Either of you can remove the connection.',
   )
+  const workNotice = tr(
+    'После принятия ссылки оба увидят имена и текущие баллы друг друга, включая состояния и триады. Обмен действует 30 дней с создания ссылки. Его можно закрыть раньше.',
+    'Accepting shares both names and current scores, including states and triads, for 30 days from link creation. Either person can stop sharing earlier.',
+  )
+  const profiles = live && room?.report.mine?.scores && room.report.other?.scores
+    ? { mine: room.report.mine.scores, other: room.report.other.scores }
+    : room?.workScores && { mine: room.workScores.mine.scores, other: room.workScores.other.scores }
   function forget() {
     setIncoming('')
     try {
@@ -256,7 +263,7 @@ export function Together() {
   return (
     <VStack align="stretch" gap="5" data-print-hide="">
       {!room && !incoming && (login || list && !list.rooms.length) && <Hero />}
-      {(!room && (incoming || Boolean(list?.rooms.length)) || room && !live) && (
+      {(!room && (incoming || Boolean(list?.rooms.length)) || room && !profiles) && (
         <Text asChild fontSize="3xl" fontFamily="Georgia, serif">
           <h1>{tr('Как нам вместе', 'Better together')}</h1>
         </Text>
@@ -278,8 +285,8 @@ export function Together() {
           <Text mb="3">
             {incoming
               ? tr(
-                'Вас пригласили сравнить привычки. После входа вы сможете принять приглашение или отказаться.',
-                'You’re invited to compare habits. After signing in you can accept or decline.',
+                'Вас пригласили сравнить профили. После входа вы сможете принять приглашение или отказаться.',
+                'You’re invited to compare profiles. After signing in you can accept or decline.',
               )
               : tr(
                 'Войдите, чтобы пригласить другого человека или вернуться к сравнению.',
@@ -314,26 +321,42 @@ export function Together() {
                         )
                         : (
                           <>
-                            <ContextPreview kind={list.invitation.kind} />
                             <Text>
                               {tr('Сравнение доступно до', 'Available until')} {date(list.invitation.expires)}
                             </Text>
-                            <Text>
-                              {tr(
-                                'Принимайте ссылку только от знакомого человека. Он увидит, что вы присоединились. Ваши ответы откроются только после отдельного согласия обоих.',
-                                'Accept only if you know the sender. They will see you joined. Answers require separate consent from both of you.',
+                            {list.invitation.workProfiles
+                              ? (
+                                <>
+                                  <Text fontWeight="bold">{list.invitation.name}</Text>
+                                  <Text>{workNotice}</Text>
+                                </>
+                              )
+                              : (
+                                <Text>
+                                  {tr(
+                                    'Прежнее приглашение. Доступ к профилям можно открыть после присоединения.',
+                                    'Earlier invitation. You can enable profile sharing after joining.',
+                                  )}
+                                </Text>
                               )}
-                            </Text>
                           </>
                         )}
                       <Wrap>
                         <Choice
                           variant="solid"
                           disabled={busy}
-                          onClick={() => run({ op: 'join', token: incoming, friend: list.invitation?.friend })}
+                          onClick={() =>
+                            run({
+                              op: 'join',
+                              token: incoming,
+                              friend: list.invitation?.friend,
+                              workProfiles: list.invitation?.workProfiles,
+                            })}
                         >
                           {list.invitation.friend
                             ? tr('Добавить в друзья', 'Add friend')
+                            : list.invitation.workProfiles
+                            ? tr('Принять и сравнить профили', 'Accept and compare profiles')
                             : tr('Принять приглашение', 'Accept invitation')}
                         </Choice>
                         <Choice disabled={busy} onClick={forget}>{tr('Отказаться', 'Decline')}</Choice>
@@ -370,7 +393,17 @@ export function Together() {
                   ? list.contacts.map(({ name, roles }) => (
                     <Box key={roles[0].id} bg="bg.subtle" borderRadius="xl" p="4">
                       <Text asChild fontWeight="semibold" mb="2">
-                        <h3>{name || tr('Контакт', 'Contact') + ' · ' + roles[0].code}</h3>
+                        <h3>
+                          <button
+                            type="button"
+                            disabled={busy}
+                            style={{ minHeight: 44, textAlign: 'left' }}
+                            onClick={() =>
+                              run({ op: 'open', id: roles[0].id })}
+                          >
+                            {name || tr('Контакт', 'Contact') + ' · ' + roles[0].code} →
+                          </button>
+                        </h3>
                       </Text>
                       <Wrap>
                         {roles.map((role) => (
@@ -418,12 +451,18 @@ export function Together() {
                 )}
                 <Title>{tr('Ваши отношения', 'Your relationship')}</Title>
                 <ContextPicker kind={kind} choose={setKind} />
-                {kind !== 'work' && <Text color="fg.muted" fontSize="sm">{notice}</Text>}
+                <Text color="fg.muted" fontSize="sm">{kind === 'work' ? workNotice : notice}</Text>
                 <Box>
                   <Choice
                     variant="solid"
                     disabled={busy}
-                    onClick={() => run({ op: 'create', kind, friend: kind === 'work' ? undefined : true })}
+                    onClick={() =>
+                      run({
+                        op: 'create',
+                        kind,
+                        friend: kind === 'work' ? undefined : true,
+                        workProfiles: kind === 'work' ? true : undefined,
+                      })}
                   >
                     {kind === 'work'
                       ? tr('Создать приглашение', 'Create invitation')
@@ -444,21 +483,11 @@ export function Together() {
           <Wrap align="center" justify="space-between" mb="4">
             <Choice disabled={busy} onClick={back}>{tr('Все контакты', 'All contacts')}</Choice>
             <Text fontSize="sm">
-              {live
-                ? <>{room.name || room.report.code} · {contexts[room.report.kind].label}</>
+              {profiles
+                ? <>{room.name || room.report.code}{!live && <>· {tr('до', 'until')} {date(room.expires)}</>}</>
                 : <>{contexts[room.report.kind].label} · {tr('до', 'until')} {date(room.expires)}</>}
             </Text>
           </Wrap>
-          {room.paired && room.report.kind === 'work' && !offline && (
-            <WorkProfiles
-              room={room}
-              busy={busy}
-              move={move}
-              openFriend={() => {
-                if (room.friendshipId) { void run({ op: 'open', id: room.friendshipId }) }
-              }}
-            />
-          )}
           {room.paired && !live && room.report.kind !== 'work' && (
             <Box bg="bg.subtle" p="4" borderRadius="xl">
               <Title>{tr('Сравнить текущие профили', 'Compare current profiles')}</Title>
@@ -481,7 +510,7 @@ export function Together() {
               <>
                 <Title>{tr('Отправьте ссылку лично', 'Send the link privately')}</Title>
                 <Text>
-                  {room.report.friend
+                  {room.report.friend || room.report.workProfiles
                     ? tr(
                       'Первый, кто примет приглашение, получит доступ к вашим результатам. Отправьте ссылку только этому человеку.',
                       'The first person to accept will see your results. Send the link only to the intended friend.',
@@ -505,29 +534,29 @@ export function Together() {
                   )}
               </>
             )
-            : room.report.other && room.report.mine
-            ? !offline && <SharedReport room={room} move={move} busy={busy} />
-            : room.report.ready
-            ? (
+            : !offline && (
               <>
-                <Title>{tr('Ждём второго согласия', 'Waiting for the other person')}</Title>
-                <Text>{tr('Ваш код для сверки', 'Your verification code')} · {room.report.code}</Text>
-                <Choice
-                  disabled={busy}
-                  onClick={() => move({ type: 'withdraw' })}
-                >
-                  {tr('Отозвать ответы', 'Withdraw my answers')}
-                </Choice>
+                {profiles && (
+                  <SharedReport
+                    {...profiles}
+                    name={room.name || tr('Собеседник', 'Other person')}
+                    host={room.host}
+                    kind={room.report.kind}
+                  />
+                )}
+                {room.paired && room.report.kind === 'work' && !offline && (
+                  <WorkProfiles
+                    room={room}
+                    busy={busy}
+                    move={move}
+                    openFriend={() => {
+                      if (room.friendshipId) { void run({ op: 'open', id: room.friendshipId }) }
+                    }}
+                  />
+                )}
+
+                <PreviousExchange room={room} move={move} busy={busy} />
               </>
-            )
-            : (
-              <Interview
-                suspended={offline}
-                traits={room.report.kind === 'work' ? [] : list.traits}
-                room={room}
-                move={move}
-                busy={busy}
-              />
             )}
           <details style={{ marginTop: 24 }}>
             <summary>
@@ -537,8 +566,8 @@ export function Together() {
             </summary>
             <Text my="3">
               {tr(
-                'Оба потеряют доступ к сравнению. Ответы о привычках, договорённость и отклики удалятся. Исходные профили сохранятся. Снимки экрана отозвать нельзя.',
-                'Both of you will lose this comparison, its answers, agreement and feedback. Original profiles stay intact. Screenshots cannot be recalled.',
+                'Оба потеряют доступ к этому сравнению и его истории. Исходные профили сохранятся. Снимки экрана отозвать нельзя.',
+                'Both of you will lose this comparison and its history. Original profiles stay intact. Screenshots cannot be recalled.',
               )}
             </Text>
             <Choice colorPalette="red" disabled={busy} onClick={() => run({ op: 'close', id: room.id })}>

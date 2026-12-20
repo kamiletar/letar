@@ -1,349 +1,303 @@
 'use client'
-import { Box, Grid, Text, VStack, Wrap } from '@chakra-ui/react'
+import { Link } from '@/i18n/navigation'
+import { Box, Grid, Text, VStack } from '@chakra-ui/react'
+import { useTranslations } from 'next-intl'
 import { useState } from 'react'
+import { getScaleName, STATE_CODES } from '../_data/personality-types'
+import { formatProfilePercent, getProfileDefinitionKey } from '../_lib/profile-sections'
 import { Charts } from './charts'
-import { contactAgreement } from './guidance'
-import type { Interaction } from './interview'
-import { CONTACT_PLAN, type Sheet } from './model'
-import { ContactPlan, Duo, Overview } from './overview'
-import { Practice } from './practice'
-import { ProfileScenarios } from './profile-scenarios'
-import { offerWorkHelp, phrase } from './situations'
-import { appreciation, connects, order, reading, relation, support, thanksFromMe, topic } from './topics'
+import { ContextPicker } from './context'
+import { pitfalls, recovery } from './interaction-scenes'
+import { analyse, contrast, type Insight } from './interactions'
+import type { Kind, Point } from './model'
+import { Duo } from './overview'
 import { Choice, Title, useCopy } from './ui'
 
-export function SharedReport(props: Interaction) {
-  const { room, move, busy } = props
-  const { mine, other, kind, plan } = room.report
-  const { lang, tr, strength } = useCopy()
-  const key = ['archetest', 'topic', room.viewerId, room.id, room.report.generation].join(':')
-  const [selected, setSelected] = useState<number>(() => {
-    try {
-      const id = Number(sessionStorage.getItem(key) ?? -1)
-      if (Number.isInteger(id) && id >= 0 && id < CONTACT_PLAN) { return id }
-    } catch { /* Можно смотреть без хранилища. */ }
-    return -1
+type Profiles = { mine: Point[]; other: Point[]; name: string; host: boolean }
+export function SharedReport({ kind, ...profiles }: Profiles & { kind: Kind }) {
+  const { tr } = useCopy()
+  const [context, choose] = useState(kind)
+  return (
+    <VStack align="stretch" gap="5">
+      <Text asChild fontFamily="Georgia, serif" fontSize={{ base: '3xl', md: '5xl' }} lineHeight="short">
+        <h1>{tr('Ваша совместимость', 'Your compatibility')}</h1>
+      </Text>
+      <ContextPicker kind={context} choose={choose} preview />
+      <ReportBody key={context} kind={context} {...profiles} />
+    </VStack>
+  )
+}
+
+function goTo(id: string) {
+  requestAnimationFrame(() => {
+    const el = document.getElementById(id)
+    el?.focus({ preventScroll: true })
+    el?.scrollIntoView({ block: 'start' })
   })
-  function remember(i: number) {
-    setSelected(i)
-    try {
-      sessionStorage.setItem(key, String(i))
-    } catch { /* Состояние остаётся во вкладке. */ }
+}
+
+function insightId(row: Insight) {
+  return row.left.code + '-' + row.right.code
+}
+
+function ReportBody({ kind, ...profiles }: Profiles & { kind: Kind }) {
+  const { tr, lang } = useCopy()
+  const explain = useTranslations('profileSections')
+  const { mine, other, name, host } = profiles
+  const insights = analyse(mine, other, kind, lang)
+  const [selection, select] = useState('')
+  const [chartTarget, target] = useState({ id: '', revision: 0 })
+  const active = insights.find((row) => insightId(row) === selection) ?? insights[0]
+  const focus = insights.find((row) => insightId(row) === chartTarget.id)
+  const show = (row: Insight) => {
+    target((prev) => ({ id: insightId(row), revision: prev.revision + 1 }))
+    select(insightId(row))
+    goTo('interaction')
   }
-  if (!mine || !other) { return null }
-  const all = order([...mine.traits, ...other.traits], kind)
-  const together = all.filter((i) => relation(mine, other, i, kind) !== 'missing')
-  const live = room.report.friend === 'live'
-  const name = room.name || tr('Другой участник', 'Your friend')
-  const contactPlan = plan?.index === CONTACT_PLAN
-  const careGap = together.includes(10) && together.includes(4)
-    && (!support(mine, other)?.match || !support(other, mine)?.match)
-  const id = selected >= 0 ? selected : (contactPlan ? undefined : plan?.index) ?? room.report.pending[0]
-    ?? (careGap ? 10 : undefined) ?? together.find((i) => mine.answers[i] !== other.answers[i]) ?? together[0] ?? all[0]
-  function select(i: number) {
-    remember(i)
-    requestAnimationFrame(() => {
-      const el = document.getElementById('together-topic')
-      el?.focus()
-      el?.scrollIntoView({ block: 'start' })
-    })
+  function label(p: Point) {
+    return getScaleName(p.code, { audience: 'user' }, lang === 'ru')
   }
-  const item = reading(mine, other, id ?? 0, lang, kind)
-  const shared = mine.traits.filter((code) => other.traits.includes(code))
-  const groups = {
-    alike: tr('Что нас объединяет', 'Common ground'),
-    different: tr('Разные ответы', 'Different answers'),
-    talk: tr('Что стоит обсудить', 'Worth discussing'),
-    missing: tr('Можно уточнить', 'Optional questions'),
+  function source(p: Point) {
+    return label(p) + ' · ' + p.code + ' ' + formatProfilePercent(p.score, lang)
   }
-  function care(giver: Sheet, receiver: Sheet, first: boolean) {
-    const comparison = support(giver, receiver)
-    if (!comparison) { return null }
-    return (
-      <Box>
-        <Text fontWeight="bold">
-          {first
-            ? tr('Как вы предлагаете помощь', 'How you offer help')
-            : tr('Как предлагают помощь вам', 'How they offer help')}
-        </Text>
-        <Text>
-          {topic(10, lang, kind).answers[comparison.offered]}
-        </Text>
-        <Text color="fg.muted">
-          {comparison.match
-            ? tr('Именно такая помощь и нужна.', 'That matches the help wanted.')
-            : (
-              <>
-                {first ? tr('В ответе собеседника', 'Their preference') : tr('В вашем ответе', 'Your preference')} ·
-                {' '}
-                {topic(4, lang, kind).answers[comparison.wanted]}
-              </>
-            )}
-        </Text>
-        {live && <Text mt="1" fontWeight="medium">{phrase(giver, receiver, 10, kind, lang)}</Text>}
-      </Box>
-    )
+  function relation(row: Insight) {
+    if (row.left.code !== row.right.code) { return tr('Как черты влияют друг на друга', 'How traits interact') }
+    return Math.abs(row.left.score - row.right.score) >= contrast
+      ? tr('Разная выраженность', 'Different levels')
+      : tr('Общая черта', 'Shared trait')
   }
-  function voice(person: Sheet, first: boolean) {
-    const answer = person.answers[id]
-    const guess = person.guesses?.[id]
-    const actual = (first ? other : mine)?.answers[id]
+  const highlights = [
+    {
+      title: tr('Что вас объединяет', 'Common ground'),
+      row: insights.find((r) =>
+        r !== active && r.left.code === r.right.code && Math.abs(r.left.score - r.right.score) < contrast
+      ),
+    },
+    {
+      title: tr('Как вы дополняете друг друга', 'Complementary traits'),
+      row: insights.find((r) => r !== active && r.left.code !== r.right.code),
+    },
+    {
+      title: tr('Где ожидания могут расходиться', 'Potential differences'),
+      row: insights.find((r) =>
+        r !== active && r.left.code === r.right.code && Math.abs(r.left.score - r.right.score) >= contrast
+      ),
+    },
+  ].filter((item) => item.row)
+  const more = insights.filter((row) => row !== active && !highlights.some((item) => item.row === row))
+  const featured = more.filter((row, i) => more.findIndex((item) => item.theme === row.theme) === i)
+  const remaining = more.filter((row) => !featured.includes(row))
+  const reminders = insights.filter((r, i) => insights.findIndex((item) => item.theme === r.theme) === i).slice(0, 3)
+  const states = STATE_CODES.filter((code) => [...mine, ...other].some((p) => p.code === code))
+  const score = (rows: Point[], code: Point['code']) => {
+    const point = rows.find((p) => p.code === code)
+    return point ? formatProfilePercent(point.score, lang) : '—'
+  }
+  function situation(row: Insight) {
     return (
       <Box
-        bg={first === room.host ? 'teal.subtle' : 'orange.subtle'}
-        color={first === room.host ? 'teal.fg' : 'orange.fg'}
-        borderRadius="2xl"
-        p={{ base: 5, md: 6 }}
+        asChild
+        key={insightId(row)}
+        px="4"
+        py="4"
+        borderWidth="1px"
+        rounded="xl"
+        textAlign="start"
+        w="full"
+        _hover={{ bg: 'bg.subtle' }}
       >
-        <Text fontWeight="bold">
-          {first
-            ? tr('Ваш ответ', 'Your answer')
-            : kind === 'work'
-            ? tr('Ответ коллеги', 'Their answer')
-            : live
-            ? name
-            : tr('Ответ собеседника', 'Their answer')}
-        </Text>
-        <Text fontFamily="Georgia, serif" fontSize="2xl" lineHeight="short" my="3">{item.answers[answer!]}</Text>
-        {live && (
-          <Box>
-            <Text fontWeight="semibold">{tr('Можно сказать', 'Try saying')}</Text>
-            <Text>{phrase(person, (first ? other : mine)!, id, kind, lang)}</Text>
-          </Box>
-        )}
-        {!live && person.traits.filter((t) => connects(id, t, kind)).map((t) => <Text key={t}>{strength(t)}</Text>)}
-        {other?.guesses && typeof guess === 'number' && (
-          <Text my="3">
-            {first ? tr('Ваша догадка', 'You guessed') : tr('Догадка собеседника', 'They guessed')} ·{' '}
-            {item.answers[guess]}
-            <br />
-            {guess === actual
-              ? tr('Совпало с ответом', 'That matches')
-              : tr('Есть повод узнать друг друга лучше', 'Something new to discover')}
+        <button type="button" onClick={() => show(row)}>
+          <Text as="span" display="block" fontSize="sm" color="teal.fg">
+            {row.left.code} × {row.right.code} · {relation(row)}
           </Text>
-        )}
-        <details>
-          <summary>{tr('Как поблагодарить', 'Ways to say thanks')}</summary>
-          <Box pt="3" mt="4" borderTopWidth="1px" borderColor="currentColor">
-            <Text fontWeight="semibold">
-              {thanksFromMe(kind, id, first)
-                ? tr('Как можно поблагодарить', 'One way to say thanks')
-                : tr('Что можно сказать вам', 'Something they might say to you')}
-            </Text>
-            <Text mt="1">
-              {tr('«Спасибо, что ', '“Thank you for ')}
-              {item.thanks[answer!].replace(/^что /, '')}
-              {tr('».', '.”')}
-            </Text>
-          </Box>
-        </details>
+          <Text as="span" display="block" fontWeight="semibold" mt="1">{row.title} →</Text>
+          <Text as="span" display="block" color="fg.muted" fontSize="sm" mt="1">{row.plus}</Text>
+        </button>
       </Box>
     )
   }
   return (
-    <VStack gap="5" align="stretch">
-      {live && (
-        <>
-          <Text asChild fontFamily="Georgia, serif" fontSize={{ base: '3xl', md: '5xl' }} lineHeight="short">
-            <h1>{tr('Ваша совместимость', 'Your compatibility')}</h1>
-          </Text>
-          <Overview room={room} select={select} focus={together.includes(id) ? id : undefined} />
-          {room.report.pending.length > 0 && (
-            <Wrap align="center">
-              <Text>{tr('Друг уже ответил', 'Your friend has answered')}</Text>
-              {room.report.pending.map((i) => (
-                <Choice key={i} onClick={() => select(i)}>{topic(i, lang, kind).title} ↓</Choice>
-              ))}
-            </Wrap>
-          )}
-          <ContactPlan {...props} />
-          {mine.contact && other.contact && (!plan || contactPlan) && (
-            <Box>
-              {contactPlan ? <Practice {...props} index={CONTACT_PLAN} /> : (
-                <>
-                  <Text mb="3">{contactAgreement(mine.contact, other.contact, lang)}</Text>
-                  <Choice disabled={busy} onClick={() => move({ type: 'propose', index: CONTACT_PLAN, text: '' })}>
-                    {tr('Предложить такой способ на неделю', 'Suggest this way to reconnect for a week')}
-                  </Choice>
-                </>
-              )}
-            </Box>
-          )}
-          {(mine.scores?.length || other.scores?.length)
-            ? <Charts mine={mine.scores ?? []} other={other.scores ?? []} name={name} host={room.host} />
-            : null}
-          <ProfileScenarios first={mine.traits[0]} second={other.traits[0]} name={name} host={room.host} />
-        </>
-      )}
-      <Title>
-        {kind === 'work'
-          ? tr('Как вам удобнее работать', 'How you work together')
-          : live
-          ? tr('Ваши ситуации', 'Your situations')
-          : tr('Карта ваших привычек', 'Your everyday habits')}
-      </Title>
-      <Text>
-        {tr(
-          'Выберите тему. Ответы видны, когда на вопрос ответили оба.',
-          'Choose a topic. Answers are visible once both respond.',
-        )}
-      </Text>
-      {!live && (mine.traits.length + other.traits.length) > 0 && (
-        <Box>
-          <Text>
-            <strong>{tr('Вы', 'You')}</strong> · {mine.traits.map(strength).join(', ') || '—'}
-          </Text>
-          <Text>
-            <strong>{tr('Собеседник', 'The other person')}</strong> · {other.traits.map(strength).join(', ') || '—'}
-          </Text>
-          {other.traits.length > 0 && (
-            <Box mt="4" borderInlineStartWidth="3px" borderColor="teal.emphasized" ps="4">
-              <Text fontWeight="semibold">{tr('Вспомните и расскажите близкому', 'Think back and tell them')}</Text>
-              {other.traits.map((code) => <Text key={code} mt="1">{appreciation(code, lang)}</Text>)}
-              <Text mt="2" color="fg.muted">
-                {tr('Начните со слов «Я до сих пор помню, как ты…»', 'Try starting with “I still remember when you…”')}
+    <>
+      {active
+        ? (
+          <VStack id="interaction" tabIndex={-1} align="stretch" gap="4" scrollMarginTop="24">
+            <Box borderTopWidth="1px" pt="5" aria-live="polite">
+              <Text color="teal.fg" fontWeight="medium" fontSize="sm">
+                {relation(active)} · {active.left.code} × {active.right.code}
+              </Text>
+              <Title>{active.title}</Title>
+              <Text mt="3" maxW="76ch">
+                <strong>{tr('Что помогает. ', 'What helps. ')}</strong>
+                {active.plus}
+              </Text>
+              <Text mt="2" maxW="76ch">
+                <strong>{tr('Где можно застрять. ', 'Where things may stall. ')}</strong>
+                {active.risk}
               </Text>
             </Box>
-          )}
-          {shared.length > 0 && (
-            <Text mt="2">
-              {tr('Вы оба отметили', 'You both shared')} {shared.map(strength).join(', ')}.{' '}
-              {tr('Вспомните, когда это выручило вас обоих.', 'When did this help you both?')}
-            </Text>
-          )}
-        </Box>
-      )}
-      {together.includes(4) && together.includes(10) && (
-        <VStack p="5" align="stretch" bg="bg.subtle" borderRadius="xl" gap="3">
-          <Title>{tr('Как поддержать друг друга', 'Support in both directions')}</Title>
-          {care(mine, other, true)}
-          {care(other, mine, false)}
-          {kind === 'work'
-            ? (
-              <>
-                <Text fontWeight="semibold">{tr('Что сказать в следующий раз', 'What to say next time')}</Text>
-                <Duo
-                  host={room.host}
-                  name={tr('Коллега', 'Your colleague')}
-                  first={offerWorkHelp(other, lang)}
-                  second={offerWorkHelp(mine, lang)}
-                />
-              </>
-            )
-            : <Text>{topic(4, lang, kind).plan}</Text>}
-        </VStack>
-      )}
-      {(['alike', 'different', 'talk', 'missing'] as const).map((key) => {
-        const entries = all.filter((i) => relation(mine, other, i, kind) === key)
-        if (!entries.length) { return null }
-        return (
-          <Box key={key}>
-            <Text fontWeight="semibold" mb="2" color={key === 'missing' ? 'fg.muted' : 'fg'}>{groups[key]}</Text>
-            <Wrap>
-              {entries.map((i) =>
-                key === 'missing' && !live
-                  ? <Text key={i} color="fg.muted">{topic(i, lang, kind).title}</Text>
-                  : (
-                    <Choice
-                      key={i}
-                      aria-pressed={id === i}
-                      onClick={() => select(i)}
-                    >
-                      {topic(i, lang, kind).title}
-                      {key === 'missing' && mine.answers[i] !== null ? ' ✓' : ''}
-                    </Choice>
-                  )
-              )}
-            </Wrap>
-          </Box>
-        )
-      })}
-      {live && (
-        <Box id="together-topic" tabIndex={-1} scrollMarginTop="24">
-          <Title>{item.question}</Title>
-          <Text my="2" color="fg.muted">
-            {tr(
-              'Друг увидит, какую тему вы выбрали. Чтобы убрать ответ, нажмите ещё раз.',
-              'Your friend sees the topic you picked. Select the answer again to remove it.',
-            )}
-          </Text>
-          {plan?.index === id && (
-            <Text>
-              {tr(
-                'Изменение ответа снимет договорённость по этой теме.',
-                'Changing your answer will cancel this topic’s agreement.',
-              )}
-            </Text>
-          )}
-          <VStack align="stretch" gap="2" mt="3">
-            {item.answers.map((answer, value) => (
+            {active.mine === active.theirs
+              ? (
+                <Box bg="teal.subtle" rounded="xl" p="4">
+                  <Text fontWeight="bold">{tr('Каждому из вас', 'For both of you')}</Text>
+                  <Text>{active.mine}</Text>
+                </Box>
+              )
+              : <Duo first={active.mine} second={active.theirs} name={name} host={host} />}
+
+            <Box borderInlineStartWidth="3px" borderColor="teal.muted" ps="4">
+              <Text fontWeight="semibold">{tr('Попробуйте вместе', 'Try together')}</Text>
+              <Text>{active.example}</Text>
+              <Text mt="2">
+                <strong>{tr('Что может помешать. ', 'What may backfire. ')}</strong>
+                {pitfalls[kind][active.theme][lang === 'ru' ? 0 : 1]}
+              </Text>
+              <details style={{ marginTop: 8 }}>
+                <summary>{tr('Если не получилось', 'If that didn’t work')}</summary>
+                <Text mt="2">{recovery[active.theme][lang === 'ru' ? 0 : 1]}</Text>
+              </details>
+            </Box>
+            <Box fontSize="sm">
+              <Text fontWeight="semibold" mb="1">{tr('На чём основан разбор', 'Behind this suggestion')}</Text>
+              <Text color={host ? 'teal.fg' : 'orange.fg'}>
+                {tr('Вы', 'You')} · {source(active.left)}
+                {active.extraLeft && ' + ' + source(active.extraLeft)}
+              </Text>
+              <Text color={host ? 'orange.fg' : 'teal.fg'}>
+                {name} · {source(active.right)}
+                {active.extraRight && ' + ' + source(active.extraRight)}
+              </Text>
+              <details style={{ marginTop: 6 }}>
+                <summary>{tr('Что измеряют эти шкалы', 'What these scales measure')}</summary>
+                {[...new Set([active.left.code, active.right.code, active.extraLeft?.code, active.extraRight?.code])]
+                  .map((code) =>
+                    code && (
+                      <Text mt="2" key={code}>
+                        <strong>{code}</strong> · {explain(getProfileDefinitionKey(code))}
+                      </Text>
+                    )
+                  )}
+              </details>
+              <Text my="2" color="fg.muted">
+                {tr(
+                  'Это возможная ситуация по результатам теста. У вас она может проявляться иначе.',
+                  'This is a possible pattern based on your scores. Your experience may differ.',
+                )}
+              </Text>
               <Choice
-                key={answer}
-                disabled={busy}
-                aria-pressed={mine.answers[id] === value}
+                fontSize="sm"
                 onClick={() => {
-                  remember(id)
-                  void move({ type: 'answer', index: id, value: mine.answers[id] === value ? null : value })
+                  target((prev) => ({ id: insightId(active), revision: prev.revision + 1 }))
+                  goTo('charts')
                 }}
               >
-                {answer}
+                {tr('Показать на графиках', 'Show on charts')} ↓
               </Choice>
-            ))}
+              {more.length > 0 && (
+                <Choice variant="plain" fontSize="sm" onClick={() => goTo('situations')}>
+                  {tr('Другие ситуации', 'More situations')} ↓
+                </Choice>
+              )}
+            </Box>
           </VStack>
-          {mine.answers[id] !== null && (
-            <Text mt="2" role="status">
-              {other.answers[id] === null
-                ? tr('Ответ сохранён. Ждём второго ответа.', 'Saved. Waiting for the other answer.')
-                : tr('Оба ответили', 'Both answered')}
-            </Text>
-          )}
-        </Box>
-      )}
-      {!together.includes(id)
-        ? live ? null : (
-          <Text>
-            {tr(
-              'Общих ответов пока нет. Можно отозвать ответы и выбрать тему вместе.',
-              'No shared answers yet. You can withdraw and choose a topic together.',
-            )}
-          </Text>
         )
         : (
-          <>
-            <Box
-              id={live ? undefined : 'together-topic'}
-              tabIndex={-1}
-              pt="5"
-              borderTopWidth="1px"
-              scrollMarginTop="24"
-            >
-              <Text color="teal.fg" mb="2">{groups[relation(mine, other, id, kind)]} · {item.title}</Text>
-              {!live && <Title>{item.question}</Title>}
-              <Grid gap="4" templateColumns={{ base: '1fr', md: '1fr 1fr' }} my="5">
-                {voice(mine, true)}
-                {voice(other, false)}
-              </Grid>
-              <Text fontSize="lg" maxW="70ch">{item.insight}</Text>
-              <Text mt="4" fontWeight="bold">{tr('Спросите друг друга', 'Ask each other')}</Text>
-              <Text fontSize="xl">{item.ask}</Text>
-            </Box>
-          </>
+          <Box bg="bg.subtle" p="5" rounded="xl">
+            <Title>
+              {!mine.length || !other.length
+                ? tr('Пока мало данных для парного разбора', 'Not enough evidence for a joint reading')
+                : tr('Сравнение по отдельным шкалам', 'Scale-by-scale comparison')}
+            </Title>
+            <Text my="2">
+              {tr(
+                'Для конкретного совета нужны подходящие сочетания измеренных черт у обоих. Доступные баллы обновятся после основного теста.',
+                'Specific advice needs a matching combination of measured traits in both profiles. Scores update after the main test.',
+              )}
+            </Text>
+            {!mine.length && (
+              <Choice asChild>
+                <Link href="/test">{tr('Перейти к тесту', 'Go to test')}</Link>
+              </Choice>
+            )}
+          </Box>
         )}
-      {!contactPlan && (plan || together.includes(id)) && <Practice {...props} index={id} />}
-      {!live && (
-        <details>
-          <summary>{tr('Пересмотреть мои ответы', 'Revisit my answers')}</summary>
-          <Text my="3">
+      {highlights.length > 0 && (
+        <Grid templateColumns={{ base: '1fr', md: 'repeat(' + highlights.length + ',minmax(0,1fr))' }} gap="3">
+          {highlights.map(({ title, row }) =>
+            row && (
+              <Box
+                key={title}
+                asChild
+                borderWidth="1px"
+                rounded="xl"
+                p="4"
+                textAlign="start"
+                _hover={{ bg: 'bg.subtle' }}
+              >
+                <button
+                  type="button"
+                  onClick={() => show(row)}
+                >
+                  <Text as="span" display="block" fontWeight="semibold" mb="2">{title}</Text>
+                  <Text as="span" display="block" mb="2">
+                    {row.left.code === row.right.code && Math.abs(row.left.score - row.right.score) >= contrast
+                      ? row.risk
+                      : row.plus}
+                  </Text>
+                  <Text as="span" color="teal.fg" fontSize="sm">{row.title} →</Text>
+                </button>
+              </Box>
+            )
+          )}
+        </Grid>
+      )}
+      {(mine.length > 0 || other.length > 0) && (
+        <Charts key={chartTarget.revision} {...profiles} insights={insights} focus={focus} onSelect={show} />
+      )}
+      {states.length > 0 && (
+        <Box>
+          <Text fontWeight="semibold">{tr('Состояния могут меняться', 'States can change')}</Text>
+          <Text fontSize="sm" color="fg.muted">
             {tr(
-              'Общий отчёт и договорённость закроются. Для нового обмена снова потребуется согласие обоих.',
-              'This closes the shared report and removes the agreement. You will both need to confirm again.',
+              'Эти показатели описывают отдельный период и не участвуют в подборе советов.',
+              'These scores reflect a particular period and are excluded from advice.',
             )}
           </Text>
-          <Choice disabled={busy} onClick={() => move({ type: 'withdraw' })}>
-            {tr('Отозвать мои ответы', 'Withdraw my answers')}
-          </Choice>
+          {states.map((code) => (
+            <Text key={code} fontSize="sm">
+              {getScaleName(code, { audience: 'user' }, lang === 'ru')} · {tr('Вы', 'You')} {score(mine, code)} · {name}
+              {' '}
+              {score(other, code)}
+            </Text>
+          ))}
+        </Box>
+      )}
+      {more.length > 0 && (
+        <VStack id="situations" tabIndex={-1} scrollMarginTop="24" align="stretch" gap="3">
+          <Title>{tr('Другие ситуации', 'More situations')}</Title>
+          <Grid templateColumns={{ base: '1fr', md: '1fr 1fr' }} gap="3">{featured.map(situation)}</Grid>
+          {remaining.length > 0 && (
+            <details>
+              <summary>{tr('Все остальные сочетания', 'All remaining combinations')} · {remaining.length}</summary>
+              <Grid mt="3" templateColumns={{ base: '1fr', md: '1fr 1fr' }} gap="3">{remaining.map(situation)}</Grid>
+            </details>
+          )}
+        </VStack>
+      )}
+      {reminders.length > 1 && (
+        <details>
+          <summary>{tr('Памятка для двоих', 'Quick guide for both of you')}</summary>
+          <VStack align="stretch" gap="4" mt="3">
+            {reminders.map((row) => (
+              <Box key={insightId(row)}>
+                <Text fontWeight="semibold" mb="2">{row.title}</Text>
+                {row.mine === row.theirs
+                  ? <Text>{row.mine}</Text>
+                  : <Duo first={row.mine} second={row.theirs} host={host} name={name} />}
+              </Box>
+            ))}
+          </VStack>
         </details>
       )}
-    </VStack>
+    </>
   )
 }

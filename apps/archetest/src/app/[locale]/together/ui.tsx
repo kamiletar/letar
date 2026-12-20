@@ -3,15 +3,12 @@ import { Link } from '@/i18n/navigation'
 import { Box, Button, type ButtonProps, Heading, Text, VStack } from '@chakra-ui/react'
 import { useLocale } from 'next-intl'
 import type { ReactNode } from 'react'
-import { getCharacterReading } from '../_data/character-readings'
-import type { Trait } from './model'
 
 export function useCopy() {
   const lang = useLocale()
   const tr = (ru: string, en: string) => lang === 'ru' ? ru : en
   const date = (value: number) => new Date(value).toLocaleString(lang, { dateStyle: 'medium', timeStyle: 'short' })
-  const strength = (code: Trait) => getCharacterReading(code, lang)!.strengths[0]
-  return { tr, lang, date, strength }
+  return { tr, lang, date }
 }
 
 export function Choice(props: ButtonProps) {
