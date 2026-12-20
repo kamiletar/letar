@@ -107,11 +107,17 @@ function ReportBody({ kind, ...profiles }: Profiles & { kind: Kind }) {
         _hover={{ bg: 'bg.subtle' }}
       >
         <button type="button" onClick={() => show(row)}>
-          <Text as="span" display="block" fontSize="sm" color="teal.fg">
-            {row.left.code} × {row.right.code} · {relation(row)}
+          <Text asChild display="block" fontSize="sm" color="teal.fg">
+            <span>
+              {row.left.code} × {row.right.code} · {relation(row)}
+            </span>
           </Text>
-          <Text as="span" display="block" fontWeight="semibold" mt="1">{row.title} →</Text>
-          <Text as="span" display="block" color="fg.muted" fontSize="sm" mt="1">{row.plus}</Text>
+          <Text asChild display="block" fontWeight="semibold" mt="1">
+            <span>{row.title} →</span>
+          </Text>
+          <Text asChild display="block" color="fg.muted" fontSize="sm" mt="1">
+            <span>{row.plus}</span>
+          </Text>
         </button>
       </Box>
     )
@@ -237,13 +243,19 @@ function ReportBody({ kind, ...profiles }: Profiles & { kind: Kind }) {
                   type="button"
                   onClick={() => show(row)}
                 >
-                  <Text as="span" display="block" fontWeight="semibold" mb="2">{title}</Text>
-                  <Text as="span" display="block" mb="2">
-                    {row.left.code === row.right.code && Math.abs(row.left.score - row.right.score) >= contrast
-                      ? row.risk
-                      : row.plus}
+                  <Text asChild display="block" fontWeight="semibold" mb="2">
+                    <span>{title}</span>
                   </Text>
-                  <Text as="span" color="teal.fg" fontSize="sm">{row.title} →</Text>
+                  <Text asChild display="block" mb="2">
+                    <span>
+                      {row.left.code === row.right.code && Math.abs(row.left.score - row.right.score) >= contrast
+                        ? row.risk
+                        : row.plus}
+                    </span>
+                  </Text>
+                  <Text asChild color="teal.fg" fontSize="sm">
+                    <span>{row.title} →</span>
+                  </Text>
                 </button>
               </Box>
             )
