@@ -1,5 +1,5 @@
 'use client'
-import { Box, Grid, NativeSelect, Text, VStack, Wrap } from '@chakra-ui/react'
+import { Box, Grid, Text, VStack, Wrap } from '@chakra-ui/react'
 import { useTranslations } from 'next-intl'
 import { useState } from 'react'
 import { getScaleDisplayCode, getScaleName, type PersonalityTypeCode as Code } from '../_data/personality-types'
@@ -90,17 +90,39 @@ function Chart({ mine, other, host, name, triads, focus, insights, onSelect }: D
         {people.map((p, i) => <Text key={i} color={p.color} overflowWrap="anywhere">{i ? '■ ┄' : '● ━'} {p.who}</Text>)}
       </Wrap>
       {fullRadar && (
-        <Box asChild>
-          <label>
-            <Text as="span" fontSize="sm" fontWeight="medium">{tr('Шкала радара', 'Radar scale')}</Text>
-            <NativeSelect.Root mt="1">
-              <NativeSelect.Field minH="44px" value={active} onChange={(e) => pick(e.target.value as Code)}>
-                {codes.map((c) => <option key={c} value={c}>{label(c)} · {full(c)}</option>)}
-              </NativeSelect.Field>
-              <NativeSelect.Indicator />
-            </NativeSelect.Root>
-          </label>
-        </Box>
+        <details>
+          <Box asChild px="3" py="2.5" minH="44px" borderWidth="1px" rounded="lg" cursor="pointer">
+            <summary>
+              <strong>{tr('Шкала радара', 'Radar scale')}</strong> · {label(active)}
+            </summary>
+          </Box>
+          <Box asChild mt="2" maxH="64" overflowY="auto" overscrollBehavior="contain" p="1">
+            <ul>
+              {codes.map((c) => (
+                <li key={c}>
+                  <Choice
+                    aria-pressed={c === active}
+                    variant={c === active ? 'solid' : 'plain'}
+                    w="full"
+                    justifyContent="start"
+                    textAlign="start"
+                    rounded="md"
+                    px="3"
+                    fontSize="sm"
+                    onClick={(event) => {
+                      pick(c)
+                      const details = event.currentTarget.closest('details')
+                      if (details) { details.open = false }
+                      details?.querySelector('summary')?.focus()
+                    }}
+                  >
+                    {label(c)} · {full(c)}
+                  </Choice>
+                </li>
+              ))}
+            </ul>
+          </Box>
+        </details>
       )}
       <Box maxW="400px" mx="auto" w="full">
         <svg viewBox="0 0 360 360" width="100%" role="group" aria-label={title}>

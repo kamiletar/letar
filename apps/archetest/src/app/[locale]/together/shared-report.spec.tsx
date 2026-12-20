@@ -35,9 +35,9 @@ it('связывает рекомендацию с осями в обе стор
   expect(screen.getByText(/Вчера за ужином/)).toBeTruthy()
   fireEvent.click(screen.getByRole('button', { name: /Показать эти шкалы/ }))
   await waitFor(() => expect(document.activeElement?.id).toBe('charts'))
-  const scale = screen.getByRole<HTMLSelectElement>('combobox', { name: 'Шкала радара' })
-  expect(scale.value).toBe('AVD')
-  expect(scale.querySelector('option[value="DIR"]')).toBeTruthy()
+  const scale = screen.getByText('Шкала радара').closest('details')!
+  expect(scale.querySelector('summary')?.textContent).toContain('AVD')
+  expect([...scale.querySelectorAll('button')].some((option) => option.textContent?.startsWith('DIR ·'))).toBe(true)
   fireEvent.click(document.querySelector('svg[aria-label="Триады"] [data-axis="FAI"]')!)
   fireEvent.click(
     within(document.getElementById('charts')!).getAllByRole('button', { name: /Когда доверие опережает/ })[0],

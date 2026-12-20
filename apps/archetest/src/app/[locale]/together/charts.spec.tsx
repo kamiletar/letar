@@ -35,10 +35,13 @@ it.each(['ru', 'en'])('наложение %s · ANT и PSY, выбор стре�
   expect(document.activeElement).toBe(radar.querySelector('[aria-pressed="true"]'))
   expect(document.activeElement).not.toBe(selected)
   fireEvent.click(screen.getByRole('button', { name: locale === 'ru' ? 'Весь профиль' : 'Full profile' }))
-  const selector = screen.getByRole('combobox', { name: locale === 'ru' ? 'Шкала радара' : 'Radar scale' })
-  expect(selector.querySelectorAll('option')).toHaveLength(27)
+  const selector = screen.getByText(locale === 'ru' ? 'Шкала радара' : 'Radar scale').closest('details')!
+  selector.open = true
+  expect(selector.querySelectorAll('button')).toHaveLength(27)
   expect(radar.querySelectorAll('[data-axis]')).toHaveLength(0)
-  fireEvent.change(selector, { target: { value: 'ANT' } })
+  fireEvent.click(screen.getByRole('button', { name: /^ANT ·/ }))
+  expect(selector.open).toBe(false)
+  expect(document.activeElement).toBe(selector.querySelector('summary'))
   expect(radar.querySelector('text')?.textContent).toBe('ANT')
   expect(container.textContent).toContain('65%')
   const table = container.querySelector('tbody')!
