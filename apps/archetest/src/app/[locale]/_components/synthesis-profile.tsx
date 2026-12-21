@@ -8,13 +8,14 @@ import { formatArchetypeName, getPersonalityType, type PersonalityTypeCode } fro
 import { QUESTION_BANK_VERSION } from '../_data/question-bank-version'
 import { buildGuideProfile } from '../_lib/guide-profile'
 import { experiments } from '../_lib/profile-experiments'
-import { buildProfileInsights, type ProfileInsight } from '../_lib/profile-insights'
+import { buildProfileInsights, type ProfileInsight, tentativeInsightNote } from '../_lib/profile-insights'
 import { CHARACTER_CODES, formatProfilePercent } from '../_lib/profile-sections'
 import { getScaleLevel, SCORING_VERSION } from '../_lib/scoring-core'
 import { getTraitReading, traitName } from '../_lib/synthesis-traits'
 import { makeGuideInput } from '../guide/guide-input'
 import { insightConversation } from './insight-conversation'
 import { contributions, insightCopy } from './profile-insights'
+import { ResultIntro } from './result-intro'
 import { type ReadingTab, useReadingNavigation } from './synthesis-navigation'
 import { SynthesisTraitChapter, SynthesisTraits } from './synthesis-traits'
 import { TraitReview, type TraitReviewProps } from './trait-review'
@@ -26,6 +27,7 @@ type Props = TraitReviewProps & {
   together: ReactNode
   cover?: ReactNode
   changes?: ReactNode
+  guest?: boolean
 }
 
 function Row({ to, children, hint }: { to: string; children: ReactNode; hint?: string }) {
@@ -93,9 +95,7 @@ function Scene({ insight, onAxis }: { insight: ProfileInsight; onAxis: (code: Pe
       <p>{scene.story}</p>
       {insight.tentative && (
         <p className="hz-note">
-          {ru
-            ? 'Предварительный пример. По короткой шкале есть все 9 из 9 ответов. Повторять тест ради неё не нужно.'
-            : 'Tentative example. All 9 of 9 items on the short scale are complete. No need to retake the test for it.'}
+          {tentativeInsightNote(insight, lang)}
         </p>
       )}
       {chapters.map(({ title, content }, i) => (
@@ -124,7 +124,7 @@ function Scene({ insight, onAxis }: { insight: ProfileInsight; onAxis: (code: Pe
 }
 
 const tabs: ReadingTab[] = ['portrait', 'situations', 'charts', 'guide']
-export function SynthesisProfile({ children, work, together, changes, cover, ...props }: Props) {
+export function SynthesisProfile({ children, work, together, changes, cover, guest = false, ...props }: Props) {
   const { root, click, go, destination, portraitId, id, tab } = useReadingNavigation()
   const locale = useLocale()
   const ru = locale === 'ru'
@@ -184,8 +184,8 @@ export function SynthesisProfile({ children, work, together, changes, cover, ...
             {first?.tentative && (
               <p className="hz-note">
                 {ru
-                  ? 'Предварительное предположение по короткой шкале.'
-                  : 'Tentative suggestion based on a short scale.'}
+                  ? 'Предварительное сочетание. По некоторым шкалам пока мало ответов.'
+                  : 'Tentative combination. Some scales have few answers.'}
               </p>
             )}
             {!first && leader && leader.interval.n < 15 && <p className="hz-note">{t('portionSummary.few')}</p>}
@@ -199,6 +199,12 @@ export function SynthesisProfile({ children, work, together, changes, cover, ...
                 : null}
               <a href="#quiz-result-radar" className="hz-link">{ru ? 'К графикам' : 'View charts'}</a>
             </div>
+            <ResultIntro
+              key={guest ? 'guest' : 'owner:' + props.userId}
+              lang={lang}
+              owner={props.userId}
+              guest={guest}
+            />
           </div>
           {charts.scores && <SynthesisTraits {...props} onTrait={openTrait} />}
           <div className="synthesis-links">

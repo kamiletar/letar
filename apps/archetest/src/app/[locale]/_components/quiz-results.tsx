@@ -11,7 +11,7 @@ import { LuTriangleAlert } from 'react-icons/lu'
 import { getGrowthPractices } from '../_data/growth-practices'
 import type { PersonalityTypeCode } from '../_data/personality-types'
 import { formatArchetypeName, PERSONALITY_TYPES } from '../_data/personality-types'
-import { getLeadingCharacterTraits, getProfileScale } from '../_lib/profile-sections'
+import { getPersonalCharacterTraits, getProfileScale, isPreliminaryScale } from '../_lib/profile-sections'
 import { getQuizSignInHref } from '../_lib/quiz-navigation'
 import { buildResultReport, type ReportMethodology } from '../_lib/result-report'
 import { needsDarkReassurance, needsSafetyNet } from '../_lib/safety-net'
@@ -178,7 +178,7 @@ export function QuizResults({
   const showSafetyNet = useMemo(() => needsSafetyNet(scores), [scores])
   // Мягкая формулировка при высоких «тёмных» шкалах
   const showDarkReassurance = useMemo(() => needsDarkReassurance(scores), [scores])
-  const traits = getLeadingCharacterTraits(scores, relevantCounts, confidence)
+  const traits = getPersonalCharacterTraits(scores, relevantCounts, confidence)
   const hasRecentChange = portion.saveStatus === 'saved' && (progress?.sessionsCount ?? 0) >= 2
 
   return (
@@ -240,6 +240,7 @@ export function QuizResults({
         </QuizPortionSummary>
       </div>
       <SynthesisProfile
+        guest={!isAuthenticated}
         {...traits}
         instruction={{ source: 'session', methodology: reportMethodology }}
         evidence={evidence}
@@ -293,8 +294,10 @@ export function QuizResults({
             />
             <StatesBlock scores={scores} confidence={confidence} userId={isAuthenticated ? userId : null} />
 
-            {/* Индикаторы достоверности для шкал с низкой точностью */}
-            {confidence && <LowConfidenceWarnings confidence={confidence} isRu={isRu} />}
+            {/* Раскрываемый список только измеренных шкал с небольшим числом ответов */}
+            {confidence && (
+              <PreliminaryScales confidence={confidence} scores={scores} relevantCounts={relevantCounts} isRu={isRu} />
+            )}
 
             {/* Мягкая формулировка при высоких «тёмных» шкалах (5.6.4) */}
             {showDarkReassurance && <DarkReassuranceNote />}
@@ -440,57 +443,23 @@ export function QuizResults({
   )
 }
 
-/** Предупреждения о шкалах с низкой достоверностью */
-function LowConfidenceWarnings({
-  confidence,
-  isRu,
-}: {
-  confidence: Record<PersonalityTypeCode, ScaleConfidence>
-  isRu: boolean
-}) {
-  const t = useTranslations('quiz')
-  const lowScales = PERSONALITY_TYPES.filter(
-    (type) => confidence[type.code] === 'insufficient' || confidence[type.code] === 'low',
-  )
-
-  if (lowScales.length === 0) {
-    return null
-  }
+function PreliminaryScales(
+  { scores, confidence, relevantCounts, isRu }: Pick<QuizResultsProps, 'scores' | 'confidence' | 'relevantCounts'> & {
+    isRu: boolean
+  },
+) {
+  const t = useTranslations('quiz.results.lowConfidence')
+  const scales = PERSONALITY_TYPES.filter(({ code }) => {
+    const scale = getProfileScale(code, scores, relevantCounts, confidence)
+    return scale.score !== null && isPreliminaryScale(scale)
+  })
+  if (!scales.length) { return null }
 
   return (
-    <Box
-      w="100%"
-      p={4}
-      borderRadius="lg"
-      bg="bg.subtle"
-      borderWidth="1px"
-      borderColor="border"
-      borderLeftWidth="3px"
-      borderLeftColor="warning.solid"
-    >
-      <Text fontSize="sm" fontWeight="bold" color="warning.fg" mb={2}>
-        {t('results.lowConfidence.title')}
-      </Text>
-      <Text fontSize="xs" color="fg.muted" mb={2}>
-        {t('results.lowConfidence.hint')}
-      </Text>
-      <HStack flexWrap="wrap" gap={2}>
-        {lowScales.map((type) => (
-          <Box
-            key={type.code}
-            px={2}
-            py={1}
-            borderRadius="md"
-            borderWidth="1px"
-            borderColor={confidence[type.code] === 'insufficient' ? 'border.emphasized' : 'warning.emphasized'}
-            borderStyle={confidence[type.code] === 'insufficient' ? 'dashed' : 'solid'}
-          >
-            <Text fontSize="xs" color={confidence[type.code] === 'insufficient' ? 'fg.muted' : 'warning.fg'}>
-              {formatArchetypeName(type, isRu)}
-            </Text>
-          </Box>
-        ))}
-      </HStack>
-    </Box>
+    <details className="hz-panel" data-print-hide="">
+      <summary className="hz-link">{t('title')} · {scales.length}</summary>
+      <p className="hz-note">{t('hint')}</p>
+      <p className="hz-copy">{scales.map((type) => formatArchetypeName(type, isRu)).join(' · ')}</p>
+    </details>
   )
 }

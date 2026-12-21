@@ -52,3 +52,11 @@ it('включает по выбору измеренный ноль и искл
   const book = composeGuide(data, 'ru', 'self', ['quiet'])
   expect(guideGraphicAxes(data, ['quiet'], book.chapters).map((a) => a.code)).toEqual(['KAN'])
 })
+
+it('открывает предварительную главу с одного ответа только в личной версии', () => {
+  const profile = buildGuideProfile({ ...base, relevantCounts: { SZD: 1 } })
+  expect(composeGuide(profile, 'ru', 'self').chapters).toMatchObject([{ id: 'quiet', tentative: true }])
+  expect(composeGuide(profile, 'ru', 'close').chapters).toEqual([])
+  expect(composeGuide(profile, 'ru', 'self', ['quiet']).chapters).toEqual([])
+  expect(composeGuide(buildGuideProfile({ ...base, relevantCounts: { SZD: 0 } }), 'ru', 'self').chapters).toEqual([])
+})

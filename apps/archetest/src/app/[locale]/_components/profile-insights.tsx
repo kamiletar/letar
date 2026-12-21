@@ -3,7 +3,7 @@ import { formatArchetypeName, getPersonalityType, type PersonalityTypeCode } fro
 import type { GuideProfile } from '../_lib/guide-profile'
 import { SCENE_COPY } from '../_lib/guide-scenes-copy'
 import { experiments } from '../_lib/profile-experiments'
-import { buildProfileInsights, type ProfileInsight } from '../_lib/profile-insights'
+import { buildProfileInsights, type ProfileInsight, tentativeInsightNote } from '../_lib/profile-insights'
 import { formatProfilePercent } from '../_lib/profile-sections'
 import { GuideDraft } from './guide-draft'
 import { insightConversation, PartnerExample } from './insight-conversation'
@@ -161,9 +161,7 @@ export function ProfileInsights(
             <div className="insight-content">
               {tentative && (
                 <p className="hz-note">
-                  {ru
-                    ? 'Предварительный пример. По короткой шкале есть все 9 из 9 ответов. Повторять тест ради неё не нужно.'
-                    : 'Tentative example. All 9 of 9 items on the short scale are complete. No need to retake the test for it.'}
+                  {tentativeInsightNote(insight, lang)}
                 </p>
               )}
               <p>{scene.story}</p>

@@ -107,6 +107,24 @@ describe('QuizResults: строки интерфейса из messages', () => {
     changes.mockReset()
   })
 
+  it('показывает вводную гостю и владельцу независимо, даёт вернуться после скрытия', () => {
+    localStorage.clear()
+    const guest = renderResults('ru', { isAuthenticated: false })
+    fireEvent.click(screen.getByText('Зачем продолжать и как сохранить?'))
+    expect(screen.getByText(/Войдите или зарегистрируйтесь/)).toBeVisible()
+    fireEvent.click(screen.getByRole('button', { name: 'Больше не показывать' }))
+    guest.unmount()
+    const again = renderResults('ru', { isAuthenticated: false })
+    expect(screen.queryByRole('button', { name: 'Больше не показывать' })).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Как читать результаты' }))
+    expect(screen.getByRole('button', { name: 'Больше не показывать' })).toBeVisible()
+    again.unmount()
+    renderResults('en', { isAuthenticated: true, userId: 'owner' })
+    expect(screen.getByRole('button', { name: 'Don’t show again' })).toBeVisible()
+    expect(screen.queryByText(/Sign in or register/)).toBeNull()
+    localStorage.clear()
+  })
+
   it('сбой сравнения можно повторить без повторной отправки ответов', async () => {
     changes.mockRejectedValueOnce(new Error()).mockResolvedValueOnce({ kind: 'incompatible' })
     renderResults('ru', {
@@ -151,7 +169,7 @@ describe('QuizResults: строки интерфейса из messages', () => {
     viewport(true)
     const { container } = renderResults('ru', {
       scores: { ...scores, OBC: 60, PAR: 85 },
-      relevantCounts: { PAR: 10, OBC: 12, INA: 3, HYI: 0 },
+      relevantCounts: { PAR: 10, OBC: 12, INA: 3, HYI: 0, KAN: 1 },
     })
     openSection('situations')
     openSection('result-story')
@@ -173,6 +191,9 @@ describe('QuizResults: строки интерфейса из messages', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Триады' }))
     await waitFor(() => expect(screen.getByRole('button', { name: 'Триады' })).toHaveAttribute('aria-pressed', 'true'))
     expect(screen.getByText(ruMessages.profileSections.hexagramPartial)).toBeVisible()
+    const partial = container.querySelector('[data-partial-triads]')!
+    expect(partial.querySelector('[data-axis="KAN"]')).toHaveTextContent(/0%.*Ответов: 1/)
+    expect(partial.querySelector('[data-axis="HUM"]')).toHaveTextContent('Нет данных')
     fireEvent.click(screen.getByRole('button', { name: 'Радар' }))
     expect(screen.getByTestId('chart')).toBeVisible()
   })
@@ -236,7 +257,7 @@ describe('QuizResults: строки интерфейса из messages', () => {
     expect(within(chapter).getByText(/Предварительно|Preliminary/)).toBeVisible()
     expect(within(chapter).getByText(/KAN.*80%/)).toBeVisible()
     expect(within(chapter).queryByText(/AVD/)).not.toBeInTheDocument()
-    expect(document.querySelector('a[href="#my-instruction"]')).toBeVisible()
+    expect(document.querySelector('.synthesis-nav a[href="#my-instruction"]')).toBeVisible()
   })
 
   afterEach(() => {
@@ -399,23 +420,28 @@ describe('QuizResults: строки интерфейса из messages', () => {
     },
   )
 
-  it.each(['ru', 'en'] as const)('%s: один ответ без портрета, ошибка не считается сохранением', (locale) => {
-    renderResults(locale, {
-      scores: { ...scores, SZD: 100 },
-      relevantCounts: { SZD: 1 },
-      portion: { answered: 1, skipped: 49, saveStatus: 'failed' },
-    })
-    const ru = locale === 'ru'
-    const summary = screen.getByRole('region', { name: ru ? 'Эта порция' : 'This batch' })
-    expect(summary).toHaveTextContent(ru ? 'Не сохранено' : 'Not saved')
-    openSection('situations')
-    expect(document.getElementById('situations')).toHaveTextContent(ru ? /мало данных/ : /too little data/)
-    expect(document.querySelector('[data-trait-review] h2')).toBeNull()
-    openSection('my-instruction')
-    expect(document.getElementById('my-instruction')).toBeVisible()
-    expect(screen.queryByRole('link', { name: ru ? 'Войти и сохранить' : 'Sign in and save' }))
-      .not.toBeInTheDocument()
-  })
+  it.each(['ru', 'en'] as const)(
+    '%s: один ответ с предварительным портретом, ошибка не считается сохранением',
+    (locale) => {
+      renderResults(locale, {
+        scores: { ...scores, SZD: 100 },
+        relevantCounts: { SZD: 1 },
+        portion: { answered: 1, skipped: 49, saveStatus: 'failed' },
+      })
+      const ru = locale === 'ru'
+      const summary = screen.getByRole('region', { name: ru ? 'Эта порция' : 'This batch' })
+      expect(summary).toHaveTextContent(ru ? 'Не сохранено' : 'Not saved')
+      openSection('situations')
+      expect(document.getElementById('situations')).toHaveTextContent(ru ? /Мои реакции/ : /My reactions/)
+      expect(document.querySelector('[data-trait-review]')).toHaveTextContent(
+        (ru ? ruMessages : enMessages).quiz.portionSummary.few,
+      )
+      openSection('my-instruction')
+      expect(document.getElementById('my-instruction')).toBeVisible()
+      expect(screen.queryByRole('link', { name: ru ? 'Войти и сохранить' : 'Sign in and save' }))
+        .not.toBeInTheDocument()
+    },
+  )
 
   it('RU: прогресс, кнопки, дисклеймер', () => {
     renderResults('ru')
@@ -502,10 +528,10 @@ describe('QuizResults: строки интерфейса из messages', () => {
 
   it('шкалы с низкой достоверностью: заголовок и подсказка на обоих языках', () => {
     const confidence = Object.fromEntries(PERSONALITY_TYPES.map((t) => [t.code, 'low'])) as never
-    const ru = renderResults('ru', { confidence })
-    expect(screen.getByText('⚠ Шкалы с недостаточной точностью')).toBeTruthy()
+    const ru = renderResults('ru', { confidence, relevantCounts: { PAR: 1, SZD: 0 } })
+    expect(screen.getByText('Предварительные результаты · 1')).toBeTruthy()
     ru.unmount()
-    renderResults('en', { confidence })
-    expect(screen.getByText('⚠ Scales with insufficient accuracy')).toBeTruthy()
+    renderResults('en', { confidence, relevantCounts: { PAR: 1, SZD: 0 } })
+    expect(screen.getByText('Preliminary results · 1')).toBeTruthy()
   })
 })

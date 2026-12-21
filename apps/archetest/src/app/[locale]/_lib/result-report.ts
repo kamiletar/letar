@@ -5,7 +5,7 @@ import {
   type PersonalityTypeCode,
   replaceTypeCodes,
 } from '../_data/personality-types'
-import { canInterpretProfileScale, CHARACTER_CODES, getProfileScale, isFocusScale } from './profile-sections'
+import { canPreviewScale, getProfileScale, isFocusScale } from './profile-sections'
 import type { ScaleConfidence } from './scoring-core'
 
 export interface ResultReportInput {
@@ -23,7 +23,7 @@ export function buildResultReport(
   const isRu = locale === 'ru'
   return PERSONALITY_TYPES.map((type) => {
     const scale = getProfileScale(type.code, scores, relevantCounts, confidence)
-    const canInterpret = canInterpretProfileScale(scale)
+    const canInterpret = canPreviewScale(scale)
     return {
       code: type.code,
       label: formatArchetypeName(type, isRu),
@@ -35,7 +35,7 @@ export function buildResultReport(
       beta: type.beta ?? false,
       ...scale,
       canInterpret,
-      practices: !canInterpret || (scale.score === 0 && CHARACTER_CODES.includes(type.code))
+      practices: !canInterpret || scale.score === 0
         ? []
         : getGrowthPractices(type.code).map((practice) =>
           replaceTypeCodes(isRu ? practice.text : practice.textEn, isRu, showClinical)

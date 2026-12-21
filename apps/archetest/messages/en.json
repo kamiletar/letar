@@ -98,8 +98,8 @@
     "detail": "How an answer contributes to a score",
     "formula": "Each option carries a weight. For each scale we add up the points and divide by the maximum available on those same questions. We multiply by 100 and round to one decimal place. Skipped questions are left out.",
     "confidence": "When a trait appears in the review",
-    "counts": "With fewer than {low} answers on a character scale, we show only its value. At {low} the estimate is preliminary, at {moderate} there is more information, and at {high} the answer count reaches its highest tier. These thresholds describe how much information is available. They cannot confirm whether a description fits you.",
-    "selection": "The review includes up to three character traits with the highest non-zero scores among scales with enough answers. When estimated ranges overlap, the order is tentative. The first two traits are paired as an example for reflection. The combination has no separate score."
+    "counts": "You can read a preliminary description after the first answer on a character scale. With fewer than {low} answers, a single choice can change the score substantially. The coverage levels at {low}, {moderate} and {high} reflect the amount of data. Check the description against real situations.",
+    "selection": "We start with up to three character traits with the highest non-zero scores among scales with enough answers. If none qualify yet, we offer preliminary examples based on available answers. When estimated ranges overlap, the order is tentative. The first two traits are paired as an example for reflection. The combination has no separate score."
   },
   "example": {
     "title": "Meet Anna",
@@ -260,8 +260,8 @@
       "backToMain": "Back to main",
       "shortDisclaimer": "This test is indicative and is not a diagnostic tool. Results do not replace a specialist consultation. If you experience difficulties, consult a qualified psychologist or psychotherapist.",
       "lowConfidence": {
-        "title": "⚠ Scales with insufficient accuracy",
-        "hint": "Few relevant questions answered for these scales. Complete more questions to improve accuracy."
+        "title": "Preliminary results",
+        "hint": "One answer can still change these scores noticeably. Check the descriptions against your experience."
       },
       "warnings": {
         "barClinical": "High bipolar scale score. NAR, BOR, HIS, ANT scores may be inflated due to manic/depressive episodes. Clinical evaluation is recommended.",
@@ -788,8 +788,8 @@
     "summary": {
       "title": "What’s new in your profile",
       "change": "{scale}: {before} → {after} ({difference})",
-      "covered": "Enough answers to explore the following scales — {scales}.",
-      "insufficient": "Scored scales with too few answers to interpret: {count}.",
+      "covered": "More evidence for these scales — {scales}.",
+      "insufficient": "Scales with few answers: {count}. Treat these readings as preliminary.",
       "details": "View details",
       "context": "New answers refined this estimate. Think about situations where you made different choices."
     },
@@ -805,7 +805,7 @@
     "neurodivergence": "Neurodivergence",
     "triads": "Triads",
     "hexagram": "Shatkona",
-    "hexagramPartial": "The Shatkona appears when all of its scales have been measured. Available scores are listed in the triads section.",
+    "hexagramPartial": "Some scores are available. The full chart needs every point, so missing values stay blank.",
     "hexagramDetails": "Go to triad scales",
     "states": "Mood states",
     "other": "Other scales",

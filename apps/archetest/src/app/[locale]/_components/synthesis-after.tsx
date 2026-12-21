@@ -109,7 +109,7 @@ export function SynthesisAfter({ ownerId, sessionId }: { ownerId: string; sessio
       )}
       {chapter && (
         <p className="hz-copy">
-          {ru ? 'Теперь хватает данных для главы' : 'Enough answers for a guide chapter'} ·{' '}
+          {ru ? 'Новая глава инструкции' : 'New guide chapter'} ·{' '}
           <Link href={'/profile#guide-' + chapter.id} className="hz-link">
             {SCENE_COPY[ru ? 'ru' : 'en'][chapter.id as GuideTopic].title}
           </Link>

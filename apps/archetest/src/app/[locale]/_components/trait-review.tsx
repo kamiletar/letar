@@ -17,7 +17,7 @@ import {
   type ProfileSection,
 } from '../_lib/profile-sections'
 import type { ReportMethodology } from '../_lib/result-report'
-import { confidenceFromCount, type ScaleConfidence, SCORING_VERSION } from '../_lib/scoring-core'
+import { CONFIDENCE_THRESHOLDS, type ScaleConfidence, SCORING_VERSION } from '../_lib/scoring-core'
 import { makeGuideInput } from '../guide/guide-input'
 import { Portrait, TraitExploration } from './character-journey'
 import { GuideReader } from './guide-reader'
@@ -90,7 +90,7 @@ export function TraitReview(
   })
   const current = options.find(({ code }) => code === selected) ?? options[0]
   const reading = current && getCharacterReading(current.code, locale)
-  const low = current && (confidence?.[current.code] === 'low' || confidenceFromCount(current.interval.n) === 'low')
+  const low = current && (confidence?.[current.code] === 'low' || current.interval.n < CONFIDENCE_THRESHOLDS.moderate)
   const tied = current
     && options.some((option) => option.code !== current.code && option.interval.tieGroup === current.interval.tieGroup)
 

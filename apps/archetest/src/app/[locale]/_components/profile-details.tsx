@@ -19,11 +19,12 @@ import {
   AUDHD_SOURCE_URL,
   CHARACTER_CODES,
   formatProfilePercent,
-  getLeadingCharacterTraits,
+  getPersonalCharacterTraits,
   getProfileDefinitionKey,
   getProfileScale,
   getScaleCodesByScore,
   isFocusScale,
+  isPreliminaryScale,
 } from '../_lib/profile-sections'
 import type { ScaleConfidence } from '../_lib/scoring-core'
 import { DevelopmentalProfileCard } from './developmental-profile-card'
@@ -57,7 +58,7 @@ export function ProfileDetails(
   const showClinical = useShowClinicalNames()
 
   const { leaders, onlyZeros } = useMemo(
-    () => getLeadingCharacterTraits(scores, relevantCounts, confidence),
+    () => getPersonalCharacterTraits(scores, relevantCounts, confidence),
     [scores, relevantCounts, confidence],
   )
   const top3 = leaders.map((entry) => ({ ...getPersonalityType(entry.code), ...entry }))
@@ -122,7 +123,7 @@ export function ProfileDetails(
                   ciHigh={type.interval?.ciHigh}
                   confidenceLabel={confidenceLabel(scale.confidence ?? undefined)}
                   coverageLabel={sections('answered', { count: scale.answered ?? sections('unknown') })}
-                  confidenceNote={scale.confidence === 'low' ? t('lowConfidenceNote') : undefined}
+                  confidenceNote={isPreliminaryScale(scale) ? t('lowConfidenceNote') : undefined}
                   practiceId={firstPractice === type.code ? 'report-practices' : undefined}
                   compact={compact}
                   userId={userId}

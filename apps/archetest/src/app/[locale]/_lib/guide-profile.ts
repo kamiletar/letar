@@ -6,7 +6,7 @@ import {
   STATE_CODES,
 } from '../_data/personality-types'
 import type { InstructionScope } from './instruction-store'
-import { getProfileScale } from './profile-sections'
+import { canPreviewScale, getProfileScale } from './profile-sections'
 import { bankCoverage, confidenceFromCount, getScaleLevel, type ScaleConfidence } from './scoring-core'
 
 type GuideValues<T> = Readonly<Partial<Record<PersonalityTypeCode, T>>>
@@ -111,6 +111,15 @@ function reasonOf(fact: GuideFact): GuideReason {
   if (!fact.confidence || fact.confidence === 'insufficient') { return 'insufficient' }
   const level = getScaleLevel(fact.score)
   return level === 'high' || level === 'extreme' ? null : 'below-threshold'
+}
+
+/** Только для владельца. Отдельный порог для черновика не снимает ограничения публикации. */
+export function hasPersonalSuggestion(axis: GuideAxis) {
+  if (axis.hypothesis) { return true }
+  const { fact, reason } = axis
+  if (reason !== 'insufficient' || !fact || !canPreviewScale(fact) || fact.score === null) { return false }
+  const level = getScaleLevel(fact.score)
+  return level === 'high' || level === 'extreme'
 }
 
 function readAxis(input: GuideProfileInput, code: PersonalityTypeCode): GuideAxis {

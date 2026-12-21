@@ -93,7 +93,10 @@ describe('Печатный отчёт', () => {
       const szd = sections[0].querySelector('[data-report-summary-scale="SZD"]')!
       expect(szd.querySelector('td:nth-child(2)')).not.toHaveTextContent(/^\d+\./)
       expect(szd).toHaveTextContent('100%')
-      expect(report.querySelector('[data-report-scale="SZD"] li')).toBeNull()
+      expect(report.querySelector('[data-report-scale="SZD"] li')).not.toBeNull()
+      expect(report.querySelector('[data-report-scale="SZD"]')).toHaveTextContent(
+        (locale === 'ru' ? ru : en).profileDetails.lowConfidenceNote,
+      )
       const neuro = sections[1]
       expect(neuro.querySelector('[data-report-summary-scale="INA"]')?.textContent)
         .toContain(locale === 'ru' ? 'Недостаточно' : 'Insufficient')

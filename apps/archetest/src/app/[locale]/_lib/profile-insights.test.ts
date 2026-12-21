@@ -49,8 +49,8 @@ describe('примеры сочетаний профиля', () => {
     expect(buildProfileInsights(profile({ INA: 30, SZD: 30, AAX: 30, AAV: 30, BAR: 30, DPR: 30 }))).toEqual([])
   })
 
-  it.each([4, 5, 14])('пропускает подробный пример при %i ответах на одной из осей', (count) => {
-    expect(buildProfileInsights(profile({ ALX: count, AVD: 30 }))).toEqual([])
+  it.each([1, 4, 5, 14])('помечает пример как предварительный при %i ответах на одной из осей', (count) => {
+    expect(buildProfileInsights(profile({ ALX: count, AVD: 30 }))).toMatchObject([{ id: 'pause', tentative: true }])
   })
 
   it.each([0, 59, undefined])('пропускает ноль, слабый балл или пропуск на ALX (%s)', (ALX) => {
@@ -70,7 +70,7 @@ describe('примеры сочетаний профиля', () => {
     expect(buildProfileInsights(profile(counts, { bank: { version: 4, totalRelevantByScale: { ALX: 29 } } })))
       .toEqual([])
     expect(buildProfileInsights(profile(counts, { relevantCounts: null }))).toEqual([])
-    expect(buildProfileInsights(profile(counts, { confidence: { ALX: 'low' } }))).toEqual([])
+    expect(buildProfileInsights(profile(counts, { confidence: { ALX: 'low' } }))[0]?.tentative).toBe(true)
   })
 
   it.each(['quiet', 'conversation'])('снимает ведущий пример при скрытии темы %s до отбора', (hidden) => {
@@ -119,7 +119,7 @@ describe('примеры сочетаний профиля', () => {
     const session = profile({ SZD: 5, HYI: 4, AVD: 16, ALX: 20 }, { source: 'session' })
     expect(buildProfileInsights(cumulative).map(({ id }) => id)).toEqual(['solitude', 'pause'])
     const [remaining] = buildProfileInsights(session)
-    expect(buildProfileInsights(session)).toHaveLength(1)
+    expect(buildProfileInsights(session)[1]).toMatchObject({ id: 'solitude', tentative: true })
     expect(remaining?.id).toBe('pause')
     expect(remaining?.basis.map(({ fact }) => fact?.answered)).toEqual([16, 20])
   })
@@ -146,14 +146,19 @@ describe('примеры сочетаний профиля', () => {
     expect(selection(buildProfileInsights(strong))).toEqual([{ ...solitude, tentative: false }])
   })
 
-  it('пропускает короткую HYI при неполном или несогласованном банке, без сведений о банке и при слабой SZD', () => {
-    expect(buildProfileInsights(profile({ SZD: 15, HYI: 8 }, { bank }))).toEqual([])
+  it('отличает неполный банк от противоречивого и отсутствующей оси', () => {
     expect(buildProfileInsights(profile({ SZD: 15, HYI: 10 }, { bank }))).toEqual([])
-    expect(buildProfileInsights(profile({ SZD: 14, HYI: 9 }, { bank }))).toEqual([])
-    expect(buildProfileInsights(profile({ SZD: 15, HYI: 9 }, { bank, bankVersion: 3 }))).toEqual([])
-    expect(buildProfileInsights(profile({ SZD: 15, HYI: 9 }))).toEqual([])
-    expect(buildProfileInsights(profile({ AVD: 15, ALX: 9 }, {
-      bank: { version: 4, totalRelevantByScale: { ALX: 9 } },
-    }))).toEqual([])
+    expect(buildProfileInsights(profile({ SZD: 15, HYI: 0 }, { bank }))).toEqual([])
+    for (
+      const input of [
+        profile({ SZD: 15, HYI: 8 }, { bank }),
+        profile({ SZD: 14, HYI: 9 }, { bank }),
+        profile({ SZD: 15, HYI: 9 }, { bank, bankVersion: 3 }),
+        profile({ SZD: 15, HYI: 9 }),
+        profile({ AVD: 15, ALX: 9 }, { bank: { version: 4, totalRelevantByScale: { ALX: 9 } } }),
+      ]
+    ) {
+      expect(buildProfileInsights(input)).toMatchObject([{ tentative: true }])
+    }
   })
 })

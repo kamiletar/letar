@@ -4,9 +4,11 @@ import { useLocale, useTranslations } from 'next-intl'
 import { type ComponentProps, useEffect, useMemo, useRef, useState } from 'react'
 import { LuChevronDown } from 'react-icons/lu'
 import {
+  DARK_TRIAD_CODES,
   formatArchetypeName,
   getPersonalityType,
   HEXAGRAM_SCALE_CODES,
+  LIGHT_TRIAD_CODES,
   PERSONALITY_TYPES,
   type PersonalityTypeCode,
   STATE_CODES,
@@ -15,6 +17,7 @@ import {
   formatProfilePercent,
   getProfileDefinitionKey,
   getProfileScale,
+  isPreliminaryScale,
   PROFILE_SECTIONS,
   type ProfileSection,
 } from '../_lib/profile-sections'
@@ -61,6 +64,7 @@ export function ReportCharts({
   const ru = locale === 'ru'
   const t = useTranslations('profileSections')
   const nav = useTranslations('quiz.resultNavigation')
+  const groups = useTranslations('hexagram')
   const radarText = useTranslations('radar')
   const measured = scores
     && HEXAGRAM_SCALE_CODES.every((code) => getProfileScale(code, scores, relevantCounts).score !== null)
@@ -276,7 +280,45 @@ export function ReportCharts({
           <p className="hz-title" id={TRIADS} hidden={!triads} tabIndex={-1}>{t('hexagram')}</p>
           {measured
             ? <HexagramChart scores={scores} showNarrative relevantCounts={relevantCounts} />
-            : <p className="hz-note">{t('hexagramPartial')}</p>}
+            : (
+              <>
+                <p className="hz-note">{t('hexagramPartial')}</p>
+                {triads && (
+                  <div data-partial-triads="">
+                    {[
+                      LIGHT_TRIAD_CODES,
+                      DARK_TRIAD_CODES,
+                      HEXAGRAM_SCALE_CODES.filter((code) =>
+                        !LIGHT_TRIAD_CODES.includes(code) && !DARK_TRIAD_CODES.includes(code)
+                      ),
+                    ].map((codes, i) => (
+                      <section key={codes[0]}>
+                        <h3 className="hz-title">
+                          {i === 2 ? t('other') : groups(i === 0 ? 'lightTriad' : 'darkTriad')}
+                        </h3>
+                        {codes.map((code) => {
+                          const scale = getProfileScale(code, scores, relevantCounts, radar.confidence)
+                          return (
+                            <p key={code} data-axis={code}>
+                              {formatArchetypeName(getPersonalityType(code), ru)} · {code} ·{' '}
+                              {scale.score === null ? t('noData') : (
+                                <>
+                                  <strong className="hz-self">{formatProfilePercent(scale.score, locale)}</strong>
+                                  <span className="hz-note">
+                                    · {t('answered', { count: scale.answered ?? t('unknown') })}
+                                    {isPreliminaryScale(scale) && (ru ? ' · предварительно' : ' · preliminary')}
+                                  </span>
+                                </>
+                              )}
+                            </p>
+                          )
+                        })}
+                      </section>
+                    ))}
+                  </div>
+                )}
+              </>
+            )}
           {!demo && <a href="#report-triads" className="hz-link">{t('hexagramDetails')}</a>}
         </div>
       )}

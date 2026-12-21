@@ -6,7 +6,7 @@ import {
   STATE_CODES,
 } from '../_data/personality-types'
 import { computeIpsativeRanking } from './ipsative'
-import { confidenceFromCount, type ScaleConfidence } from './scoring-core'
+import { CONFIDENCE_THRESHOLDS, confidenceFromCount, type ScaleConfidence } from './scoring-core'
 
 type ScaleValues<T> = Partial<Record<PersonalityTypeCode, T>>
 
@@ -78,13 +78,46 @@ export function canInterpretProfileScale({ score, answered, confidence }: Return
     && confidenceFromCount(answered) !== 'insufficient'
 }
 
+/** В личном разборе мало ответов означает предварительный текст. Отсутствие счётчика и противоречия не домысливаем. */
+export function canPreviewScale({ score, answered, confidence }: ReturnType<typeof getProfileScale>) {
+  return score !== null && answered !== null && Number.isSafeInteger(answered) && answered > 0
+    && (confidence !== 'insufficient' || confidenceFromCount(answered) === 'insufficient')
+}
+
+export function isPreliminaryScale(
+  { answered, confidence }: Pick<ReturnType<typeof getProfileScale>, 'answered' | 'confidence'>,
+) {
+  return answered !== null
+    && (answered < CONFIDENCE_THRESHOLDS.moderate || confidence === 'low' || confidence === 'insufficient')
+}
+
+/** Порядок для личного чтения. Не меняет рейтинг для скоринга, общей ссылки и сравнений. */
+export function getPersonalCharacterTraits(
+  scores: ScaleValues<number>,
+  counts?: ScaleValues<number> | null,
+  confidence?: ScaleValues<ScaleConfidence> | null,
+) {
+  const ranked = getLeadingCharacterTraits(scores, counts, confidence)
+  if (!counts || ranked.leaders.length) { return ranked }
+  return rankCharacterTraits(scores, counts, confidence, canPreviewScale)
+}
+
 export function getLeadingCharacterTraits(
   scores: ScaleValues<number>,
   counts?: ScaleValues<number> | null,
   confidence?: ScaleValues<ScaleConfidence> | null,
 ) {
+  return rankCharacterTraits(scores, counts, confidence, canInterpretProfileScale)
+}
+
+function rankCharacterTraits(
+  scores: ScaleValues<number>,
+  counts: ScaleValues<number> | null | undefined,
+  confidence: ScaleValues<ScaleConfidence> | null | undefined,
+  eligible: typeof canInterpretProfileScale,
+) {
   const exclude = ALL_SCALE_CODES.filter((code) =>
-    !CHARACTER_CODES.includes(code) || !canInterpretProfileScale(getProfileScale(code, scores, counts, confidence))
+    !CHARACTER_CODES.includes(code) || !eligible(getProfileScale(code, scores, counts, confidence))
   )
   const ranked = counts ? computeIpsativeRanking(scores, counts, { exclude }) : []
   // Измеренный ноль остаётся в таблице, но не даёт оснований выделять черту.

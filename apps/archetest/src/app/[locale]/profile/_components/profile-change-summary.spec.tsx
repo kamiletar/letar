@@ -56,11 +56,11 @@ it.each(['ru', 'en'] as const)('%s: показывает то же измене�
     .toBeVisible()
   expect(
     screen.getByText(
-      locale === 'ru' ? /Достаточно.*Добросовестный часовщик/ : /Enough answers.*Conscientious Watchmaker/,
+      locale === 'ru' ? /Стало больше оснований.*Добросовестный часовщик/ : /More evidence.*Conscientious Watchmaker/,
     ),
   )
     .toBeVisible()
-  expect(screen.getByText(locale === 'ru' ? /рано интерпретировать: 1/ : /too few answers to interpret: 1/))
+  expect(screen.getByText(locale === 'ru' ? /с небольшим числом ответов: 1/ : /Scales with few answers: 1/))
     .toBeVisible()
   expect(screen.getByRole('link', { name: locale === 'ru' ? ru.history.whatChanged : en.history.whatChanged }))
     .toHaveAttribute('href', '/history#recent-profile-change')
@@ -76,6 +76,6 @@ it.each(
 )('не придумывает изменение при сценарии «%s»', (_label, snapshots) => {
   setup('en', [...snapshots])
   expect(screen.queryByRole('link', { name: en.history.whatChanged })).toBeNull()
-  expect(screen.queryByText(/Enough answers to describe/)).toBeNull()
-  expect(screen.getByText(/too few answers to interpret: 1/)).toBeVisible()
+  expect(screen.queryByText(/More evidence for these scales/)).toBeNull()
+  expect(screen.getByText(/Scales with few answers: 1/)).toBeVisible()
 })

@@ -7,12 +7,13 @@ import { getCharacterReading } from '../_data/character-readings'
 import { getScaleName, type PersonalityTypeCode } from '../_data/personality-types'
 import {
   canInterpretProfileScale,
+  canPreviewScale,
   CHARACTER_CODES,
   formatProfilePercent,
   getProfileDefinitionKey,
   getProfileScale,
+  isPreliminaryScale,
 } from '../_lib/profile-sections'
-import { confidenceFromCount } from '../_lib/scoring-core'
 import { getTraitReading, traitName } from '../_lib/synthesis-traits'
 import { TraitExploration } from './character-journey'
 import { PracticeBookmarkButton } from './practice-bookmark'
@@ -32,6 +33,7 @@ function describeScale({ charts, confidence }: Props, code: PersonalityTypeCode,
     label: traitName(code, ru) ?? label,
     radarLabel: label,
     ready: canInterpretProfileScale(scale),
+    preview: canPreviewScale(scale),
   }
 }
 
@@ -51,7 +53,7 @@ export function SynthesisTraits(props: Props & { onTrait: SelectTrait }) {
     .sort((a, b) => Number(b.ready) - Number(a.ready) || (b.score ?? -1) - (a.score ?? -1))
   const rows = expanded ? [...leading, ...rest] : leading
   const tied = new Set(leaders.map(({ interval }) => interval.tieGroup)).size < leaders.length
-  const measuredZero = rest.some((scale) => scale.ready && scale.score === 0)
+  const measuredZero = rest.some((scale) => scale.preview && scale.score === 0)
   const collapse = leading.length === 3
     ? ru ? 'Свернуть до трёх' : 'Show top three'
     : ru
@@ -84,8 +86,8 @@ export function SynthesisTraits(props: Props & { onTrait: SelectTrait }) {
                   {answered === null
                     ? t('answerCountsUnavailable')
                     : ru
-                    ? `Пока мало ответов · ${answered}`
-                    : `Too few answers · ${answered}`}
+                    ? `Предварительно · ${t('answered', { count: answered })}`
+                    : `Preliminary · ${t('answered', { count: answered })}`}
                 </small>
               )}
               {score !== null && (
@@ -124,14 +126,14 @@ export function SynthesisTraitChapter(props: ChapterProps) {
   const ru = locale === 'ru'
   const t = useTranslations('profileSections')
   const summary = useTranslations('quiz.portionSummary')
-  const { score, answered, label, radarLabel, ready, confidence } = describeScale(props, code, ru)
-  const provisional = confidence === 'low' || (answered !== null && confidenceFromCount(answered) === 'low')
+  const { score, answered, label, radarLabel, preview, confidence } = describeScale(props, code, ru)
+  const provisional = isPreliminaryScale({ answered, confidence })
   const note = answered === null
     ? t('answerCountsUnavailable')
     : score === null
     ? ru ? 'На радаре здесь разрыв.' : 'This axis has a gap on the radar.'
-    : !ready
-    ? ru ? 'Пока мало ответов для разбора этой черты.' : 'Too few answers to interpret this trait yet.'
+    : !preview
+    ? t('answerCountsUnavailable')
     : provisional
     ? summary('few')
     : null
@@ -150,7 +152,7 @@ export function SynthesisTraitChapter(props: ChapterProps) {
       <button type="button" className="hz-chip" onClick={() => onRadar(code)}>
         <LuRadar aria-hidden /> {ru ? 'Показать на радаре' : 'Show on radar'}
       </button>
-      {ready && score !== null && <TraitReading key={code} {...props} score={score} />}
+      {preview && score !== null && <TraitReading key={code} {...props} score={score} />}
     </section>
   )
 }

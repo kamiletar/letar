@@ -100,21 +100,19 @@ describe('ProfileDetails + DevelopmentalProfileCard: строки из messages'
     expect(container.querySelector('#report-practices')).toBeNull()
   })
 
-  it.each(['ru', 'en'] as const)('%s: оставляет 100% с одним ответом только в измеренных строках', (locale) => {
-    const values = { ...fill(0), SZD: 100 }
-    const counts = { SZD: 1 }
-    const messages = locale === 'ru' ? ruMessages : enMessages
-    const { container } = renderIn(locale, values, counts, null)
-    expect(screen.queryAllByRole('heading', { name: /^\d+\./ })).toHaveLength(0)
-    expect(screen.queryByText(messages.profileDetails.dynamic, { exact: true })).not.toBeInTheDocument()
-    expect(container.querySelector('[data-profile-scale="SZD"]')).toHaveTextContent('100%')
-    expect(
-      screen.getByText(
-        locale === 'ru' ? 'Для описания черт пока мало данных' : 'There is too little data to describe your traits',
-      ),
-    )
-      .toBeInTheDocument()
-  })
+  it.each(['ru', 'en'] as const)(
+    '%s: показывает 100% по одному ответу с пометкой о предварительном разборе',
+    (locale) => {
+      const values = { ...fill(0), SZD: 100 }
+      const counts = { SZD: 1 }
+      const messages = locale === 'ru' ? ruMessages : enMessages
+      const { container } = renderIn(locale, values, counts, null)
+      const card = container.querySelector('[data-trait-card="SZD"]')
+      expect(card).toHaveTextContent('100%')
+      expect(card).toHaveTextContent(messages.profileDetails.lowConfidenceNote)
+      expect(screen.queryByText(messages.profileSections.noCharacterData)).not.toBeInTheDocument()
+    },
+  )
 
   it.each(['ru', 'en'] as const)('%s: выбирает 1, 2 или 3 подтверждённые черты до расчёта мест', (locale) => {
     const messages = locale === 'ru' ? ruMessages : enMessages
@@ -213,7 +211,9 @@ describe('ProfileDetails + DevelopmentalProfileCard: строки из messages'
     const orderedCodes = (section: string) =>
       Array.from(container.querySelectorAll(`[data-profile-section="${section}"] [data-profile-scale]`))
         .map((row) => row.getAttribute('data-profile-scale'))
-    expect(orderedCodes('character')).toEqual(['BOR', 'HIS', 'PAR', 'DEP', 'OBC', 'AVD', 'SZD'])
+    expect(Array.from(container.querySelectorAll('[data-trait-card]'), (card) => card.getAttribute('data-trait-card')))
+      .toEqual(['BOR', 'HIS', 'PAR'])
+    expect(orderedCodes('character')).toEqual(['DEP', 'OBC', 'AVD', 'SZD'])
     expect(orderedCodes('neurodivergence')).toEqual(['HYI', 'INA', 'ASD'])
   })
 

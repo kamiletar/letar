@@ -1,7 +1,7 @@
 import type { Locale } from '@/i18n/routing'
 import type { PersonalityTypeCode } from '../_data/personality-types'
-import { canInterpretProfileScale, getProfileScale } from './profile-sections'
-import { CONFIDENCE_THRESHOLDS, type ScaleConfidence } from './scoring-core'
+import { canPreviewScale, getProfileScale, isPreliminaryScale } from './profile-sections'
+import type { ScaleConfidence } from './scoring-core'
 
 interface SuggestionCopy {
   title: string
@@ -135,14 +135,8 @@ export function buildWorkSuggestions({ scores, relevantCounts, confidence, local
   return situations.flatMap(({ code, [locale]: copy }) => {
     const scale = getProfileScale(code, scores, relevantCounts, confidence)
     const { score, answered } = scale
-    if (
-      score === null || score < suggestionScore
-      || answered === null || !Number.isSafeInteger(answered) || !canInterpretProfileScale(scale)
-    ) { return [] }
-
-    // В банке 4 для INA всего девять пунктов. Явно отмечаем ограниченное покрытие.
-    const preliminary = answered < CONFIDENCE_THRESHOLDS.moderate || scale.confidence === 'low'
-    if (preliminary && code !== 'INA') { return [] }
+    if (score === null || score < suggestionScore || answered === null || !canPreviewScale(scale)) { return [] }
+    const preliminary = isPreliminaryScale(scale)
     return [{ code, score, answered, preliminary, ...copy }]
   })
 }

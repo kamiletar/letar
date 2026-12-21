@@ -50,7 +50,7 @@ function describe(axis: AxisProgress, lang: Lang) {
       : ' · Too few items remain to reach the next level.')
   }
   if (!range) { return count + (ru ? ' · Достаточно для текущего разбора.' : ' · Enough for this guide.') }
-  const goal = target === 5 ? (ru ? 'первого пояснения' : 'a first explanation') : (ru ? 'уточнения' : 'more detail')
+  const goal = target === 5 ? (ru ? 'первого уточнения' : 'a first refinement') : (ru ? 'уточнения' : 'more detail')
   return count + (ru
     ? ' · Для ' + goal + ' ' + (missing === 1
       ? 'нужен ещё один ответ'
@@ -102,8 +102,8 @@ export function CoverageSummary({ forecast, lang }: { forecast: GuideForecast | 
         </summary>
         <p>
           {ru
-            ? 'Балл отражает ваши ответы. Счётчик показывает, сколько разных ситуаций мы учли. Когда их мало, один ответ может сильно изменить картину. С пяти мы осторожно предлагаем объяснение, с пятнадцати проверяем более конкретные подсказки. Короткие шкалы остаются предварительными. Новый текст зависит и от самих ответов.'
-            : 'Your score reflects your answers. The count shows how many different situations contributed. With few examples, one answer can change a lot. At five we can suggest a tentative explanation. At fifteen we check for more specific advice. Short scales stay tentative. New wording also depends on the answers.'}
+            ? 'Балл отражает ваши ответы. Счётчик показывает, сколько разных ситуаций мы учли. Когда их мало, один ответ может сильно изменить картину. Первые подсказки уже можно сверить с собой. Пять и пятнадцать ответов — ориентиры для уточнения. Короткие шкалы остаются предварительными. Новый текст зависит и от самих ответов.'
+            : 'Your score reflects your answers. The count shows how many different situations contributed. With few examples, one answer can change a lot. You can already check the first suggestions against your experience. Five and fifteen answers are milestones for refining them. Short scales stay tentative. New wording also depends on the answers.'}
         </p>
         {rows.filter((row) => row !== next).map(({ axis, name }) => (
           <p key={name} style={{ marginBlock: 12 }}>

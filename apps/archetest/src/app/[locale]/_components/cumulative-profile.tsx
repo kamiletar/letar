@@ -7,7 +7,7 @@ import { LuTrendingUp } from 'react-icons/lu'
 import type { QuizProgress } from '../_actions/quiz.action'
 import { getGrowthPractices } from '../_data/growth-practices'
 import { formatArchetypeName, PERSONALITY_TYPES } from '../_data/personality-types'
-import { getLeadingCharacterTraits, getProfileScale } from '../_lib/profile-sections'
+import { getPersonalCharacterTraits, getProfileScale } from '../_lib/profile-sections'
 import { Hero as TogetherHero } from '../together/ui'
 import { CoverageSummary, useGuideForecast } from './guide-progress'
 import { ProfileDetails } from './profile-details'
@@ -46,7 +46,7 @@ export function CumulativeProfile(
 
   if (!scores) { return <ProfileHistoryLink /> }
 
-  const traits = getLeadingCharacterTraits(scores, cumulative?.relevantCounts, cumulative?.confidence)
+  const traits = getPersonalCharacterTraits(scores, cumulative?.relevantCounts, cumulative?.confidence)
   const hasPractices = traits.leaders.some(({ code }) => getGrowthPractices(code).length > 0)
 
   const chartData = PERSONALITY_TYPES.map((type) => {

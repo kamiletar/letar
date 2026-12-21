@@ -29,7 +29,7 @@ describe('Полный отчёт результатов', () => {
     expect(ru.answered).toBe(20)
   })
 
-  it('сохраняет баллы при неизвестном и недостаточном покрытии без персональных подробностей', () => {
+  it('открывает предварительный разбор по одному ответу, пропускает неизвестные и противоречивые данные', () => {
     const scores = { PAR: 100, OBC: 90 }
     const limited = buildResultReport({
       scores,
@@ -41,8 +41,8 @@ describe('Полный отчёт результатов', () => {
     expect(limited.find((row) => row.code === 'PAR')).toMatchObject({
       score: 100,
       answered: 1,
-      whenHigh: null,
-      practices: [],
+      whenHigh: expect.any(String),
+      canInterpret: true,
     })
     expect(limited.find((row) => row.code === 'OBC')).toMatchObject({
       score: 90,

@@ -8,7 +8,10 @@ describe('Рабочие договорённости по личному про
     expect(focus).toMatchObject({ code: 'INA', preliminary: true })
     expect(strategy).toMatchObject({ code: 'MAC', preliminary: false })
     expect(buildWorkSuggestions({ ...profile, confidence: { INA: 'insufficient' } })).toEqual([strategy])
-    expect(buildWorkSuggestions({ ...profile, relevantCounts: { INA: 4 } })).toEqual([])
+    expect(buildWorkSuggestions({ ...profile, relevantCounts: { INA: 4 } })).toMatchObject([{
+      code: 'INA',
+      preliminary: true,
+    }])
   })
   it('показывает рабочие ситуации и их основания в обеих локалях', () => {
     const scores = { INA: 83, OBC: 70, AVD: 74, ALX: 81, KAN: 88 }
@@ -34,12 +37,14 @@ describe('Рабочие договорённости по личному про
   })
 
   it('различает ноль, пропуск, низкое покрытие и явно низкую уверенность', () => {
-    expect(buildWorkSuggestions({
-      scores: { INA: 90, OBC: 0, AVD: 90, ALX: 91, KAN: 90 },
-      relevantCounts: { INA: 3, OBC: 30, AVD: 30, ALX: 30 },
-      confidence: { AVD: 'low', ALX: 'insufficient' },
-      locale: 'ru',
-    })).toEqual([])
+    expect(
+      buildWorkSuggestions({
+        scores: { INA: 90, OBC: 0, AVD: 90, ALX: 91, KAN: 90 },
+        relevantCounts: { INA: 3, OBC: 30, AVD: 30, ALX: 30 },
+        confidence: { AVD: 'low', ALX: 'insufficient' },
+        locale: 'ru',
+      }).map(({ code, preliminary }) => [code, preliminary]).sort(),
+    ).toEqual([['AVD', true], ['INA', true]])
     expect(
       buildWorkSuggestions({
         scores: { KAN: 85, OBC: 61, INA: 88 },

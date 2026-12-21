@@ -56,7 +56,7 @@ it('раскрывает шкалы после лидеров, ставит фо
 })
 
 it.each(['ru', 'en'] as const)(
-  'показывает смысл нуля и низкого балла только при достаточном числе ответов (%s)',
+  'показывает смысл нуля и низкого балла и предварительный разбор по трём ответам (%s)',
   (locale) => {
     const onError = vi.fn()
     const chapter = (code: keyof typeof scores) => (
@@ -73,8 +73,8 @@ it.each(['ru', 'en'] as const)(
     expect(screen.getByText(locale === 'ru' ? /похвал/ : /praise/)).toBeVisible()
     rerender(chapter('DEP'))
     expect(screen.getByText('100%')).toBeVisible()
-    expect(screen.getByText(locale === 'ru' ? /мало ответов/i : /too few answers/i)).toBeVisible()
-    expect(screen.getAllByRole('button')).toHaveLength(1)
+    expect(screen.getByText(locale === 'ru' ? ru.quiz.portionSummary.few : en.quiz.portionSummary.few)).toBeVisible()
+    expect(screen.getAllByRole('button').length).toBeGreaterThan(1)
     rerender(chapter('BOR'))
     expect(screen.queryByText('0%')).toBeNull()
     expect(screen.getByText(locale === 'ru' ? 'Нет данных' : 'No data')).toBeVisible()

@@ -61,3 +61,6 @@
   .synthesis-cover { background-position: center, center, 85% 40%; }
 }
 @media print { .synthesis-nav { display:none; } .synthesis { padding-bottom:0; } }
+
+[data-partial-triads] section { margin-block: var(--hz-s5); }
+[data-partial-triads] p { padding-block: var(--hz-s3); border-bottom: 1px solid var(--hz-rule); }

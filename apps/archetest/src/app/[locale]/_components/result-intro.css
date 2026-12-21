@@ -1,0 +1,17 @@
+.result-intro { margin-top: var(--hz-s3); }
+.result-intro .hz-panel { display: grid; gap: var(--hz-s2); justify-items: start; padding: var(--hz-s3) var(--hz-s4); }
+.result-intro .hz-link, .intro-topics summary { min-height: var(--hz-target); text-align: start; }
+.result-intro svg { flex-shrink: 0; }
+.result-intro button[aria-expanded="true"] svg:last-child,
+.intro-topics details[open] svg { transform: rotate(180deg); }
+.intro-topics { width: 100%; border-top: 1px solid var(--hz-rule); }
+.intro-topics details { border-bottom: 1px solid var(--hz-rule); }
+.intro-topics summary {
+  cursor: pointer; display: flex; align-items: center; justify-content: space-between;
+  gap: var(--hz-s3); padding-block: var(--hz-s2); font-weight: 550; font-size: var(--hz-label);
+}
+.intro-topics summary::-webkit-details-marker { display: none; }
+.intro-topics summary:is(:hover, :focus-visible) { color: var(--hz-self); }
+.result-intro p { max-width: 70ch; }
+.intro-topics p { line-height: 1.55; margin-block: var(--hz-s2); }
+.intro-topics details[open] { padding-bottom: var(--hz-s2); }

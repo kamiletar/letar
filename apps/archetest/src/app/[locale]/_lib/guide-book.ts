@@ -1,7 +1,7 @@
 import type { Locale } from '@/i18n/routing'
 import type { GuideAuthorWords, GuideAxis, GuideProfile } from './guide-profile'
 import { buildGuideScenes, type GuideScene } from './guide-scenes'
-import { guideExcludedCodes } from './profile-insights'
+import { guideExcludedCodes, hasDetailedGuideBasis } from './profile-insights'
 
 export interface GuideChapter extends GuideScene {
   basis: GuideAxis[]
@@ -51,7 +51,7 @@ export function composeGuide(
     order.indexOf(a.id) - order.indexOf(b.id)
   ).map((scene) => {
     const basis = axes.filter((axis) => scene.codes.includes(axis.code))
-    return { ...scene, basis, tentative: basis.some((axis) => axis.fact?.confidence === 'low') }
+    return { ...scene, basis, tentative: basis.some((axis) => !hasDetailedGuideBasis(axis)) }
   })
   const general = chapters.filter((ch) => ch.id !== 'period' && ch.id !== 'relationship')
   const author = general.find((ch) => ch.authorText)
@@ -66,12 +66,12 @@ export function composeGuide(
   const ru = lang === 'ru'
   const emptyReason = chapters.length ? null : hidden.length
     ? (ru ? 'Темы скрыты. Их можно вернуть в редакторе.' : 'Topics are hidden. Restore them in the editor.')
-    : axes.some((a) => a.fact?.answered && a.fact.answered >= 5)
+    : axes.some((a) => a.fact?.answered)
     ? (ru
       ? 'В этих ответах пока нет достаточно выраженного сочетания для подсказки. Сами результаты доступны на карте.'
       : 'These answers do not suggest a clear pattern yet. Your results are still on the chart.')
     : (ru
-      ? 'Для первой подсказки нужно хотя бы пять ответов по одной теме. Пока можно посмотреть, что уже есть на карте.'
-      : 'A first suggestion needs at least five answers on one scale. Your chart shows the results so far.')
+      ? 'По этим темам пока нет ответов. Посмотрите доступные результаты на графике.'
+      : 'No answers on these topics yet. See your available results on the chart.')
   return { summary, chapters, provenance: profile.provenance, emptyReason }
 }

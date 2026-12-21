@@ -1,6 +1,6 @@
 import type { Locale } from '@/i18n/routing'
 import type { PersonalityTypeCode } from '../_data/personality-types'
-import type { GuideAuthorWords, GuideAxis, GuideProfile } from './guide-profile'
+import { type GuideAuthorWords, type GuideAxis, type GuideProfile, hasPersonalSuggestion } from './guide-profile'
 import { AXIS_COPY, TENTATIVE_COPY } from './guide-scenes-axis-copy'
 import { SCENE_COPY } from './guide-scenes-copy'
 import { GUIDE_TOPICS, type GuideTopic } from './guide-topics'
@@ -145,7 +145,9 @@ export function buildGuideScenes(
   audience: GuideAuthorWords['audience'],
 ): GuideScene[] {
   const scenes: GuideScene[] = []
-  const available = profile.axes.filter((axis) => axis.hypothesis && (axis.scope === 'general' || audience === 'self'))
+  const available = profile.axes.filter((axis) =>
+    audience === 'self' ? hasPersonalSuggestion(axis) : axis.hypothesis && axis.scope === 'general'
+  )
   const solitude = available.find((axis) => axis.code === 'SZD')
   for (const id of Object.keys(GUIDE_TOPICS) as GuideTopic[]) {
     if ((id === 'period' || id === 'relationship') && audience !== 'self') { continue }

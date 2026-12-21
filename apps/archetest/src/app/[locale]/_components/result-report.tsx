@@ -10,9 +10,10 @@ import {
   ATTENTION_CODES,
   AUDHD_SOURCE_URL,
   formatProfilePercent,
-  getLeadingCharacterTraits,
+  getPersonalCharacterTraits,
   getTriadCodesByScore,
   isFocusScale,
+  isPreliminaryScale,
   PROFILE_SECTIONS,
 } from '../_lib/profile-sections'
 import { groupRadarAxes, radarSectorArc } from '../_lib/radar-sectors'
@@ -65,7 +66,7 @@ export function ResultReport(
   }
   const rows = buildResultReport({ ...input, locale })
   const rowsByCode = new Map(rows.map((row) => [row.code, row]))
-  const leading = getLeadingCharacterTraits(input.scores, input.relevantCounts, input.confidence).leaders.map((
+  const leading = getPersonalCharacterTraits(input.scores, input.relevantCounts, input.confidence).leaders.map((
     { code },
   ) => code)
   const rankByCode = new Map(leading.map((code, index) => [code, index + 1]))
@@ -187,7 +188,7 @@ export function ResultReport(
                 )
                 : (
                   <>
-                    {row.confidence === 'low' && (
+                    {isPreliminaryScale(row) && (
                       <p className="report-note">
                         {sections('answered', { count: row.answered ?? sections('unknown') })}.{' '}
                         {details('lowConfidenceNote')}
@@ -244,8 +245,9 @@ function BriefReport({ id, source, metadataLine, input }: {
   const locale = useLocale()
   const t = useTranslations('resultReport')
   const sections = useTranslations('profileSections')
+  const details = useTranslations('profileDetails')
   const rows = buildResultReport({ ...input, locale, showClinical: false })
-  const { leaders, onlyZeros } = getLeadingCharacterTraits(input.scores, input.relevantCounts, input.confidence)
+  const { leaders, onlyZeros } = getPersonalCharacterTraits(input.scores, input.relevantCounts, input.confidence)
   const leading = leaders.flatMap(({ code }) => rows.filter((row) => row.code === code))
   const practice = leading.find((row) => row.practices.length > 0)?.practices[0]
 
@@ -274,6 +276,7 @@ function BriefReport({ id, source, metadataLine, input }: {
                   {row.score === null ? t('noData') : formatProfilePercent(row.score, locale)}
                   {' · '}
                   {sections('answered', { count: row.answered ?? sections('unknown') })}
+                  {isPreliminaryScale(row) && <p className="report-note">{details('lowConfidenceNote')}</p>}
                 </li>
               ))}
             </ul>

@@ -57,6 +57,8 @@ function Reader({ lang, owner, input, standalone, forecast, onAxis }: Props) {
     ? { self: 'Для себя', close: 'Для близкого', work: 'Для коллеги' }
     : { self: 'For me', close: 'For someone close', work: 'For a colleague' }
   const chapters = book.chapters
+  // Личный предварительный разбор не переносим автоматически в карточки для публикации.
+  const albumChapters = chapters.filter((chapter) => chapter.basis.every((axis) => axis.hypothesis))
   const graphicAxes = guideGraphicAxes(profile, edits.hidden, chapters)
   const lines = guideSnapshot(chapters, audience, edits.hidden).flatMap((ch) => ch.lines)
   return (
@@ -111,6 +113,13 @@ function Reader({ lang, owner, input, standalone, forecast, onAxis }: Props) {
           {book.summary && (
             <div className="guide-intro">
               <p className="hz-kicker">{ru ? 'Коротко' : 'In brief'}</p>
+              {chapters.some((ch) => ch.tentative && !ch.authorText) && (
+                <p className="hz-note">
+                  {ru
+                    ? 'Часть подсказок предварительная. Сверьте их со своим опытом.'
+                    : 'Some ideas are tentative. Check them against your experience.'}
+                </p>
+              )}
               <p className="hz-quote">{book.summary}</p>
             </div>
           )}
@@ -125,7 +134,7 @@ function Reader({ lang, owner, input, standalone, forecast, onAxis }: Props) {
           {!!chapters.length && (
             <div className="hz-row">
               <a className="hz-button" href="#guide-chapters">{ru ? 'Читать подробнее' : 'Read in full'}</a>
-              {canEdit && chapters.some((ch) =>
+              {canEdit && albumChapters.some((ch) =>
                 ch.codes.length && ch.id !== 'period' && ch.id !== 'relationship' && !ch.authorText
               )
                 && (
@@ -133,7 +142,7 @@ function Reader({ lang, owner, input, standalone, forecast, onAxis }: Props) {
                     key={JSON.stringify([audience, lines, graphicAxes])}
                     graphicAxes={graphicAxes}
                     locale={lang}
-                    chapters={chapters}
+                    chapters={albumChapters}
                     audience={audience}
                   />
                 )}
@@ -159,7 +168,7 @@ function Reader({ lang, owner, input, standalone, forecast, onAxis }: Props) {
           {standalone && audience === 'self' && <CoverageSummary forecast={estimate} lang={lang} />}
         </div>
       )}
-      <GuideRevisionControls edits={edits} chapters={chapters} />
+      <GuideRevisionControls edits={edits} chapters={albumChapters} />
     </section>
   )
 }
@@ -262,8 +271,8 @@ function Chapter(
                 {formatArchetypeName(type, ru)} · {axis.answered} / {axis.total} · {axis.status === 'unreachable'
                   ? (ru ? 'Недостаточно оставшихся вопросов' : 'Not enough items left')
                   : (ru
-                    ? 'до следующего пояснения не хватает ответов — '
-                    : 'answers needed for the next explanation — ') + axis.missing}
+                    ? 'для уточнения осталось ответов — '
+                    : 'more answers to refine this topic — ') + axis.missing}
               </p>
             )
           })}
