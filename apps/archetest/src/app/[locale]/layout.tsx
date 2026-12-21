@@ -2,8 +2,9 @@ import { horizonInk } from '@/theme/horizon/graphics'
 import { UmamiScript } from '@letar/analytics'
 import { AnalyticsGate } from '@letar/ui'
 import type { Metadata, Viewport } from 'next'
-import { NextIntlClientProvider } from 'next-intl'
+import { hasLocale, NextIntlClientProvider } from 'next-intl'
 import { getMessages, getTranslations, setRequestLocale } from 'next-intl/server'
+import { notFound } from 'next/navigation'
 import type { ReactNode } from 'react'
 
 import { Providers } from '@/app/_components/providers'
@@ -17,8 +18,17 @@ export function generateStaticParams() {
   return routing.locales.map((locale) => ({ locale }))
 }
 
-export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
+async function getLocale(params: Promise<{ locale: string }>) {
   const { locale } = await params
+  // Если файла из public нет, Next.js может сопоставить его имя с сегментом [locale].
+  if (!hasLocale(routing.locales, locale)) {
+    notFound()
+  }
+  return locale
+}
+
+export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
+  const locale = await getLocale(params)
   const isRu = locale === 'ru'
 
   const t = await getTranslations({ locale, namespace: 'meta' })
@@ -71,7 +81,7 @@ export default async function LocaleLayout({
   children: ReactNode
   params: Promise<{ locale: string }>
 }) {
-  const { locale } = await params
+  const locale = await getLocale(params)
   setRequestLocale(locale)
 
   const messages = await getMessages()

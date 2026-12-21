@@ -4,7 +4,7 @@ import { Button, HStack } from '@chakra-ui/react'
 import { ColorModeButton } from '@letar/chakra-provider'
 import { UserMenu } from '@letar/ui'
 import { useTranslations } from 'next-intl'
-import type { MouseEvent } from 'react'
+import { type MouseEvent, useEffect } from 'react'
 
 import { logoutAction } from '@/app/_actions/auth.actions'
 import { Link, usePathname } from '@/i18n/navigation'
@@ -13,6 +13,7 @@ import { signInWithLetarAuth, useSession } from '@/lib/auth-client'
 import { useIsPsychologist } from '@/app/_hooks/use-psychologist'
 
 import { PUBLIC_ENTRY_LINKS, usePersonalEntryLinks } from '../_lib/entry-links'
+import { clearGuestGuide } from '../_lib/guide-edits-guest'
 import { CookieSettingsButton } from './cookie-settings-button'
 import { HighContrastToggle } from './high-contrast-toggle'
 import { LanguageSwitcher } from './language-switcher'
@@ -37,7 +38,7 @@ function NavLink({ href, children, active, onClick }: {
       <Link
         href={href}
         onClick={onClick}
-        prefetch={href === '/test' ? false : undefined}
+        prefetch={href === '/test' || href === '/guide' ? false : undefined}
         aria-current={active ? 'page' : undefined}
       >
         {children}
@@ -54,6 +55,10 @@ export function Header() {
   const common = useTranslations('common')
   const pathname = usePathname()
   const { data: session } = useSession()
+  const owner = session?.user.id
+  useEffect(() => {
+    if (owner) { clearGuestGuide() }
+  }, [owner])
   const contactNotices = useContactNotices(session?.user.id)
   const contactsLabel = contactNotices ? t('contactsWithRequests', { count: contactNotices }) : t('contacts')
   const { isPsychologist } = useIsPsychologist()

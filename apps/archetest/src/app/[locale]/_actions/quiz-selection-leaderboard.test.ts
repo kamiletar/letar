@@ -1,7 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { bankV4Replacements } from '../_data/bank-v4/registry'
+import { BANK_V3_POSITION_COUNT, bankV4Replacements } from '../_data/bank-v4/registry'
 import maxScoresData from '../_data/max-scores-per-question.json'
 import { isValidityQuestion, VALIDITY_CHECKS, VALIDITY_PER_SESSION } from '../_data/validity-checks'
+import { groupQuizCandidates } from '../_lib/quiz-bank-progress'
+import { selectQuizPortion } from '../_lib/quiz-selection'
+import { countRelevantAnswered } from '../_lib/scoring-core'
 
 /*
  * Server actions с БД: prisma и сессия подменены, проверяется логика действия —
@@ -9,6 +12,7 @@ import { isValidityQuestion, VALIDITY_CHECKS, VALIDITY_PER_SESSION } from '../_d
  */
 
 const auth = vi.hoisted(() => ({ userId: null as string | null }))
+const method = vi.hoisted(() => ({ version: 3 }))
 const db = vi.hoisted(() => ({
   answered: [] as string[],
   skipped: [] as string[],
@@ -24,7 +28,11 @@ vi.mock('@/lib/auth', () => ({
   getSession: async () => (auth.userId ? { user: { id: auth.userId } } : null),
   getDbUser: async () => ({ id: auth.userId }),
 }))
-vi.mock('../_data/question-bank-version', () => ({ QUESTION_BANK_VERSION: 3 }))
+vi.mock('../_data/question-bank-version', () => ({
+  get QUESTION_BANK_VERSION() {
+    return method.version
+  },
+}))
 
 vi.mock('@/lib/db', () => {
   const toRow = (q: { id: string; sortOrder: number }) => ({
@@ -75,12 +83,62 @@ beforeEach(() => {
     BANK.push({ id: `q${n}`, sortOrder: Number(n) - 1 })
   }
   auth.userId = null
+  method.version = 3
   db.answered = []
   db.skipped = []
   db.questionWhere = []
 })
 
 describe('getRandomQuestionsAction', () => {
+  it('корректирует только новую полную порцию по известной истории, флаг возвращает штатный выбор', async () => {
+    method.version = 4
+    const replacements = new Map(bankV4Replacements.map((q) => [q.originalNumber, q]))
+    BANK.splice(
+      0,
+      BANK.length,
+      ...Array.from({ length: BANK_V3_POSITION_COUNT }, (_, n) => {
+        const r = replacements.get(n + 1)
+        return { id: r?.newId ?? String(n), sortOrder: r?.sortOrder ?? n }
+      }),
+    )
+    const regular = BANK.filter((q) => !isValidityQuestion(q.sortOrder))
+    const contents = new Set(regular.map((q) => q.id))
+    auth.userId = 'u1'
+    const randomStream = () => {
+      let seed = 3701
+      return () => ((seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296)
+    }
+    const draw = async (disabled: boolean, history?: ReturnType<typeof countRelevantAnswered>) => {
+      vi.stubEnv('ARCHETEST_DISABLE_BALANCE', disabled ? '1' : '0')
+      const rand = vi.spyOn(Math, 'random').mockImplementation(randomStream())
+      try {
+        const result = await getRandomQuestionsAction(50)
+        const ids = result.map((q) => q.id).filter((id) => contents.has(id))
+        expect(ids).toHaveLength(48)
+        expect(result.length - ids.length).toBe(VALIDITY_PER_SESSION)
+        if (history) {
+          const candidates = groupQuizCandidates(BANK, { answered: new Set(db.answered), skipped: new Set() })
+          // Один шаг модели при том же начальном состоянии и генераторе.
+          const simulated = selectQuizPortion(candidates, 48, randomStream(), history)
+          expect(simulated.map((q) => q.id).toSorted()).toEqual(ids.toSorted())
+        }
+        return ids.toSorted()
+      } finally {
+        rand.mockRestore()
+        vi.unstubAllEnvs()
+      }
+    }
+    expect(await draw(false)).toEqual(await draw(true))
+    db.answered = regular.slice(0, 150).map((q) => q.id)
+    const history = countRelevantAnswered(regular.slice(0, 150).map((q) => q.sortOrder))
+    const before = await draw(true, history)
+    const corrected = await draw(false, history)
+    const changed = corrected.filter((id) => !before.includes(id))
+    expect(changed.length).toBeGreaterThan(0)
+    expect(changed.length).toBeLessThanOrEqual(3)
+    db.answered.push('архивный-источник-неизвестен')
+    expect(await draw(false)).toEqual(before)
+  })
   it('сначала выдаёт непройденное место, затем доступную замену', async () => {
     auth.userId = 'u1'
     const { originalId, newId, sortOrder } = bankV4Replacements[0]

@@ -91,16 +91,14 @@ export async function recordVideo(
     const output = layer(1, canvas)
     let active = -1
     function paint(seconds: number) {
-      const { index, opacity, offset } = videoMoment(scenes, seconds, motion)
+      const { index, offset } = videoMoment(scenes, seconds, motion)
       if (active !== index) {
         words.clearRect(0, 0, width, height)
         drawCaption(words, mark, scenes[index].frame, scenes.length, 'story', 184)
         active = index
       }
       output.drawImage(backdrop.canvas, -Math.min(offset, width), 0)
-      output.globalAlpha = opacity
       output.drawImage(words.canvas, 0, 0)
-      output.globalAlpha = 1
     }
     paint(0)
     stream = output.canvas.captureStream(24)

@@ -55,6 +55,21 @@ function printLines(lines: string[], job: AbortController) {
   return started
 }
 
+/** Личная печать из проверенного предпросмотра владельца без доступа к контактам. */
+export function printGuidePreview(lines: string[]) {
+  current?.abort()
+  const job = new AbortController()
+  current = job
+  window.addEventListener('pagehide', () => job.abort(), { signal: job.signal })
+  try {
+    if (!printLines(lines, job)) { job.abort() }
+  } catch (error) {
+    job.abort()
+    throw error
+  }
+  return job
+}
+
 /** Печать только действующей выдачи автора. Содержимое редактора в экспорт не передаётся. */
 export function InstructionPrint({ owner, roomId, publicationId, ru }: PrintProps) {
   const note = useId()

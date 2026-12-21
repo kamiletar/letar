@@ -10,6 +10,7 @@ import { InstructionSharing } from './instruction-sharing'
 import './instruction-editor.css'
 
 interface Props {
+  embedded?: boolean
   owner?: string | null
   lang: Locale
   source: 'session' | 'cumulative'
@@ -20,7 +21,7 @@ export function InstructionEditor({ owner, ...props }: Props) {
   return <Editor key={JSON.stringify([owner, props.lang, props.source])} owner={owner} {...props} />
 }
 
-function Editor({ draft, lang, source, owner }: Props) {
+function Editor({ draft, lang, source, owner, embedded }: Props) {
   const ru = lang === 'ru'
   const [mode, open] = useState<'short' | 'write' | 'read'>('short')
   const [audience, setAudience] = useState<Audience>('close')
@@ -54,7 +55,7 @@ function Editor({ draft, lang, source, owner }: Props) {
   }
   return (
     <section
-      id="my-instruction"
+      id={embedded ? 'legacy-instruction' : 'my-instruction'}
       tabIndex={-1}
       className="instruction"
       data-print-hide=""

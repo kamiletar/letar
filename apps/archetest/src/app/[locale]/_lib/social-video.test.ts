@@ -26,10 +26,10 @@ describe('Видео из выбранной серии', () => {
   it('двигает пейзаж только в обычном режиме, без наложения реплик', () => {
     const scenes = videoTimeline(albumFrames(makeAlbum(undefined, 'ru')))
     const cut = scenes[0].end
-    expect(videoMoment(scenes, 0, true)).toEqual({ index: 0, opacity: 1, offset: 0 })
-    expect(videoMoment(scenes, cut, true)).toMatchObject({ index: 1, opacity: 0 })
+    expect(videoMoment(scenes, 0, true)).toEqual({ index: 0, offset: 0 })
+    expect(videoMoment(scenes, cut, true)).toMatchObject({ index: 1 })
     expect(videoMoment(scenes, cut, true).offset).toBeGreaterThan(0)
-    expect(videoMoment(scenes, cut, false)).toEqual({ index: 1, opacity: 1, offset: 0 })
-    expect(videoMoment(scenes, scenes.at(-1)!.end, true)).toMatchObject({ index: 2, opacity: 1 })
+    expect(videoMoment(scenes, cut, false)).toEqual({ index: 1, offset: 0 })
+    expect(videoMoment(scenes, scenes.at(-1)!.end, true)).toMatchObject({ index: 2 })
   })
 })

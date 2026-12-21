@@ -26,7 +26,7 @@ describe('Горизонт', () => {
       [...block.matchAll(/--hz-([\w-]+):\s*(#[\da-f]{6})\s*;/gi)].map(([, key, value]) => [key, value]),
     )
     if (theme === 'night') {
-      expect(tokens).toMatchObject({ page: horizonInk.sky, action: horizonInk.star })
+      expect(tokens).toMatchObject({ page: horizonInk.sky, action: horizonInk.star, self: horizonInk.nightSelf })
     } else {
       const { paper, panel, ink, muted, action, self } = horizonInk
       expect(tokens).toMatchObject({ page: paper, panel, ink, muted, action, self })

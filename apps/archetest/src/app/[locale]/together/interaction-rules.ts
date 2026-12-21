@@ -1,6 +1,7 @@
 import type { PersonalityTypeCode as Code } from '../_data/personality-types'
 import { type Copy, pauseScenes, type Theme } from './interaction-scenes'
 import type { Kind } from './model'
+import { pairScenarios } from './pair-scenarios'
 
 export interface Rule {
   axes: [Code, Code]
@@ -10,6 +11,7 @@ export interface Rule {
   risk: Copy
   first: Copy
   second: Copy
+  example?: Copy
 }
 
 // Порядок действий соответствует шкалам в axes. При чтении с другой стороны меняем их местами.
@@ -340,5 +342,6 @@ export function rulesFor(kind: Kind): Rule[] {
         'Explain the check. “I’m confirming the time so I can make it.”',
       ],
     },
+    ...pairScenarios[kind],
   ]
 }

@@ -4,6 +4,7 @@ import { useLocale, useTranslations } from 'next-intl'
 import type { Ref } from 'react'
 import { LuArrowDown, LuChartNoAxesCombined } from 'react-icons/lu'
 import { HorizonCover } from './horizon-cover'
+import { WorkWithMeLink } from './work-with-me'
 import './result-chapters.css'
 
 export function ResultCover({ source, headingRef }: {
@@ -42,6 +43,12 @@ export function ResultCover({ source, headingRef }: {
       <a className="hz-link" href="#quiz-result-radar">
         <LuChartNoAxesCombined aria-hidden /> {ru ? 'К графикам' : 'View charts'}
       </a>
+      {!demo && (
+        <a className="hz-chip" href="#my-instruction" data-print-hide="">
+          {ru ? 'Инструкция ко мне' : 'A guide to me'}
+        </a>
+      )}
+      {!demo && <WorkWithMeLink locale={ru ? 'ru' : 'en'} />}
     </HorizonCover>
   )
 }

@@ -19,6 +19,7 @@ import type { ScaleConfidence } from '../_lib/scoring-core'
 import { Hero as TogetherHero } from '../together/ui'
 import { AchievementCard } from './achievement-card'
 import { type BankProgress, BankProgressSummary } from './bank-progress-summary'
+import { GuideProgress } from './guide-progress'
 import { ProfileDetails } from './profile-details'
 import { PsychologistLinkBlock } from './psychologist-link-block'
 import { type QuizPortion, QuizPortionSummary } from './quiz-portion-summary'
@@ -30,6 +31,7 @@ import { DarkReassuranceNote, SafetyNetBlock } from './safety-net-block'
 import { ShareResultButton } from './share-result-button'
 import { StatesBlock } from './states-block'
 import { TraitReview } from './trait-review'
+import { WorkWithMe } from './work-with-me'
 
 import type { Evidence } from '../_lib/answer-evidence'
 interface QuizResultsProps {
@@ -217,6 +219,13 @@ export function QuizResults({
           />
         </QuizPortionSummary>
       </div>
+      <WorkWithMe
+        source="session"
+        scores={scores}
+        relevantCounts={relevantCounts}
+        confidence={confidence}
+        locale={isRu ? 'ru' : 'en'}
+      />
       <div className="hz-wrap result-details">
         <VStack w="full" align="stretch" minW={0} gap="5">
           {!isAuthenticated && (
@@ -239,6 +248,9 @@ export function QuizResults({
             </Box>
           )}
 
+          {isAuthenticated && userId && !hasUnsavedResult && progress && (
+            <GuideProgress owner={userId} lang={isRu ? 'ru' : 'en'} />
+          )}
           {/* Кнопка «Продолжить» (главная CTA если есть ещё вопросы) */}
           {onContinue && progress && progress.availableCount > 0 && (
             <VStack gap={1} data-print-hide="">

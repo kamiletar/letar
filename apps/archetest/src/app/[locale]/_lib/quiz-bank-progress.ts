@@ -14,7 +14,7 @@ interface BankActivity {
 
 type BankDb = ReturnType<typeof getEnhancedPrisma>
 
-export async function readQuizBankActivity(db: BankDb, userId: string): Promise<BankActivity> {
+export async function readQuizBankActivity(db: BankDb, userId: string) {
   const where = { session: { userId } }
   const [answers, skips] = await Promise.all([
     db.quizAnswer.findMany({ where, select: { questionId: true }, distinct: ['questionId'] }),
@@ -23,6 +23,7 @@ export async function readQuizBankActivity(db: BankDb, userId: string): Promise<
   return {
     answered: new Set(answers.flatMap(({ questionId }) => questionId ? [questionId] : [])),
     skipped: new Set(skips.map(({ questionId }) => questionId)),
+    historyComplete: answers.every(({ questionId }) => Boolean(questionId)),
   }
 }
 

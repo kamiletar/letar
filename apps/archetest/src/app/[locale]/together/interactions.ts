@@ -72,11 +72,11 @@ export function analyse(mine: Point[], other: Point[], kind: Kind, lang: string)
     right: Point,
     theme: Theme,
     bonus: number,
-    copy: Pick<Insight, 'title' | 'plus' | 'risk' | 'mine' | 'theirs'>,
+    copy: Pick<Insight, 'title' | 'plus' | 'risk' | 'mine' | 'theirs'> & { example?: string },
   ) {
     const a = left.score >= salient ? qualifier(left, mine, lang) : undefined
     const b = right.score >= salient ? qualifier(right, other, lang) : undefined
-    const insight: Insight = { left, right, theme, ...copy, example: scenes[kind][theme][index] }
+    const insight: Insight = { left, right, theme, ...copy, example: copy.example ?? scenes[kind][theme][index] }
     if (a) {
       insight.mine += ' ' + a.text
       insight.extraLeft = a.extra
@@ -113,6 +113,7 @@ export function analyse(mine: Point[], other: Point[], kind: Kind, lang: string)
           risk: rule.risk[index],
           mine: same ? both : direct ? first : second,
           theirs: same ? both : direct ? second : first,
+          example: rule.example?.[index],
         })
       } else if (same && (weaker >= salient || (gap >= contrast && stronger >= salient))) {
         const shared = weaker >= salient && gap < contrast

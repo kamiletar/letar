@@ -1,6 +1,7 @@
 /** Цвета для API без CSS-переменных (PNG, PDF, метаданные). Соответствие токенам проверяет тест. */
 export const horizonInk = {
   sky: '#0a1224',
+  nightSelf: '#79e3da',
   star: '#ffc899',
   paper: '#faf5eb',
   panel: '#f1eadf',

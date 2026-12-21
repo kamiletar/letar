@@ -1,121 +1,121 @@
 import assert from 'node:assert/strict'
 import { mkdir } from 'node:fs/promises'
 import { resolve } from 'node:path'
-import { chromium } from 'playwright'
+import { chromium, webkit } from 'playwright'
 
-const output = resolve(import.meta.dirname, '../../../../.claude/artifacts/archetest/AT-182')
+const output = resolve(import.meta.dirname, '../../../../.claude/artifacts/archetest/AT-202')
 await mkdir(output, { recursive: true })
-const browser = await chromium.launch()
-try {
-  const page = await browser.newPage({ offline: true, reducedMotion: 'reduce' })
-  const errors = []
-  page.setDefaultTimeout(5000)
-  page.on('pageerror', (error) => errors.push(error.message))
-  page.on('console', (msg) => {
-    if (msg.type() === 'error') { errors.push(msg.text()) }
-  })
-  page.on('request', (request) => {
-    if (!request.url().startsWith('file:')) { errors.push(request.url()) }
-  })
-  const find = (selector) => page.locator(selector)
-  const shared = () => find('#shared').innerText()
-  const select = (id) => find('#person').selectOption(id)
-  const click = (id) => find('#' + id).click()
-  const screenshot = (name) => page.screenshot({ path: resolve(output, 'team-' + name + '.png'), fullPage: true })
-
-  async function layout(width, height) {
-    await page.setViewportSize({ width, height })
+for (const engine of [chromium, webkit]) {
+  const browser = await engine.launch()
+  try {
+    const page = await browser.newPage({ offline: true, reducedMotion: 'reduce' })
+    const errors = []
+    page.setDefaultTimeout(3500)
+    page.on('pageerror', (e) => errors.push(e.message))
+    page.on('requestfailed', (req) => errors.push(req.url()))
+    page.on('request', (req) => {
+      if (!req.url().startsWith('file:')) { errors.push(req.url()) }
+    })
+    page.on('console', (msg) => {
+      if (msg.type() === 'error') { errors.push(msg.text()) }
+    })
+    const find = (s) => page.locator(s)
+    const click = (s) => find(s).click()
+    const count = async (s, n) => assert.equal(await find(s).count(), n, s)
+    const full = async () => {
+      await count('input,form,textarea,dialog', 0)
+      await count('select', 2)
+      await count('#all [data-axis]', 27)
+      await count('#both [data-axis]', 6)
+      await count('#all .lines polygon', 3)
+      await count('#both .lines polygon', 6)
+      await count('tbody tr', 27)
+      await count('.pair', 3)
+      await count('.step', 3)
+      await count('.gap', 1)
+      assert.match(await find('tbody').textContent(), /0%/)
+    }
+    await page.goto(new URL('index.html', import.meta.url).href)
     await page.evaluate(() => document.fonts.ready)
-    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true)
-    assert.equal(
-      await page.evaluate(() => getComputedStyle(document.body).getPropertyValue('--hz-speed').trim()),
-      '0ms',
-    )
-    assert.equal(await page.evaluate(() => document.querySelectorAll('article').length), 6)
-    assert.equal(await page.evaluate(() => document.querySelector('img').naturalWidth > 0), true)
-    assert.deepEqual(
-      await page.evaluate(() =>
-        [...document.querySelectorAll('button, select, dialog')]
-          .filter((node) => node.clientWidth && (node.scrollWidth > node.clientWidth + 1 || node.offsetHeight < 44))
-          .map((node) => node.id || node.name)
-      ),
-      [],
-    )
-  }
-
-  await page.goto(new URL('index.html', import.meta.url).href)
-  await page.keyboard.press('Tab')
-  assert.ok(await find('#theme:focus-visible').count())
-  assert.equal(await find('#theme').evaluate((node) => getComputedStyle(node).outlineWidth), '3px')
-  await page.keyboard.press('Tab')
-  await page.keyboard.press('Tab')
-  assert.ok(await find('#person:focus').count())
-  await page.keyboard.press('Tab')
-  await page.keyboard.press('Enter')
-  assert.ok(await find('dialog[open] select[name=meeting]:focus').count())
-  await page.keyboard.press('Escape')
-  assert.ok(await find('#edit:focus').count())
-
-  for (const language of ['ru', 'en']) {
-    if (language === 'en') { await click('language') }
-    const ru = language === 'ru'
-    const original = await shared()
-    assert.match(original, /15:00/)
-    assert.equal(await find('#meeting .status').innerText(), ru ? 'Расхождение' : 'Different needs')
-    assert.equal(await find('#handoff .status').innerText(), ru ? 'Мало данных' : 'Not enough information')
-    for (const theme of ['paper', 'night']) {
-      if (theme === 'night') { await click('theme') }
-      for (const width of [1280, 640, 320]) {
-        await layout(width, 800)
-        if (width !== 640) { await screenshot(language + '-' + theme + '-' + width) }
-        await click('edit')
-        await layout(width, 800)
-        await click('cancel')
+    await full()
+    assert.deepEqual(errors, [])
+    for (const width of [320, 390, 740, 768, 1024, 1440]) {
+      await page.setViewportSize({ width, height: 920 })
+      for (const lang of ['ru', 'en']) {
+        for (const theme of ['night', 'paper']) {
+          const meta = await page.evaluate(() => [document.documentElement.lang, document.body.dataset.horizon])
+          assert.deepEqual(meta, [lang, theme])
+          const name = engine.name() + '-' + width + '-' + lang + '-' + theme
+          const overflow = async () =>
+            assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width, name)
+          await overflow()
+          const meets = await find('svg').evaluateAll((images) =>
+            images.flatMap((svg) => {
+              const rects = Array.from(svg.querySelectorAll('text')).map((el) => el.getBoundingClientRect())
+              return rects.flatMap((r, i) =>
+                rects.slice(i + 1).filter((o) =>
+                  Math.min(r.right, o.right) - Math.max(r.left, o.left) > 1
+                  && Math.min(r.bottom, o.bottom) - Math.max(r.top, o.top) > 1
+                ).map(() => i)
+              )
+            })
+          )
+          assert.deepEqual(meets, [], name)
+          if (
+            engine === chromium && [320, 1440].includes(width)
+            && ((lang === 'ru' && theme === 'night') || (lang === 'en' && theme === 'paper'))
+          ) {
+            await page.screenshot({ path: resolve(output, name + '.png'), fullPage: true })
+          }
+          await click('summary')
+          await overflow()
+          await click('summary')
+          await click('#theme')
+        }
+        await click('#language')
       }
     }
-    await click('theme')
-    await select('lev')
-    assert.equal(await shared(), original)
-    await click('edit')
-    await find('select[name=focus]').selectOption('late')
-    await find('select[name=meeting]').selectOption('am')
-    await click('save')
-    assert.equal(await find('#meeting .status').innerText(), ru ? 'Совпадение' : 'Match')
-    await click('edit')
-    await find('select[name=meeting]').selectOption('')
-    await click('save')
-    assert.equal(await find('#meeting .status').innerText(), ru ? 'Мало данных' : 'Not enough information')
-    await click('reset')
-    await click('edit')
-    await find('select[name=reply]').selectOption('')
-    await click('save')
-    assert.doesNotMatch(await find('#meeting').innerText(), /15:00/)
-    await click('reset')
-
-    for (const id of ['lev', 'mia', 'ira']) {
-      await select(id)
-      await click('edit')
-      await click('withdraw')
-      const after = await shared()
-      await select(id === 'ira' ? 'lev' : 'ira')
-      assert.equal(await shared(), after)
-      assert.equal(await find('#notice').innerText(), '')
-      assert.doesNotMatch(after, /Ира|Мия|Лев|Ira|Mia|Lev|отозван|withdrawn/i)
-      assert.doesNotMatch(await find('#meeting').innerText(), /15:00|17:00/)
-      assert.equal(await find('#editor select').count(), 0)
-      await select(id)
-      await click('edit')
-      assert.ok(await find('#editor select').evaluateAll((fields) => fields.every((field) => !field.value)))
-      await click('cancel')
-    }
-    assert.doesNotMatch(await shared(), /\d\d:00|чат|chat|документ|document/)
-    await click('reset')
-    assert.equal(await shared(), original)
+    assert.match(await find('[data-story="choice"] [data-code="ANT"]').innerText(), /готовность рисковать \(PSY\) 78%/)
+    await click('[data-story="choice"] [data-code="ANT"]')
+    assert.equal(await find('#scale-both').inputValue(), 'ANT')
+    assert.equal(await find('#both .labels .picked').textContent(), 'PSY')
+    assert.equal(await page.evaluate(() => document.activeElement.id), 'scale-both')
+    await click('[data-story="critique"] [data-code="AVD"]')
+    assert.equal(await find('#scale-all').inputValue(), 'AVD')
+    await find('#scale-all').selectOption('SAD')
+    assert.equal(await find('#all .ira b').textContent(), '0%')
+    await find('#toggle-lev').focus()
+    await page.keyboard.press('Space')
+    assert.equal(await page.evaluate(() => document.activeElement.id), 'toggle-lev')
+    await count('.pair', 1)
+    await count('#analysis .lev, [data-layer=lev], .step', 0)
+    assert.doesNotMatch(await find('#analysis').innerText(), /Лев/)
+    await click('#language')
+    await count('#all .lines polygon', 2)
+    await click('#toggle-mia')
+    await count('#practice:visible', 0)
+    await click('#toggle-ira')
+    await count('tbody tr, svg, #analysis button', 0)
+    await count('#notice:visible', 1)
+    for (const id of ['lev', 'ira', 'mia']) { await click('#toggle-' + id) }
+    await full()
+    // Только синтетические данные примера. Имитируем обновление профиля при открытом отчёте.
+    await page.evaluate(() => {
+      profiles.ira.relevantCounts.FAI = 3
+      profiles.lev.normalized.ANT = 0
+      render()
+    })
+    await count('[data-story=plan],.step', 0)
+    await count('#both .ira .lines polygon', 1)
+    await find('#scale-both').selectOption('FAI')
+    assert.equal(await find('#both .ira b').textContent(), '—')
+    await page.reload()
+    await full()
+    assert.deepEqual(errors, [])
+    process.stdout.write(
+      engine.name() + ' — 24 сочетания ширины, темы и языка, переключение шкал, фокус, отзыв и пересчёт прошли\n',
+    )
+  } finally {
+    await browser.close()
   }
-  await page.emulateMedia({ forcedColors: 'active' })
-  await layout(320, 640)
-  assert.deepEqual(errors, [])
-  console.log('Chromium · file: · RU/EN · 320/640/1280 · обе темы · клавиатура · отзыв и смена роли · без сети')
-} finally {
-  await browser.close()
 }

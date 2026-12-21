@@ -6,11 +6,14 @@
     <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self' file:; script-src 'self' file:; img-src 'self' file:; font-src 'self' file:; form-action 'none'; base-uri 'none'" />
     <title>Архетест · Команда</title>
     <link rel="stylesheet" href="../../src/theme/horizon/system.css" />
+    <link rel="stylesheet" href="../../src/theme/horizon/panorama.css" />
     <link rel="stylesheet" href="brief.css" />
     <script defer src="brief.js"></script>
+    <script defer src="catalog.js"></script>
+    <script defer src="stories.js"></script>
     <script defer src="demo.js"></script>
   </head>
-  <body data-horizon="paper">
+  <body data-horizon="night">
     <header class="hz-wrap hz-row">
       <img id="brand" height="38" alt="Архетест" />
       <div class="hz-row">
@@ -18,42 +21,39 @@
         <button class="hz-chip" id="language"></button>
       </div>
     </header>
-    <main class="hz-wrap">
-      <div class="hz-spread">
-        <div>
+    <main>
+      <section class="hz-panorama" data-cover="pair" aria-labelledby="title">
+        <div class="hz-wrap">
           <p class="hz-kicker" id="demo"></p>
-          <h1 class="hz-chapter" id="title"></h1>
-          <p class="hz-copy" id="scene"></p>
-        </div>
-        <section class="hz-panel">
-          <label for="person" id="viewer"></label>
-          <select class="hz-field" id="person"></select>
-          <p class="hz-copy" id="step"></p>
+          <h1 class="hz-cover" id="title"></h1>
+          <p class="hz-lead" id="scene"></p>
           <div class="hz-row">
-            <button class="hz-button" id="edit"></button>
-            <button class="hz-link" id="reset"></button>
+            <a class="hz-button" href="#charts" id="jump"></a>
+            <a class="hz-link" href="#practice" id="read"></a>
           </div>
-          <p role="status" class="hz-note" id="notice"></p>
-        </section>
-      </div>
-      <div class="hz-divider" aria-hidden="true">✧</div>
-      <section id="shared" aria-labelledby="draft">
-        <h2 id="draft" class="hz-title"></h2>
-        <p class="hz-copy" id="review"></p>
-        <div id="rules"></div>
-      </section>
-    </main>
-    <dialog aria-labelledby="author">
-      <form>
-        <h2 class="hz-title" id="author"></h2>
-        <p class="hz-copy" id="sharing"></p>
-        <div id="editor"></div>
-        <div class="hz-row">
-          <button class="hz-button" id="save" type="submit"></button>
-          <button class="hz-chip" id="cancel" type="button"></button>
-          <button class="hz-link" id="withdraw" type="button"></button>
         </div>
-      </form>
-    </dialog>
+      </section>
+      <section class="hz-wrap" id="charts" aria-labelledby="graphs">
+        <div class="split">
+          <div>
+            <h2 class="hz-chapter" id="graphs"></h2>
+            <p class="hz-note" id="hint"></p>
+          </div>
+          <div id="roster" class="hz-row" role="group" aria-labelledby="hint"></div>
+        </div>
+        <p id="notice" role="status" class="hz-note"></p>
+        <div id="plots" class="plots"></div>
+        <details id="table">
+          <summary id="table-title"></summary>
+          <div id="values"></div>
+        </details>
+      </section>
+      <div class="hz-divider hz-wrap" aria-hidden="true">✧</div>
+      <section class="hz-wrap" id="practice" aria-labelledby="practice-title">
+        <h2 id="practice-title" class="hz-chapter"></h2>
+        <div id="analysis"></div>
+      </section>
+      <footer class="hz-wrap hz-note" id="method"></footer>
+    </main>
   </body>
 </html>

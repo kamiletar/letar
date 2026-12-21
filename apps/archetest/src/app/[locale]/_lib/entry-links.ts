@@ -6,6 +6,7 @@ import {
   LuClipboardList,
   LuGraduationCap,
   LuHistory,
+  LuNotebookText,
   LuScanEye,
   LuSettings,
   LuUser,
@@ -13,6 +14,7 @@ import {
 
 export const PUBLIC_ENTRY_LINKS = [
   { href: '/test', label: 'test', icon: LuClipboardList },
+  { href: '/guide', label: 'guide', icon: LuNotebookText },
   { href: '/example', label: 'example', icon: LuScanEye },
   { href: '/methodology', label: 'methodology', icon: LuBookOpen },
   { href: '/for-professionals', label: 'forProfessionals', icon: LuGraduationCap },

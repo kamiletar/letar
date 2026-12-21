@@ -1,12 +1,26 @@
 'use client'
 
 import { useLocale, useTranslations } from 'next-intl'
-import { type ComponentProps, useEffect, useRef, useState } from 'react'
+import { type ComponentProps, useEffect, useMemo, useRef, useState } from 'react'
 import { LuChevronDown } from 'react-icons/lu'
-import { HEXAGRAM_SCALE_CODES, PERSONALITY_TYPES, type PersonalityTypeCode } from '../_data/personality-types'
-import { formatProfilePercent, getProfileDefinitionKey, getProfileScale } from '../_lib/profile-sections'
+import {
+  formatArchetypeName,
+  getPersonalityType,
+  HEXAGRAM_SCALE_CODES,
+  PERSONALITY_TYPES,
+  type PersonalityTypeCode,
+  STATE_CODES,
+} from '../_data/personality-types'
+import {
+  formatProfilePercent,
+  getProfileDefinitionKey,
+  getProfileScale,
+  PROFILE_SECTIONS,
+  type ProfileSection,
+} from '../_lib/profile-sections'
 import { HexagramChart } from './hexagram-chart'
 import { PersonalityRadarChart } from './personality-radar-chart'
+import { ReportStateScales } from './report-state-scales'
 
 type ScaleValues = Partial<Record<PersonalityTypeCode, number>>
 export interface ReportChartsProps {
@@ -18,6 +32,15 @@ export interface ReportChartsProps {
 
 const RADAR = 'quiz-result-radar'
 const TRIADS = 'report-hexagram'
+const RADAR_SECTIONS = ['all', ...PROFILE_SECTIONS.map(({ title }) => title)] as const
+
+interface ReportChartControls {
+  active?: string
+  onSelect: (code: string) => void
+  section: ProfileSection | 'all'
+  onSectionChange: (section: ProfileSection | 'all') => void
+  demo?: boolean
+}
 
 export function ReportCharts({
   radar,
@@ -26,12 +49,15 @@ export function ReportCharts({
   radarOpen = true,
   active,
   onSelect,
+  section,
+  onSectionChange,
   demo,
-}: ReportChartsProps & { active?: string; onSelect: (code: string) => void; demo?: boolean }) {
+}: ReportChartsProps & ReportChartControls) {
   const locale = useLocale()
   const ru = locale === 'ru'
   const t = useTranslations('profileSections')
   const nav = useTranslations('quiz.resultNavigation')
+  const radarText = useTranslations('radar')
   const measured = scores
     && HEXAGRAM_SCALE_CODES.every((code) => getProfileScale(code, scores, relevantCounts).score !== null)
   const [triadsRequested, setTriads] = useState(false)
@@ -84,11 +110,24 @@ export function ReportCharts({
     }
   }
 
-  const selected = radar.data.find((row) => row.type === active)
-    ?? radar.data.find((row) => row.value !== null)
-    ?? radar.data[0]
+  const { data, comparisonData } = useMemo(() => {
+    const group = PROFILE_SECTIONS.find(({ title }) => title === section)
+    if (!group) { return radar }
+    const codes = new Set<string>(group.codes)
+    const data = radar.data.filter(({ type }) => codes.has(type))
+    const visibleCodes = new Set(data.map(({ type }) => type))
+    const comparisonData = radar.comparisonData?.filter(({ type }) => visibleCodes.has(type))
+    return { data, comparisonData }
+  }, [radar, section])
+  const firstMeasured = data.find((row) => row.value !== null)
+  const firstComparison = comparisonData?.find((row) => row.value !== null)
+  const emptySection = section !== 'all' && !firstMeasured && !firstComparison
+  const selected = data.find((row) => row.type === active)
+    ?? firstMeasured
+    ?? data.find((row) => row.type === firstComparison?.type)
+    ?? data[0]
   const type = PERSONALITY_TYPES.find(({ code }) => code === selected?.type)
-  const average = radar.comparisonData?.find((row) => row.type === selected?.type)
+  const average = comparisonData?.find((row) => row.type === selected?.type)
   const percent = (value: number | null) => value === null ? t('noData') : formatProfilePercent(value, locale)
   const reading = selected && type && (
     <div className="hz-panel result-scale" data-result-reading="">
@@ -102,16 +141,19 @@ export function ReportCharts({
           value={selected.type}
           onChange={(event) => onSelect(event.target.value)}
         >
-          {radar.data.map((row) => <option key={row.type} value={row.type}>{row.type} · {row.label}</option>)}
+          {data.map((row) => <option key={row.type} value={row.type}>{row.type} · {row.label}</option>)}
         </select>
       </div>
       <div aria-live="polite" aria-atomic="true">
         <div className="result-values">
           <p className="hz-title">{selected.label}</p>
-          <span className="hz-score hz-self">{percent(selected.value)}{average && <small>{radar.title}</small>}</span>
-          {average && (
+          <span className="hz-score hz-self">
+            {percent(selected.value)}
+            {comparisonData && <small>{radar.title}</small>}
+          </span>
+          {comparisonData && (
             <span className="hz-score hz-peer">
-              {percent(average.value)}
+              {percent(average?.value ?? null)}
               <small>{radar.comparisonTitle}</small>
             </span>
           )}
@@ -149,23 +191,78 @@ export function ReportCharts({
         )}
       </div>
       <section id={RADAR} hidden={triads} tabIndex={-1} aria-label={nav('radar')}>
-        <div className="result-series hz-row">
-          <span className="hz-series hz-self">{radar.title}</span>
-          {radar.comparisonData && <span className="hz-series hz-peer">{radar.comparisonTitle}</span>}
-          <span className="hz-note">0–100%</span>
+        <div className="result-radar-filter">
+          <p id="radar-section-label" className="hz-note">{radarText('section')}</p>
+          <div className="hz-row" role="group" aria-labelledby="radar-section-label">
+            {RADAR_SECTIONS.map((value) => (
+              <button
+                key={value}
+                type="button"
+                className="hz-chip"
+                aria-pressed={section === value}
+                onClick={() => {
+                  onSectionChange(value)
+                  setNearby(true)
+                }}
+              >
+                {value === 'all' ? radarText('allScales') : value === 'triads' ? radarText('triadScales') : t(value)}
+              </button>
+            ))}
+          </div>
         </div>
-        {visible
+        {section === 'states'
           ? (
-            <PersonalityRadarChart {...radar} onScaleSelect={onSelect} selectedCode={selected?.type}>
-              {reading}
-            </PersonalityRadarChart>
+            <ReportStateScales
+              scales={STATE_CODES.map((code) => {
+                const row = data.find(({ type }) => type === code)
+                return {
+                  code,
+                  label: row?.label ?? formatArchetypeName(getPersonalityType(code), ru),
+                  value: row?.value ?? null,
+                  answered: row?.answered,
+                  comparison: comparisonData?.find(({ type }) => type === code)?.value ?? null,
+                }
+              })}
+              title={radar.title}
+              comparisonTitle={radar.comparisonTitle}
+              hasComparison={!!comparisonData}
+              selectedCode={STATE_CODES.find((code) => code === active) ?? selected?.type ?? STATE_CODES[0]}
+              onSelect={onSelect}
+            />
           )
           : (
             <>
-              <button type="button" className="hz-link" onClick={() => chooseView(false)}>
-                {ru ? 'Показать радар' : 'Show radar'}
-              </button>
-              {reading}
+              <div className="result-series hz-row">
+                <span className="hz-series hz-self">{radar.title}</span>
+                {radar.comparisonData && <span className="hz-series hz-peer">{radar.comparisonTitle}</span>}
+                <span className="hz-note">0–100%</span>
+              </div>
+              <p className="hz-note result-radar-empty" aria-live="polite">
+                {emptySection && radarText('emptySection')}
+              </p>
+              {visible && !triads && data.length > 0
+                ? (
+                  <PersonalityRadarChart
+                    {...radar}
+                    data={data}
+                    comparisonData={comparisonData}
+                    onScaleSelect={onSelect}
+                    selectedCode={selected?.type}
+                    showSectors={section === 'all'}
+                  >
+                    {reading}
+                  </PersonalityRadarChart>
+                )
+                : (
+                  <>
+                    {!visible && (
+                      <button type="button" className="hz-link" onClick={() => chooseView(false)}>
+                        {ru ? 'Показать радар' : 'Show radar'}
+                      </button>
+                    )}
+                    {reading}
+                  </>
+                )}
             </>
           )}
       </section>

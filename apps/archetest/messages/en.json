@@ -117,6 +117,7 @@
     }
   },
   "nav": {
+    "guide": "A guide to me",
     "contacts": "Contacts",
     "contactsWithRequests": "Contacts ({count})",
     "test": "Test",
@@ -910,6 +911,10 @@
     "emailLabel": "Psychologist email"
   },
   "radar": {
+    "section": "Radar section",
+    "allScales": "All scales",
+    "triadScales": "Triad scales",
+    "emptySection": "There is no data for this section yet.",
     "scaleList": "Scale list",
     "abbreviations": "Abbreviations",
     "traits": "Traits",

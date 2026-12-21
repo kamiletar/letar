@@ -1,5 +1,6 @@
 import type { Locale } from '@/i18n/routing'
 import type { Kind } from '../together/model'
+import type { GuideRevisionData, GuideScope, GuideVersion } from './guide-edits'
 import type { Audience, Decisions } from './instruction-edits'
 
 export interface InstructionScope {
@@ -43,6 +44,8 @@ export type InstructionRequest =
   & { viewer: string }
   & (
     | ({ op: 'list' } & InstructionScope)
+    | ({ op: 'guideList' } & GuideScope)
+    | ({ op: 'guideSave'; expectedId: string | null; data: GuideRevisionData } & GuideScope)
     | ({ op: 'save'; expectedId: string | null; decisions: Decisions; signature: string } & InstructionScope)
     | ({ op: 'delete'; expectedId: string } & InstructionScope)
     | { op: 'publish'; roomId: string; revisionId: string; expectedId: string | null; version: number }
@@ -61,6 +64,8 @@ export type InstructionRequest =
 type Failure = 'login' | 'changedAccount' | 'unavailable' | 'conflict'
 
 export type InstructionResponse =
+  | { status: 'guideList'; versions: GuideVersion[]; contacts: InstructionContact[] }
+  | { status: 'guideSaved'; version: GuideVersion }
   | { status: 'list'; revisions: InstructionVersion[]; contacts: InstructionContact[] }
   | { status: 'saved'; revision: InstructionVersion }
   | { status: 'deleted' }

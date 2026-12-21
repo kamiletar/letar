@@ -70,7 +70,7 @@ function NavItem({
       >
         <Link
           href={href}
-          prefetch={href === '/test' ? false : undefined}
+          prefetch={href === '/test' || href === '/guide' ? false : undefined}
           onClick={onNavigate}
           aria-current={active ? 'page' : undefined}
         >

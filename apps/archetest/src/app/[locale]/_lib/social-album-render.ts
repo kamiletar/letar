@@ -1,4 +1,5 @@
 import { horizonInk as ink } from '@/theme/horizon/graphics'
+import { computeHexagramGeometry } from './hexagram-geometry'
 import { type AlbumFormat, type albumFrames, albumWidth as width, layouts } from './social-album'
 const margin = 108
 type Context = CanvasRenderingContext2D
@@ -87,12 +88,23 @@ function linesFor(ctx: Context, text: string, maxWidth: number) {
 
 function drawText(ctx: Context, frame: Frame, format: AlbumFormat, right: number) {
   const { top, bottom, size } = layouts[format]
-  const from = top + 132
+  let from = top + 132
   const to = bottom - (frame.address ? 84 : 0)
   const lineWidth = width - margin - right
   ctx.fillStyle = ink.paper
   ctx.textBaseline = 'middle'
-  for (let font = size; font >= 48; font -= 2) {
+  if (frame.heading) {
+    ctx.font = '650 64px "Horizon Cormorant"'
+    const heading = linesFor(ctx, frame.heading, lineWidth)
+    heading.forEach((line, i) => ctx.fillText(line, margin, from + 32 + i * 68))
+    from += heading.length * 68 + 24
+  }
+  if (frame.graphic) {
+    drawGraphic(ctx, frame.graphic, from, to, lineWidth)
+    return
+  }
+  const minimum = frame.heading ? 40 : 48
+  for (let font = frame.heading ? Math.min(size, 78) : size; font >= minimum; font -= 2) {
     ctx.font = '600 ' + font + 'px "Horizon Cormorant"'
     let lines = linesFor(ctx, frame.text, lineWidth)
     const step = font * 1.1
@@ -113,6 +125,88 @@ function drawText(ctx: Context, frame: Frame, format: AlbumFormat, right: number
     return
   }
   throw new RangeError()
+}
+
+function drawGraphic(
+  ctx: Context,
+  graphic: NonNullable<Frame['graphic']>,
+  top: number,
+  bottom: number,
+  lineWidth: number,
+) {
+  ctx.font = '550 33px "Horizon Inter"'
+  if (graphic.kind === 'scales') {
+    const step = Math.min(110, (bottom - top) / graphic.rows.length)
+    for (const [index, { label, value, percent }] of graphic.rows.entries()) {
+      const y = top + index * step
+      ctx.fillStyle = ink.paper
+      const lines = linesFor(ctx, label, lineWidth - 124)
+      lines.forEach((line, i) => ctx.fillText(line, margin, y + 14 + 32 * i))
+      ctx.textAlign = 'right'
+      ctx.fillText(percent, margin + lineWidth, y + 14)
+      ctx.textAlign = 'left'
+      ctx.fillStyle = ink.muted
+      ctx.fillRect(margin, y + step - 18, lineWidth, 3)
+      disc(ctx, margin + lineWidth * value / 100, y + step - 16, 9, ink.nightSelf)
+    }
+    return
+  }
+
+  // Обе колонки начинают строки на одной высоте. Подписи могут занимать две строки.
+  const columnWidth = lineWidth / 2
+  const rowFont = '550 31px "Horizon Inter"'
+  ctx.font = rowFont
+  const labels = graphic.rows.map(({ label, percent }) => linesFor(ctx, label + ' · ' + percent, columnWidth - 22))
+  const offsets = [0]
+  for (let row = 0; row < 3; row++) {
+    offsets.push(offsets[row] + Math.max(labels[row].length, labels[row + 3].length) * 35 + 12)
+  }
+  const size = Math.min(320, bottom - top - 60 - offsets[3])
+  if (size < 74) { throw new RangeError() }
+  const geometry = computeHexagramGeometry(
+    Object.fromEntries(graphic.rows.map(({ code, value }) => [code, value])),
+    size,
+  )
+  const x = margin + (lineWidth - size) / 2
+  const columns = [geometry.light, geometry.dark]
+  const colors = [ink.nightSelf, ink.star]
+  ctx.save()
+  ctx.translate(x, top)
+  ctx.lineWidth = 2
+  for (const radius of [geometry.maxRadius / 2, geometry.maxRadius]) {
+    ctx.beginPath()
+    ctx.arc(geometry.center.x, geometry.center.y, radius, 0, Math.PI * 2)
+    ctx.strokeStyle = ink.muted
+    ctx.stroke()
+  }
+  columns.forEach((vertices, index) => {
+    ctx.beginPath()
+    for (const [i, vertex] of vertices.entries()) {
+      const point = vertex.value === 0 ? geometry.center : vertex.point
+      if (i === 0) { ctx.moveTo(point.x, point.y) }
+      else { ctx.lineTo(point.x, point.y) }
+    }
+    ctx.closePath()
+    ctx.fillStyle = colors[index] + '35'
+    ctx.fill()
+    ctx.strokeStyle = colors[index]
+    ctx.lineWidth = 4
+    ctx.setLineDash(index === 0 ? [] : [8, 6])
+    ctx.stroke()
+  })
+  ctx.restore()
+
+  columns.forEach((_, index) => {
+    const columnX = margin + index * columnWidth
+    ctx.font = '600 33px "Horizon Inter"'
+    ctx.fillStyle = colors[index]
+    ctx.fillText(graphic.groups?.[index] ?? '', columnX, top + size + 19)
+    ctx.fillStyle = ink.paper
+    ctx.font = rowFont
+    labels.slice(index * 3, index * 3 + 3).forEach((lines, row) => {
+      lines.forEach((line, i) => ctx.fillText(line, columnX, top + size + 65 + offsets[row] + i * 35))
+    })
+  })
 }
 
 export async function loadAlbumAssets() {
@@ -141,7 +235,7 @@ export function drawCaption(
     ctx.textBaseline = 'middle'
     ctx.textAlign = 'right'
     ctx.fillStyle = ink.star
-    ctx.fillText(frame.fileName.slice(0, 2) + '   /   0' + count, width - right, top + 48)
+    ctx.fillText(frame.fileName.slice(0, 2) + '   /   ' + String(count).padStart(2, '0'), width - right, top + 48)
     ctx.textAlign = 'left'
   }
   drawText(ctx, frame, format, right)

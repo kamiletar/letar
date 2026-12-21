@@ -5,6 +5,7 @@ import { prisma } from '@/lib/db'
 import { headers } from 'next/headers'
 import { randomUUID } from 'node:crypto'
 import { z } from 'zod/v4'
+import { allowedGuideTopic, GUIDE_TEXT_LIMIT, guideTopicIds, type GuideVersion } from '../_lib/guide-edits'
 import { rowIds } from '../_lib/instruction-draft'
 import { readerLines } from '../_lib/instruction-edits'
 import type {
@@ -31,7 +32,19 @@ const decision = z.discriminatedUnion('status', [
   }),
 ])
 const decisions = z.partialRecord(z.enum(rowIds), decision)
+const guideScope = { ...scope, audience: z.enum(['self', 'close', 'work']) }
+const topic = z.enum(guideTopicIds)
+const guideLine = z.string().max(GUIDE_TEXT_LIMIT).regex(/\S/)
+const guideData = z.strictObject({
+  changes: z.strictObject({
+    text: z.partialRecord(topic, guideLine),
+    hidden: z.array(topic).max(guideTopicIds.length),
+  }),
+  snapshot: z.array(z.strictObject({ topic, lines: z.array(guideLine).min(1).max(7) })).max(guideTopicIds.length),
+})
 const request = z.discriminatedUnion('op', [
+  z.strictObject({ ...guideScope, op: z.literal('guideList') }),
+  z.strictObject({ ...guideScope, op: z.literal('guideSave'), expectedId: id.nullable(), data: guideData }),
   z.strictObject({ ...scope, op: z.literal('list') }),
   z.strictObject({
     ...scope,
@@ -69,6 +82,10 @@ function failure(status: Extract<InstructionResponse, { success: false }>['statu
 const newest = [{ createdAt: 'desc' }, { id: 'desc' }] as const
 const select = { id: true, signature: true, decisions: true, createdAt: true } as const
 
+function guideVersion(row: { id: string; createdAt: Date; decisions: string }): GuideVersion {
+  return { id: row.id, createdAt: row.createdAt.getTime(), ...guideData.parse(JSON.parse(row.decisions)) }
+}
+
 function version(row: { id: string; signature: string; decisions: string; createdAt: Date }): InstructionVersion {
   return {
     id: row.id,
@@ -83,7 +100,24 @@ async function revisions(
   ownerId: string,
 ): Promise<InstructionResponse> {
   const { locale, audience, source } = req
-  const where = { ownerId, locale, audience, source }
+  const isGuide = req.op === 'guideList' || req.op === 'guideSave'
+  const where = { ownerId, locale, audience, source: isGuide ? 'guide-' + source : source }
+  if (req.op === 'guideList') {
+    const rows = await prisma.instructionRevision.findMany({ where, orderBy: [...newest], select })
+    return {
+      status: 'guideList',
+      versions: rows.map(guideVersion),
+      contacts: audience === 'self' ? [] : await contacts(ownerId),
+    }
+  }
+  if (req.op === 'guideSave') {
+    const { changes, snapshot } = req.data
+    const topics = snapshot.map((s) => s.topic)
+    if (
+      new Set(topics).size !== topics.length || topics.some((key) => changes.hidden.includes(key))
+      || [...topics, ...changes.hidden, ...Object.keys(changes.text)].some((key) => !allowedGuideTopic(key, audience))
+    ) { return failure('unavailable') }
+  }
   if (req.op === 'list') {
     const rows = await prisma.instructionRevision.findMany({ where, orderBy: [...newest], select })
     return { status: 'list', revisions: rows.map(version), contacts: await contacts(ownerId) }
@@ -110,9 +144,15 @@ async function revisions(
     // Порядок должен сохраниться при двух операциях в одной миллисекунде.
     const createdAt = new Date(Math.max(Date.now(), (latest?.createdAt.getTime() ?? 0) + 1))
     const row = await tx.instructionRevision.create({
-      data: { ...where, createdAt, signature: req.signature, decisions: JSON.stringify(req.decisions) },
+      data: {
+        ...where,
+        createdAt,
+        signature: req.op === 'guideSave' ? 'guide-v1' : req.signature,
+        decisions: JSON.stringify(req.op === 'guideSave' ? req.data : req.decisions),
+      },
       select,
     })
+    if (req.op === 'guideSave') { return { status: 'guideSaved', version: guideVersion(row) } as const }
     return { status: 'saved', revision: version(row) } as const
   })
 }
@@ -120,7 +160,7 @@ async function revisions(
 const displayOrder = { rows: rowIds.map((id) => ({ id })) }
 const priority = [{ expiresAt: 'desc' }, { id: 'asc' }] as const
 const names = { select: { name: true } } as const
-const lines = z.array(z.string().min(1).max(600)).min(1).max(rowIds.length)
+const lines = z.array(guideLine).min(1).max(guideTopicIds.length * 7)
 const plans = z.partialRecord(kind, z.strictObject({ key: z.string(), first: z.boolean(), second: z.boolean() }))
 
 function projectPlan(host: boolean, plan: { first: boolean; second: boolean }) {
@@ -270,14 +310,16 @@ async function exchange(
         where: { id: req.revisionId, ownerId: viewer },
         select: { locale: true, audience: true, source: true },
       })
-      if (!source) { return failure('unavailable') }
+      if (!source || source.audience === 'self') { return failure('unavailable') }
       const current = await tx.instructionRevision.findFirst({
         where: { ...source, ownerId: viewer },
         orderBy: [...newest],
         select: { id: true, decisions: true },
       })
       if (current?.id !== req.revisionId) { return failure('conflict') }
-      selected = readerLines(displayOrder, decisions.parse(JSON.parse(current.decisions)))
+      selected = source.source.startsWith('guide-')
+        ? guideData.parse(JSON.parse(current.decisions)).snapshot.flatMap((item) => item.lines)
+        : readerLines(displayOrder, decisions.parse(JSON.parse(current.decisions)))
       if (!selected.length) { return failure('unavailable') }
     }
     const changed = await tx.togetherRoom.updateMany({

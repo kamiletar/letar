@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { LuArrowLeft, LuDownload, LuVideo } from 'react-icons/lu'
+import { albumFrameText } from '../_lib/social-album'
 import { type VideoFrames, videoTimeline } from '../_lib/social-video'
 import { recordVideo } from '../_lib/social-video-record'
 
@@ -84,7 +85,7 @@ export function SocialVideo({ frames, ru, back }: Props) {
           )}
         </div>
         <ol className="album-script" hidden={recording || !!file}>
-          {scenes.map(({ frame }) => <li key={frame.id}>{frame.text} {frame.address}</li>)}
+          {scenes.map(({ frame }) => <li key={frame.id}>{albumFrameText(frame)}</li>)}
         </ol>
       </div>
       <div className="album-controls">

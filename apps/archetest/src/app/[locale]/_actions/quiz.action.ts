@@ -11,13 +11,14 @@ import { QUESTION_BANK_UNAVAILABLE, QUESTION_BANK_VERSION } from '../_data/quest
 import { isValidityQuestion, VALIDITY_PER_SESSION } from '../_data/validity-checks'
 import type { Evidence } from '../_lib/answer-evidence'
 import { groupQuizCandidates, readQuizBankActivity, readQuizBankProgress } from '../_lib/quiz-bank-progress'
+import { readCoverageSlots, selectQuizPortion } from '../_lib/quiz-selection'
 import type { ReportMethodology } from '../_lib/result-report'
 import type { QuizOptionData, QuizScores } from '../_lib/scoring-core'
-import { getScaleBankCoverage, SCORING_VERSION } from '../_lib/scoring-core'
+import { countRelevantAnswered, getScaleBankCoverage, SCORING_VERSION } from '../_lib/scoring-core'
 import { getScoringNotice } from '../_lib/scoring-notice'
 import { calculateScores, readCumulativeProfile, readOwnerProfile } from '../_lib/server-scoring'
 import { averageQuizPortions, comparableBankVersions } from '../_lib/session-average'
-import { fisherYatesShuffle, stratifiedSelect } from '../_lib/stratified-shuffle'
+import { fisherYatesShuffle } from '../_lib/stratified-shuffle'
 import { computeValidityFlags } from '../_lib/validity'
 import { checkAndAwardAchievements } from './achievements.action'
 import { recalcLeaderboardEntry } from './leaderboard.action'
@@ -112,7 +113,7 @@ export async function getRandomQuestionsAction(count = 50): Promise<QuizQuestion
 
   const activity = session?.user?.id
     ? await readQuizBankActivity(getEnhancedPrisma(await getDbUser(session)), session.user.id)
-    : { answered: new Set<string>(), skipped: new Set<string>() }
+    : { answered: new Set<string>(), skipped: new Set<string>(), historyComplete: false }
   const questions = await db.quizQuestion.findMany({
     where: { active: true },
     select: { id: true, scenario: true, scenarioEn: true, options: true, sortOrder: true },
@@ -123,11 +124,13 @@ export async function getRandomQuestionsAction(count = 50): Promise<QuizQuestion
 
   // Attention-check вопросы не участвуют в стратификации: инжектятся отдельно,
   // повторный показ между сессиями допустим (исключения excludeIds игнорируются)
-  const { fresh, updated } = groupQuizCandidates(questions, activity)
+  const candidates = groupQuizCandidates(questions, activity)
   const capacity = Math.max(1, count - VALIDITY_PER_SESSION)
-  const first = stratifiedSelect(fresh, capacity)
-  const remaining = capacity - first.length
-  const selected = remaining > 0 ? [...first, ...stratifiedSelect(updated, remaining)] : first
+  const slots = QUESTION_BANK_VERSION === 4 && capacity === 48 && activity.historyComplete && activity.answered.size
+    ? readCoverageSlots(questions, activity.answered)
+    : null
+  const previous = slots?.size ? countRelevantAnswered([...slots.values()]) : null
+  const selected = selectQuizPortion(candidates, capacity, Math.random, previous)
   if (selected.length === 0) { return [] }
 
   const validityQuestions = questions.filter(({ sortOrder }) => isValidityQuestion(sortOrder))

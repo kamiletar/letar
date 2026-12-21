@@ -1,154 +1,165 @@
 /// <reference lib="dom" />
 
-import { clickWithHydrationRetry } from '@letar/e2e-testing'
 import { expect, test } from '@playwright/test'
 import { readFile } from 'node:fs/promises'
-import { join } from 'node:path'
-import { isLocalReportUrl, signInReportFixture, stageGuestReport } from './report-fixture'
+import { createRequire } from 'node:module'
+import { join, resolve } from 'node:path'
+import { test as pairTest } from './instruction-fixture'
+import { isLocalReportUrl } from './report-fixture'
+import { openGuestAlbum } from './social-guide.fixture'
 
-test.use({
-  trace: 'off',
-  screenshot: 'off',
-  video: 'off',
-  reducedMotion: 'reduce',
-  locale: 'ru-RU',
-  actionTimeout: 15000,
-})
+test.use({ trace: 'off', screenshot: 'off', video: 'off', reducedMotion: 'reduce', actionTimeout: 15000 })
+
+// ZIP-библиотека установлена для приложения, откуда пользователь скачивает серию.
+const { unzipSync }: { unzipSync(data: Uint8Array): Record<string, Uint8Array> } = createRequire(
+  resolve(__dirname, '../../archetest/package.json'),
+)('fflate')
 
 for (const locale of ['ru', 'en'] as const) {
   const ru = locale === 'ru'
-  const home = ru ? '/' : '/en'
 
-  test('AT-207 ' + locale + ' · личный результат, редактирование и экспорт', async ({ page, baseURL }, info) => {
+  test('AT-241/242 ' + locale + ' · настройка серии и точные PNG и ZIP', async ({ page, baseURL }, info) => {
     test.skip(!isLocalReportUrl(baseURL), 'Только локальный синтетический стенд')
-    test.setTimeout(100_000)
-    await page.setViewportSize(ru ? { width: 1440, height: 1000 } : { width: 320, height: 820 })
+    test.setTimeout(120000)
+    await page.setViewportSize({ width: ru ? 1440 : 320, height: ru ? 1000 : 820 })
     await page.emulateMedia({ colorScheme: ru ? 'dark' : 'light' })
     await page.addInitScript(() => {
       Object.defineProperties(navigator, {
-        canShare: { value: ({ files }: ShareData) => files?.every((file) => file.type === 'image/png') },
+        canShare: { configurable: true, value: ({ files }: ShareData) => files?.every((f) => f.type === 'image/png') },
         share: {
+          configurable: true,
           value: async ({ files, ...other }: ShareData) => {
-            if (document.body.dataset.share) { throw new DOMException('', 'NotAllowedError') }
-            document.body.dataset.share = JSON.stringify({ names: files?.map((file) => file.name), other })
+            document.body.dataset.share = JSON.stringify({ names: files?.map((f) => f.name), other })
             throw new DOMException('', 'AbortError')
           },
         },
       })
     })
-    await page.goto(home)
-    await page.getByRole('button', { name: ru ? 'Только необходимые' : 'Necessary only', exact: true }).click()
-    await stageGuestReport(page, locale)
-    await page.locator('#archetest-landing a[href$="/test"]').first().click()
-    await page.locator('[data-album-open]').press('Enter')
-    const dialog = page.locator('.social-album')
+    const dialog = await openGuestAlbum(page, baseURL, locale)
+    const button = (name: string) => dialog.getByRole('button', { name, exact: true })
     const picture = dialog.locator('.album-picture img')
-    const confirm = dialog.getByRole('checkbox')
-    const text = dialog.locator('textarea')
-    const shot = async (name: string) => {
-      const dir = process.env['ARCHETEST_REPORT_SCREENSHOT_DIR']
-      if (dir) {
-        await dialog.evaluate((node) => node.scrollIntoView({ block: 'start' }))
-        await page.screenshot({ path: join(dir, info.project.name + '-' + locale + '-' + name + '.png') })
-      }
-    }
-    await expect(picture).toBeVisible({ timeout: 20000 })
-    await expect(dialog.locator('a[download]')).not.toHaveAttribute('href', /.+/)
-    await expect(dialog.locator('button').filter({ hasText: 'ZIP' })).toBeDisabled()
-    await shot('album')
-    expect(await dialog.evaluate((node) => node.scrollWidth <= node.clientWidth)).toBe(true)
-    const original = await text.inputValue()
-    const example = dialog.getByRole('button', { name: ru ? 'Мой пример' : 'My example', exact: true })
-    const remove = dialog.getByRole('button', { name: ru ? 'Убрать кадр' : 'Remove frame' })
-    await example.click()
-    await expect(confirm).toBeDisabled()
-    await text.fill('✧')
-    await expect(picture).toHaveAttribute('alt', '✧')
-    await remove.click()
-    await dialog.locator('.album-strip button').first().click()
-    await dialog.getByRole('button', { name: ru ? 'Переместить вправо' : 'Move right' }).click()
-    await expect(text).toHaveValue(original)
-    await remove.click()
-    const strip = dialog.locator('.album-strip button')
-    const count = await strip.count()
-    await dialog.getByRole('button', { name: ru ? 'Обложка' : 'Cover', exact: true }).click()
-    await expect(text).toHaveValue(original)
-    await expect(strip).toHaveCount(count + 1)
-    await strip.last().click()
-    await expect(picture).toHaveAttribute('alt', /archetest\.letar\.best/)
-    await remove.click()
-    await dialog.getByRole('button', { name: /9∶16/ }).click()
-    const long = ru
-      ? 'Я проверяю каждую деталь, чтобы понять, какую деталь мы могли упустить. Иногда мне нужно больше времени, чтобы найти ответ.'
-      : 'I like to go over the details to understand what I might have missed. Sometimes it takes a little longer to find the right words.'
-    await text.fill(long)
-    await expect(picture).toHaveAttribute('alt', long)
+    const composition = dialog.locator('.album-composition > li')
+    const names = (n: number) => Array.from({ length: n }, (_, i) => String(i + 1).padStart(2, '0') + '.png')
+    const format = dialog.getByRole('group', { name: ru ? 'Формат' : 'Format' })
+    const zip = button(ru ? 'Скачать серию · ZIP' : 'Download series · ZIP')
+    await expect(zip).toBeEnabled()
+    await expect(dialog.getByRole('checkbox')).toHaveCount(0)
+    await expect(picture).toHaveJSProperty('naturalHeight', 1350)
+    const count = await composition.count()
+    expect(count).toBeGreaterThanOrEqual(3)
+    await expect(dialog.getByRole('group', { name: ru ? 'Серии карточек' : 'Card series' }).getByRole('button'))
+      .toHaveCount(4)
+    const initialOrder = await composition.getByRole('button').allTextContents()
+    await button(ru ? 'Следующий кадр' : 'Next card').click()
+    await expect(composition.getByRole('button')).toHaveText(initialOrder)
+    await button(ru ? 'Предыдущий кадр' : 'Previous card').click()
+    await dialog.getByText(ru ? 'Настроить' : 'Customize', { exact: true }).click()
+    const text = dialog.getByRole('textbox')
+    const edited = ru
+      ? 'Если мне нужна пауза, я назову время возвращения.'
+      : 'If I need a break, I can say when I will be back.'
+    await text.fill(edited)
+    await expect(composition.first()).toContainText(edited)
+    await button(ru ? 'Переместить позже' : 'Move later').click()
+    await expect(composition.nth(1)).toContainText(edited)
+    await button(ru ? 'Убрать кадр' : 'Remove frame').click()
+    await expect(composition).toHaveCount(count - 1)
+    await expect(composition.filter({ hasText: edited })).toHaveCount(0)
+    const settings = dialog.locator('details.album-settings')
+    // Скрытый кадр восстанавливается в том же месте с собственным текстом.
+    await settings.getByRole('button', { name: initialOrder[0], exact: true }).click()
+    await expect(composition.nth(1)).toContainText(edited)
+    await expect(text).toHaveValue(edited)
+    await format.getByRole('button', { name: /9∶16/ }).click()
+    await expect(dialog.locator('.album-picture')).toHaveAttribute('aria-busy', 'false', { timeout: 20000 })
     await expect(picture).toHaveJSProperty('naturalHeight', 1920)
-    await shot('story')
-    await confirm.check()
-    await dialog.getByRole('button', { name: ru ? 'Отправить PNG' : 'Share PNGs' }).click()
-    await expect(dialog.getByRole('status')).toContainText(ru ? 'отменена' : 'cancelled')
-    const names = Array.from({ length: count }, (_, i) => '0' + (i + 1) + '.png')
-    await expect(page.locator('body')).toHaveAttribute('data-share', JSON.stringify({ names, other: {} }))
-    await dialog.getByRole('button', { name: ru ? 'Отправить PNG' : 'Share PNGs' }).click()
-    await expect(dialog.getByRole('status')).toContainText(ru ? 'Не получилось' : 'didn’t work')
-    await expect(text).toHaveValue(long)
-    const archive = page.waitForEvent('download')
-    await dialog.getByRole('button', { name: /ZIP/ }).click()
-    const zipped = await readFile(await (await archive).path())
-    expect(zipped.toString('latin1').match(/0\d\.png/g)).toEqual([...names, ...names])
-    await dialog.getByRole('button', { name: /1∶1/ }).click()
-    await expect(confirm).not.toBeChecked()
-    while (await strip.count() > 1) {
-      await strip.first().click()
-      await remove.click()
-    }
-    await text.fill(ru ? 'Привет!' : 'Hello!')
+    await format.getByRole('button', { name: /1∶1/ }).click()
+    await expect(dialog.locator('.album-picture')).toHaveAttribute('aria-busy', 'false', { timeout: 20000 })
     await expect(picture).toHaveJSProperty('naturalHeight', 1080)
-    await shot('single')
-    const png = await picture.evaluate(async (node) => {
-      const blob = await (await fetch(node.getAttribute('src')!)).blob()
-      return await new Promise<string>((resolve) => {
+    await expect(picture).toHaveAttribute('alt', new RegExp(edited.replace(/\.$/, '')))
+    await button(ru ? 'Отправить PNG' : 'Share PNGs').click()
+    await expect(dialog.getByRole('status')).toContainText(ru ? 'отменена' : 'cancelled')
+    await expect(text).toHaveValue(edited)
+    await expect(page.locator('body')).toHaveAttribute('data-share', JSON.stringify({ names: names(count), other: {} }))
+
+    const single = page.waitForEvent('download')
+    await dialog.getByRole('link', { name: /02\.png/ }).click()
+    const png = await single
+    expect(png.suggestedFilename()).toBe('02.png')
+    const bytes = await readFile(await png.path())
+    const previewBytes = await picture.evaluate(async (image: HTMLImageElement) => {
+      const blob = await (await fetch(image.currentSrc)).blob()
+      return new Promise<string>((resolve, reject) => {
         const reader = new FileReader()
         reader.onload = () => resolve(String(reader.result).split(',')[1])
+        reader.onerror = () => reject(reader.error)
         reader.readAsDataURL(blob)
       })
     })
-    await confirm.check()
-    const saved = page.waitForEvent('download')
-    await dialog.locator('a[download]').click()
-    const download = await saved
-    expect(download.suggestedFilename()).toBe('01.png')
-    expect((await readFile(await download.path())).equals(Buffer.from(png, 'base64'))).toBe(true)
+    expect(bytes.equals(Buffer.from(previewBytes, 'base64'))).toBe(true)
+    expect(bytes.subarray(0, 8)).toEqual(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]))
+    expect([bytes.readUInt32BE(16), bytes.readUInt32BE(20)]).toEqual([1080, 1080])
+    const archive = page.waitForEvent('download')
+    await zip.click()
+    const downloaded = await archive
+    expect(downloaded.suggestedFilename()).toBe('archetest.zip')
+    const files = unzipSync(await readFile(await downloaded.path()))
+    expect(Object.keys(files)).toEqual(names(count))
+    expect(Buffer.from(files['02.png'])).toEqual(bytes)
+    const dir = process.env['ARCHETEST_REPORT_SCREENSHOT_DIR']
+    if (dir) { await page.screenshot({ path: join(dir, info.project.name + '-' + locale + '-album.png') }) }
     await page.keyboard.press('Escape')
     await expect(page.locator('[data-album-open]')).toBeFocused()
-    if (process.env['DEV_SESSION_TOKEN'] && process.env['ARCHETEST_ALBUM_USER']) {
-      await signInReportFixture(page, baseURL, process.env['ARCHETEST_ALBUM_USER'])
-      await page.goto(ru ? '/profile' : '/en/profile')
-      await clickWithHydrationRetry(page.locator('[data-album-open]'), { locator: dialog, state: 'visible' })
-      await expect(picture).toBeVisible({ timeout: 15000 })
-      await shot('profile')
-      if (process.env['ARCHETEST_ALBUM_PEER']) {
-        const signal = () =>
-          page.evaluate(() =>
-            window.dispatchEvent(
-              new CustomEvent('letar:auth-session-changed:archetest', { detail: crypto.randomUUID() }),
-            )
-          )
-        await text.fill('Моя личная фраза')
-        await expect(picture).toHaveAttribute('alt', 'Моя личная фраза')
-        const previous = await picture.getAttribute('src')
-        await signInReportFixture(page, baseURL, process.env['ARCHETEST_ALBUM_PEER'])
-        await signal()
-        await expect(dialog).not.toBeVisible({ timeout: 15000 })
-        expect(await page.evaluate((url) => fetch(url!).then(() => true, () => false), previous)).toBe(false)
-        await page.locator('[data-album-open]').click()
-        await expect(picture).toBeVisible()
-        await expect(text).not.toHaveValue('Моя личная фраза')
-        await page.context().clearCookies({ name: 'better-auth.session_token' })
-        await signal()
-        await expect(dialog).not.toBeVisible({ timeout: 15000 })
-      }
-    }
+  })
+
+  test('AT-241 ' + locale + ' · портрет с добровольным добавлением графиков', async ({ page, baseURL }) => {
+    test.skip(!isLocalReportUrl(baseURL), 'Только локальный синтетический стенд')
+    const dialog = await openGuestAlbum(page, baseURL, locale)
+    const series = dialog.getByRole('group', { name: ru ? 'Серии карточек' : 'Card series' })
+    await series.getByRole('button', { name: ru ? 'Мой портрет' : 'My portrait' }).click()
+    const cards = dialog.locator('.album-composition > li')
+    await expect(cards.first()).toBeVisible()
+    const before = await cards.count()
+    await dialog.getByText(ru ? 'Настроить' : 'Customize', { exact: true }).click()
+    const graphics = dialog.getByRole('group', { name: ru ? 'Графики портрета' : 'Profile graphics' })
+    const scales = graphics.getByRole('button', { name: ru ? 'Шкалы профиля' : 'Profile scales' })
+    const triads = graphics.getByRole('button', { name: ru ? 'Светлая и тёмная триады' : 'Light and dark triads' })
+    for (const toggle of [scales, triads]) { await expect(toggle).toHaveAttribute('aria-pressed', 'false') }
+    await scales.click()
+    await expect.poll(() => cards.count()).toBeGreaterThan(before)
+    await scales.click()
+    await expect(cards).toHaveCount(before)
+    await triads.click()
+    await expect(cards).toHaveCount(before + 1)
+    await expect(dialog.locator('.album-picture')).toHaveAttribute('aria-busy', 'false', { timeout: 20000 })
+    const picture = dialog.locator('.album-picture img')
+    await expect(picture).toHaveAttribute('alt', ru ? /Тёмная триада/ : /Dark triad/)
+    await expect(picture).toHaveAttribute('alt', ru ? /Светлая триада/ : /Light triad/)
+    await triads.click()
+    await expect(cards).toHaveCount(before)
+    expect(await dialog.evaluate((el) => el.scrollWidth <= el.clientWidth + 1)).toBe(true)
   })
 }
+
+pairTest('AT-242 · открытые картинки закрываются при смене аккаунта', async ({ pair: { ilia: page, mira } }) => {
+  await page.goto('/guide')
+  await page.getByRole('button', { name: 'Только необходимые', exact: true }).click()
+  await page.locator('[data-album-open]').click()
+  const dialog = page.getByRole('dialog', { name: 'Карточки инструкции' })
+  await dialog.getByText('Настроить', { exact: true }).click()
+  const phrase = 'Моя личная фраза'
+  await dialog.getByRole('textbox').fill(phrase)
+  const image = dialog.locator('.album-picture img')
+  await expect(image).toHaveAttribute('alt', new RegExp(phrase))
+  const previous = await image.getAttribute('src')
+  await page.context().clearCookies()
+  await page.context().addCookies(await mira.context().cookies())
+  await page.evaluate(() =>
+    window.dispatchEvent(new CustomEvent('letar:auth-session-changed:archetest', { detail: crypto.randomUUID() }))
+  )
+  await expect(dialog).toBeHidden({ timeout: 15000 })
+  expect(await page.evaluate((src) => fetch(src!).then(() => true, () => false), previous)).toBe(false)
+  await page.locator('[data-album-open]').click()
+  await expect(image).toBeVisible()
+  await expect(dialog).not.toContainText(phrase)
+})

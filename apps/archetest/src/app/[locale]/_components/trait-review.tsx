@@ -8,15 +8,22 @@ import { getGrowthPractices } from '../_data/growth-practices'
 import { formatArchetypeName, getPersonalityType, type PersonalityTypeCode } from '../_data/personality-types'
 import { QUESTION_BANK_VERSION } from '../_data/question-bank-version'
 import type { Evidence } from '../_lib/answer-evidence'
+import type { GuideForecast } from '../_lib/guide-forecast'
 import { buildInstructionDraft } from '../_lib/instruction-draft'
-import { formatProfilePercent, type getLeadingCharacterTraits } from '../_lib/profile-sections'
+import {
+  formatProfilePercent,
+  type getLeadingCharacterTraits,
+  PROFILE_SECTIONS,
+  type ProfileSection,
+} from '../_lib/profile-sections'
 import type { ReportMethodology } from '../_lib/result-report'
 import { confidenceFromCount, type ScaleConfidence, SCORING_VERSION } from '../_lib/scoring-core'
+import { makeGuideInput } from '../guide/guide-input'
 import { Portrait, TraitExploration } from './character-journey'
+import { GuideReader } from './guide-reader'
 import { InstructionEditor } from './instruction-editor'
 import { PracticeBookmarkButton } from './practice-bookmark'
 import { ReportCharts, type ReportChartsProps } from './report-charts'
-import { SocialAlbum } from './social-album'
 import './result-chapters.css'
 
 interface TraitReviewProps extends ReturnType<typeof getLeadingCharacterTraits> {
@@ -25,7 +32,7 @@ interface TraitReviewProps extends ReturnType<typeof getLeadingCharacterTraits> 
   evidence?: Evidence
   demo?: boolean
   charts: ReportChartsProps
-  instruction?: { source: 'session' | 'cumulative'; methodology?: ReportMethodology }
+  instruction?: { source: 'session' | 'cumulative'; methodology?: ReportMethodology; forecast?: GuideForecast | null }
 }
 
 /** Общая глава примера, порции и накопительного профиля. Выбор один для истории, карты и практики. */
@@ -40,9 +47,15 @@ export function TraitReview(
   const demoText = useTranslations('example')
   const [selected, setSelected] = useState<PersonalityTypeCode>()
   const [axis, setAxis] = useState<string>()
+  const [section, setSection] = useState<ProfileSection | 'all'>('all')
+  function chooseStoryAxis(code: PersonalityTypeCode | undefined) {
+    setAxis(code)
+    const group = PROFILE_SECTIONS.find(({ title }) => title === section)
+    if (code && group && !group.codes.some((candidate) => candidate === code)) { setSection('all') }
+  }
   function chooseTrait(code: PersonalityTypeCode | undefined) {
     setSelected(code)
-    setAxis(code)
+    chooseStoryAxis(code)
   }
   const options = leaders.flatMap(({ code, score, interval }) => {
     const practices = getGrowthPractices(code)
@@ -69,20 +82,8 @@ export function TraitReview(
                   {ru ? 'Глава I' : 'Chapter I'} &nbsp; / &nbsp;{' '}
                   {demo ? demoText('traits') : ru ? 'Ваши реакции' : 'Your reactions'}
                 </p>
-                {!demo && (
-                  <SocialAlbum
-                    key={JSON.stringify([userId, locale, current?.code])}
-                    code={current?.code}
-                    locale={locale}
-                  />
-                )}
               </div>
               {demo && <p className="hz-note">{demoText('read')}</p>}
-              {!demo && instruction && (
-                <a className="hz-link" href="#my-instruction">
-                  {ru ? 'Инструкция ко мне' : 'A guide to me'} <LuArrowDown aria-hidden />
-                </a>
-              )}
               {options.length > 1 && current && (
                 <>
                   <select
@@ -115,7 +116,7 @@ export function TraitReview(
                     <a
                       className="hz-link result-axis-link"
                       href="#quiz-result-radar"
-                      onClick={() => setAxis(current.code)}
+                      onClick={() => chooseStoryAxis(current.code)}
                     >
                       <LuRadar aria-hidden />
                       <span>
@@ -154,21 +155,46 @@ export function TraitReview(
                   </>
                 )}
             </div>
-            <ReportCharts {...charts} active={axis ?? current?.code} onSelect={setAxis} demo={demo} />
+            <ReportCharts
+              {...charts}
+              active={axis ?? current?.code}
+              onSelect={setAxis}
+              section={section}
+              onSectionChange={setSection}
+              demo={demo}
+            />
           </div>
           {!demo && instruction && (
-            <InstructionEditor
-              owner={userId}
-              lang={ru ? 'ru' : 'en'}
-              source={instruction.source}
-              draft={buildInstructionDraft({
-                scores: charts.scores ?? {},
-                relevantCounts: charts.relevantCounts ?? {},
-                confidence: confidence ?? {},
-                bankVersion: instruction.methodology?.bankVersion ?? QUESTION_BANK_VERSION,
-                scoringVersion: instruction.methodology?.scoringVersion ?? SCORING_VERSION,
-              }, ru ? 'ru' : 'en')}
-            />
+            <div id="my-instruction" tabIndex={-1} data-print-hide="">
+              <GuideReader
+                owner={userId ?? null}
+                lang={ru ? 'ru' : 'en'}
+                forecast={instruction.forecast}
+                onAxis={chooseStoryAxis}
+                input={makeGuideInput({
+                  source: instruction.source,
+                  date: instruction.methodology?.calculatedAt ?? null,
+                  scores: charts.scores ?? {},
+                  relevantCounts: charts.relevantCounts,
+                  confidence,
+                  bankVersion: instruction.methodology?.bankVersion ?? QUESTION_BANK_VERSION,
+                  scoringVersion: instruction.methodology?.scoringVersion ?? SCORING_VERSION,
+                })}
+              />
+              <InstructionEditor
+                embedded
+                owner={userId}
+                lang={ru ? 'ru' : 'en'}
+                source={instruction.source}
+                draft={buildInstructionDraft({
+                  scores: charts.scores ?? {},
+                  relevantCounts: charts.relevantCounts ?? {},
+                  confidence: confidence ?? {},
+                  bankVersion: instruction.methodology?.bankVersion ?? QUESTION_BANK_VERSION,
+                  scoringVersion: instruction.methodology?.scoringVersion ?? SCORING_VERSION,
+                }, ru ? 'ru' : 'en')}
+              />
+            </div>
           )}
         </div>
       </section>

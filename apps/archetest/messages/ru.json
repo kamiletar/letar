@@ -117,6 +117,7 @@
     }
   },
   "nav": {
+    "guide": "Инструкция ко мне",
     "contacts": "Контакты",
     "contactsWithRequests": "Контакты ({count})",
     "test": "Тест",
@@ -910,6 +911,10 @@
     "emailLabel": "Email психолога"
   },
   "radar": {
+    "section": "Раздел радара",
+    "allScales": "Все шкалы",
+    "triadScales": "Шкалы триад",
+    "emptySection": "По этому разделу пока нет данных.",
     "scaleList": "Список шкал",
     "abbreviations": "Расшифровка сокращений",
     "traits": "Черты",

@@ -1,0 +1,67 @@
+.team-matrix {
+  margin-block: var(--hz-s5);
+  container-type: inline-size;
+}
+.team-grid {
+  display: grid;
+  gap: var(--hz-s2);
+  font-size: var(--hz-label);
+}
+.team-col, .team-row {
+  overflow-wrap: anywhere;
+  display: grid;
+  align-content: center;
+  gap: var(--hz-s1);
+  min-width: 0;
+  font-weight: 600;
+}
+.team-col { align-content: end; justify-items: center; text-align: center; }
+.team-cell {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  min-height: 3.25rem;
+  border-radius: var(--hz-s3);
+  padding: var(--hz-s2) var(--hz-s1);
+}
+.team-cell.hz-note { background: var(--hz-panel); }
+.team-peer, .team-participant { display: none; }
+#team-pair-detail {
+  padding: clamp(16px, 3vw, 36px);
+  border-radius: var(--hz-radius);
+  scroll-margin-block-start: var(--hz-s5);
+}
+#team-pair-detail .hz-title { margin-block: var(--hz-s3) var(--hz-s5); }
+#team-pair-detail .team-byline { margin-block-end: var(--hz-s3); }
+#team-pair-detail h4 { margin-bottom: var(--hz-s1); font-weight: 600; color: var(--hz-action); }
+#team-pair-detail .hz-row { column-gap: var(--hz-s5); }
+.team-pair-actions { padding-top: var(--hz-s4); border-top: 1px solid var(--hz-rule); }
+
+@container (max-width: 53rem) {
+  .team-participant { display: block; margin-bottom: var(--hz-s3); }
+  .team-participant select {
+    display: block;
+    margin-top: var(--hz-s1);
+    appearance: auto;
+    text-overflow: ellipsis;
+    cursor: pointer;
+  }
+  .team-grid { display: flex; flex-direction: column; }
+  .team-col, .team-row, .team-cell[data-visible="false"] { display: none; }
+  .team-cell {
+    justify-content: space-between;
+    gap: var(--hz-s2);
+    padding-inline: var(--hz-s3);
+    text-align: end;
+  }
+  .team-peer {
+    display: flex;
+    align-items: center;
+    text-align: start;
+    gap: var(--hz-s2);
+    min-width: 0;
+  }
+  .team-cell > span:last-child { flex-shrink: 0; max-width: 42%; }
+  .team-peer bdi { min-width: 0; overflow-wrap: anywhere; }
+}

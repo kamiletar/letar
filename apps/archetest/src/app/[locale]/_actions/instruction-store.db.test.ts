@@ -94,6 +94,48 @@ describe.skipIf(!local)('личные редакции в PostgreSQL', () => {
     expect(await run({ op: 'list', ...scope, viewer: a })).toMatchObject({ revisions: [saved.revision] })
   })
 
+  it('AT-239 · разделяет главы и старые строки, закрепляет точный снимок для контакта до замены или отзыва', async () => {
+    const make = (text: string) => ({
+      changes: { text: { quiet: text }, hidden: [] },
+      snapshot: [{ topic: 'quiet' as const, lines: ['Тишина', text] }],
+    })
+    const guide = { ...scope, viewer: a, op: 'guideSave', expectedId: null, data: make('Время подумать') } as const
+    const privateVersion = await run({ ...guide, audience: 'self', data: make('Только для меня') })
+    const first = await run(guide)
+    if (first.status !== 'guideSaved' || privateVersion.status !== 'guideSaved') { throw Error(first.status) }
+    expect(await run({ op: 'list', viewer: a, ...scope })).toMatchObject({ revisions: [] })
+    expect(await run({ ...draft, viewer: a })).toMatchObject({ status: 'saved' })
+    expect(await run({ op: 'guideList', viewer: a, ...scope })).toMatchObject({ versions: [first.version] })
+    expect(await run({ op: 'guideList', viewer: a, ...scope, audience: 'work' })).toMatchObject({ versions: [] })
+    const publish = { op: 'publish', roomId, version: 0, viewer: a, expectedId: null } as const
+    expect(await run({ ...publish, revisionId: privateVersion.version.id })).toMatchObject({ status: 'unavailable' })
+    actor = b
+    expect(await run({ ...publish, viewer: b, revisionId: first.version.id })).toMatchObject({ status: 'unavailable' })
+    actor = a
+    const sent = await run({ ...publish, revisionId: first.version.id })
+    if (sent.status !== 'published') { throw Error(sent.status) }
+    const next = await run({ ...guide, expectedId: first.version.id, data: make('Новый текст') })
+    if (next.status !== 'guideSaved') { throw Error(next.status) }
+    actor = c
+    expect(await run({ op: 'read', viewer: c, roomId })).toMatchObject({ status: 'unavailable' })
+    actor = b
+    const read = { op: 'read', viewer: b, roomId } as const
+    expect(await run(read)).toMatchObject({ publication: { lines: ['Тишина', 'Время подумать'] } })
+    actor = a
+    const replace = { ...publish, expectedId: sent.outgoing.id, version: 1 }
+    expect(await run({ ...replace, revisionId: first.version.id })).toMatchObject({ status: 'conflict' })
+    const replacement = await run({ ...replace, revisionId: next.version.id })
+    if (replacement.status !== 'published') { throw Error(replacement.status) }
+    actor = b
+    expect(await run(read)).toMatchObject({ publication: { lines: ['Тишина', 'Новый текст'] } })
+    actor = a
+    expect(await run({ op: 'revoke', viewer: a, roomId, expectedId: replacement.outgoing.id })).toMatchObject({
+      status: 'revoked',
+    })
+    actor = b
+    expect(await run(read)).toMatchObject({ publication: null })
+  })
+
   it('первый из двух запросов выигрывает, восстановление добавляет версию, удаление проверяет область и последнюю запись', async () => {
     const save = { ...draft, viewer: a }
     const list = { op: 'list', ...scope, viewer: a } as const

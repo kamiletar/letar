@@ -163,6 +163,33 @@ describe('QuizResults: строки интерфейса из messages', () => {
     expect(summary.queryByText(ruMessages.quiz.portionSummary.practice)).toBeNull()
   })
 
+  it.each(['ru', 'en'] as const)('%s: открывает рабочие подсказки гостевой порции из обложки', (locale) => {
+    const ru = locale === 'ru'
+    const title = ru ? 'Как со мной работать' : 'How to work with me'
+    renderResults(locale, {
+      scores: { ...scores, INA: 86, KAN: 80 },
+      averagedScores: { ...scores, AVD: 96 },
+      relevantCounts: { INA: 7, KAN: 19, AVD: 19 },
+      isAuthenticated: false,
+    })
+    const link = screen.getByRole('link', { name: title })
+    expect(link.closest('[data-cover="solo"]')).not.toBeNull()
+    expect(link).toHaveAttribute('href', '#work-with-me')
+    expect(link).toHaveAttribute('data-print-hide')
+    const chapter = screen.getByRole('region', { name: title })
+    expect(chapter).toHaveAttribute('data-horizon', 'paper')
+    expect(chapter).toHaveAttribute('data-print-hide')
+    expect(within(chapter).getByRole('heading', { name: title })).toHaveAttribute('tabindex', '-1')
+    expect(within(chapter).getByText(/INA.*86%/)).toBeVisible()
+    expect(within(chapter).getByText(/Предварительно|Preliminary/)).toBeVisible()
+    expect(within(chapter).getByText(/KAN.*80%/)).toBeVisible()
+    expect(within(chapter).queryByText(/AVD/)).not.toBeInTheDocument()
+    expect(screen.getByRole('link', { name: ru ? 'Инструкция ко мне' : 'A guide to me' })).toHaveAttribute(
+      'href',
+      '#my-instruction',
+    )
+  })
+
   afterEach(() => {
     vi.unstubAllGlobals()
     window.history.replaceState(null, '', window.location.pathname)
@@ -173,13 +200,13 @@ describe('QuizResults: строки интерфейса из messages', () => {
     const name = ru ? 'Эта порция' : 'This batch'
     const confirmation = ru ? 'Порция сохранена' : 'Batch saved'
     const saved = renderResults(locale)
-    expect(within(screen.getByRole('region', { name })).getByRole('status')).toHaveTextContent(confirmation)
+    expect(within(screen.getByRole('region', { name })).getByText(confirmation)).toHaveAttribute('role', 'status')
     saved.unmount()
     const guest = renderResults(locale, { isAuthenticated: false })
-    expect(within(screen.getByRole('region', { name })).getByRole('status')).not.toHaveTextContent(confirmation)
+    expect(within(screen.getByRole('region', { name })).queryByText(confirmation)).toBeNull()
     guest.unmount()
     renderResults(locale, { portion: { answered: 12, skipped: 3, saveStatus: 'failed' } })
-    expect(within(screen.getByRole('region', { name })).getByRole('status')).not.toHaveTextContent(confirmation)
+    expect(within(screen.getByRole('region', { name })).queryByText(confirmation)).toBeNull()
   })
 
   it.each(['ru', 'en'] as const)('%s: после второй сохранённой порции ведёт к изменениям', (locale) => {
@@ -324,8 +351,9 @@ describe('QuizResults: строки интерфейса из messages', () => {
     expect(summary).toHaveTextContent(ru ? 'Не сохранено' : 'Not saved')
     expect(summary).toHaveTextContent(ru ? /мало данных/ : /too little data/)
     const headings = within(summary).getAllByRole('heading')
-    expect(headings).toHaveLength(2)
-    expect(headings[1]).toHaveTextContent(ru ? 'Если я замолчал' : 'When I go quiet')
+    expect(headings).toHaveLength(3)
+    expect(headings[1]).toHaveTextContent(ru ? 'Инструкция ко мне' : 'A guide to me')
+    expect(headings[2]).toHaveTextContent(ru ? 'Если я замолчал' : 'When I go quiet')
     expect(summary.querySelector('[data-trait-review] h2')).toBeNull()
     expect(screen.queryByRole('link', { name: ru ? 'Войти и сохранить' : 'Sign in and save' }))
       .not.toBeInTheDocument()

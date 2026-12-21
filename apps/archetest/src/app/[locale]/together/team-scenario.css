@@ -1,0 +1,80 @@
+.team-scenario {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--hz-s4);
+  margin-top: var(--hz-s4);
+  overflow-wrap: anywhere;
+}
+.team-scenario .hz-link { text-align: start; }
+.team-scenario .hz-chip bdi, .team-scenario .hz-link span { min-width: 0; text-align: start; }
+.team-scenario :is(.hz-chip,.hz-link) svg { flex-shrink: 0; }
+.team-scenario .hz-field {
+  min-width: 0;
+  max-width: 100%;
+  display: block;
+  margin-top: var(--hz-s1);
+  appearance: auto;
+  text-overflow: ellipsis;
+}
+.team-scenario select { cursor: pointer; }
+.scenario-picker, .scenario-result, .scenario-reading, .scenario-step {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--hz-s3);
+  align-content: start;
+}
+.scenario-picker {
+  padding-block: var(--hz-s3);
+  border-block: 1px solid var(--hz-rule);
+}
+.scenario-picker .contact-between { min-height: var(--hz-target); }
+.scenario-picker .hz-row { max-height: 16rem; overflow: auto; padding: 5px; margin: -5px; }
+.scenario-grid {
+  display: grid;
+  grid-template-columns: repeat(2,minmax(0,1fr));
+  gap: var(--hz-s4);
+}
+.scenario-result > label, .scenario-picker .hz-field { max-width: min(100%, 36rem); }
+.scenario-result > .hz-copy { max-width: 70ch; }
+.scenario-range, .scenario-reading {
+  padding: clamp(16px, 2.4vw, 28px);
+  border-radius: var(--hz-radius);
+  background: var(--hz-panel);
+  font-variant-numeric: tabular-nums;
+}
+.scenario-range .hz-title { margin-top: var(--hz-s1); }
+.scenario-range dl + .hz-note { margin-top: var(--hz-s3); }
+.scenario-track {
+  position: relative;
+  height: 6px;
+  background: var(--hz-rule);
+  border-radius: var(--hz-pill);
+  margin: var(--hz-s3) 4px var(--hz-s4);
+}
+.scenario-track span { position: absolute; inset-block: 0; background: var(--hz-action); }
+.scenario-track span::before, .scenario-track span::after {
+  content: "";
+  background: var(--hz-action);
+  position: absolute;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  top: -2px;
+  left: -5px;
+}
+.scenario-track span::after { left: auto; right: -5px; }
+.scenario-range dl > div, .scenario-range dt { display:flex; align-items:center; gap:var(--hz-s2); }
+.scenario-range dl > div { justify-content:space-between; font-size: var(--hz-label); padding-top:var(--hz-s2); }
+.scenario-range dt, .scenario-range bdi { min-width:0; }
+.scenario-range dd { text-align:end; }
+.scenario-reading h3, .scenario-step strong { color:var(--hz-action); font-weight:600; }
+.scenario-reading h3 { margin-top: var(--hz-s2); }
+.scenario-reading p { max-width: 66ch; }
+.scenario-reading > div { border-top: 1px solid var(--hz-rule); padding-top: var(--hz-s2); }
+#scenario-title, .team-report .hz-chip[aria-expanded] { scroll-margin-top: var(--hz-s7); }
+.scenario-reading .hz-link { display:flex; justify-content: start; }
+.scenario-step { max-width: 68ch; margin-top: var(--hz-s3); }
+.team-scenario .team-section { margin-top:var(--hz-s5); }
+@media (max-width: 700px) {
+  .scenario-grid { grid-template-columns: minmax(0,1fr); }
+}

@@ -7,7 +7,10 @@ import { BANK_SCORING_DATA } from './scoring-core'
  * Доминантная шкала — та, для которой вопрос даёт максимальный балл.
  * Если несколько шкал дают одинаковый макс — берём первую по порядку SCORED_SCALE_CODES.
  */
+const dominantByOrder = new Map<number, ScaleCode>()
 export function getDominantScale(sortOrder: number): ScaleCode | null {
+  const cached = dominantByOrder.get(sortOrder)
+  if (cached) { return cached }
   const qId = String(sortOrder + 1) // sortOrder 0-based → questionNumber 1-based
   const qMax = BANK_SCORING_DATA.perQuestionMax[qId]
   if (!qMax) {
@@ -25,6 +28,7 @@ export function getDominantScale(sortOrder: number): ScaleCode | null {
     }
   }
 
+  if (bestScale) { dominantByOrder.set(sortOrder, bestScale) }
   return bestScale
 }
 
@@ -44,10 +48,14 @@ export interface StratifiableQuestion {
  * 4. Случайно выбираем вопросы из каждой группы
  * 5. Финальное перемешивание всей порции
  */
-export function stratifiedSelect<T extends StratifiableQuestion>(questions: T[], count: number): T[] {
+export function stratifiedSelect<T extends StratifiableQuestion>(
+  questions: T[],
+  count: number,
+  random: () => number = Math.random,
+): T[] {
   if (questions.length <= count) {
     // Все вопросы влезают — просто перемешиваем
-    return fisherYatesShuffle([...questions])
+    return fisherYatesShuffle([...questions], random)
   }
 
   // Группируем по доминантной шкале
@@ -150,24 +158,24 @@ export function stratifiedSelect<T extends StratifiableQuestion>(questions: T[],
       continue
     }
 
-    const shuffled = fisherYatesShuffle([...bucket])
+    const shuffled = fisherYatesShuffle([...bucket], random)
     selected.push(...shuffled.slice(0, slotCount))
   }
 
   // Добавляем некатегоризированные если есть свободные слоты
   if (selected.length < count && uncategorized.length > 0) {
-    const extra = fisherYatesShuffle([...uncategorized])
+    const extra = fisherYatesShuffle([...uncategorized], random)
     selected.push(...extra.slice(0, count - selected.length))
   }
 
   // Финальное перемешивание (чтобы вопросы одной шкалы не шли подряд)
-  return fisherYatesShuffle(selected)
+  return fisherYatesShuffle(selected, random)
 }
 
-/** Fisher-Yates shuffle (без seed, для серверной выборки) */
-export function fisherYatesShuffle<T>(arr: T[]): T[] {
+/** Fisher-Yates shuffle (для прогноза передаём отдельный генератор) */
+export function fisherYatesShuffle<T>(arr: T[], random: () => number = Math.random): T[] {
   for (let i = arr.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1))
+    const j = Math.floor(random() * (i + 1))
     ;[arr[i], arr[j]] = [arr[j], arr[i]]
   }
   return arr

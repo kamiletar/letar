@@ -40,6 +40,7 @@ interface PersonalityRadarChartProps {
   confidence?: Record<string, string>
   onScaleSelect?: (code: string) => void
   showCoverage?: boolean
+  showSectors?: boolean
   selectedCode?: string
   children?: ReactNode
 }
@@ -427,6 +428,7 @@ export function PersonalityRadarChart({
   confidence,
   onScaleSelect,
   showCoverage = false,
+  showSectors = true,
   selectedCode,
   children,
 }: PersonalityRadarChartProps) {
@@ -465,10 +467,12 @@ export function PersonalityRadarChart({
         }
       })
     )
-    const sectors = groups.map(({ title, points }) => ({ title, points: points.map(({ type }) => type) }))
+    const sectors = showSectors
+      ? groups.map(({ title, points }) => ({ title, points: points.map(({ type }) => type) }))
+      : []
     const sectorsByFirstCode = new Map(sectors.length < 2 ? [] : sectors.map((sector) => [sector.points[0], sector]))
     return { points, sectors, sectorsByFirstCode }
-  }, [data, comparisonData, confidence, showClinical])
+  }, [data, comparisonData, confidence, showClinical, showSectors])
   const pointsByCode = useMemo(() => new Map(points.map((p) => [p.code, p])), [points])
   const hasLowConfidence = points.some((p) => p.lowConfidence)
 

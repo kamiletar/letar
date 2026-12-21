@@ -8,6 +8,7 @@ import { readCumulativeProfile } from '../_lib/server-scoring'
 import { type ContactLabel, contactLabels } from './labels'
 import { change, command, createState, kind, type Move, type Pair, project } from './model'
 import { snapshot } from './snapshot'
+import { maxContacts, minContacts, validTeam } from './team-size'
 
 // Постоянный обмен действует до удаления связи или аккаунта.
 const persistent = new Date('9999-12-31T00:00:00Z')
@@ -112,6 +113,66 @@ async function current(userId: string) {
   // Идентификаторы берём только из проверенной связи, ответы теста остаются на сервере.
   const { scores } = await readCumulativeProfile(prisma, userId)
   return snapshot(scores)
+}
+
+const teamIds = z.array(roomId).min(minContacts).max(maxContacts).refine(validTeam)
+const teamRequest = z.strictObject({
+  viewer: z.string().min(1),
+  ids: teamIds,
+  alternative: teamIds.optional(),
+})
+
+// Только личное представление. Ни новой связи между контактами, ни общего получателя нет.
+export async function readTeam(input: z.infer<typeof teamRequest>) {
+  const userId = (await getSession())?.user.id
+  if (!userId) { return { status: 'login' } as const }
+  const unavailable = { status: 'unavailable' } as const
+  const parsed = teamRequest.safeParse(input)
+  if (!parsed.success) { return unavailable }
+  if (userId !== parsed.data.viewer) { return { status: 'changedAccount' } as const }
+  const { ids, alternative = [] } = parsed.data
+  const linkIds = [...new Set([...ids, ...alternative])]
+  const links = async () => {
+    const rows = await prisma.togetherRoom.findMany({
+      where: {
+        id: { in: linkIds },
+        OR: [{ hostId: userId }, { guestId: userId }],
+        expiresAt: { gt: new Date() },
+      },
+      select: { id: true, hostId: true, guestId: true, state: true, revision: true, expiresAt: true },
+    })
+    return linkIds.flatMap((id) => {
+      const row = rows.find((item) => item.id === id)
+      if (!row?.guestId) { return [] }
+      const pair: Pair = JSON.parse(row.state)
+      const shared = pair.kind === 'work'
+        ? pair.workProfiles === 'live'
+        : pair.friend === 'live' && pair.a.ready && pair.b.ready && pair.a.sheet && pair.b.sheet
+      if (!shared) { return [] }
+      const other = row.hostId === userId ? row.guestId : row.hostId
+      return [{ id, other, revision: row.revision, expires: row.expiresAt.getTime() }]
+    })
+  }
+  const before = await links()
+  if (
+    before.length !== linkIds.length
+    || new Set([userId, ...before.map((item) => item.other)]).size !== linkIds.length + 1
+  ) {
+    return unavailable
+  }
+  const [self, ...profiles] = await Promise.all([current(userId), ...before.map(({ other }) => current(other))])
+  // После потенциально долгого подсчёта повторяем проверку всех связей одним запросом.
+  const after = await links()
+  if (
+    after.length !== linkIds.length
+    || after.some(({ other, revision }, i) => other !== before[i].other || revision !== before[i].revision)
+  ) { return unavailable }
+  return {
+    status: 'team',
+    self: self.scores,
+    contacts: linkIds.map((id, i) => ({ id, scores: profiles[i].scores })),
+    expires: Math.min(...after.map(({ expires }) => expires)),
+  } as const
 }
 
 export async function roomAction(input: Request) {

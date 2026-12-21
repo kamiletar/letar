@@ -7,6 +7,7 @@ import { useContexts } from './context'
 import { InviteDialog, type SentLink, shareInvitation } from './invitation'
 import { type ContactLabel, contactLabels } from './labels'
 import type { Request, Response } from './room.action'
+import { TeamEntry } from './team-picker'
 import { Choice, Title, useCopy } from './ui'
 
 export type List = Extract<Response, { status: 'list' }>
@@ -98,7 +99,12 @@ function Sent({ link }: { link: SentLink }) {
   )
 }
 
-export function Contacts({ list, busy, run, manage, link }: { list: List; link?: SentLink } & Actions & Manage) {
+export function Contacts(
+  { list, busy, run, manage, link, openTeam }:
+    & { list: List; link?: SentLink; openTeam: (ids: string[]) => void }
+    & Actions
+    & Manage,
+) {
   const { tr, date } = useCopy()
   const describe = useContact()
   const names = useLabelNames()
@@ -151,6 +157,7 @@ export function Contacts({ list, busy, run, manage, link }: { list: List; link?:
           ))}
         </section>
       )}
+      <TeamEntry list={list} busy={busy} open={openTeam} />
       {list.contacts.length > 0 && (
         <ul className="contact-list">
           {list.contacts.map((contact) => {

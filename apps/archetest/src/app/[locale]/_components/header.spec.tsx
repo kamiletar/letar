@@ -52,6 +52,8 @@ it.each(
   state.specialist = specialist
   const copy = locale === 'ru' ? ru : en
   const prefix = locale === 'ru' ? '' : '/en'
+  const guestKey = 'archetest:guide-guest:v1:ru/session/self'
+  sessionStorage.setItem(guestKey, 'Гостевой черновик')
   render(
     <ChakraProvider value={defaultSystem}>
       <NextIntlClientProvider locale={locale} messages={copy}>
@@ -59,6 +61,8 @@ it.each(
       </NextIntlClientProvider>
     </ChakraProvider>,
   )
+  expect(sessionStorage.getItem(guestKey)).toBe(signedIn ? null : 'Гостевой черновик')
+  sessionStorage.removeItem(guestKey)
   for (
     const [key, path] of [['test', '/test'], ['example', '/example'], ['methodology', '/methodology'], [
       'forProfessionals',
@@ -68,6 +72,8 @@ it.each(
     expect(screen.getByText(copy.nav[key])).toHaveAttribute('href', prefix + path)
   }
   expect(screen.getByText(copy.nav.test)).toHaveAttribute('data-prefetch', 'false')
+  expect(screen.getByText(copy.nav.guide)).toHaveAttribute('href', prefix + '/guide')
+  expect(screen.getByText(copy.nav.guide)).toHaveAttribute('data-prefetch', 'false')
   expect(screen.getByText(copy.nav.example)).toHaveAttribute('aria-current', 'page')
   if (signedIn) {
     for (const key of ['profile', 'history', 'settings'] as const) {

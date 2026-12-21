@@ -1,5 +1,5 @@
 import { ChakraProvider, defaultSystem } from '@chakra-ui/react'
-import { render, screen } from '@testing-library/react'
+import { render, screen, within } from '@testing-library/react'
 import { NextIntlClientProvider } from 'next-intl'
 import type { ReactNode } from 'react'
 import { expect, it, vi } from 'vitest'
@@ -91,6 +91,28 @@ it('показывает средние без PDF, а пустому профи
   view.rerender(profile(empty))
   expect(screen.queryByLabelText('RADAR')).not.toBeInTheDocument()
   expect(screen.getByRole('link')).toHaveAttribute('href', '/history')
+})
+
+it('обновляет рабочие подсказки из накопленных данных и объясняет старый профиль без счётчиков', () => {
+  const scores = computeScoresCore([])
+  const averagedScores = { ...scores.normalized, KAN: 95, ALX: 95 }
+  const view = render(profile({
+    ...empty,
+    averagedScores,
+    cumulativeScores: {
+      ...scores,
+      normalized: { ...scores.normalized, KAN: 81 },
+      relevantCounts: { ...scores.relevantCounts, KAN: 21 },
+      confidence: { ...scores.confidence, KAN: 'moderate' },
+    },
+  }))
+  expect(screen.getByRole('link', { name: 'How to work with me' })).toHaveAttribute('href', '#work-with-me')
+  const chapter = () => within(screen.getByRole('region', { name: 'How to work with me' }))
+  expect(chapter().getByText(/KAN.*81%/)).toBeVisible()
+  expect(chapter().queryByText(/ALX/)).not.toBeInTheDocument()
+  view.rerender(profile({ ...empty, averagedScores }))
+  expect(chapter().queryByText(/KAN/)).not.toBeInTheDocument()
+  expect(chapter().getByText(/enough evidence/)).toBeVisible()
 })
 
 it('оставляет радар доступным по старой ссылке на Шаткону, когда есть только средние', () => {

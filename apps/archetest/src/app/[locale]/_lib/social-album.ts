@@ -8,12 +8,29 @@ export const layouts = {
 }
 export const albumWidth = 1080
 export type AlbumFormat = keyof typeof layouts
-export type FrameId = 'cover' | 'strength' | 'scene' | 'example' | 'request' | 'question'
+export type FrameId =
+  | 'cover'
+  | 'strength'
+  | 'scene'
+  | 'example'
+  | 'request'
+  | 'question'
+  | `guide-${string}`
+  | `scales-${number}`
+  | 'triads'
+
+export interface AlbumGraphic {
+  kind: 'scales' | 'triads'
+  rows: { code: PersonalityTypeCode; label: string; value: number; percent: string }[]
+  groups?: [string, string]
+}
 
 export interface DraftFrame {
   id: FrameId
   text: string
   included: boolean
+  heading?: string
+  graphic?: AlbumGraphic
 }
 
 // Только авторские варианты к открытым сюжетам отчёта. Состояния, триады и личные записи сюда не попадают.
@@ -133,12 +150,25 @@ export function makeAlbum(code: PersonalityTypeCode | undefined, locale: string)
 }
 
 export function albumFrames(draft: DraftFrame[], locale = 'ru') {
-  return draft.filter((frame) => frame.included).map(({ id, text }, index) => ({
+  return draft.filter((frame) => frame.included).map(({ id, text, heading, graphic }, index) => ({
     id,
     text: text.trim().replace(/\s+/g, ' '),
     fileName: String(index + 1).padStart(2, '0') + '.png',
-    address: id === 'question' ? (locale === 'ru' ? 'archetest.letar.best' : 'archetest.letar.best/en') : undefined,
+    address: id === 'question' && !heading
+      ? (locale === 'ru' ? 'archetest.letar.best' : 'archetest.letar.best/en')
+      : undefined,
+    ...(heading && { heading }),
+    ...(graphic && { graphic }),
   }))
+}
+
+export function albumFrameText(frame: ReturnType<typeof albumFrames>[number]) {
+  const graphic = frame.graphic
+  const facts = graphic?.rows.map(({ label, percent }) => `${label} · ${percent}`) ?? []
+  const details = graphic?.groups
+    ? [graphic.groups[0], ...facts.slice(0, 3), graphic.groups[1], ...facts.slice(3)]
+    : facts
+  return [frame.heading, frame.text, ...details, frame.address].filter(Boolean).join(' ')
 }
 
 export function moveFrame(draft: DraftFrame[], id: FrameId, step: -1 | 1) {

@@ -11,6 +11,7 @@ import { Charts } from './charts'
 import { ContextPicker } from './context'
 import { pitfalls, recovery } from './interaction-scenes'
 import { analyse, contrast, type Insight } from './interactions'
+import { LeadReport } from './lead-report'
 import type { Kind, Point } from './model'
 import { Duo, Voices } from './overview'
 import { SituationGuides } from './situation-guides'
@@ -167,6 +168,7 @@ export function SharedReport(
           true,
         )}
         {(shared || (defaultAdvice && active)) && go('words', tr('Что сказать?', 'What to say?'))}
+        {kind === 'work' && go('lead-pair', tr('Руководитель и сотрудник', 'Manager and employee'))}
       </HorizonCover>
       <div className="hz-divider" aria-hidden>✧</div>
       <div className={hasChart ? 'hz-spread pair-story' : 'pair-story'}>
@@ -186,6 +188,8 @@ export function SharedReport(
               resetChart((prev) => prev + 1)
             }}
           />
+          {kind === 'work' && <div>{go('lead-pair', tr('Как работать с руководителем', 'Working with a manager'))}
+          </div>}
           {pending && <p className="hz-note" role="status">{tr('Проверяем доступ…', 'Checking access…')}</p>}
           {failed && (
             <p className="hz-note" role="status">
@@ -335,6 +339,7 @@ export function SharedReport(
           </div>
         )}
       </div>
+      {kind === 'work' && <LeadReport {...profiles} onCharts={hasChart ? () => goTo('charts') : undefined} />}
       {active && defaultAdvice && (
         <section id="words" className="pair-practice pair-stack" data-horizon="paper" tabIndex={-1}>
           <p className="hz-kicker">{tr('Глава II / Практика', 'Chapter II / Practice')}</p>

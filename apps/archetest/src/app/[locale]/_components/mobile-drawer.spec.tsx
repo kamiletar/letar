@@ -60,6 +60,7 @@ it.each([['ru', true, false], ['en', true, true], ['en', false, false]] as const
     const navigation = within(dialog).getByRole('navigation', { name: copy.nav.menu })
     expect(within(navigation).getAllByRole('link').map((link) => link.textContent)).toEqual([
       copy.nav.test,
+      copy.nav.guide,
       copy.nav.example,
       copy.nav.methodology,
       copy.nav.forProfessionals,
@@ -78,6 +79,9 @@ it.each([['ru', true, false], ['en', true, true], ['en', false, false]] as const
     }
     expect(within(dialog).queryAllByRole('link', { name: copy.nav.cabinet })).toHaveLength(specialist ? 1 : 0)
     const testLink = within(navigation).getByRole('link', { name: copy.nav.test })
+    const guideLink = within(navigation).getByRole('link', { name: copy.nav.guide })
+    expect(guideLink).toHaveAttribute('href', prefix + '/guide')
+    expect(guideLink).toHaveAttribute('data-prefetch', 'false')
     expect(testLink).toHaveAttribute('data-prefetch', 'false')
     fireEvent.click(testLink)
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())

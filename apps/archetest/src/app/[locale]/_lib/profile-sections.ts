@@ -51,6 +51,8 @@ export const PROFILE_SECTIONS = [
   },
 ] as const
 
+export type ProfileSection = typeof PROFILE_SECTIONS[number]['title']
+
 export function getProfileScale(
   code: PersonalityTypeCode,
   scores: ScaleValues<number>,

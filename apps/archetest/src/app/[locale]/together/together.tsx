@@ -6,6 +6,7 @@ import { ContactRoom } from './contact-room'
 import { Contacts, type List, ManageContact } from './contacts'
 import { Invitation, type SentLink, shareInvitation } from './invitation'
 import { type Request, type Room, roomAction } from './room.action'
+import { TeamView } from './team-view'
 import { Choice, useCopy } from './ui'
 
 const storage = 'archetest:together:invite'
@@ -15,6 +16,7 @@ export function Together() {
   const { tr, lang } = useCopy()
   const [list, setList] = useState<List>()
   const [room, setRoom] = useState<Room>()
+  const [team, setTeam] = useState<string[]>()
   const [incoming, setIncoming] = useState('')
   const [link, setLink] = useState<SentLink>()
   const [login, setLogin] = useState(false)
@@ -50,6 +52,7 @@ export function Together() {
       setError((prev) => prev === 'offline' ? prev : '')
     }
     function clear() {
+      setTeam(undefined)
       setOpening(undefined)
       setList(undefined)
       setRoom(undefined)
@@ -187,6 +190,7 @@ export function Together() {
       serial.current++
     }
     const showContacts = () => {
+      setTeam(undefined)
       if (location.hash === '#contacts') { history.replaceState(null, '', location.pathname + location.search) }
       forget()
       setOpening(undefined)
@@ -217,6 +221,7 @@ export function Together() {
         } catch { /* Нужна исходная ссылка. */ }
       }
       if (pending) {
+        setTeam(undefined)
         setOpening(undefined)
         setManage(undefined)
         setLink(undefined)
@@ -288,7 +293,7 @@ export function Together() {
       heading.focus({ preventScroll: true })
       if (window.scrollY) { window.scrollTo(0, 0) }
     }
-  }, [id, ready, incoming])
+  }, [id, ready, incoming, team])
 
   const errors: Record<string, string> = {
     duplicate: tr(
@@ -317,7 +322,7 @@ export function Together() {
   const contact = manage && list?.contacts.find((item) => item.roles.some((role) => role.id === manage))
   const invitation = list?.invitation ?? null
   return (
-    <div data-print-hide="" className={room ? 'pair-stack' : 'pair-stack pair-hub'}>
+    <div data-print-hide="" className={room || team ? 'pair-stack' : 'pair-stack pair-hub'}>
       {error && (
         <div className="hz-panel pair-stack" role="alert">
           <p className="hz-error">{errors[error]}</p>
@@ -377,7 +382,26 @@ export function Together() {
               })}
           />
         )
-        : <Contacts key={list.viewerId} list={list} busy={busy} run={act} manage={setManage} link={link} />)}
+        : team
+        ? (
+          <TeamView
+            key={JSON.stringify([list.viewerId, ...team])}
+            ids={team}
+            list={list}
+            close={() => setTeam(undefined)}
+          />
+        )
+        : (
+          <Contacts
+            key={list.viewerId}
+            list={list}
+            busy={busy}
+            run={act}
+            manage={setManage}
+            link={link}
+            openTeam={setTeam}
+          />
+        ))}
       {room && list && (
         <ContactRoom
           key={[room.viewerId, room.id, room.host, room.report.generation, live].join(':')}

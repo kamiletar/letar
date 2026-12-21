@@ -48,7 +48,7 @@ export function ContactRoom({ room, run, busy, manage, offline }: {
             navigation={navigation}
             name={name}
             host={room.host}
-            kind="friends"
+            kind={room.report.kind === 'work' ? 'work' : 'friends'}
             topicKey={'archetest:together:topic:' + (room.contactKey ?? room.viewerId + ':' + room.id)}
           />
         )

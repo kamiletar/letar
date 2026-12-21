@@ -1,11 +1,13 @@
 import { ChakraProvider, defaultSystem } from '@chakra-ui/react'
-import { act, fireEvent, render } from '@testing-library/react'
+import { act, fireEvent, render, within } from '@testing-library/react'
 import { NextIntlClientProvider } from 'next-intl'
-import { cloneElement, isValidElement, type ReactNode } from 'react'
+import { cloneElement, isValidElement, type ReactNode, useState } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import ruMessages from '../../../../messages/ru.json'
+import { PROFILE_SECTIONS } from '../_lib/profile-sections'
 import { buildResultReport } from '../_lib/result-report'
 import { PersonalityRadarChart } from './personality-radar-chart'
+import { ReportCharts } from './report-charts'
 
 vi.mock('@/app/_hooks/use-psychologist', () => ({ useShowClinicalNames: () => false }))
 
@@ -235,5 +237,131 @@ describe('PersonalityRadarChart: доступ с клавиатуры', () => {
     expect(container.querySelector('.recharts-tooltip-wrapper')?.textContent ?? '').toMatch(
       /Бдительный Страж|Отшельник|Архитектор/,
     )
+  })
+})
+
+describe('ReportCharts: разделы радара', () => {
+  function TestReport({ measuredStates }: { measuredStates: boolean }) {
+    const [active, setActive] = useState('PAR')
+    const [section, setSection] = useState<'all' | typeof PROFILE_SECTIONS[number]['title']>('all')
+    const scores = { PAR: 54, INA: 0, ASD: 36, MAC: 95, NAR: 30, BAR: 0 }
+    const relevantCounts = { PAR: 4, INA: 5, ASD: 4, MAC: 0, NAR: 5, HYI: 0, BAR: measuredStates ? 5 : 0 }
+    const data = buildResultReport({ locale: 'ru', scores, relevantCounts }).map((row) => ({
+      type: row.code,
+      label: row.label,
+      value: row.score,
+      answered: row.answered,
+    }))
+    const peerValues: Partial<Record<string, number>> = {
+      PAR: 77,
+      HYI: 67,
+      INA: 0,
+      NAR: 90,
+      ...(measuredStates && { BAR: 0, DPR: 47.8 }),
+    }
+    const comparisonData = data.map((row) => ({ ...row, value: peerValues[row.type] ?? null })).reverse()
+    return (
+      <ReportCharts
+        radar={{ data, comparisonData, title: 'Профиль', comparisonTitle: 'Сравнение', color: 'currentColor' }}
+        scores={scores}
+        relevantCounts={relevantCounts}
+        active={active}
+        onSelect={setActive}
+        section={section}
+        onSectionChange={setSection}
+        demo
+      />
+    )
+  }
+
+  function renderReport(measuredStates = false) {
+    const { container, ...queries } = render(
+      <ChakraProvider value={defaultSystem}>
+        <NextIntlClientProvider locale="ru" messages={ruMessages}>
+          <TestReport measuredStates={measuredStates} />
+        </NextIntlClientProvider>
+      </ChakraProvider>,
+    )
+    const radar = queries.getByRole('region', { name: 'Радар' })
+    const axes = () =>
+      [...radar.querySelectorAll<SVGElement>('text[data-radar-scale]')].map((el) => el.dataset.radarScale)
+    const scaleSelect = within(radar).getByRole<HTMLSelectElement>('combobox', { name: 'Выберите шкалу' })
+    const reading = radar.querySelector('[data-result-reading]')!
+    return { container, radar, axes, scaleSelect, reading, ...queries }
+  }
+
+  it('сохраняет порядок общей карты и ограничивает оси и список выбранным разделом', () => {
+    const { radar, axes, scaleSelect, getByRole } = renderReport()
+    const filter = within(radar).getByRole('group', { name: 'Раздел радара' })
+    const all = within(filter).getByRole('button', { name: 'Все шкалы', pressed: true })
+    const allAxes = axes()
+    expect(allAxes).toHaveLength(27)
+    for (const { title, codes } of PROFILE_SECTIONS) {
+      if (title === 'states') { continue }
+      const name = title === 'triads' ? ruMessages.radar.triadScales : ruMessages.profileSections[title]
+      const button = within(filter).getByRole('button', { name, exact: true })
+      fireEvent.click(button)
+      expect(button).toHaveAttribute('aria-pressed', 'true')
+      const expected = allAxes.filter((code) => codes.some((allowed) => code === allowed))
+      expect(axes()).toEqual(expected)
+      expect([...scaleSelect.options].map((option) => option.value)).toEqual(expect.arrayContaining(expected))
+      expect(scaleSelect.options).toHaveLength(expected.length)
+      expect(expected).toContain(scaleSelect.value)
+    }
+    const view = within(getByRole('group', { name: 'Вид графика' }))
+    fireEvent.click(view.getByRole('button', { name: 'Триады', exact: true, pressed: false }))
+    expect(radar).not.toBeVisible()
+    expect(filter).not.toBeVisible()
+    expect(radar.querySelector('.recharts-wrapper')).not.toBeInTheDocument()
+    fireEvent.click(view.getByRole('button', { name: 'Радар', pressed: false }))
+    expect(radar).toBeVisible()
+    expect(within(filter).getByRole('button', { name: 'Другие шкалы', pressed: true })).toBeVisible()
+    fireEvent.click(all)
+    expect(axes()).toEqual(allAxes)
+  })
+
+  it('различает ноль и пропуск в обеих сериях и сообщает о пустом разделе', () => {
+    const { radar, reading, scaleSelect } = renderReport()
+    const filter = within(radar).getByRole('group', { name: 'Раздел радара' })
+    fireEvent.click(within(filter).getByRole('button', { name: 'Нейроотличия' }))
+    fireEvent.click(radar.querySelector('text[data-radar-scale="INA"]')!)
+    expect(scaleSelect).toHaveValue('INA')
+    expect(reading.querySelector('.hz-self')).toHaveTextContent('0%')
+    expect(reading.querySelector('.hz-peer')).toHaveTextContent('0%')
+    expect(radar.querySelectorAll('.recharts-radar-dot')).toHaveLength(2)
+    expect(radar.querySelectorAll('.recharts-radar-dots rect')).toHaveLength(2)
+    const hyi = radar.querySelector('text[data-radar-scale="HYI"]')!
+    fireEvent.keyDown(hyi, { key: 'Enter' })
+    expect(scaleSelect).toHaveValue('HYI')
+    expect(reading.querySelector('.hz-self')).toHaveTextContent('Нет данных')
+    expect(reading.querySelector('.hz-peer')).toHaveTextContent('67%')
+    fireEvent.click(within(filter).getByRole('button', { name: 'Состояния' }))
+    expect(within(radar).getByText('По этому разделу пока нет данных.')).toBeVisible()
+    expect(radar.querySelectorAll('.result-state-track, .result-series, .recharts-wrapper')).toHaveLength(0)
+    expect(within(radar).queryByRole('combobox')).not.toBeInTheDocument()
+    const stateButtons = [...radar.querySelectorAll('button[data-state-scale]')]
+    expect(stateButtons.map((button) => button.getAttribute('data-state-scale'))).toEqual(['BAR', 'DPR'])
+    const depression = stateButtons[1]
+    fireEvent.click(depression)
+    expect(depression).toHaveAttribute('aria-pressed', 'true')
+    expect(document.getElementById(depression.getAttribute('aria-controls')!)).toHaveTextContent(
+      ruMessages.profileSections.otherDescriptions.DPR,
+    )
+  })
+
+  it('показывает горизонтальные шкалы с точными значениями и отдельными отметками обеих серий', () => {
+    const { radar } = renderReport(true)
+    const filter = within(radar).getByRole('group', { name: 'Раздел радара' })
+    fireEvent.click(within(filter).getByRole('button', { name: 'Состояния' }))
+    expect(radar.querySelector('.recharts-wrapper')).not.toBeInTheDocument()
+    expect(within(radar).queryByRole('combobox')).not.toBeInTheDocument()
+    const tracks = [...radar.querySelectorAll('.result-state-track')]
+    expect(tracks).toHaveLength(2)
+    expect(tracks[0].querySelector('.result-state-marker.hz-self')).toHaveStyle({ insetInlineStart: '0%' })
+    expect(tracks[0].querySelector('.result-state-marker.hz-peer')).toHaveStyle({ insetInlineStart: '0%' })
+    expect(tracks[1].querySelector('.result-state-marker.hz-self')).not.toBeInTheDocument()
+    expect(tracks[1].querySelector('.result-state-marker.hz-peer')).toHaveStyle({ insetInlineStart: '47.8%' })
+    expect(within(radar).getByText('47,8%')).toBeVisible()
+    expect(within(radar).getByText('Нет данных')).toBeVisible()
   })
 })

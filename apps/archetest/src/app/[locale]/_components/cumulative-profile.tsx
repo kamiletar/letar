@@ -9,10 +9,12 @@ import { getGrowthPractices } from '../_data/growth-practices'
 import { formatArchetypeName, PERSONALITY_TYPES } from '../_data/personality-types'
 import { getLeadingCharacterTraits, getProfileScale } from '../_lib/profile-sections'
 import { Hero as TogetherHero } from '../together/ui'
+import { CoverageSummary, useGuideForecast } from './guide-progress'
 import { ProfileDetails } from './profile-details'
 import { ReportPrintControls } from './report-print-controls'
 import { ReportReadingLayout } from './report-reading-layout'
 import { TraitReview } from './trait-review'
+import { WorkWithMe } from './work-with-me'
 
 export function ProfileHistoryLink() {
   const t = useTranslations('history')
@@ -34,6 +36,7 @@ export function CumulativeProfile(
   const t = useTranslations('quiz.intro')
   const isRu = useLocale() === 'ru'
   const cumulative = progress.cumulativeScores
+  const forecast = useGuideForecast(cumulative ? userId : null)
   const scores = cumulative?.normalized ?? progress.averagedScores
 
   if (!scores) { return <ProfileHistoryLink /> }
@@ -56,7 +59,7 @@ export function CumulativeProfile(
     <>
       <TraitReview
         {...traits}
-        instruction={{ source: 'cumulative', methodology: progress.reportMethodology }}
+        instruction={{ source: 'cumulative', methodology: progress.reportMethodology, forecast }}
         evidence={progress.evidence}
         confidence={cumulative?.confidence}
         userId={userId}
@@ -72,8 +75,16 @@ export function CumulativeProfile(
           relevantCounts: cumulative?.relevantCounts,
         }}
       />
+      <WorkWithMe
+        source="cumulative"
+        scores={cumulative?.normalized}
+        relevantCounts={cumulative?.relevantCounts}
+        confidence={cumulative?.confidence}
+        locale={isRu ? 'ru' : 'en'}
+      />
       <div className="hz-wrap result-details">
         <VStack gap={6} w="full">
+          {cumulative && <CoverageSummary forecast={forecast} lang={isRu ? 'ru' : 'en'} />}
           {children}
           <TogetherHero compact />
           <ProfileHistoryLink />

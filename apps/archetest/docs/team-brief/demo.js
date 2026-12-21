@@ -1,317 +1,273 @@
-const { buildBrief, choices, example, people } = globalThis.teamBrief
+const { axes, buildBrief, coordinates, example, people, point, segments } = globalThis.teamBrief
+const { members, stories, steps, blind, cues } = globalThis.teamCopy
+const { names, definitions } = globalThis.teamCatalog
 const byId = (id) => document.getElementById(id)
-const dialog = document.querySelector('dialog')
-const person = byId('person')
-let team = example()
 let ru = true
-let night = false
-const t = (russian, english) => ru ? russian : english
-
-function roster() {
-  return {
-    ira: [
-      t('Ира · дизайнер', 'Ira · Designer'),
-      t(
-        'Покажите эскиз и отметьте, какую деталь стоит проверить.',
-        'Share the sketch and point out a detail to check.',
-      ),
-    ],
-    mia: [
-      t('Мия · редактор', 'Mia · Editor'),
-      t(
-        'Сверьте текст с эскизом. Если нужен ещё день, предупредите заранее.',
-        'Check the copy against the sketch. Give advance notice if you need another day.',
-      ),
-    ],
-    lev: [
-      t('Лев · руководитель', 'Lev · Manager'),
-      t(
-        'Уточните, кто примет макет и как сообщить о задержке.',
-        'Check who will take the layout and how to flag a delay.',
-      ),
-    ],
-  }
+const profiles = example()
+const included = new Set(people)
+const selected = { all: 'DIR', both: 'MAC' }
+const text = (words) => words[ru ? 0 : 1]
+const t = (r, e) => ru ? r : e
+const who = (id) => text(members[id][0])
+const series = (id) => '<span class="hz-series ' + id + '">' + who(id) + '</span>'
+const title = (code, hex) => names[code][(hex ? 2 : 0) + (ru ? 0 : 1)]
+const alias = (code, hex) => hex && code === 'ANT' ? 'PSY' : code
+const activeProfiles = () => people.filter((id) => included.has(id)).map((id) => profiles[id])
+const fmt = (p) => p ? p.score + '%' : '—'
+const position = (code, hex, percent) => {
+  const { x, y } = coordinates(code, hex, percent)
+  return [x.toFixed(2), y.toFixed(2)]
+}
+function marker(id, x, y) {
+  if (id === 'ira') { return `<circle cx="${x}" cy="${y}" r="2.9"/>` }
+  const d = id === 'mia' ? 'M0 -4 L4 0 L0 4 L-4 0Z' : 'M-3 -3 H3 V3 H-3Z'
+  return `<path transform="translate(${x} ${y})" d="${d}"/>`
 }
 
-function topics() {
-  return {
-    meeting: {
-      title: t('Обсуждение макета', 'Layout review'),
-      labels: {
-        am: t('Созвон утром', 'Morning call'),
-        late: t('Созвон вечером', 'Evening call'),
-        doc: t('В документе', 'In the document'),
-      },
-      question: t(
-        'Когда удобно поговорить или лучше обсудить письменно?',
-        'When could we talk, or would written comments work better?',
-      ),
-      trial: t(
-        'Можно ли обойтись без созвона? Уточните, где и к какому часу собрать замечания.',
-        'Could we skip the call? Ask where and when to collect comments.',
-      ),
-    },
-    focus: {
-      title: t('Время без прерываний', 'Quiet hours'),
-      labels: {
-        am: t('Утро, 09:00–12:00', 'Morning, 09:00–12:00'),
-        late: t('Вечер, 16:00–17:00', 'Evening, 16:00–17:00'),
-      },
-      question: t(
-        'Какие часы оставить без встреч и сообщений?',
-        'Which hours should we keep clear of meetings and messages?',
-      ),
-      trial: t(
-        'Попробуйте оставить оба интервала без встреч. Несрочные вопросы запишите и задайте позже.',
-        'Try keeping both periods free of meetings. Save routine questions for later.',
-      ),
-    },
-    urgent: {
-      title: t('Если работа встала', 'When work stops'),
-      labels: { duty: t('Чат с дежурным', 'On-call chat'), call: t('Звонок дежурному', 'Call the on-call lead') },
-      question: t(
-        'Как связаться с дежурным, если дальше работать нельзя?',
-        'How can we reach the person on duty if work is blocked?',
-      ),
-      trial: t(
-        'Предложите дежурному проверить оба канала на учебном примере и выбрать один.',
-        'Ask the person on duty to test both channels in a drill and pick one.',
-      ),
-    },
-    feedback: {
-      title: t('Обратная связь', 'Feedback'),
-      labels: { doc: t('В документе', 'In the document'), private: t('С глазу на глаз', 'In private') },
-      question: t('Где обсудить правки к эскизу?', 'Where should we discuss changes to the sketch?'),
-      trial: t(
-        'Спросите автора, как обсудить одну правку. Публикуйте замечание только с его согласия.',
-        'Ask the author how to discuss one change. Only post it with their permission.',
-      ),
-    },
-    handoff: {
-      title: t('Передача работы', 'Handoff'),
-      labels: { task: t('Карточка задачи', 'Task card'), folder: t('Общая папка', 'Shared folder') },
-      question: t(
-        'Где оставить готовый макет и кто подтвердит получение?',
-        'Where should the final layout go, and who will confirm receipt?',
-      ),
-      trial: t(
-        'Попробуйте дать в задаче ссылку на папку. Попросите следующего участника подтвердить, что файл открылся.',
-        'Try linking the folder in the task. Ask the next person to confirm the file opens.',
-      ),
-    },
-    reply: {
-      title: t('Срок ответа', 'Check-in time'),
-      labels: { 15: t('До 15:00', 'By 15:00'), 17: t('До 17:00', 'By 17:00') },
-      question: t('К какому часу каждый сможет сообщить, как идут дела?', 'By what time can everyone give an update?'),
-      trial: t(
-        'Спросите, удобно ли до 15:00 подтвердить получение, а до 17:00 дать ответ.',
-        'Ask if everyone can acknowledge receipt by 15:00 and reply by 17:00.',
-      ),
-    },
-  }
+function diagram(mode, team) {
+  const hex = mode === 'both'
+  const codes = axes[mode]
+  const groups = hex ? [axes.light, axes.dark] : [codes]
+  const at = (c, n) => position(c, hex, n).join(',')
+  const shape = (g, n) => g.map((c) => at(c, n)).join(' ')
+  const rings = [25, 50, 75, 100].map((n) =>
+    hex
+      ? groups.map((g) => `<polygon points="${shape(g, n)}"/>`).join('')
+      : `<circle cx="180" cy="180" r="${n * 1.35}"/>`
+  ).join('')
+  const spokes = codes.map((c) => `<path class="${c === selected[mode] ? 'picked' : ''}" d="M180 180 L${at(c, 100)}"/>`)
+    .join('')
+  const layers = team.map((profile) => {
+    const { id } = profile
+    const value = (c) => point(profile, c)?.score
+    const lines = groups.map((g) => {
+      const edges = segments(g, profile)
+      if (edges.length === g.length) {
+        return `<polygon points="${g.map((c) => at(c, value(c))).join(' ')}"/>`
+      }
+      return edges.map(([a, b]) => `<path d="M${at(a, value(a))} L${at(b, value(b))}"/>`).join('')
+    }).join('')
+    const dots = codes.filter((c) => point(profile, c)).map((c) => marker(id, ...position(c, hex, value(c)))).join('')
+    return `<g class="${id}" data-layer="${id}"><g class="lines">${lines}</g><g class="dots">${dots}</g></g>`
+  }).join('')
+  const labels = codes.map((c) => {
+    const [x, y] = position(c, hex, hex ? 115 : 116)
+    return `<text x="${x}" y="${y}" data-axis="${c}" class="${c === selected[mode] ? 'picked' : ''}">${
+      alias(c, hex)
+    }</text>`
+  }).join('')
+  const desc = t(
+    'Значения по каждой шкале есть в таблице под графиками.',
+    'The table below the charts lists scores for every scale.',
+  )
+  return `<svg viewBox="0 0 360 360" role="img" aria-labelledby="heading-${mode}"><desc>${desc}</desc>
+    <g class="grid">${rings}${spokes}</g>${layers}<g class="labels">${labels}</g></svg>`
 }
 
-function matched(topic, value) {
-  const time = value === 'am' ? '09:00–12:00' : '16:00–17:00'
-  switch (topic) {
-    case 'meeting':
-      return value === 'doc'
-        ? t('Обсудите макет в документе без созвона.', 'Review the layout in the document without a call.')
-        : t(`Выберите время для короткого звонка в промежутке ${time}.`, `Pick a time for a short call within ${time}.`)
-    case 'focus':
-      return t(
-        `Оставьте ${time} без встреч и обычных сообщений.`,
-        `Keep ${time} clear of meetings and routine messages.`,
-      )
-    case 'urgent':
-      return value === 'duty'
-        ? t(
-          'Напишите дежурному в чат, что мешает продолжить.',
-          'Message the person on duty in chat and describe the blocker.',
-        )
-        : t('Позвоните дежурному и назовите препятствие.', 'Call the person on duty and describe the blocker.')
-    case 'feedback':
-      return value === 'doc'
-        ? t(
-          'Отметьте в документе удачную деталь и предложите одну правку.',
-          'Highlight a detail that works in the document and suggest one edit.',
-        )
-        : t('Обсудите одну правку с автором наедине.', 'Discuss one edit privately with the author.')
-    case 'handoff':
-      return value === 'task'
-        ? t(
-          'Прикрепите макет к задаче. Подтвердите получение в той же карточке.',
-          'Attach the layout to the task. Confirm receipt on the same card.',
-        )
-        : t(
-          'Положите макет в общую папку и попросите подтвердить получение.',
-          'Save the layout in the shared folder and ask for confirmation.',
-        )
-    case 'reply':
-      return t(
-        `До ${value}:00 дайте знать, как идут дела, даже если макет ещё в работе.`,
-        `Check in by ${value}:00 even if the layout is still in progress.`,
-      )
-  }
+function chart(mode, team) {
+  const hex = mode === 'both'
+  const code = selected[mode]
+  const options = axes[mode].map((c) =>
+    `<option value="${c}" ${c === code ? 'selected' : ''}>${alias(c, hex)} · ${title(c, hex)}</option>`
+  ).join('')
+  const heading = hex ? t('Светлая и тёмная триады', 'Light and dark triads') : t('Радар личности', 'Personality radar')
+  const sub = hex
+    ? t('Светлая ↑ HUM, KAN, FAI · Тёмная ↓ PSY, NAR, MAC', 'Light ↑ HUM, KAN, FAI · Dark ↓ PSY, NAR, MAC')
+    : t('Все 27 шкал · от 0 в центре до 100% на краю', 'All 27 scales · 0 at the centre, 100% at the rim')
+  const readings = team.map((p) => `<div class="${p.id}"><span>${who(p.id)}</span><b>${fmt(point(p, code))}</b></div>`)
+    .join('')
+  return `<article class="chart" id="${mode}">
+    <h3 class="hz-title" id="heading-${mode}">${heading}</h3><p class="hz-note">${sub}</p>
+    ${diagram(mode, team)}
+    <select id="scale-${mode}" class="hz-field" aria-label="${t('Шкала', 'Scale')} · ${heading}">${options}</select>
+    <p class="hz-note definition">${
+    hex && code === 'ANT' ? t('PSY соответствует ANT на радаре. ', 'PSY is ANT on the radar. ') : ''
+  }${text(definitions[code])}</p>
+    <div class="readings" aria-live="polite">${readings}</div></article>`
 }
 
-function recommendation(topic, row, copy) {
-  if (row.status === 'match') { return matched(topic, row.values[0]) }
-  if (row.status === 'missing') { return copy.question }
-  if (row.commentsBy) {
-    return t(
-      `Попробуйте обойтись без звонка. Оставьте замечания в документе до ${row.commentsBy}:00.`,
-      `Try skipping the call. Leave comments in the document by ${row.commentsBy}:00.`,
+function choose(mode, code, fromStory = false) {
+  selected[mode] = code
+  byId(mode).outerHTML = chart(mode, activeProfiles())
+  byId('scale-' + mode).focus({ preventScroll: true })
+  if (fromStory) { byId(mode).scrollIntoView({ block: 'center' }) }
+}
+
+function details(team) {
+  const columns = team.map((p) => `<th scope="col" class="${p.id}">${who(p.id)}</th>`).join('')
+  const rows = axes.all.map((c) => {
+    const cells = team.map((p) => {
+      const value = point(p, c)
+      return `<td>${fmt(value)}<small>${value ? 'n = ' + value.count : t('Нет данных', 'No data')}</small></td>`
+    }).join('')
+    return `<tr><th scope="row">${c}<small>${title(c, false)}</small></th>${cells}</tr>`
+  }).join('')
+  return `<p class="hz-note">${
+    t(
+      'n — число ответов по шкале. На триадах PSY соответствует ANT. При недостаточном покрытии оставляем разрыв. Измеренный ноль показываем как 0%.',
+      'n is the number of answers per scale. PSY stands for ANT in the triads. Insufficient coverage leaves a gap. A measured zero appears as 0%.',
     )
-  }
-  return copy.trial
+  }</p>
+    <table><thead><tr><th scope="col">${t('Шкала', 'Scale')}</th>${columns}</tr></thead><tbody>${rows}</tbody></table>`
 }
 
-function reason(row, copy) {
-  const parts = []
-  if (row.values.length) {
-    const values = row.values.map((value) => copy.labels[value]).join(' · ')
-    parts.push(t('Открытые варианты', 'Shared options') + ' — ' + values + '.')
-  }
-  if (row.overlap) { parts.push(t('Звонок пересекается с тихими часами.', 'A call overlaps quiet hours.')) }
-  if (row.commentsBy) {
-    parts.push(t('Формат замечаний и срок ответа совпали.', 'The feedback format and check-in time match.'))
-  }
-  if (row.incomplete) {
-    parts.push(t('Для общего правила не хватает данных.', 'We need more information to set a shared rule.'))
-  }
-  return parts.join(' ')
+function evidence(p, compact = false) {
+  const hex = axes.both.includes(p.code)
+  const label = alias(p.code, hex)
+  const target = hex ? 'both' : 'all'
+  const detail = compact ? label : text(cues[p.code]) + ' (' + label + ')'
+  const caption = who(p.id) + ' · ' + detail + ' ' + fmt(p)
+  return `<button class="basis ${p.id}" data-mode="${target}" data-code="${p.code}" aria-label="${caption} · ${
+    t('Показать на графике', 'Show on chart')
+  }"><span>${caption}</span> <span aria-hidden="true">↗</span></button>`
 }
 
-function element(tag, className, text) {
-  const node = document.createElement(tag)
-  node.className = className
-  node.textContent = text
-  return node
-}
-
-function renderRules() {
-  const rows = buildBrief(team)
-  const statuses = {
-    match: t('Совпадение', 'Match'),
-    conflict: t('Расхождение', 'Different needs'),
-    missing: t('Мало данных', 'Not enough information'),
-  }
-  const articles = Object.entries(topics()).map(([topic, copy]) => {
-    const row = rows[topic]
-    const article = document.createElement('article')
-    article.id = topic
-    const heading = document.createElement('div')
-    heading.append(element('h3', '', copy.title), element('span', 'status hz-note', statuses[row.status]))
-    const content = document.createElement('div')
-    content.append(
-      element('p', 'hz-lead', recommendation(topic, row, copy)),
-      element('p', 'hz-note', reason(row, copy)),
+function roles(team) {
+  const columns = team.map((p) => {
+    const step = steps[p.code]
+    return `<article class="step" data-person="${p.id}">${series(p.id)}
+      <h3 class="hz-title">${text(step.title)}</h3><p>${text(step.action)}</p>
+      <blockquote class="hz-quote">${text(step.line)}</blockquote>${evidence(p)}</article>`
+  }).join('')
+  return `<p class="hz-kicker">${t('Один вариант распределения работы', 'One way to share the work')}</p>
+    <p class="hz-lead">${
+    t(
+      'Здесь могут дополнить друг друга внимание к деталям, забота о коллегах и готовность быстро попробовать идею. Если соединить эти три подхода, можно проверить афишу на одном оттиске и сохранить за всеми право голоса.',
+      'Careful checks, consideration for colleagues and a willingness to experiment may work well together. A single proof lets the team test the poster while keeping everyone involved.',
     )
-    article.append(heading, content)
-    return article
-  })
-  byId('rules').replaceChildren(...articles)
+  }</p>
+    <div class="steps">${columns}</div>`
 }
 
-function renderViewer() {
-  byId('notice').textContent = ''
-  byId('step').textContent = roster()[person.value][1]
+function gap({ code, evidence: points }) {
+  const item = blind[code]
+  return `<article class="hz-panel gap">
+    <div><p class="hz-kicker">${t('Слепая зона', 'Blind spot')}</p><h3 class="hz-title">${text(item.title)}</h3></div>
+    <div><p>${text(points.length === 2 && item.pair ? item.pair : item.why)}</p><p><strong>${
+    t('Что попробовать', 'Try this')
+  }</strong> · ${text(item.action)}</p>
+    <div class="hz-row">${points.map((p) => evidence(p, true)).join('')}</div></div></article>`
+}
+
+function pairStory({ first, second, rule }) {
+  const s = stories[rule]
+  const voice = (p, words) =>
+    `<div class="voice">${series(p.id)}<blockquote class="hz-quote">${text(words)}</blockquote></div>`
+  return `<article class="pair" data-story="${rule}">
+    <div class="story"><p class="hz-kicker">${who(first.id)} ${t('и', 'and')} ${who(second.id)}</p>
+      <h4 class="hz-title">${text(s.title)}</h4>
+      <p><strong>${t('Сильная сторона', 'Strength')}</strong> · ${text(s.plus)}</p>
+      <p><strong>${t('Риск', 'Risk')}</strong> · ${text(s.risk)}</p>
+      <div class="hz-row">${evidence(first)}${evidence(second)}</div>
+    </div><div class="voices">${voice(first, s.first)}${voice(second, s.second)}</div>
+  </article>`
 }
 
 function render() {
-  const lang = ru ? 'ru' : 'en'
-  const theme = night ? 'night' : 'paper'
-  document.documentElement.lang = lang
-  document.body.dataset.horizon = theme
-  byId('brand').src = `../../src/theme/horizon/identity/logo-${lang}-${theme}.svg`
-  byId('brand').alt = t('Архетест', 'Archetest')
-  byId('theme').textContent = night ? t('Светлая тема', 'Light mode') : t('Тёмная тема', 'Dark mode')
-  byId('language').textContent = t('English', 'Русский')
-  byId('language').lang = t('en', 'ru')
-  byId('demo').textContent = t('Пример · вымышленная команда', 'Demo · fictional team')
-  byId('title').textContent = t(
-    'Как обсудить афишу и не сбить друг друга с мысли?',
-    'How can we review a poster without breaking focus?',
+  const team = activeProfiles()
+  const result = buildBrief(team)
+  const count = team.length
+  document.documentElement.lang = ru ? 'ru' : 'en'
+  document.title = t('Архетест · Команда', 'Archetest · Team')
+  const brand = byId('brand')
+  brand.src = '../../src/theme/horizon/identity/logo-' + document.documentElement.lang + '-'
+    + document.body.dataset.horizon + '.svg'
+  brand.alt = t('Архетест', 'Archetest')
+  byId('theme').textContent = document.body.dataset.horizon === 'night' ? t('Светлая', 'Light') : t('Тёмная', 'Dark')
+  byId('language').textContent = t('EN', 'RU')
+  byId('demo').textContent = t('Команда · пример отчёта', 'Team · sample report')
+  byId('title').innerHTML = t('Как работать <em>вместе</em>', 'Working <em>together</em>')
+  byId('scene').textContent = result.team && result.blindSpot?.code === 'KAN'
+    ? t(
+      'Вместе вы можете быстро проверить идею и заметить детали. Слабое место — договориться, кто отправит афишу в печать.',
+      'Together you can test an idea quickly and catch the details. But who has the final say on sending the poster to print?',
+    )
+    : t(
+      'Сравнение профилей на примере общей задачи — подготовить афишу к печати.',
+      'Compare profiles as colleagues prepare a poster for print.',
+    )
+  byId('jump').textContent = t('К графикам ↓', 'View charts ↓')
+  byId('read').textContent = t('Что делать каждому', 'Steps for each person')
+  byId('graphs').textContent = t('Профили рядом', 'Profiles side by side')
+  byId('hint').textContent = t(
+    'Вымышленные профили. Нажмите на имя, чтобы убрать или вернуть участника.',
+    'Sample profiles. Select a name to remove or restore a person.',
   )
-  document.title = byId('title').textContent
-  byId('scene').textContent = t(
-    'Эскиз готов. Сегодня нужно сверить смету, проверить текст и передать макет в печать. Время у всех местное.',
-    'The sketch is ready. Today we need to check the budget, proofread the copy and send the layout to print. All times are local.',
+  byId('roster').innerHTML = people.map((id) =>
+    `<button id="toggle-${id}" class="hz-chip" aria-pressed="${included.has(id)}" data-id="${id}">${
+      series(id)
+    }<span class="job">${text(members[id][1])}</span></button>`
+  ).join('')
+  byId('notice').textContent = count >= 2
+    ? ''
+    : t(
+      'Для сравнения нужны хотя бы два профиля. Верните участника по имени.',
+      'Choose at least two profiles to compare them.',
+    )
+  byId('plots').innerHTML = count ? ['all', 'both'].map((m) => chart(m, team)).join('') : ''
+  byId('table').hidden = !count
+  byId('table-title').textContent = t('Все баллы и число ответов', 'All scores and answer counts')
+  byId('values').innerHTML = count ? details(team) : ''
+  byId('practice-title').textContent = t('От эскиза до печати', 'From draft to print')
+  byId('practice').hidden = count < 2
+  byId('read').hidden = count < 2
+  const empty = '<p>'
+    + t('Пока мало оснований для совместной рекомендации.', 'There is not enough evidence for joint guidance yet.')
+    + '</p>'
+  const lead = result.team ? roles(result.team) : ''
+  const shared = result.blindSpot ? gap(result.blindSpot) : ''
+  const pairs = result.pairs.length
+    ? `<h3 class="hz-chapter">${t('Разговор вдвоём', 'Working in pairs')}</h3><p class="hz-note">${
+      t(
+        'Возможные ситуации и примеры фраз. Нажмите на балл, чтобы увидеть шкалу.',
+        'Possible situations and sample phrases. Select a score to see the scale.',
+      )
+    }</p>${result.pairs.map(pairStory).join('')}`
+    : ''
+  const uncovered = count * (count - 1) / 2 - result.pairs.length
+  const partial = uncovered && result.pairs.length
+    ? '<p class="hz-note">'
+      + t(
+        'Для части пар нет подходящего сочетания открытых шкал.',
+        'Some pairs have no matching pattern among their shared scores.',
+      ) + '</p>'
+    : ''
+  byId('analysis').innerHTML = count < 2 ? '' : (lead + shared + pairs + partial || empty)
+  byId('method').textContent = t(
+    'Основа разбора — шкалы открытых профилей. Названия шкал не являются диагнозами. Сценарии и реплики стоит проверить в работе. Сроки и каналы связи команда определяет сама.',
+    'This reading uses shared profile scores. Scale names are not diagnoses. Try out the scenarios and phrases in practice. The team sets its own deadlines and channels.',
   )
-  byId('viewer').textContent = t('Посмотреть от лица', 'View as')
-  const viewer = person.value
-  person.replaceChildren(...people.map((id) => new Option(roster()[id][0], id)))
-  person.value = viewer || people[0]
-  byId('edit').textContent = t('Изменить мой вклад', 'Edit my contribution')
-  byId('reset').textContent = t('Сбросить пример', 'Reset demo')
-  byId('draft').textContent = t('Проект договорённостей', 'Draft agreements')
-  byId('review').textContent = t(
-    'Памятка одинакова для всех. Пробуйте вариант только после явного согласия троих. После первого макета спросите каждого, что оставить и что изменить. Молчание не означает согласия.',
-    'Everyone sees the same draft. Try an option only when all three explicitly agree. After the first layout, ask each person what to keep or change. Silence is not consent.',
-  )
-  renderViewer()
-  renderRules()
 }
 
-byId('edit').onclick = () => {
-  byId('author').textContent = roster()[person.value][0]
-  byId('sharing').textContent = t(
-    'Выберите, чем поделиться с командой. Можно пропустить любой пункт или отозвать всё. Изменения живут до перезагрузки страницы.',
-    'Choose what to share with the team. Skip any item or withdraw everything. Changes last until you reload the page.',
-  )
-  const fields = Object.entries(topics()).map(([topic, copy]) => {
-    const label = element('label', '', copy.title)
-    const select = document.createElement('select')
-    select.name = topic
-    select.className = 'hz-field'
-    select.add(new Option(t('Не делиться', 'Do not share'), ''))
-    for (const option of choices[topic]) { select.add(new Option(copy.labels[option], option)) }
-    select.value = globalThis.teamBrief.readShared(team, person.value, topic) ?? ''
-    label.append(select)
-    return label
-  })
-  byId('editor').replaceChildren(...fields)
-  byId('save').textContent = t('Открыть выбранное', 'Share selected')
-  byId('cancel').textContent = t('Отмена', 'Cancel')
-  byId('withdraw').textContent = t('Отозвать всё', 'Withdraw all')
-  dialog.showModal()
-}
-
-function update(fields) {
-  if (fields.length) { team[person.value] = { ...Object.fromEntries(fields), shared: true } }
-  else { delete team[person.value] }
-  closeEditor()
-  renderRules()
-  byId('notice').textContent = fields.length
-    ? t('Памятка обновлена.', 'Draft updated.')
-    : t('Ваш вклад отозван.', 'Your contribution was withdrawn.')
-}
-
-function closeEditor() {
-  dialog.close()
-  byId('editor').replaceChildren()
-  byId('author').textContent = ''
-}
-dialog.oncancel = closeEditor
-dialog.querySelector('form').onsubmit = (event) => {
-  event.preventDefault()
-  update([...new FormData(event.currentTarget)].filter(([, value]) => value))
-}
-byId('withdraw').onclick = () => update([])
-byId('cancel').onclick = closeEditor
-person.onchange = renderViewer
-byId('reset').onclick = () => {
-  team = example()
-  renderRules()
-  byId('notice').textContent = t('Пример восстановлен.', 'Demo restored.')
-}
 byId('theme').onclick = () => {
-  night = !night
+  document.body.dataset.horizon = document.body.dataset.horizon === 'night' ? 'paper' : 'night'
   render()
 }
 byId('language').onclick = () => {
   ru = !ru
   render()
+}
+byId('roster').onclick = (event) => {
+  const id = event.target.closest('button')?.dataset.id
+  if (!id) { return }
+  if (included.has(id)) { included.delete(id) }
+  else { included.add(id) }
+  render()
+  byId('toggle-' + id).focus({ preventScroll: true })
+  if (included.size >= 2) {
+    byId('notice').textContent = t('Профилей в сравнении — ', 'Profiles in this comparison · ') + included.size
+  }
+}
+byId('analysis').onclick = (event) => {
+  const item = event.target.closest('button')?.dataset
+  if (item) { choose(item.mode, item.code, true) }
+}
+byId('plots').onchange = (event) => {
+  const select = event.target
+  choose(select.closest('article').id, select.value)
+}
+byId('plots').onclick = (event) => {
+  const code = event.target.dataset.axis
+  if (code) { choose(event.target.closest('article').id, code) }
 }
 render()
