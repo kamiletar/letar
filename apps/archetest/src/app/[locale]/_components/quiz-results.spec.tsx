@@ -10,6 +10,13 @@ import { getPersonalityType, PERSONALITY_TYPES } from '../_data/personality-type
 import { readPracticeBookmark, resolvePracticeBookmark } from '../_lib/practice-bookmark'
 import { QuizResults } from './quiz-results'
 
+const changes = vi.hoisted(() => vi.fn())
+vi.mock('../_actions/result-history.action', () => ({ getQuizChangesAction: changes }))
+
+function openSection(id: string) {
+  fireEvent.click(document.querySelector(`a[href="#${id}"]`)!)
+}
+
 const clinical = vi.hoisted(() => ({ value: false }))
 
 vi.mock('@/app/_hooks/use-psychologist', () => ({ useShowClinicalNames: () => clinical.value }))
@@ -95,7 +102,50 @@ describe('QuizResults: строки интерфейса из messages', () => {
     }))
   }
 
-  beforeEach(() => viewport(false))
+  beforeEach(() => {
+    viewport(false)
+    changes.mockReset()
+  })
+
+  it('сбой сравнения можно повторить без повторной отправки ответов', async () => {
+    changes.mockRejectedValueOnce(new Error()).mockResolvedValueOnce({ kind: 'incompatible' })
+    renderResults('ru', {
+      userId: 'owner',
+      savedSessionId: 'receipt',
+      progress: { totalAnswered: 8, totalQuestions: 20, coveragePercent: 40, availableCount: 12, sessionsCount: 2 },
+    })
+    fireEvent.click(await screen.findByRole('button', { name: 'Повторить сравнение' }))
+    expect(await screen.findByText(/Методика изменилась/)).toBeVisible()
+    expect(changes).toHaveBeenCalledTimes(2)
+    expect(screen.getByText('Порция сохранена')).toBeVisible()
+  })
+
+  it.each(['ru', 'en'] as const)(
+    '%s: связывает новую ситуацию с сохранённой порцией и позволяет продолжить',
+    async (locale) => {
+      changes.mockResolvedValue({
+        kind: 'compared',
+        growth: { code: 'ALX', before: 13, after: 17 },
+        insight: { id: 'pause', tentative: false },
+      })
+      const onContinue = vi.fn()
+      renderResults(locale, {
+        userId: 'owner',
+        savedSessionId: 'receipt',
+        onContinue,
+        progress: { totalAnswered: 8, totalQuestions: 20, coveragePercent: 40, availableCount: 12, sessionsCount: 2 },
+      })
+      const ru = locale === 'ru'
+      const path = ru ? '/profile' : '/en/profile'
+      expect(await screen.findByText(/13 → 17/)).toBeVisible()
+      expect(changes).toHaveBeenCalledWith({ ownerId: 'owner', sessionId: 'receipt' })
+      expect(document.querySelector(`a[href="${path}#scene-pause"]`)).toBeVisible()
+      expect(document.querySelector(`a[href="${path}#axis-ALX"]`)).toBeVisible()
+      expect(screen.getByRole('link', { name: ru ? 'Открыть профиль' : 'Open profile' })).toHaveAttribute('href', path)
+      fireEvent.click(screen.getByRole('button', { name: ru ? 'Продолжить тест' : 'Continue test' }))
+      expect(onContinue).toHaveBeenCalledOnce()
+    },
+  )
 
   it('связывает историю, карту и практику, различая пропуск и нулевой балл', async () => {
     viewport(true)
@@ -103,23 +153,24 @@ describe('QuizResults: строки интерфейса из messages', () => {
       scores: { ...scores, OBC: 60, PAR: 85 },
       relevantCounts: { PAR: 10, OBC: 12, INA: 3, HYI: 0 },
     })
-    expect(screen.getByRole('link', { name: 'К графикам' })).toHaveAttribute('href', '#quiz-result-radar')
-    expect(container.querySelector('[data-horizon="night"] .hz-spread [data-report-charts]')).toBeVisible()
+    openSection('situations')
+    openSection('result-story')
     const practice = container.querySelector('[data-horizon="paper"] #result-practice')!
     expect(practice).toBeVisible()
     const text = practice.textContent
-    const scale = screen.getByRole('combobox', { name: 'Выберите шкалу' })
-    expect(scale).toHaveValue('PAR')
     fireEvent.change(screen.getByRole('combobox', { name: ruMessages.quiz.portionSummary.choose }), {
       target: { value: 'OBC' },
     })
-    expect(scale).toHaveValue('OBC')
     expect(practice.textContent).not.toEqual(text)
+    fireEvent.click(document.querySelector('[data-trait-review] a[href="#quiz-result-radar"]')!)
+    expect(container.querySelector('[data-report-charts]')).toBeVisible()
+    const scale = screen.getByRole('combobox', { name: 'Выберите шкалу' })
+    expect(scale).toHaveValue('OBC')
     fireEvent.change(scale, { target: { value: 'INA' } })
     expect(container.querySelector('[data-result-reading]')).toHaveTextContent(/0%.*Ответов: 3/)
     fireEvent.change(scale, { target: { value: 'HYI' } })
     expect(container.querySelector('[data-result-reading]')).toHaveTextContent(/Нет данных.*Ответов: 0/)
-    fireEvent.click(screen.getByRole('link', { name: 'Шаткона' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Триады' }))
     await waitFor(() => expect(screen.getByRole('button', { name: 'Триады' })).toHaveAttribute('aria-pressed', 'true'))
     expect(screen.getByText(ruMessages.profileSections.hexagramPartial)).toBeVisible()
     fireEvent.click(screen.getByRole('button', { name: 'Радар' }))
@@ -137,7 +188,9 @@ describe('QuizResults: строки интерфейса из messages', () => {
       scores: { ...scores, PAR: 75, OBC: 65, SZD: 100, DEP: 0 },
       relevantCounts: { PAR: 9, OBC: 15, SZD: 2, DEP: 10 },
     })
-    const summary = within(screen.getByRole('region', { name: messages.quiz.portionSummary.title }))
+    openSection('result-story')
+    const summary = within(document.querySelector<HTMLElement>('[data-trait-review]')!)
+    const practice = within(document.getElementById('result-practice')!)
     const selector = summary.getByRole('combobox', { name: messages.quiz.portionSummary.choose })
     expect(selector).toHaveValue('PAR')
     expect(summary.getByText(ru ? 'Когда помогает' : 'When it helps')).toBeVisible()
@@ -146,19 +199,19 @@ describe('QuizResults: строки интерфейса из messages', () => {
     expect(summary.getByText(ru ? 'Ответов по шкале: 15' : 'Answers for this scale: 15')).toBeVisible()
     expect(summary.getByRole('link', { name: /65%/ })).toHaveAttribute('href', '#quiz-result-radar')
     expect(document.querySelector('[data-result-reading]')).toHaveTextContent('65%')
-    fireEvent.click(summary.getByRole('button', { name: messages.practiceBookmark.save }))
-    expect(summary.getByRole('button', { name: messages.practiceBookmark.saved })).toHaveAttribute(
+    fireEvent.click(practice.getByRole('button', { name: messages.practiceBookmark.save }))
+    expect(practice.getByRole('button', { name: messages.practiceBookmark.saved })).toHaveAttribute(
       'aria-disabled',
       'true',
     )
     const bookmark = resolvePracticeBookmark(readPracticeBookmark(userId))
     expect(bookmark?.code).toBe('OBC')
-    expect(summary.getByText(ru ? bookmark!.practice.text : bookmark!.practice.textEn)).toBeVisible()
+    expect(practice.getByText(ru ? bookmark!.practice.text : bookmark!.practice.textEn)).toBeVisible()
     localStorage.clear()
   })
   it('при измеренном нуле показывает балл без персональной практики', () => {
     renderResults('ru', { relevantCounts: { PAR: 9 }, isAuthenticated: false })
-    const summary = within(screen.getByRole('region', { name: ruMessages.quiz.portionSummary.title }))
+    const summary = within(document.querySelector<HTMLElement>('.synthesis-overview')!)
     expect(summary.getByText(ruMessages.profileSections.zeroCharacterScores)).toBeVisible()
     expect(summary.queryByText(ruMessages.quiz.portionSummary.practice)).toBeNull()
   })
@@ -173,9 +226,8 @@ describe('QuizResults: строки интерфейса из messages', () => {
       isAuthenticated: false,
     })
     const link = screen.getByRole('link', { name: title })
-    expect(link.closest('[data-cover="solo"]')).not.toBeNull()
     expect(link).toHaveAttribute('href', '#work-with-me')
-    expect(link).toHaveAttribute('data-print-hide')
+    fireEvent.click(link)
     const chapter = screen.getByRole('region', { name: title })
     expect(chapter).toHaveAttribute('data-horizon', 'paper')
     expect(chapter).toHaveAttribute('data-print-hide')
@@ -184,10 +236,7 @@ describe('QuizResults: строки интерфейса из messages', () => {
     expect(within(chapter).getByText(/Предварительно|Preliminary/)).toBeVisible()
     expect(within(chapter).getByText(/KAN.*80%/)).toBeVisible()
     expect(within(chapter).queryByText(/AVD/)).not.toBeInTheDocument()
-    expect(screen.getByRole('link', { name: ru ? 'Инструкция ко мне' : 'A guide to me' })).toHaveAttribute(
-      'href',
-      '#my-instruction',
-    )
+    expect(document.querySelector('a[href="#my-instruction"]')).toBeVisible()
   })
 
   afterEach(() => {
@@ -213,6 +262,7 @@ describe('QuizResults: строки интерфейса из messages', () => {
     const ru = locale === 'ru'
     const progress = { totalAnswered: 8, totalQuestions: 20, coveragePercent: 40, availableCount: 12, sessionsCount: 2 }
     renderResults(locale, { progress })
+    openSection('full-report')
     expect(screen.getByRole('link', { name: ru ? 'Что добавилось' : 'What changed' })).toHaveAttribute(
       'href',
       (ru ? '' : '/en') + '/history#recent-profile-change',
@@ -222,12 +272,15 @@ describe('QuizResults: строки интерфейса из messages', () => {
   it('первая порция и ошибка остаются ссылкой на историю, гостю она не предлагается', () => {
     const progress = { totalAnswered: 8, totalQuestions: 20, coveragePercent: 40, availableCount: 12, sessionsCount: 1 }
     const first = renderResults('ru', { progress })
+    openSection('full-report')
     expect(screen.getByRole('link', { name: 'История результатов' })).toHaveAttribute('href', '/history')
     first.unmount()
     const error = renderResults('ru', {
       progress: { ...progress, sessionsCount: 2 },
       portion: { answered: 8, skipped: 0, saveStatus: 'failed' },
     })
+    expect(changes).not.toHaveBeenCalled()
+    openSection('full-report')
     expect(screen.getByRole('link', { name: 'История результатов' })).toHaveAttribute('href', '/history')
     expect(screen.queryByRole('link', { name: 'Что добавилось' })).not.toBeInTheDocument()
     error.unmount()
@@ -242,6 +295,7 @@ describe('QuizResults: строки интерфейса из messages', () => {
     try {
       share.mockClear()
       renderResults(locale, { isAuthenticated: false, scores: { ...scores, PAR: 47.15 } })
+      openSection('full-report')
       fireEvent.click(screen.getByRole('button', { name: 'Поделиться' }))
       expect(share).toHaveBeenCalledExactlyOnceWith({
         text: locale === 'ru' ? 'Попробуйте Архетест.' : 'Try Archetest.',
@@ -255,7 +309,7 @@ describe('QuizResults: строки интерфейса из messages', () => {
   it('на узком экране монтирует один текущий радар по переходу', async () => {
     renderResults('ru', { averagedScores: { ...scores, PAR: 70 } })
     expect(screen.queryByTestId('chart')).not.toBeInTheDocument()
-    fireEvent.click(screen.getByRole('link', { name: 'Радар' }))
+    openSection('quiz-result-radar')
     const chart = await screen.findByTestId('chart')
     expect(chart).toHaveTextContent(ruMessages.quiz.results.currentSession)
     expect(chart).toHaveTextContent(ruMessages.quiz.results.averaged)
@@ -264,6 +318,7 @@ describe('QuizResults: строки интерфейса из messages', () => {
   it('на широком экране сразу показывает один радар со сравнением', () => {
     viewport(true)
     renderResults('en', { averagedScores: { ...scores, PAR: 70 }, relevantCounts: { PAR: 12 } })
+    openSection('quiz-result-radar')
     expect(screen.getByTestId('chart')).toHaveTextContent(enMessages.quiz.results.averaged)
     expect(screen.getByRole('region', { name: 'Radar' })).toContainElement(screen.getByTestId('chart'))
     const reading = document.querySelector('[data-result-reading]')!
@@ -279,6 +334,7 @@ describe('QuizResults: строки интерфейса из messages', () => {
     window.history.replaceState(null, '', '#quiz-results')
     try {
       renderResults(locale)
+      openSection('full-report')
       const nav = within(screen.getByRole('navigation', { name: ru ? 'Разделы результата' : 'Result sections' }))
       expect(nav.queryByRole('link', { name: ru ? 'Практики' : 'Practices' })).toBeNull()
       const link = nav.getByRole('link', { name: ru ? 'Черты' : 'Traits' })
@@ -299,6 +355,7 @@ describe('QuizResults: строки интерфейса из messages', () => {
     async (locale) => {
       const onRestart = vi.fn()
       renderResults(locale, { isAuthenticated: false, onContinue: undefined, onRestart })
+      openSection('full-report')
       const attempt = screen.getByRole('button', {
         name: locale === 'ru' ? 'Начать другую попытку' : 'Start another attempt',
       })
@@ -324,10 +381,12 @@ describe('QuizResults: строки интерфейса из messages', () => {
       const ru = locale === 'ru'
       const summary = screen.getByRole('region', { name: ru ? 'Эта порция' : 'This batch' })
       const type = getPersonalityType('PAR')
-      expect(summary).toHaveTextContent(ru ? type.label : type.labelEn)
+      openSection('result-story')
+      const story = document.querySelector('[data-trait-review]')
+      expect(story).toHaveTextContent(ru ? type.label : type.labelEn)
       expect(summary).toHaveTextContent(ru ? 'Ответов: 15' : 'Answered: 15')
       expect(summary).toHaveTextContent(ru ? 'Пропусков: 2' : 'Skipped: 2')
-      expect(summary).toHaveTextContent(ru ? 'Ответов по шкале: 9' : 'Answers for this scale: 9')
+      expect(story).toHaveTextContent(ru ? 'Ответов по шкале: 9' : 'Answers for this scale: 9')
       expect(summary).toHaveTextContent(ru ? 'В этой вкладке' : 'In this tab')
       const warning = screen.getByText(ru ? /^Заметна выраженная переменчивость/ : /^Pronounced mood variability/)
       expect(warning.compareDocumentPosition(summary) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
@@ -349,12 +408,11 @@ describe('QuizResults: строки интерфейса из messages', () => {
     const ru = locale === 'ru'
     const summary = screen.getByRole('region', { name: ru ? 'Эта порция' : 'This batch' })
     expect(summary).toHaveTextContent(ru ? 'Не сохранено' : 'Not saved')
-    expect(summary).toHaveTextContent(ru ? /мало данных/ : /too little data/)
-    const headings = within(summary).getAllByRole('heading')
-    expect(headings).toHaveLength(3)
-    expect(headings[1]).toHaveTextContent(ru ? 'Инструкция ко мне' : 'A guide to me')
-    expect(headings[2]).toHaveTextContent(ru ? 'Если я замолчал' : 'When I go quiet')
-    expect(summary.querySelector('[data-trait-review] h2')).toBeNull()
+    openSection('situations')
+    expect(document.getElementById('situations')).toHaveTextContent(ru ? /мало данных/ : /too little data/)
+    expect(document.querySelector('[data-trait-review] h2')).toBeNull()
+    openSection('my-instruction')
+    expect(document.getElementById('my-instruction')).toBeVisible()
     expect(screen.queryByRole('link', { name: ru ? 'Войти и сохранить' : 'Sign in and save' }))
       .not.toBeInTheDocument()
   })
@@ -364,6 +422,7 @@ describe('QuizResults: строки интерфейса из messages', () => {
     expect(screen.getByText('Есть ответы по 630 из 2096 позиций')).toBeTruthy()
     expect(screen.getByText('Доступно ещё 1466')).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Пройти ещё 50 вопросов' })).toBeEnabled()
+    openSection('full-report')
     expect(screen.getByText('XP за сегодня уже начислены.')).toBeVisible()
     expect(screen.getByText('Вернуться на главную')).toBeTruthy()
     expect(screen.getByText(/^Тест носит ориентировочный характер/)).toBeTruthy()
@@ -374,6 +433,7 @@ describe('QuizResults: строки интерфейса из messages', () => {
     expect(screen.getByText('Answered bank positions: 630 of 2096')).toBeTruthy()
     expect(screen.getByText('1466 more available')).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Answer 50 more questions' })).toBeEnabled()
+    openSection('full-report')
     expect(screen.getByText('Today’s XP has already been awarded.')).toBeVisible()
     expect(screen.getByText('Back to main')).toBeTruthy()
     expect(screen.getByText(/^This test is indicative/)).toBeTruthy()
@@ -405,6 +465,7 @@ describe('QuizResults: строки интерфейса из messages', () => {
         hasOnlyUpdatedQuestions: true,
       },
     })
+    openSection('full-report')
     expect(screen.getByText(messages.quiz.intro.updatedAvailable)).toBeVisible()
     expect(screen.getByRole('button', { name: messages.quiz.intro.answerUpdated })).toBeEnabled()
     expect(screen.queryByText(messages.quiz.intro.allAnswered)).not.toBeInTheDocument()
@@ -420,6 +481,7 @@ describe('QuizResults: строки интерфейса из messages', () => {
         sessionsCount: 3,
       },
     })
+    openSection('full-report')
     expect(screen.getByText(ruMessages.quiz.intro.allAnswered)).toBeVisible()
     expect(screen.queryByRole('button', { name: /Пройти ещё/ })).not.toBeInTheDocument()
   })

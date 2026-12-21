@@ -16,7 +16,7 @@ test('Инструкция по профилю, отдельный текст а
   await page.setViewportSize({ width: 1280, height: 900 })
   await page.goto('/ru/profile')
   await page.getByRole('button', { name: 'Только необходимые', exact: true }).click()
-  const link = page.locator('[data-cover="solo"] a[href="#my-instruction"]')
+  const link = page.getByRole('navigation', { name: 'Разделы профиля' }).getByRole('link', { name: 'Близким' })
   await link.press('Enter')
   await expect(page.locator('#my-instruction .guide-intro')).toBeVisible({ timeout: 20000 })
   await page.locator('header a[href$="/guide"]').first().click()

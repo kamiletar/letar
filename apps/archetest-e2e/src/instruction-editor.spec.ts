@@ -19,6 +19,11 @@ const edit = (page: Page, name: string) =>
   page.locator('[data-line="meaning"]').getByRole('button', { name, exact: true })
 const marker = 'Сначала я могу не заметить, что меня задели. Иногда понимаю это позже.'
 
+function guideTab(page: Page, ru: boolean) {
+  return page.getByRole('navigation', { name: ru ? 'Разделы профиля' : 'Profile sections' })
+    .getByRole('link', { name: ru ? 'Близким' : 'For others' })
+}
+
 for (const locale of ['ru', 'en'] as const) {
   const ru = locale === 'ru'
 
@@ -27,8 +32,8 @@ for (const locale of ['ru', 'en'] as const) {
     await page.goto(ru ? '/' : '/en')
     await button(page, ru ? 'Только необходимые' : 'Necessary only').click()
     await stageGuestReport(page, locale)
-    await page.locator('#archetest-landing a[href$="/test"]').first().click()
-    await page.locator('a[href="#my-instruction"]').press('Enter')
+    await page.locator('#archetest-landing a[href$="/test"], #archetest-landing a[href$="/test#quiz-results"]').click()
+    await guideTab(page, ru).press('Enter')
     await button(page, ru ? 'Составить инструкцию' : 'Write my guide').press('Enter')
     const editor = page.locator('#my-instruction')
     const input = editor.locator('textarea')
@@ -72,6 +77,7 @@ test('AT-187 · чужой черновик недоступен при срав
   })
   await ilia.goto('/ru/profile')
   await button(ilia, 'Только необходимые').click()
+  await guideTab(ilia, true).click()
   await button(ilia, 'Составить инструкцию').click()
   await edit(ilia, 'Изменить').click()
   await ilia.locator('#my-instruction textarea').fill(marker)
@@ -89,6 +95,7 @@ test('AT-187 · чужой черновик недоступен при срав
   await ilia.context().clearCookies()
   await ilia.context().addCookies(await mira.context().cookies())
   await ilia.goBack()
+  await guideTab(ilia, true).click()
   await expect(ilia.locator('#my-instruction')).toBeVisible()
   await expect(ilia.locator('body')).not.toContainText(marker)
   await button(ilia, 'Составить инструкцию').click()

@@ -13,7 +13,7 @@ import { CoverageSummary, useGuideForecast } from './guide-progress'
 import { ProfileDetails } from './profile-details'
 import { ReportPrintControls } from './report-print-controls'
 import { ReportReadingLayout } from './report-reading-layout'
-import { TraitReview } from './trait-review'
+import { SynthesisProfile } from './synthesis-profile'
 import { WorkWithMe } from './work-with-me'
 
 export function ProfileHistoryLink() {
@@ -31,7 +31,12 @@ export function ProfileHistoryLink() {
 const REPORT_ID = 'cumulative-result-report'
 
 export function CumulativeProfile(
-  { progress, userId, children }: { progress: QuizProgress; userId: string; children?: React.ReactNode },
+  { progress, userId, children, cover }: {
+    progress: QuizProgress
+    userId: string
+    children?: React.ReactNode
+    cover?: React.ReactNode
+  },
 ) {
   const t = useTranslations('quiz.intro')
   const isRu = useLocale() === 'ru'
@@ -57,7 +62,8 @@ export function CumulativeProfile(
 
   return (
     <>
-      <TraitReview
+      <SynthesisProfile
+        cover={cover}
         {...traits}
         instruction={{ source: 'cumulative', methodology: progress.reportMethodology, forecast }}
         evidence={progress.evidence}
@@ -74,47 +80,52 @@ export function CumulativeProfile(
           scores: cumulative?.normalized,
           relevantCounts: cumulative?.relevantCounts,
         }}
-      />
-      <WorkWithMe
-        source="cumulative"
-        scores={cumulative?.normalized}
-        relevantCounts={cumulative?.relevantCounts}
-        confidence={cumulative?.confidence}
-        locale={isRu ? 'ru' : 'en'}
-      />
-      <div className="hz-wrap result-details">
-        <VStack gap={6} w="full">
-          {cumulative && <CoverageSummary forecast={forecast} lang={isRu ? 'ru' : 'en'} />}
-          {children}
-          <TogetherHero compact />
-          <ProfileHistoryLink />
-        </VStack>
-        <ReportReadingLayout summaryId="profile-summary" hasDetails={!!cumulative} hasPractices={hasPractices}>
-          {cumulative && (
-            <ProfileDetails
-              scores={cumulative.normalized}
-              confidence={cumulative.confidence}
-              relevantCounts={cumulative.relevantCounts}
-              userId={userId}
-            />
-          )}
-          {cumulative && (
-            <>
-              <Text fontSize="xs" color="fg.muted" maxW="lg">{t('fadedCodes')}</Text>
-              <Box id="report-export" tabIndex={-1} scrollMarginTop="6rem">
-                <ReportPrintControls
-                  id={REPORT_ID}
-                  source="cumulative"
-                  methodology={progress.reportMethodology}
-                  scores={cumulative.normalized}
-                  confidence={cumulative.confidence}
-                  relevantCounts={cumulative.relevantCounts}
-                />
-              </Box>
-            </>
-          )}
-        </ReportReadingLayout>
-      </div>
+        work={
+          <WorkWithMe
+            source="cumulative"
+            scores={cumulative?.normalized}
+            relevantCounts={cumulative?.relevantCounts}
+            confidence={cumulative?.confidence}
+            locale={isRu ? 'ru' : 'en'}
+          />
+        }
+        together={<TogetherHero compact />}
+        changes={
+          <VStack gap={6} w="full">
+            {cumulative && <CoverageSummary forecast={forecast} lang={isRu ? 'ru' : 'en'} />}
+            {children}
+            <ProfileHistoryLink />
+          </VStack>
+        }
+      >
+        <div className="hz-wrap result-details">
+          <ReportReadingLayout summaryId="profile-summary" hasDetails={!!cumulative} hasPractices={hasPractices}>
+            {cumulative && (
+              <ProfileDetails
+                scores={cumulative.normalized}
+                confidence={cumulative.confidence}
+                relevantCounts={cumulative.relevantCounts}
+                userId={userId}
+              />
+            )}
+            {cumulative && (
+              <>
+                <Text fontSize="xs" color="fg.muted" maxW="lg">{t('fadedCodes')}</Text>
+                <Box id="report-export" tabIndex={-1} scrollMarginTop="6rem">
+                  <ReportPrintControls
+                    id={REPORT_ID}
+                    source="cumulative"
+                    methodology={progress.reportMethodology}
+                    scores={cumulative.normalized}
+                    confidence={cumulative.confidence}
+                    relevantCounts={cumulative.relevantCounts}
+                  />
+                </Box>
+              </>
+            )}
+          </ReportReadingLayout>
+        </div>
+      </SynthesisProfile>
     </>
   )
 }

@@ -58,6 +58,12 @@ it('показывает прогресс и сворачивает образе
           data={{
             ...guest,
             userId: 'fixture',
+            owner: {
+              name: 'Dana',
+              trait: { code: 'PAR', answered: 17 },
+              latest: { date: '2026-10-01T23:00:00Z', answered: 12 },
+              scoringNotice: [],
+            },
             progress: {
               totalAnswered: 10,
               totalSkipped: 0,
@@ -74,6 +80,11 @@ it('показывает прогресс и сворачивает образе
   )
   expect(renderToString(view)).not.toContain('href="/horizon/solo.webp"')
   render(view)
+  expect(screen.getByRole('heading', { name: 'Welcome back, Dana' })).toBeVisible()
+  expect(screen.getByText(/It has 17 answers/)).toBeVisible()
+  expect(screen.getByText(/Oct 1, 2026 · 12 answers/)).toBeVisible()
+  expect(screen.getByRole('link', { name: en.home.action.profile })).toHaveClass('hz-button')
+  expect(screen.getByRole('link', { name: en.home.readSituations })).toHaveAttribute('href', '/profile#situations')
   expect(screen.getByRole('progressbar', { name: en.quiz.intro.yourProgress })).toBeVisible()
   expect(screen.getByRole('link', { name: en.home.action.resume })).toHaveAttribute('href', '/test')
   expect(screen.getByText(en.quiz.intro.exampleSummary).closest('details')).not.toHaveAttribute('open')

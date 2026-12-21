@@ -117,6 +117,17 @@ body:has(.hz-panorama) { overflow-x: clip; }
 .hz-header .chakra-button[aria-label]:not([aria-pressed="true"]):hover { background: var(--hz-tint); }
 .hz-header [aria-haspopup="menu"] { color: var(--hz-ink); min-width: 0; max-width: 12rem; min-height: var(--hz-target); }
 .hz-header [aria-haspopup="menu"] svg { flex-shrink: 0; }
+.hz-header .hz-contact-notice {
+  flex: none;
+  width: var(--hz-s2);
+  height: var(--hz-s2);
+  border-radius: 50%;
+  background: var(--hz-action);
+}
+.hz-header-mobile .hz-contact-notice {
+  position: absolute;
+  inset: var(--hz-s2) var(--hz-s2) auto auto;
+}
 .hz-header .hz-language { gap: 0; }
 .hz-header .hz-language button { padding-inline: 8px; }
 @media (max-width: 1399px) {

@@ -1,12 +1,6 @@
 'use client'
 
-import { type MouseEvent, useEffect, useState } from 'react'
-
-export function openContactList(event: MouseEvent<HTMLAnchorElement>, onContacts: boolean) {
-  if (!onContacts || event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) { return }
-  event.preventDefault()
-  window.dispatchEvent(new Event('archetest-open-contacts'))
-}
+import { useEffect, useState } from 'react'
 
 export function useContactNotices(viewer?: string) {
   const [result, setResult] = useState<{ viewer: string; count: number }>()

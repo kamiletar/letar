@@ -176,7 +176,9 @@ export function QuizContainer({
   )
 
   const pendingSubmission = useRef<PendingQuiz | null>(null)
+  const [savedSessionId, setSavedSessionId] = useState<string | null>(null)
   const submitPending = useCallback(async (pending: PendingQuiz, failureState: 'intro' | 'results') => {
+    setSavedSessionId(null)
     pendingSubmission.current = pending
     setState('submitting')
     try {
@@ -203,6 +205,7 @@ export function QuizContainer({
         clearQuizDraft(pending.mode, pending.userId ?? null)
       }
       pendingSubmission.current = null
+      setSavedSessionId(data.sessionId)
       setScores(data.scores.normalized)
       setReportMethodology(data.reportMethodology)
       setConfidence(data.scores.confidence)
@@ -804,6 +807,7 @@ export function QuizContainer({
           </Container>
         )}
         <QuizResults
+          savedSessionId={savedSessionId}
           evidence={evidence}
           scores={scores}
           confidence={confidence}

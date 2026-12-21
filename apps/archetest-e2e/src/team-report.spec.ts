@@ -349,7 +349,7 @@ for (const ru of [true, false]) {
       await lead.screenshot({ path: info.outputPath('lead.png'), style: 'nextjs-portal { display: none }' })
       await fits(page)
       await page.goto(ru ? '/ru/profile' : '/en/profile')
-      const link = page.locator('a[href="#work-with-me"]')
+      const link = page.locator('.synthesis-links a[href="#work-with-me"]')
       await link.press('Enter', { timeout: 25000 })
       await expect(page.locator('#work-with-me')).toBeFocused()
       const guide = page.locator('section[aria-labelledby="work-with-me"]')

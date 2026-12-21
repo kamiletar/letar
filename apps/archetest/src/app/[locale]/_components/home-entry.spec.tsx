@@ -71,6 +71,8 @@ it.each([['ru', ru], ['en', en]] as const)(
 
     expect(screen.getByRole('link', { name: copy.home.action.resume })).toHaveAttribute('href', '/test')
     expect(screen.getByRole('link', { name: copy.home.action.profile })).toHaveAttribute('href', '/profile')
+    expect(screen.getByRole('link', { name: copy.home.instruction })).toHaveAttribute('href', '/profile#my-instruction')
+    expect(screen.getByRole('link', { name: copy.history.title })).toHaveAttribute('href', '/history')
     expect(screen.getByRole('link', { name: new RegExp(copy.home.together) })).toHaveAttribute('href', '/together')
     expect(screen.getByRole('link', { name: new RegExp(copy.journey.peer) })).toHaveAttribute('href', '/perspectives')
   },
@@ -89,6 +91,33 @@ it('сервер выдаёт ссылку сразу, клиент предла
   expect(localStorage.getItem(draftKey)).toBe(valid)
   expect(localStorage.getItem(quizDraftKey('full', 'owner'))).toBeNull()
   expect(sessionStorage.length).toBe(0)
+})
+
+it('ставит незаписанный результат выше личного профиля', () => {
+  sessionStorage.setItem(
+    'quiz_pending:user:owner',
+    JSON.stringify({
+      completed: true,
+      mode: 'full',
+      seed: 1,
+      answers: [{ questionId: 'one', selectedOption: 0 }],
+    }),
+  )
+  render(home({
+    ...guest,
+    userId: 'owner',
+    progress: {
+      totalAnswered: 12,
+      totalSkipped: 0,
+      totalQuestions: 50,
+      coveragePercent: 24,
+      availableCount: 38,
+      hasOnlyUpdatedQuestions: false,
+      sessionsCount: 1,
+    },
+  }))
+  expect(screen.getByRole('link', { name: en.home.action.save })).toHaveClass('hz-button')
+  expect(screen.getByRole('link', { name: en.home.action.profile })).not.toHaveClass('hz-button')
 })
 
 it('изолирует аккаунты и не подменяет повреждённый личный черновик гостевым', () => {

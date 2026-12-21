@@ -24,7 +24,7 @@ import { ColorModeSelect } from '@letar/chakra-provider'
 import { createConsentConfig, MobileAuthSection, Pressable } from '@letar/ui'
 import { useTranslations } from 'next-intl'
 import { type ComponentType, type MouseEvent, type ReactNode, useState } from 'react'
-import { LuCookie, LuMenu, LuUsers, LuX } from 'react-icons/lu'
+import { LuCookie, LuMenu, LuX } from 'react-icons/lu'
 
 import { logoutAction } from '@/app/_actions/auth.actions'
 import { useHighContrast } from '@/app/_hooks/use-high-contrast'
@@ -34,7 +34,6 @@ import { signInWithLetarAuth, useSession } from '@/lib/auth-client'
 
 import { PUBLIC_ENTRY_LINKS, usePersonalEntryLinks } from '../_lib/entry-links'
 import { LanguageSwitcher } from './language-switcher'
-import { openContactList } from './use-contact-notices'
 
 /** Событие, которое открывает настройки cookie-баннера (в мобильной шапке отдельной кнопки нет) */
 const COOKIE_SETTINGS_EVENT = createConsentConfig('archetest').openSettingsEvent
@@ -106,7 +105,7 @@ export function MobileDrawer({ contactNotices = 0 }: { contactNotices?: number }
   const pathname = usePathname()
   const { data: session, isPending: isSessionPending } = useSession()
   const { isPsychologist } = useIsPsychologist()
-  const personalLinks = usePersonalEntryLinks(Boolean(session && isPsychologist))
+  const personalLinks = usePersonalEntryLinks(Boolean(session && isPsychologist), contactNotices)
   const highContrast = useHighContrast()
   const [open, setOpen] = useState(false)
 
@@ -116,8 +115,19 @@ export function MobileDrawer({ contactNotices = 0 }: { contactNotices?: number }
   return (
     <DrawerRoot placement="end" size="xs" open={open} onOpenChange={(e) => setOpen(e.open)}>
       <DrawerTrigger asChild>
-        <IconButton aria-label={t('menu')} variant="ghost" size="sm" boxSize="11" minW="11" minH="11">
+        <IconButton
+          aria-label={t('menu')}
+          aria-description={session && contactNotices
+            ? t('contactsWithRequests', { count: contactNotices })
+            : undefined}
+          variant="ghost"
+          size="sm"
+          boxSize="11"
+          minW="11"
+          minH="11"
+        >
           <LuMenu />
+          {session && contactNotices > 0 && <span className="hz-contact-notice" aria-hidden="true" />}
         </IconButton>
       </DrawerTrigger>
 
@@ -150,21 +160,22 @@ export function MobileDrawer({ contactNotices = 0 }: { contactNotices?: number }
                       onNavigate={close}
                     />
                   ))}
-                  {session && (
-                    <NavItem
-                      href="/together#contacts"
-                      icon={LuUsers}
-                      label={contactNotices ? t('contactsWithRequests', { count: contactNotices }) : t('contacts')}
-                      active={isActive('/together')}
-                      onNavigate={(event) => {
-                        close()
-                        openContactList(event, isActive('/together'))
-                      }}
-                    />
-                  )}
                 </nav>
               </VStack>
 
+              <Separator />
+
+              {/* Авторизация */}
+              {!isSessionPending && (
+                <MobileAuthSection
+                  session={session?.user ?? null}
+                  onSignIn={() => signInWithLetarAuth()}
+                  onSignOut={logoutAction}
+                  onClose={close}
+                  showAuthHub
+                  extraItems={personalLinks}
+                />
+              )}
               <Separator />
 
               {/* Оформление: тема, язык, контраст */}
@@ -227,20 +238,6 @@ export function MobileDrawer({ contactNotices = 0 }: { contactNotices?: number }
                   </Flex>
                 </Pressable>
               </VStack>
-
-              <Separator />
-
-              {/* Авторизация */}
-              {!isSessionPending && (
-                <MobileAuthSection
-                  session={session?.user ?? null}
-                  onSignIn={() => signInWithLetarAuth()}
-                  onSignOut={logoutAction}
-                  onClose={close}
-                  showAuthHub
-                  extraItems={personalLinks}
-                />
-              )}
             </DrawerBody>
           </DrawerContent>
         </DrawerPositioner>

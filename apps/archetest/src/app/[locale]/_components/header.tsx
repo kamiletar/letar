@@ -1,10 +1,10 @@
 'use client'
 
-import { Button, HStack } from '@chakra-ui/react'
+import { Button, HStack, VisuallyHidden } from '@chakra-ui/react'
 import { ColorModeButton } from '@letar/chakra-provider'
 import { UserMenu } from '@letar/ui'
 import { useTranslations } from 'next-intl'
-import { type MouseEvent, useEffect } from 'react'
+import { useEffect } from 'react'
 
 import { logoutAction } from '@/app/_actions/auth.actions'
 import { Link, usePathname } from '@/i18n/navigation'
@@ -18,20 +18,18 @@ import { CookieSettingsButton } from './cookie-settings-button'
 import { HighContrastToggle } from './high-contrast-toggle'
 import { LanguageSwitcher } from './language-switcher'
 import { MobileDrawer } from './mobile-drawer'
-import { openContactList, useContactNotices } from './use-contact-notices'
+import { useContactNotices } from './use-contact-notices'
 
 /** Пункт навигации десктопа с подсветкой текущего раздела */
-function NavLink({ href, children, active, onClick }: {
+function NavLink({ href, children, active }: {
   href: string
   children: string
   active: boolean
-  onClick?: (event: MouseEvent<HTMLAnchorElement>) => void
 }) {
   return (
     <Button asChild variant="ghost" className="hz-nav" size="sm">
       <Link
         href={href}
-        onClick={onClick}
         prefetch={href === '/test' || href === '/guide' ? false : undefined}
         aria-current={active ? 'page' : undefined}
       >
@@ -54,10 +52,9 @@ export function Header() {
     if (owner) { clearGuestGuide() }
   }, [owner])
   const contactNotices = useContactNotices(session?.user.id)
-  const contactsLabel = contactNotices ? t('contactsWithRequests', { count: contactNotices }) : t('contacts')
   const { isPsychologist } = useIsPsychologist()
 
-  const [profile, ...personalLinks] = usePersonalEntryLinks(Boolean(session && isPsychologist))
+  const [profile, ...personalLinks] = usePersonalEntryLinks(Boolean(session && isPsychologist), contactNotices)
 
   const isActive = (href: string) => pathname === href || pathname.startsWith(`${href}/`)
 
@@ -71,15 +68,6 @@ export function Header() {
             {PUBLIC_ENTRY_LINKS.map(({ href, label }) => (
               <NavLink key={href} href={href} active={isActive(href)}>{t(label)}</NavLink>
             ))}
-            {session && (
-              <NavLink
-                href="/together#contacts"
-                active={isActive('/together')}
-                onClick={(event) => openContactList(event, isActive('/together'))}
-              >
-                {contactsLabel}
-              </NavLink>
-            )}
           </nav>
         </HStack>
 
@@ -96,6 +84,12 @@ export function Header() {
             profileHref={profile?.href}
             labels={{ profile: t('profile'), signIn: common('signIn'), signOut: common('signOut') }}
             extraItems={personalLinks}
+            triggerSlot={contactNotices > 0 && (
+              <>
+                <span className="hz-contact-notice" aria-hidden="true" />
+                <VisuallyHidden>{t('contactsWithRequests', { count: contactNotices })}</VisuallyHidden>
+              </>
+            )}
           />
         </HStack>
 

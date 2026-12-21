@@ -1,13 +1,12 @@
 import { ChakraProvider, defaultSystem } from '@chakra-ui/react'
-import { render, screen, within } from '@testing-library/react'
+import { fireEvent, render, screen, within } from '@testing-library/react'
 import { NextIntlClientProvider } from 'next-intl'
 import type { ReactNode } from 'react'
-import { expect, it, vi } from 'vitest'
+import { afterEach, expect, it, vi } from 'vitest'
 import en from '../../../../messages/en.json'
 import type { QuizProgress } from '../_actions/quiz.action'
 import { computeScoresCore } from '../_lib/scoring-core'
 import { CumulativeProfile } from './cumulative-profile'
-import { ResultCover } from './result-cover'
 
 vi.mock('@/i18n/navigation', () => ({
   Link: ({ children, href }: { children: ReactNode; href: string }) => <a href={href}>{children}</a>,
@@ -18,6 +17,8 @@ vi.mock('./personality-radar-chart', () => ({
     <output aria-label="RADAR">{data.find((item) => item.type === 'PAR')?.value}</output>
   ),
 }))
+
+afterEach(() => window.history.replaceState(null, '', window.location.pathname))
 
 const empty: QuizProgress = {
   totalAnswered: 0,
@@ -34,7 +35,6 @@ function profile(progress: QuizProgress) {
   return (
     <ChakraProvider value={defaultSystem}>
       <NextIntlClientProvider locale="en" messages={en}>
-        {(progress.cumulativeScores || progress.averagedScores) && <ResultCover source="cumulative" />}
         <CumulativeProfile progress={progress} userId="test-owner" />
       </NextIntlClientProvider>
     </ChakraProvider>
@@ -55,6 +55,8 @@ it('показывает накопленный балл и монтирует �
   }
   const view = render(profile(progress))
   const reportCount = () => document.querySelectorAll('#cumulative-result-report').length
+  expect(screen.queryByLabelText('RADAR')).toBeNull()
+  fireEvent.click(screen.getByRole('link', { name: 'Charts' }))
   expect(screen.getByLabelText('RADAR')).toHaveTextContent('61')
   expect(screen.getByText(en.profileSections.hexagramPartial)).toBeVisible()
   expect(reportCount()).toBe(1)
@@ -76,16 +78,22 @@ it('разбирает черту по накопленным ответам и 
       confidence: { ...scores.confidence, PAR: 'moderate' },
     },
   }))
-  expect(screen.getByText(en.quiz.portionSummary.profileCaveat)).toBeVisible()
   expect(screen.getByRole('heading', { name: en.profilePage.title, level: 1 })).toHaveAttribute('id', 'profile-summary')
-  expect(screen.getByText('Vigilance')).toBeVisible()
+  expect(document.querySelector('[data-trait-code="PAR"]')).toBeVisible()
+  fireEvent.click(document.querySelector('[data-trait-code="PAR"]')!)
+  expect(document.getElementById('trait-PAR')).toBeVisible()
+  fireEvent.click(screen.getByRole('link', { name: 'Charts' }))
+  expect(document.querySelector('[data-report-charts]')).toBeVisible()
+  fireEvent.click(screen.getByRole('link', { name: 'Portrait' }))
+  expect(document.getElementById('trait-PAR')).toBeVisible()
   view.rerender(profile({ ...empty, averagedScores: scores.normalized }))
-  expect(screen.queryByText('Vigilance')).toBeNull()
+  expect(document.getElementById('trait-PAR')).not.toBeInTheDocument()
 })
 
 it('показывает средние без PDF, а пустому профилю оставляет переход в историю', () => {
   const scores = computeScoresCore([])
   const view = render(profile({ ...empty, averagedScores: { ...scores.normalized, PAR: 21 } }))
+  fireEvent.click(screen.getByRole('link', { name: 'Charts' }))
   expect(screen.getByLabelText('RADAR')).toHaveTextContent('21')
   expect(document.getElementById('cumulative-result-report')).toBeNull()
   view.rerender(profile(empty))
@@ -107,6 +115,7 @@ it('обновляет рабочие подсказки из накопленн
     },
   }))
   expect(screen.getByRole('link', { name: 'How to work with me' })).toHaveAttribute('href', '#work-with-me')
+  fireEvent.click(screen.getByRole('link', { name: 'How to work with me' }))
   const chapter = () => within(screen.getByRole('region', { name: 'How to work with me' }))
   expect(chapter().getByText(/KAN.*81%/)).toBeVisible()
   expect(chapter().queryByText(/ALX/)).not.toBeInTheDocument()

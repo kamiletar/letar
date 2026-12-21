@@ -46,10 +46,13 @@ export default async function ProfilePage({ params }: { params: Promise<{ locale
 
   return (
     <div className="result-page" key={session.user.id}>
-      <CurrentPractice userId={session.user.id} hasProfile={!!(progress.cumulativeScores || progress.averagedScores)} />
       {progress.cumulativeScores || progress.averagedScores
         ? (
-          <CumulativeProfile progress={progress} userId={session.user.id}>
+          <CumulativeProfile
+            progress={progress}
+            userId={session.user.id}
+            cover={<CurrentPractice userId={session.user.id} hasProfile name={session.user.name} />}
+          >
             {progress.cumulativeScores && (
               <ProfileChangeSummary
                 current={progress.cumulativeScores}
@@ -63,7 +66,12 @@ export default async function ProfilePage({ params }: { params: Promise<{ locale
             )}
           </CumulativeProfile>
         )
-        : <p className="hz-wrap">{t('empty')}</p>}
+        : (
+          <>
+            <CurrentPractice userId={session.user.id} hasProfile={false} />
+            <p className="hz-wrap">{t('empty')}</p>
+          </>
+        )}
       <div className="hz-wrap result-actions">
         <ProfileActions notice={progress.scoringNotice ?? []} />
       </div>

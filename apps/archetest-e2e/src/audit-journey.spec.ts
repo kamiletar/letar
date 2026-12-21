@@ -144,6 +144,7 @@ for (const { locale, path, messages: m, viewport } of locales) {
     await expect(counts.getByText(m.quiz.portionSummary.answered.replace('{count}', '1'), { exact: true }))
       .toBeVisible()
     await expect(result).toContainText(m.quiz.portionSummary.noTrait)
+    await expect(page.locator('.synthesis-traits [data-trait-code]')).toHaveCount(0)
     await expect(page.locator('[data-profile-section="character"] [data-trait-card]')).toHaveCount(0)
     await page.getByRole('button', { name: m.quiz.restart.repeatPortion, exact: true }).click()
     const restart = page.getByRole('dialog', { name: m.quiz.restart.title })

@@ -1,0 +1,48 @@
+.personal {
+  display: grid;
+  gap: var(--hz-s5);
+  overflow-wrap: anywhere;
+}
+
+.personalGrid {
+  align-items: start;
+}
+
+.destinations {
+  display: grid;
+  align-content: start;
+  min-width: 0;
+  border-top: 1px solid var(--hz-rule);
+}
+
+.destination,
+.latest {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--hz-s1) var(--hz-s4);
+  align-items: center;
+  padding-block: var(--hz-s3);
+  min-height: var(--hz-target);
+  border-bottom: 1px solid var(--hz-rule);
+}
+
+.destination:hover {
+  text-decoration: underline;
+  text-underline-offset: .2em;
+}
+
+.destination svg {
+  color: var(--hz-action);
+}
+
+.destination > :global(.hz-note),
+.latest > :global(.hz-note) {
+  grid-column: 1 / -1;
+}
+
+.guestIntro {
+  display: grid;
+  max-width: var(--hz-measure);
+  padding-block: var(--hz-s4) var(--hz-s2);
+  gap: var(--hz-s2);
+}

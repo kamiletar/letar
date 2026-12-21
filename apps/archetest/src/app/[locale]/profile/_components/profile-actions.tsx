@@ -6,22 +6,22 @@ import { useTranslations } from 'next-intl'
 import { useRef } from 'react'
 import { acknowledgeScoringNoticeAction } from '../../_actions/quiz.action'
 import { PracticeBookmark } from '../../_components/practice-bookmark'
-import { ResultCover } from '../../_components/result-cover'
 import { ScoringUpdateNotice } from '../../_components/scoring-update-notice'
 import type { PersonalityTypeCode } from '../../_data/personality-types'
 
-export function CurrentPractice({ userId, hasProfile }: { userId: string; hasProfile: boolean }) {
+export function CurrentPractice(
+  { userId, hasProfile, name }: { userId: string; hasProfile: boolean; name?: string | null },
+) {
   const heading = useRef<HTMLHeadingElement>(null)
   const t = useTranslations('profilePage')
   return (
     <div data-horizon={hasProfile ? 'night' : 'auto'}>
-      {hasProfile
-        ? <ResultCover source="cumulative" headingRef={heading} />
-        : (
-          <div className="hz-wrap result-actions">
-            <h1 id="profile-summary" className="hz-chapter" tabIndex={-1} ref={heading}>{t('title')}</h1>
-          </div>
-        )}
+      <div className={hasProfile ? 'synthesis-cover' : 'result-actions'} data-cover="solo">
+        <div className="hz-wrap">
+          {hasProfile && name && <p className="hz-kicker">{name}</p>}
+          <h1 id="profile-summary" className="hz-chapter" tabIndex={-1} ref={heading}>{t('title')}</h1>
+        </div>
+      </div>
       <div className="hz-wrap">
         <PracticeBookmark inline userId={userId} returnFocus={heading} />
       </div>

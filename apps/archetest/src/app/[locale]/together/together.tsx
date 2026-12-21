@@ -243,11 +243,9 @@ export function Together() {
     // Читаем фрагмент до восстановления маршрута и убираем его до второго события.
     window.addEventListener('popstate', onHashChange, true)
     window.addEventListener('hashchange', onHashChange)
-    window.addEventListener('archetest-open-contacts', showContacts)
     return () => {
       window.removeEventListener('popstate', onHashChange, true)
       window.removeEventListener('hashchange', onHashChange)
-      window.removeEventListener('archetest-open-contacts', showContacts)
       window.clearTimeout(start)
       invalidate()
     }

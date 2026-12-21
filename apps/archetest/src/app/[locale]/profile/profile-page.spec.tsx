@@ -36,8 +36,11 @@ vi.mock('../_actions/quiz.action', () => ({
 vi.mock('../_actions/disclaimer.action', () => ({ acceptDisclaimerAction: mocks.disclaimer }))
 vi.mock('../_actions/result-history.action', () => ({ getResultHistoryAction: mocks.history }))
 vi.mock('../_components/cumulative-profile', () => ({
-  CumulativeProfile: ({ userId, children }: { userId: string; children?: React.ReactNode }) => (
+  CumulativeProfile: (
+    { userId, children, cover }: { userId: string; children?: React.ReactNode; cover?: React.ReactNode },
+  ) => (
     <>
+      {cover}
       <div>Report for {userId}</div>
       {children}
     </>

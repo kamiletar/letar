@@ -1,0 +1,360 @@
+'use client'
+
+import { useLocale, useTranslations } from 'next-intl'
+import { type ReactNode, useState } from 'react'
+import { LuArrowLeft, LuArrowRight, LuChevronRight } from 'react-icons/lu'
+import { getCharacterReading } from '../_data/character-readings'
+import { formatArchetypeName, getPersonalityType, type PersonalityTypeCode } from '../_data/personality-types'
+import { QUESTION_BANK_VERSION } from '../_data/question-bank-version'
+import { buildGuideProfile } from '../_lib/guide-profile'
+import { experiments } from '../_lib/profile-experiments'
+import { buildProfileInsights, type ProfileInsight } from '../_lib/profile-insights'
+import { CHARACTER_CODES, formatProfilePercent } from '../_lib/profile-sections'
+import { getScaleLevel, SCORING_VERSION } from '../_lib/scoring-core'
+import { getTraitReading, traitName } from '../_lib/synthesis-traits'
+import { makeGuideInput } from '../guide/guide-input'
+import { insightConversation } from './insight-conversation'
+import { contributions, insightCopy } from './profile-insights'
+import { type ReadingTab, useReadingNavigation } from './synthesis-navigation'
+import { SynthesisTraitChapter, SynthesisTraits } from './synthesis-traits'
+import { TraitReview, type TraitReviewProps } from './trait-review'
+import './synthesis-profile.css'
+
+type Props = TraitReviewProps & {
+  children: ReactNode
+  work: ReactNode
+  together: ReactNode
+  cover?: ReactNode
+  changes?: ReactNode
+}
+
+function Row({ to, children, hint }: { to: string; children: ReactNode; hint?: string }) {
+  return (
+    <a className="synthesis-row" href={'#' + to} data-print-hide="">
+      <span>{children}{hint && <small className="hz-note">{hint}</small>}</span>
+      <LuChevronRight aria-hidden />
+    </a>
+  )
+}
+
+function Scene({ insight, onAxis }: { insight: ProfileInsight; onAxis: (code: PersonalityTypeCode) => void }) {
+  const lang = useLocale() === 'ru' ? 'ru' : 'en'
+  const ru = lang === 'ru'
+  const { id, basis } = insight
+  const scene = insightCopy[lang][id]
+  const conversation = insightConversation(lang, id)
+  const action = experiments[lang][id]
+  const [index, setIndex] = useState(0)
+  const chapters = [
+    {
+      title: ru ? 'Что легко упустить' : 'What’s easy to miss',
+      content: (
+        <>
+          <p>{conversation.reading}</p>
+          <p>{action.effort}</p>
+          <blockquote className="hz-quote">{conversation.check}</blockquote>
+        </>
+      ),
+    },
+    {
+      title: ru ? 'Что попробовать' : 'What to try',
+      content: (
+        <>
+          <p>{action.skill}</p>
+          <blockquote className="hz-quote">{conversation.phrase}</blockquote>
+          <a className="hz-link" href="#my-instruction">
+            {ru ? 'Инструкция ко мне' : 'A guide to me'} <LuArrowRight aria-hidden />
+          </a>
+        </>
+      ),
+    },
+    {
+      title: ru ? 'Откуда эта мысль' : 'Where this comes from',
+      content: (
+        <>
+          {basis.map(({ code, fact }) => (
+            <div key={code}>
+              <p>{contributions[lang][code]}</p>
+              <a className="hz-link" href="#quiz-result-radar" onClick={() => onAxis(code)}>
+                {formatArchetypeName(getPersonalityType(code), ru)} · {code} ·{' '}
+                {formatProfilePercent(fact!.score!, lang)} · {ru ? 'ответов' : 'answers'} {fact?.answered}{' '}
+                <LuArrowRight aria-hidden />
+              </a>
+            </div>
+          ))}
+        </>
+      ),
+    },
+  ]
+  return (
+    <article className="synthesis-text" id={'scene-' + id} tabIndex={-1}>
+      <p className="hz-kicker">{ru ? 'Возможное сочетание' : 'A possible combination'}</p>
+      <h2 className="hz-chapter">{scene.title}</h2>
+      <p>{scene.story}</p>
+      {insight.tentative && (
+        <p className="hz-note">
+          {ru
+            ? 'Предварительный пример. По короткой шкале есть все 9 из 9 ответов. Повторять тест ради неё не нужно.'
+            : 'Tentative example. All 9 of 9 items on the short scale are complete. No need to retake the test for it.'}
+        </p>
+      )}
+      {chapters.map(({ title, content }, i) => (
+        <section key={title}>
+          <h3>
+            <button
+              type="button"
+              className="synthesis-row"
+              aria-expanded={i === index}
+              aria-controls={'chapter-' + id + i}
+              onClick={(e) => {
+                setIndex(i === index ? -1 : i)
+                const button = e.currentTarget
+                requestAnimationFrame(() => button.scrollIntoView?.({ block: 'nearest' }))
+              }}
+            >
+              {title}
+              <LuChevronRight aria-hidden />
+            </button>
+          </h3>
+          <div id={'chapter-' + id + i} className="synthesis-text" hidden={index !== i}>{content}</div>
+        </section>
+      ))}
+    </article>
+  )
+}
+
+const tabs: ReadingTab[] = ['portrait', 'situations', 'charts', 'guide']
+export function SynthesisProfile({ children, work, together, changes, cover, ...props }: Props) {
+  const nav = useReadingNavigation()
+  const locale = useLocale()
+  const ru = locale === 'ru'
+  const lang = ru ? 'ru' : 'en'
+  const t = useTranslations('quiz')
+  const profile = useTranslations('profilePage')
+  const { leaders, charts, instruction, confidence } = props
+  const cumulative = instruction?.source === 'cumulative'
+  const basis = buildGuideProfile(makeGuideInput({
+    source: instruction?.source ?? 'session',
+    date: instruction?.methodology?.calculatedAt ?? null,
+    scores: charts.scores ?? {},
+    relevantCounts: charts.relevantCounts,
+    confidence,
+    bankVersion: instruction?.methodology?.bankVersion ?? QUESTION_BANK_VERSION,
+    scoringVersion: instruction?.methodology?.scoringVersion ?? SCORING_VERSION,
+  }))
+  const insights = buildProfileInsights(basis)
+  const first = insights[0]
+  const leader = leaders[0]
+  const reading = leader && getCharacterReading(leader.code, locale)
+  const labels = ru ? ['Портрет', 'Ситуации', 'Графики', 'Близким'] : ['Portrait', 'Situations', 'Charts', 'For others']
+  const { id, tab } = nav
+  const code = charts.scores && CHARACTER_CODES.find((key) => nav.portraitId === 'trait-' + key)
+  const scene = insights.find((item) => id === 'scene-' + item.id)
+  const detail = id === 'full-report' || id.startsWith('report-') && id !== 'report-hexagram'
+  const change = !!changes && ['profile-changes', 'profile-change-summary'].includes(id)
+  const story = id === 'result-story' || id === 'result-practice'
+  const portrait = tab === 'portrait' && !code && !detail && !change
+  const openTrait = (key: PersonalityTypeCode) => nav.go('trait-' + key)
+  const back = (to: string, title: string) => (
+    <a href={'#' + to} className="hz-link synthesis-back" data-resume="">
+      <LuArrowLeft aria-hidden />
+      {title}
+    </a>
+  )
+  const toPortrait = back('profile-summary', ru ? 'К портрету' : 'Back to portrait')
+  const toSituations = back('situations', ru ? 'Все ситуации' : 'All situations')
+  const headline = first ? insightCopy[lang][first.id].story : leader && getScaleLevel(leader.score) === 'minimal'
+    ? getTraitReading(leader.code, leader.score, lang)?.parts?.[0]
+    : reading?.portrait
+  const target = first ? 'scene-' + first.id : leader ? 'trait-' + leader.code : 'quiz-result-radar'
+  return (
+    <div className="synthesis" ref={nav.root} onClick={nav.click}>
+      <div hidden={!portrait} data-reading-panel="" data-horizon="night">
+        {cover ?? (
+          <div className="synthesis-cover" data-cover="solo">
+            <div className="hz-wrap">
+              <h1 className="hz-chapter" id="profile-summary" tabIndex={-1}>
+                {cumulative ? profile('title') : t('results.title')}
+              </h1>
+            </div>
+          </div>
+        )}
+        <div className="hz-wrap synthesis-overview">
+          <div>
+            {headline && <p className="synthesis-lead">{headline}</p>}
+            {first?.tentative && (
+              <p className="hz-note">
+                {ru
+                  ? 'Предварительное предположение по короткой шкале.'
+                  : 'Tentative suggestion based on a short scale.'}
+              </p>
+            )}
+            {!first && leader && leader.interval.n < 15 && <p className="hz-note">{t('portionSummary.few')}</p>}
+            <div className="hz-row">
+              {leader || first
+                ? (
+                  <a href={'#' + target} className="hz-link">
+                    {ru ? 'Как это проявляется' : 'How this shows up'} <LuArrowRight aria-hidden />
+                  </a>
+                )
+                : null}
+              <a href="#quiz-result-radar" className="hz-link">{ru ? 'К графикам' : 'View charts'}</a>
+            </div>
+          </div>
+          {charts.scores && <SynthesisTraits {...props} onTrait={openTrait} />}
+          <div className="synthesis-links">
+            {changes && (
+              <Row to="profile-changes" hint={ru ? 'После последнего прохождения' : 'Since your last round'}>
+                {ru ? 'Что изменилось' : 'What changed'}
+              </Row>
+            )}
+            <Row
+              to="full-report"
+              hint={charts.scores
+                ? (ru ? 'Все шкалы, пояснения и PDF' : 'All scales, explanations and PDF')
+                : undefined}
+            >
+              {ru ? 'Полный отчёт' : 'Full report'}
+            </Row>
+            <Row to="work-with-me">{ru ? 'Как со мной работать' : 'How to work with me'}</Row>
+            <Row to="together">{ru ? 'Сравнить профили' : 'Compare profiles'}</Row>
+          </div>
+        </div>
+      </div>
+      <TraitReview
+        {...props}
+        charts={{ ...charts, radarOpen: true, panelVisible: tab === 'charts' }}
+        onRead={(key) => {
+          const related = insights.find((item) => item.basis.some((axis) => axis.code === key))
+          return (
+            <div className="hz-row">
+              {charts.scores && CHARACTER_CODES.includes(key) && (
+                <a href={'#trait-' + key} className="hz-link">
+                  {traitName(key, ru)} · {ru ? 'Разобрать черту' : 'Explore trait'} <LuArrowRight aria-hidden />
+                </a>
+              )}
+              {related && <a href={'#scene-' + related.id} className="hz-link">{insightCopy[lang][related.id].title}
+              </a>}
+            </div>
+          )
+        }}
+        layout={(parts) => (
+          <>
+            {code && (
+              <div
+                hidden={tab !== 'portrait'}
+                data-horizon="night"
+                data-reading-panel=""
+                tabIndex={-1}
+                id={'trait-' + code}
+              >
+                <div className="hz-wrap synthesis-narrow">
+                  {toPortrait}
+                  <SynthesisTraitChapter
+                    key={code}
+                    {...props}
+                    code={code}
+                    onRadar={(key) => {
+                      parts.onAxis(key)
+                      nav.go('quiz-result-radar')
+                    }}
+                  />
+                </div>
+              </div>
+            )}
+            <div data-horizon="night" hidden={tab !== 'situations'} data-reading-panel="" tabIndex={-1}>
+              <div
+                className="hz-wrap synthesis-narrow"
+                hidden={!!scene || story || id === 'work-with-me'}
+                id="situations"
+                tabIndex={-1}
+              >
+                <h2 className="hz-chapter">{labels[1]}</h2>
+                {insights.map((item) => (
+                  <Row
+                    key={item.id}
+                    to={'scene-' + item.id}
+                    hint={item.tentative ? (ru ? 'Предварительно' : 'Tentative') : undefined}
+                  >
+                    {insightCopy[lang][item.id].title}
+                  </Row>
+                ))}
+                {leader
+                  ? (
+                    <Row
+                      to="result-story"
+                      hint={ru ? 'Что помогает и что мешает' : 'What helps and what gets in the way'}
+                    >
+                      {ru ? 'Мои реакции и практика' : 'My reactions and practice'}
+                    </Row>
+                  )
+                  : <p className="hz-note">{t('portionSummary.noTrait')}</p>}
+                <Row to="work-with-me">{ru ? 'Как со мной работать' : 'How to work with me'}</Row>
+              </div>
+              {insights.map((item) => (
+                <div key={item.id} hidden={scene !== item} className="hz-wrap synthesis-narrow">
+                  {toSituations}
+                  <Scene insight={item} onAxis={parts.onAxis} />
+                </div>
+              ))}
+              <div hidden={!story}>
+                <div id="result-story" tabIndex={-1} className="result-story hz-wrap synthesis-narrow">
+                  {toSituations}
+                  {parts.story}
+                </div>
+                {parts.practice}
+              </div>
+              <div hidden={id !== 'work-with-me'}>
+                <div className="hz-wrap">{toSituations}</div>
+                {work}
+              </div>
+            </div>
+            <div data-horizon="night" hidden={tab !== 'charts'} id="charts" tabIndex={-1} data-reading-panel="">
+              <div className="hz-wrap synthesis-narrow">{parts.map}</div>
+            </div>
+            <div hidden={tab !== 'guide'} data-reading-panel="" tabIndex={-1}>
+              <div hidden={id === 'together'} className="hz-wrap synthesis-guide">{parts.guide}</div>
+              <div id="together" tabIndex={-1} hidden={id !== 'together'}>{together}</div>
+            </div>
+          </>
+        )}
+      />
+      {changes && (
+        <div
+          hidden={!change}
+          id="profile-changes"
+          tabIndex={-1}
+          className="hz-wrap synthesis-narrow"
+          data-reading-panel=""
+        >
+          {toPortrait}
+          {changes}
+        </div>
+      )}
+      <div id="full-report" hidden={!detail} data-reading-panel="" tabIndex={-1}>
+        <div className="hz-wrap" data-horizon="auto">
+          {toPortrait}
+          <p className="hz-note">{t(cumulative ? 'portionSummary.profileCaveat' : 'portionSummary.traitCaveat')}</p>
+        </div>
+        {children}
+      </div>
+      <nav
+        className="synthesis-nav"
+        data-horizon="night"
+        data-print-hide=""
+        aria-label={ru ? 'Разделы профиля' : 'Profile sections'}
+      >
+        {tabs.map((key, i) => (
+          <a
+            key={key}
+            href={'#' + nav.destination(key)}
+            aria-current={key === tab ? 'page' : undefined}
+            data-resume={key === tab ? undefined : ''}
+          >
+            {labels[i]}
+          </a>
+        ))}
+      </nav>
+    </div>
+  )
+}

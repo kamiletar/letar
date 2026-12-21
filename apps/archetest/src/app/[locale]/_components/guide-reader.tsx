@@ -175,6 +175,13 @@ function Chapter(
   },
 ) {
   const ru = lang === 'ru'
+  useEffect(() => {
+    const id = 'guide-' + ch.id
+    if (window.location.hash !== '#' + id) { return }
+    const target = document.getElementById(id)
+    target?.focus({ preventScroll: true })
+    target?.scrollIntoView?.({ block: 'start' })
+  }, [ch.id])
   const goal = estimate?.topics[ch.id]
   const range = goal?.range
   return (

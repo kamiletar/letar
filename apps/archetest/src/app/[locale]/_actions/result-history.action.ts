@@ -3,13 +3,15 @@
 import { getDbUser, getSession } from '@/lib/auth'
 import { getEnhancedPrisma } from '@/lib/db'
 import { getLocale } from 'next-intl/server'
+import { z } from 'zod/v4'
 import { PERSONALITY_TYPES } from '../_data/personality-types'
 import { buildProfileHistory } from '../_lib/profile-history'
 import type { QuizOptionData } from '../_lib/scoring-core'
+import { describeQuizChanges } from '../_lib/synthesis-after'
 
-export async function getResultHistoryAction() {
+async function readHistory(ownerId?: string) {
   const session = await getSession()
-  if (!session?.user?.id) {
+  if (!session?.user?.id || (ownerId !== undefined && ownerId !== session.user.id)) {
     return null
   }
 
@@ -19,6 +21,7 @@ export async function getResultHistoryAction() {
       where: { userId: session.user.id, completedAt: { not: null } },
       select: {
         id: true,
+        questionBankVersion: true,
         answeredCount: true,
         completedAt: true,
         answers: {
@@ -56,8 +59,33 @@ export async function getResultHistoryAction() {
     })),
   )
   return {
+    versions: sessions.map(({ questionBankVersion }) => questionBankVersion),
     portions: sessions.map(({ id, answeredCount, completedAt }) => ({ id, answeredCount, completedAt })).reverse(),
     snapshots,
     scales: PERSONALITY_TYPES.map(({ code, label, labelEn }) => ({ code, label: locale === 'en' ? labelEn : label })),
   }
+}
+
+export async function getResultHistoryAction() {
+  const history = await readHistory()
+  if (!history) { return null }
+  const { portions, snapshots, scales } = history
+  return { portions, snapshots, scales }
+}
+
+const changeRequest = z.object({ ownerId: z.string().min(1).max(256), sessionId: z.string().min(1).max(256) })
+
+/** Сравнение привязано к квитанции сохранения, даже если позже завершилась другая порция. */
+export async function getQuizChangesAction(input: z.infer<typeof changeRequest>) {
+  const parsed = changeRequest.safeParse(input)
+  if (!parsed.success) { return null }
+  const history = await readHistory(parsed.data.ownerId)
+  if (!history) { return null }
+  const end = history.snapshots.findIndex(({ id }) => id === parsed.data.sessionId)
+  if (end < 1) { return null }
+  return describeQuizChanges(
+    history.snapshots[end - 1],
+    history.snapshots[end],
+    history.versions.slice(end - 1, end + 1),
+  )
 }

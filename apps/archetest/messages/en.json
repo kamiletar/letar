@@ -2,7 +2,7 @@
   "home": {
     "coverTitle": "When can your <em>strengths</em> get in your way?",
     "action": {
-      "start": "Go to the test",
+      "start": "Start the test",
       "resume": "Continue test",
       "open": "Open test",
       "result": "View result",
@@ -11,7 +11,18 @@
       "example": "View example"
     },
     "progressUnavailable": "Could not check progress",
-    "lead": "Choose how you’d respond in familiar situations. Your report can help you see which strengths to draw on and what to try next time.",
+    "welcome": "Welcome back",
+    "welcomeName": "Welcome back, {name}",
+    "savedCoverage": "Your answers are saved. You can see each scale’s score and answer count in your profile.",
+    "observation": "You could start with “{scale}”. It has {count, plural, one {# answer} other {# answers}}.",
+    "readSituations": "Explore the situations",
+    "latestPortion": "{date} · {count, plural, one {# answer} other {# answers}}",
+    "latest": "Latest session",
+    "changes": "What’s new in your profile",
+    "instruction": "A guide to me",
+    "methodNotice": "The scoring method changed. Your profile shows which scales were recalculated.",
+    "exampleHint": "You can open a fictional profile before starting the test.",
+    "lead": "A friend calls after a rough presentation. Would you listen or offer advice right away? Answer how you respond in familiar situations and see what helps and what you could try.",
     "time": "About 10–15 minutes, up to 50 questions",
     "guest": "No sign-up needed. Your result stays in this tab. Sign in to save it to your profile.",
     "limits": "For self-reflection. The test does not provide a diagnosis.",

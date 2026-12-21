@@ -93,12 +93,14 @@ for (const locale of ['ru', 'en'] as const) {
   const copy = loadCopy(locale)
   const originPath = '/' + locale
   const prefix = locale === 'en' ? '/en' : ''
+  const openFullReport = (page: Page) => page.locator('.synthesis-links a[href="#full-report"]').click()
 
   test(`AT-104 ${locale}: пройти порцию, открыть шкалу и перенести ответы один раз после потери ответа сервера`, async ({ page, baseURL, browserName }) => {
     test.skip(!process.env['DEV_SESSION_TOKEN'], 'Нужна локальная имитация входа')
     test.setTimeout(150_000)
     await page.setViewportSize({ width: 390, height: 844 })
     const pending = await answerAndFinish(page, locale, copy)
+    await openFullReport(page)
     const row = page.locator('[data-profile-section="triads"] [data-profile-scale="NAR"]')
     const guide = row.locator('a[href$="/archetypes/nar"]')
     await guide.press('Enter')
@@ -176,8 +178,14 @@ for (const locale of ['ru', 'en'] as const) {
     await stageGuestReport(page, locale)
     await page.goto(`${originPath}#quiz-results`)
     await expect(page).toHaveURL((url) => url.pathname === prefix + '/test' && url.hash === '#quiz-results')
-    await expect(page.locator('[data-profile-scale="INA"]')).toContainText('0%')
-    await expect(page.locator('[data-profile-scale="HYI"]')).toContainText(copy.profileSections.noData)
+    await page.getByRole('button', { name: copy.cookieConsent.necessaryOnly, exact: true }).click()
+    await openFullReport(page)
+    const zero = page.locator('[data-profile-scale="INA"]')
+    const missing = page.locator('[data-profile-scale="HYI"]')
+    await expect(zero).toBeVisible()
+    await expect(missing).toBeVisible()
+    await expect(zero).toContainText('0%')
+    await expect(missing).toContainText(copy.profileSections.noData)
     await page.getByText(copy.profileDetails.scoreMethod, { exact: true }).press('Enter')
     await expect(page.locator('[data-score-coverage-example] svg')).toHaveCount(2)
     for (const hash of ['#quiz-guidance', '#quiz-saved-result']) {
@@ -204,6 +212,8 @@ for (const locale of ['ru', 'en'] as const) {
     })
     await signInReportFixture(page, baseURL)
     await page.goto(`${originPath}/profile`)
+    await page.getByRole('button', { name: copy.cookieConsent.necessaryOnly, exact: true }).click()
+    await page.locator('.synthesis-links a[href="#profile-changes"]').click()
     const summary = page.getByRole('region', { name: copy.profilePage.summary.title })
     await expect(summary).toBeVisible()
     await summary.getByRole('link', { name: copy.history.whatChanged }).click()
@@ -222,6 +232,7 @@ for (const locale of ['ru', 'en'] as const) {
     await expect(timeline.getByRole('button').nth(1)).toHaveAttribute('aria-pressed', 'true')
     await page.getByRole('link', { name: copy.history.profile }).click()
     await expect(page.locator('#profile-summary')).toBeVisible()
+    await openFullReport(page)
 
     const report = page.locator('#cumulative-result-report')
     for (const format of ['brief', 'full'] as const) {

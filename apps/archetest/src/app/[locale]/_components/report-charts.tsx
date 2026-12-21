@@ -28,6 +28,7 @@ export interface ReportChartsProps {
   scores?: ScaleValues
   relevantCounts?: ScaleValues | null
   radarOpen?: boolean
+  panelVisible?: boolean
 }
 
 const RADAR = 'quiz-result-radar'
@@ -40,6 +41,7 @@ interface ReportChartControls {
   section: ProfileSection | 'all'
   onSectionChange: (section: ProfileSection | 'all') => void
   demo?: boolean
+  onRead?: (code: PersonalityTypeCode) => React.ReactNode
 }
 
 export function ReportCharts({
@@ -47,11 +49,13 @@ export function ReportCharts({
   scores,
   relevantCounts,
   radarOpen = true,
+  panelVisible = true,
   active,
   onSelect,
   section,
   onSectionChange,
   demo,
+  onRead,
 }: ReportChartsProps & ReportChartControls) {
   const locale = useLocale()
   const ru = locale === 'ru'
@@ -66,17 +70,17 @@ export function ReportCharts({
   const [nearby, setNearby] = useState(false)
   const chart = useRef<HTMLDivElement>(null)
   const pendingAnchor = useRef<string | null>(null)
-  const visible = radarOpen || nearby
+  const visible = panelVisible && (radarOpen || nearby)
 
   // На телефоне откладываем тяжёлую диаграмму до прокрутки или явного перехода.
   useEffect(() => {
-    if (visible || !chart.current || typeof IntersectionObserver === 'undefined') { return }
+    if (!panelVisible || visible || !chart.current || typeof IntersectionObserver === 'undefined') { return }
     const observer = new IntersectionObserver(([entry]) => {
       if (entry.isIntersecting) { setNearby(true) }
     }, { rootMargin: '200px' })
     observer.observe(chart.current)
     return () => observer.disconnect()
-  }, [visible])
+  }, [visible, panelVisible])
 
   useEffect(() => {
     const followAnchor = () => {
@@ -160,6 +164,7 @@ export function ReportCharts({
         </div>
         <p className="hz-note">{t('answered', { count: selected.answered ?? t('unknown') })}</p>
         <p className="hz-copy">{t(getProfileDefinitionKey(type.code))}</p>
+        {onRead?.(type.code)}
       </div>
     </div>
   )

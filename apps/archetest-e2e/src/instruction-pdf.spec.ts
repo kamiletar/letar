@@ -32,6 +32,8 @@ async function publish(page: Page, ru: boolean, contact: string, lines: string[]
   })
   await page.goto(ru ? '/ru/profile' : '/en/profile')
   if (cookies) { await button(page, ru ? 'Только необходимые' : 'Necessary only').click() }
+  const sections = page.getByRole('navigation', { name: ru ? 'Разделы профиля' : 'Profile sections' })
+  await sections.getByRole('link', { name: ru ? 'Близким' : 'For others' }).click()
   await button(page, ru ? 'Составить инструкцию' : 'Write my guide').click()
   const preview = button(page, ru ? 'Предпросмотр' : 'Preview')
   const editor = page.locator('#my-instruction')

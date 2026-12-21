@@ -40,12 +40,20 @@ async function checkChartSwitch(page: Page, locale: 'ru' | 'en') {
 }
 
 async function checkReport(page: Page, width: number, locale: 'ru' | 'en') {
+  const overview = page.locator('.synthesis-overview')
+  await overview.locator('a[href="#quiz-result-radar"]').press('Enter')
+  const radar = page.locator('#quiz-result-radar')
+  await expect(radar).toBeFocused()
+  await expect(radar).toBeInViewport()
   await checkChartSwitch(page, locale)
-  const charts = page.locator('[data-report-charts]')
+  const tabs = page.getByRole('navigation', { name: locale === 'ru' ? 'Разделы профиля' : 'Profile sections' })
+  // В dev нижний левый угол занимает кнопка Next.js.
+  await tabs.getByRole('link', { name: locale === 'ru' ? 'Портрет' : 'Portrait', exact: true }).press('Enter')
+  await expect(radar).toBeHidden()
+  await overview.locator('a[href="#full-report"]').click()
+  await expect(page.locator('#full-report')).toBeVisible()
   const firstScale = page.locator('[data-profile-scale]').first()
   await expect(firstScale).toBeVisible()
-  const [chartsRect, scaleRect] = await Promise.all([charts.boundingBox(), firstScale.boundingBox()])
-  expect(chartsRect!.y + chartsRect!.height).toBeLessThan(scaleRect!.y)
   const nav = page.getByRole('navigation', { name: locale === 'ru' ? 'Разделы результата' : 'Result sections' })
   const link = nav.locator('a[href="#report-triads"]')
   await unobstructed(link)
@@ -143,11 +151,6 @@ for (const [index, [width, height]] of viewports.entries()) {
         await stageGuestReport(page, locale)
         await page.goto(`${originPath}/test#quiz-results`)
         await expect(page.locator('#quiz-results')).toBeVisible()
-        const nav = page.getByRole('navigation', { name: locale === 'ru' ? 'Разделы результата' : 'Result sections' })
-        if (width <= 390) {
-          await nav.locator('a[href="#quiz-result-radar"]').press('Enter')
-          await expect(page.locator('#quiz-result-radar')).toBeFocused()
-        }
         await checkReport(page, width, locale)
 
         await signInReportFixture(page, baseURL)

@@ -38,7 +38,12 @@ vi.mock('@letar/ui', () => ({
   MobileAuthSection: ({ session, extraItems }: {
     session: object | null
     extraItems: Array<{ value: string; href: string; label: string }>
-  }) => session && <div>{extraItems.map((item) => <a key={item.value} href={item.href}>{item.label}</a>)}</div>,
+  }) =>
+    session && (
+      <div data-testid="account-section">
+        {extraItems.map((item) => <a key={item.value} href={item.href}>{item.label}</a>)}
+      </div>
+    ),
 }))
 
 it.each([['ru', true, false], ['en', true, true], ['en', false, false]] as const)(
@@ -64,11 +69,13 @@ it.each([['ru', true, false], ['en', true, true], ['en', false, false]] as const
       copy.nav.example,
       copy.nav.methodology,
       copy.nav.forProfessionals,
-      ...(owner ? [copy.nav.contactsWithRequests.replace('{count}', '1')] : []),
     ])
     expect(within(navigation).getByRole('link', { name: copy.nav.methodology })).toHaveAttribute('aria-current', 'page')
+    const contactsLabel = copy.nav.contactsWithRequests.replace('{count}', '1')
+    expect(within(navigation).queryByRole('link', { name: contactsLabel })).not.toBeInTheDocument()
     if (owner) {
-      expect(within(navigation).getByRole('link', { name: copy.nav.contactsWithRequests.replace('{count}', '1') }))
+      const account = within(dialog).getByTestId('account-section')
+      expect(within(account).getByRole('link', { name: contactsLabel }))
         .toHaveAttribute('href', prefix + '/together#contacts')
       expect(within(dialog).getByRole('link', { name: copy.nav.profile })).toHaveAttribute('href', prefix + '/profile')
       expect(within(dialog).getByRole('link', { name: copy.nav.history })).toHaveAttribute('href', prefix + '/history')
@@ -76,6 +83,8 @@ it.each([['ru', true, false], ['en', true, true], ['en', false, false]] as const
         'href',
         prefix + '/settings',
       )
+    } else {
+      expect(within(dialog).queryByRole('link', { name: contactsLabel })).not.toBeInTheDocument()
     }
     expect(within(dialog).queryAllByRole('link', { name: copy.nav.cabinet })).toHaveLength(specialist ? 1 : 0)
     const testLink = within(navigation).getByRole('link', { name: copy.nav.test })

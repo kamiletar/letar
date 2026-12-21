@@ -61,6 +61,7 @@ test('AT-189 · открытая вкладка получает закрепл�
 async function open(page: Page, cookies = false) {
   await page.goto('/ru/profile')
   if (cookies) { await button(page, 'Только необходимые').click() }
+  await page.getByRole('navigation', { name: 'Разделы профиля' }).getByRole('link', { name: 'Близким' }).click()
   await button(page, 'Составить инструкцию').click()
   await expect(page.locator('[data-line="reply"]').getByRole('button', { name: 'Изменить' })).toBeEnabled()
 }

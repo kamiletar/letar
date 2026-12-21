@@ -8,7 +8,7 @@ import { formatProfilePercent } from '../_lib/profile-sections'
 import { GuideDraft } from './guide-draft'
 import { insightConversation, PartnerExample } from './insight-conversation'
 
-const copy = {
+export const insightCopy = {
   ru: {
     solitude: {
       title: 'Сначала тишина, потом хочется поделиться',
@@ -48,7 +48,7 @@ const copy = {
   },
 }
 
-const contributions: Record<Locale, Partial<Record<PersonalityTypeCode, string>>> = {
+export const contributions: Record<Locale, Partial<Record<PersonalityTypeCode, string>>> = {
   ru: {
     SZD: 'Время наедине может быть ценно само по себе.',
     HYI: 'Новая мысль может побуждать сразу что-то сделать. Поделиться ею — лишь один из вариантов.',
@@ -150,7 +150,7 @@ export function ProfileInsights(
       <h3 className="hz-kicker">{ru ? 'Как черты сочетаются' : 'How traits work together'}</h3>
       {insights.map((insight, index) => {
         const { id, topic, basis, tentative } = insight
-        const scene = copy[lang][id]
+        const scene = insightCopy[lang][id]
         const conversation = insightConversation(lang, id)
         const own = profile.authorWords.some((word) =>
           word.topic === topic && word.audience === 'self' && word.text.trim()
@@ -169,7 +169,7 @@ export function ProfileInsights(
               <p>{scene.story}</p>
               {basis.some((axis) =>
                 axis.code === 'INA'
-              ) && <p>{copy[lang].solitude.detail}</p>}
+              ) && <p>{insightCopy[lang].solitude.detail}</p>}
               <p>{conversation.reading}</p>
               <blockquote>
                 <strong>{ru ? 'Как уточнить' : 'How to check'}</strong>

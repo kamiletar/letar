@@ -26,6 +26,7 @@ test('AT-061 · от гипотезы Миры до общей договорё�
     await mira.goto('/ru/profile')
     const button = (name: string) => mira.getByRole('button', { name, exact: true })
     await button('Только необходимые').click()
+    await mira.getByRole('navigation', { name: 'Разделы профиля' }).getByRole('link', { name: 'Близким' }).click()
     const guide = mira.locator('#my-instruction')
     await expect(button('Составить инструкцию')).toBeVisible()
     await shot(guide, 'start')
