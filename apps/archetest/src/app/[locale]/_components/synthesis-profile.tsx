@@ -125,7 +125,7 @@ function Scene({ insight, onAxis }: { insight: ProfileInsight; onAxis: (code: Pe
 
 const tabs: ReadingTab[] = ['portrait', 'situations', 'charts', 'guide']
 export function SynthesisProfile({ children, work, together, changes, cover, ...props }: Props) {
-  const nav = useReadingNavigation()
+  const { root, click, go, destination, portraitId, id, tab } = useReadingNavigation()
   const locale = useLocale()
   const ru = locale === 'ru'
   const lang = ru ? 'ru' : 'en'
@@ -147,14 +147,13 @@ export function SynthesisProfile({ children, work, together, changes, cover, ...
   const leader = leaders[0]
   const reading = leader && getCharacterReading(leader.code, locale)
   const labels = ru ? ['Портрет', 'Ситуации', 'Графики', 'Близким'] : ['Portrait', 'Situations', 'Charts', 'For others']
-  const { id, tab } = nav
-  const code = charts.scores && CHARACTER_CODES.find((key) => nav.portraitId === 'trait-' + key)
+  const code = charts.scores && CHARACTER_CODES.find((key) => portraitId === 'trait-' + key)
   const scene = insights.find((item) => id === 'scene-' + item.id)
   const detail = id === 'full-report' || id.startsWith('report-') && id !== 'report-hexagram'
   const change = !!changes && ['profile-changes', 'profile-change-summary'].includes(id)
   const story = id === 'result-story' || id === 'result-practice'
   const portrait = tab === 'portrait' && !code && !detail && !change
-  const openTrait = (key: PersonalityTypeCode) => nav.go('trait-' + key)
+  const openTrait = (key: PersonalityTypeCode) => go('trait-' + key)
   const back = (to: string, title: string) => (
     <a href={'#' + to} className="hz-link synthesis-back" data-resume="">
       <LuArrowLeft aria-hidden />
@@ -168,7 +167,7 @@ export function SynthesisProfile({ children, work, together, changes, cover, ...
     : reading?.portrait
   const target = first ? 'scene-' + first.id : leader ? 'trait-' + leader.code : 'quiz-result-radar'
   return (
-    <div className="synthesis" ref={nav.root} onClick={nav.click}>
+    <div className="synthesis" ref={root} onClick={click}>
       <div hidden={!portrait} data-reading-panel="" data-horizon="auto">
         {cover ?? (
           <div className="synthesis-cover" data-cover="solo">
@@ -256,7 +255,7 @@ export function SynthesisProfile({ children, work, together, changes, cover, ...
                     code={code}
                     onRadar={(key) => {
                       parts.onAxis(key)
-                      nav.go('quiz-result-radar')
+                      go('quiz-result-radar')
                     }}
                   />
                 </div>
@@ -347,7 +346,7 @@ export function SynthesisProfile({ children, work, together, changes, cover, ...
         {tabs.map((key, i) => (
           <a
             key={key}
-            href={'#' + nav.destination(key)}
+            href={'#' + destination(key)}
             aria-current={key === tab ? 'page' : undefined}
             data-resume={key === tab ? undefined : ''}
           >

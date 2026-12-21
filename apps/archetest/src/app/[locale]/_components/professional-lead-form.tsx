@@ -4,6 +4,7 @@ import { toaster } from '@/app/_components/ui/toaster'
 import { ArchetestForm } from '@/archetest-form'
 import { Link } from '@/i18n/navigation'
 import { Box, Checkbox, Link as ChakraLink, Text, VStack } from '@chakra-ui/react'
+import { useIsHydrated } from '@letar/hooks'
 import { useLocale, useTranslations } from 'next-intl'
 import { useSearchParams } from 'next/navigation'
 import { useState } from 'react'
@@ -15,6 +16,7 @@ import { submitProfessionalLeadAction } from '../_actions/professional-lead.acti
  * `?source=` — позволяет различать источники заявок.
  */
 export function ProfessionalLeadForm() {
+  const hydrated = useIsHydrated()
   const locale = useLocale()
   const t = useTranslations('leadForm')
   const searchParams = useSearchParams()
@@ -48,10 +50,10 @@ export function ProfessionalLeadForm() {
       }}
     >
       <VStack align="stretch" gap={4} w="100%" maxW="md">
-        <ArchetestForm.Field.String name="name" label={t('name')} required />
-        <ArchetestForm.Field.String name="email" label="Email" required />
+        <ArchetestForm.Field.String name="name" label={t('name')} required disabled={!hydrated} />
+        <ArchetestForm.Field.String name="email" label="Email" required disabled={!hydrated} />
 
-        <Checkbox.Root checked={consentPdn} onCheckedChange={(e) => setConsentPdn(!!e.checked)}>
+        <Checkbox.Root disabled={!hydrated} checked={consentPdn} onCheckedChange={(e) => setConsentPdn(!!e.checked)}>
           <Checkbox.HiddenInput />
           <Checkbox.Control />
           <Checkbox.Label fontSize="sm">

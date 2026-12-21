@@ -15,6 +15,13 @@
   --chakra-colors-fg: var(--hz-ink);
   --chakra-colors-fg-muted: var(--hz-muted);
   --chakra-colors-fg-subtle: var(--hz-muted);
+  --chakra-colors-fg-error: var(--hz-error);
+  --chakra-colors-border-error: var(--hz-error);
+  --chakra-colors-red-solid: var(--hz-error);
+  --chakra-colors-red-contrast: var(--hz-page);
+  --chakra-colors-red-fg: var(--hz-error);
+  --chakra-colors-red-border: var(--hz-error);
+  --chakra-colors-red-subtle: color-mix(in srgb, var(--hz-error) 10%, var(--hz-page));
   --chakra-colors-border: var(--hz-rule);
   --chakra-colors-border-muted: var(--hz-rule);
   --chakra-colors-border-subtle: var(--hz-rule);
@@ -43,6 +50,17 @@
   --chakra-colors-gray-solid: var(--hz-ink);
   --chakra-colors-gray-contrast: var(--hz-page);
   --chakra-colors-gray-border: var(--hz-outline);
+  /* У кнопок и полей без colorPalette ссылки Chakra вычисляются ещё на :root.
+     Привязываем их к текущей главе. Явные палитры на потомках сохраняют приоритет. */
+  --chakra-colors-color-palette-solid: var(--hz-action);
+  --chakra-colors-color-palette-contrast: var(--hz-on-action);
+  --chakra-colors-color-palette-fg: var(--hz-ink);
+  --chakra-colors-color-palette-subtle: var(--hz-tint);
+  --chakra-colors-color-palette-muted: var(--chakra-colors-bg-muted);
+  --chakra-colors-color-palette-emphasized: var(--chakra-colors-bg-emphasized);
+  --chakra-colors-color-palette-border: var(--hz-outline);
+  --chakra-colors-color-palette-focus-ring: var(--hz-focus);
+  accent-color: var(--hz-action);
 }
 
 body[data-horizon] {
@@ -62,12 +80,36 @@ body:has(.hz-panorama) { overflow-x: clip; }
 :where([data-horizon]) h2.chakra-heading { font-size: clamp(1.625rem, 2.25vw, 2.25rem); }
 :where([data-horizon]) h3.chakra-heading { font-size: clamp(1.375rem, 1.75vw, 1.75rem); }
 :where([data-horizon]) .chakra-button { border-radius: var(--hz-pill); }
+:where([data-horizon]) :is(.chakra-button, .chakra-input, .chakra-textarea, .chakra-native-select__field, .chakra-select__trigger):is(:disabled, [data-disabled]) {
+  opacity: 1;
+  background: var(--hz-panel);
+  border: 1px dashed var(--hz-outline);
+  color: var(--hz-muted);
+}
+:where([data-horizon]) form .chakra-button[type="submit"] { min-height: var(--hz-target); }
+:where([data-horizon]) .chakra-switch__thumb { background: var(--hz-ink); }
+:where([data-horizon]) .chakra-switch__thumb[data-state="checked"] { background: var(--hz-on-action); }
+:where([data-horizon]) .chakra-switch__control:not([data-state="checked"]) {
+  box-shadow: inset 0 0 0 1px var(--hz-outline);
+}
+:where([data-horizon]) :is(.chakra-switch__control, .chakra-checkbox__control)[data-focus-visible] {
+  outline: 3px solid var(--hz-focus);
+  outline-offset: 3px;
+}
 :where([data-horizon]) .chakra-card__root { border-radius: var(--hz-radius); }
-:where([data-horizon]) :is(.chakra-input, .chakra-textarea, .chakra-native-select__field) {
+:where([data-horizon]) :is(.chakra-input, .chakra-textarea, .chakra-native-select__field, .chakra-select__trigger) {
+  min-height: var(--hz-target);
+  font-size: 1rem;
+  background-color: var(--hz-panel);
+  color: var(--hz-ink);
   border-color: var(--hz-outline);
   border-radius: var(--hz-s3);
 }
-:where([data-horizon]) :is(.chakra-input, .chakra-textarea, .chakra-native-select__field)[aria-invalid="true"] {
+:where([data-horizon]) :is(.chakra-input, .chakra-textarea, .hz-field)::placeholder {
+  color: var(--hz-muted);
+  opacity: 1;
+}
+:where([data-horizon]) :is(.chakra-input, .chakra-textarea, .chakra-native-select__field, .chakra-select__trigger):is([aria-invalid="true"], [data-invalid]) {
   border-color: var(--hz-error);
 }
 :where([data-horizon]) :is(.chakra-button, a, input, summary, select, textarea):focus-visible {

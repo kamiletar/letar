@@ -21,20 +21,20 @@ export function ThemeToggle() {
     }
   }, [resolvedColorMode])
 
-  return <ColorModeButton aria-label={label} title={label} />
+  return <ColorModeButton aria-label={label} title={label} disabled={!resolvedColorMode} />
 }
 
 export function ThemeOptions({ compact = false }: { compact?: boolean }) {
   const t = useTranslations('nav')
   const name = useId()
-  const { colorMode, setColorMode } = useColorMode()
+  const { colorMode, resolvedColorMode, setColorMode } = useColorMode()
   const options = [
     ['light', t('themeLight'), LuSun],
     ['system', t('themeSystem'), null],
     ['dark', t('themeDark'), LuMoon],
   ] as const
   return (
-    <fieldset className="hz-themes" aria-label={t('theme')}>
+    <fieldset className="hz-themes" aria-label={t('theme')} disabled={!resolvedColorMode}>
       {options.map(([mode, label, Icon]) => (
         <label key={mode} title={label}>
           <input

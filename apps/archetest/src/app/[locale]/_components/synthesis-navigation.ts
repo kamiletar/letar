@@ -26,7 +26,7 @@ export function tabFor(id: string): ReadingTab {
 export function useReadingNavigation() {
   const [id, setId] = useState('profile-summary')
   const root = useRef<HTMLDivElement>(null)
-  const last = useRef({ ...homeAnchor })
+  const [last, setLast] = useState(homeAnchor)
   const marks = useRef(new Map<string, { y: number; focus: HTMLElement | null }>())
   const frame = useRef(0)
   const tab = tabFor(id)
@@ -36,7 +36,7 @@ export function useReadingNavigation() {
       y: window.scrollY,
       focus: focus instanceof HTMLElement && !focus.closest('.synthesis-nav') ? focus : null,
     })
-    last.current[tab] = id
+    setLast((previous) => previous[tab] === id ? previous : { ...previous, [tab]: id })
   }
   function reveal(next: string, resume: boolean) {
     setId(next)
@@ -96,7 +96,7 @@ export function useReadingNavigation() {
     go(next, link.hasAttribute('data-resume'))
   }
   function destination(key: ReadingTab) {
-    return tab === key ? homeAnchor[key] : last.current[key]
+    return tab === key ? homeAnchor[key] : last[key]
   }
-  return { root, id, tab, go, click, destination, portraitId: tab === 'portrait' ? id : last.current.portrait }
+  return { root, id, tab, go, click, destination, portraitId: tab === 'portrait' ? id : last.portrait }
 }
