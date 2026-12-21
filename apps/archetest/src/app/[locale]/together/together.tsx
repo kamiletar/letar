@@ -1,150 +1,199 @@
 'use client'
 
 import { Link } from '@/i18n/navigation'
-import { Box, Text, VStack, Wrap } from '@chakra-ui/react'
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { CopyChoice } from '../_components/copy-choice'
-import { ContextPicker, useContexts } from './context'
-import type { Kind, Move } from './model'
-import { PreviousExchange } from './previous-exchange'
-import { type Request, type Response, type Room, roomAction } from './room.action'
-import { SharedReport } from './shared-report'
-import { Choice, Hero, Title, useCopy } from './ui'
-import { WorkProfiles } from './work-profiles'
+import { ContactRoom } from './contact-room'
+import { Contacts, type List, ManageContact } from './contacts'
+import { Invitation, type SentLink, shareInvitation } from './invitation'
+import { type Request, type Room, roomAction } from './room.action'
+import { Choice, useCopy } from './ui'
 
 const storage = 'archetest:together:invite'
-type List = Extract<Response, { status: 'list' }>
+const roomKey = (viewer: string) => storage + ':room:' + viewer
+type Mode = 'user' | 'poll' | 'resume' | 'manage'
 export function Together() {
-  const { tr, lang, date } = useCopy()
-  const contexts = useContexts()
+  const { tr, lang } = useCopy()
   const [list, setList] = useState<List>()
   const [room, setRoom] = useState<Room>()
   const [incoming, setIncoming] = useState('')
-  const [link, setLink] = useState('')
+  const [link, setLink] = useState<SentLink>()
   const [login, setLogin] = useState(false)
   const [busy, setBusy] = useState(true)
   const [error, setError] = useState('')
-  const [kind, setKind] = useState<Kind>('friends')
+  const [manage, setManage] = useState<string>()
+  const [opening, setOpening] = useState<string>()
   const serial = useRef(0)
+  const inFlight = useRef(false)
   const offline = error === 'offline'
-
+  const viewer = list?.viewerId
+  const id = room?.id ?? opening
+  const revision = room?.revision
   const live = room?.report.friend === 'live'
-  const invitations = list?.rooms.filter((item) => !item.paired) ?? []
-  const notice = tr(
-    'Друзья видят имена и текущие баллы доступных шкал, включая состояния и триады. Ответы теста остаются личными. Любой может удалить связь.',
-    'Friends see names and current scores on available scales, including states and triads. Test answers stay private. Either of you can remove the connection.',
-  )
-  const workNotice = tr(
-    'После принятия ссылки оба увидят имена и текущие баллы друг друга, включая состояния и триады. Обмен действует 30 дней с создания ссылки. Его можно закрыть раньше.',
-    'Accepting shares both names and current scores, including states and triads, for 30 days from link creation. Either person can stop sharing earlier.',
-  )
-  const profiles = live && room?.report.mine?.scores && room.report.other?.scores
-    ? { mine: room.report.mine.scores, other: room.report.other.scores }
-    : room?.workScores && { mine: room.workScores.mine.scores, other: room.workScores.other.scores }
-  function forget() {
+
+  const forget = useCallback(() => {
     setIncoming('')
     try {
       sessionStorage.removeItem(storage)
     } catch { /* Хранилище может быть недоступно. */ }
-  }
+  }, [])
 
-  const run = useCallback(async (req: Request, quiet = false, resume = false) => {
+  const run = useCallback(async (req: Request, mode: Mode = 'user', target?: string) => {
+    // Медленный ответ об отзыве должен дойти до экрана даже при частых сигналах обновления.
+    // Явный переход пользователя по-прежнему может вытеснить фоновое чтение.
+    const quiet = mode === 'poll'
+    if (quiet && inFlight.current) { return false }
+    inFlight.current = true
     const ticket = ++serial.current
+    const current = () => ticket === serial.current
     if (!quiet) {
       setBusy(true)
       setError((prev) => prev === 'offline' ? prev : '')
     }
-    const current = () => ticket === serial.current
+    function clear() {
+      setOpening(undefined)
+      setList(undefined)
+      setRoom(undefined)
+      setLink(undefined)
+      setManage(undefined)
+      if (req.viewer) {
+        try {
+          sessionStorage.removeItem(roomKey(req.viewer))
+        } catch { /* Без восстановления. */ }
+      }
+    }
     try {
       let result = await roomAction(req)
-      if (result.status === 'unchanged') { return false }
+      if (!current() || result.status === 'unchanged') { return false }
+      if (result.status === 'labelsSaved' && req.op === 'labels') {
+        setList((list) =>
+          list && list.viewerId === req.viewer
+            ? {
+              ...list,
+              contacts: list.contacts.map((item) => item.primaryId === req.id ? { ...item, labels: req.labels } : item),
+            }
+            : list
+        )
+        setManage(undefined)
+        return true
+      }
       const saved = result.status === 'saved'
-      if (!current()) { return false }
-      if ((saved || result.status === 'closed') && !quiet) {
+      if (saved || result.status === 'closed' || result.status === 'joined') {
         window.dispatchEvent(new Event('archetest-profile-requests'))
       }
-      if (
-        result.status === 'created' || result.status === 'joined' || result.status === 'saved'
-        || result.status === 'changed'
-      ) {
-        if (result.status === 'created') { setLink(location.origin + location.pathname + '#join=' + result.token) }
-        if (result.status === 'joined') { forget() }
-        if (result.status === 'changed') {
-          setError('changed')
-          window.scrollTo(0, 0)
+      if (result.status === 'created') {
+        const url = location.origin + location.pathname + '#join=' + result.token
+        const outcome = await shareInvitation(url)
+        if (!current()) { return false }
+        setLink({ id: result.id, url, result: outcome })
+        result = await roomAction({ op: 'list', viewer: req.viewer })
+      } else if (result.status === 'joined' || result.status === 'saved' || result.status === 'changed') {
+        if (result.status === 'changed') { setError('changed') }
+        const id = result.status === 'joined' ? result.id : ('id' in req ? req.id : '')
+        if (result.status === 'joined') {
+          // Ссылка уже погашена. При обрыве восстанавливаем только чтение с проверкой прав.
+          forget()
+          setOpening(id)
+          if (req.viewer) {
+            try {
+              sessionStorage.setItem(roomKey(req.viewer), id)
+            } catch { /* Доступно в этой вкладке. */ }
+          }
         }
-        if (req.op === 'write' && req.action.type === 'share') { window.scrollTo(0, 0) }
-        const id = result.status === 'created' || result.status === 'joined' ? result.id : ('id' in req ? req.id : '')
-        result = await roomAction({ op: 'open', id })
-      }
-      if (!current()) { return false }
-      if (result.status === 'closed' || result.status === 'refresh') {
+        result = await roomAction({ op: 'open', id, viewer: req.viewer })
+      } else if (result.status === 'closed' || result.status === 'refresh') {
         if (result.status === 'refresh') { setError('refresh') }
-        result = await roomAction({ op: 'list' })
+        setRoom(undefined)
+        setManage(undefined)
+        setLink(undefined)
+        result = await roomAction({ op: 'list', viewer: req.viewer })
       }
       if (!current()) { return false }
+      if (result.status === 'list' && mode === 'resume') {
+        let prior: string | null = null
+        try {
+          prior = sessionStorage.getItem(roomKey(result.viewerId))
+        } catch { /* Восстановление необязательно. */ }
+        if (prior && result.rooms.some((item) => item.id === prior && item.paired)) {
+          setList(result)
+          result = await roomAction({ op: 'open', id: prior, viewer: result.viewerId })
+          if (!current()) { return false }
+        }
+      }
       setError((prev) => prev === 'offline' ? '' : prev)
-      if (result.status === 'login') {
+      if (
+        result.status === 'changedAccount' || ('viewerId' in result && req.viewer && req.viewer !== result.viewerId)
+      ) {
+        clear()
+        forget()
+        setError('changedAccount')
+      } else if (result.status === 'login') {
+        clear()
+        if (req.viewer) { forget() }
         setLogin(true)
-        setList(undefined)
-        setRoom(undefined)
-        setLink('')
       } else if (result.status === 'list') {
+        setOpening(undefined)
         setLogin(false)
         setList(result)
-        setRoom(undefined)
-        setLink('')
-        const key = storage + ':room:' + result.viewerId
-        try {
-          const id = resume ? sessionStorage.getItem(key) : null
-          if (id && result.rooms.some((r) => r.id === id && r.friend)) {
-            result = await roomAction({ op: 'open', id })
-            if (!current()) { return false }
-            if (result.status === 'room') { setRoom(result) }
-          } else { sessionStorage.removeItem(key) }
-        } catch { /* Список доступен без восстановления. */ }
-      } else if (result.status === 'room') {
-        if (result.paired) { setLink('') }
-        if (result.report.friend === 'live') {
+        const { rooms } = result
+        setLink((prev) => rooms.some((item) => item.id === prev?.id && !item.paired) ? prev : undefined)
+        if (mode === 'manage' && target && rooms.some((item) => item.id === target && item.paired)) {
+          setManage(target)
+        } else {
+          if (mode === 'manage') { setError('unavailable') }
+          if (!quiet) { setManage(undefined) }
+          setRoom(undefined)
           try {
-            sessionStorage.setItem(storage + ':room:' + result.viewerId, result.id)
-          } catch { /* Восстановление необязательно. */ }
+            sessionStorage.removeItem(roomKey(result.viewerId))
+          } catch { /* Список доступен без восстановления. */ }
         }
-        if (
-          (!quiet && req.op !== 'write'
-            || result.report.friend === 'live' && req.op === 'write' && req.action.type === 'friend') && window.scrollY
-        ) { window.scrollTo(0, 0) }
+      } else if (result.status === 'room' && result.paired) {
+        setOpening(undefined)
         setRoom(result)
+        setLink(undefined)
+        if (!quiet) { setManage(undefined) }
+        try {
+          sessionStorage.setItem(roomKey(result.viewerId), result.id)
+        } catch { /* Восстановление необязательно. */ }
         return saved
       } else {
-        if (result.status === 'duplicate') { forget() }
-        setError(result.status)
-        if (result.status === 'unavailable') {
-          setRoom(undefined)
-          setList(undefined)
-          setLink('')
-          if (req.op === 'join') { forget() }
-        }
+        setManage(undefined)
+        if (result.status === 'unavailable' || result.status === 'room') {
+          clear()
+          forget()
+          setError('unavailable')
+        } else { setError(result.status) }
       }
     } catch {
       if (current()) {
-        // При потере ответа не повторяем запись. Сначала заново читаем состояние.
+        // Оставляем выбор в открытом диалоге для повторного сохранения.
+        if (req.op === 'labels') { return false }
+        // После потери ответа проверяем права повторным чтением, не повторяя запись.
         setError('offline')
-        setLink('')
+        setManage(undefined)
+        setLink(undefined)
       }
     } finally {
-      if (current()) { setBusy(false) }
+      if (current()) {
+        inFlight.current = false
+        setBusy(false)
+      }
     }
     return false
-  }, [])
+  }, [forget])
 
+  const act = (req: Request) => run(req.op === 'labels' ? req : { ...req, viewer })
   useEffect(() => {
     const invalidate = () => {
       serial.current++
     }
     const showContacts = () => {
       if (location.hash === '#contacts') { history.replaceState(null, '', location.pathname + location.search) }
-      setIncoming('')
+      forget()
+      setOpening(undefined)
+      setManage(undefined)
+      setRoom(undefined)
+      setList(undefined)
+      setLink(undefined)
       void run({ op: 'list' })
     }
     // Ссылку могут открыть повторно в той же вкладке после отказа.
@@ -168,11 +217,14 @@ export function Together() {
         } catch { /* Нужна исходная ссылка. */ }
       }
       if (pending) {
+        setOpening(undefined)
+        setManage(undefined)
+        setLink(undefined)
         setList(undefined)
         setRoom(undefined)
         setIncoming(pending)
       }
-      void run({ op: 'list', token: pending }, false, !pending)
+      void run({ op: 'list', token: pending }, pending ? 'user' : 'resume')
     }
     const start = window.setTimeout(loadInvitation, 0)
     function onHashChange() {
@@ -194,49 +246,54 @@ export function Together() {
       window.clearTimeout(start)
       invalidate()
     }
-  }, [run])
+  }, [run, forget])
 
-  // Если вход изменился в соседней вкладке, нельзя подставлять прежние черты и ответы.
-  const switched = room && room.viewerId !== list?.viewerId
-  const id = switched ? undefined : room?.id
-  const revision = room?.revision
-  const viewer = room?.viewerId
+  // Проверяем принятие и отзыв в активной вкладке. Полный профиль перечитываем при возврате и раз в минуту.
   useEffect(() => {
-    if (!id || busy) { return }
-    const refresh = () => {
-      if (document.visibilityState === 'visible') { void run({ op: 'open', id }, true) }
-    }
-    // Проверяем отзыв каждые 10 секунд, баллы — при возврате и раз в минуту.
+    if (busy || (!viewer && !offline)) { return }
     let ticks = 0
-    const timer = setInterval(() => {
-      if (!live || offline || ++ticks % 6 === 0) {
-        refresh()
-        return
-      }
+    const refresh = (light = false) => {
       if (document.visibilityState === 'visible') {
-        void run({ op: 'open', id, knownRevision: revision, viewer }, true)
+        void run(
+          id
+            ? { op: 'open', id, viewer, knownRevision: light ? revision : undefined }
+            : { op: 'list', viewer, token: incoming || undefined, poll: true },
+          'poll',
+        )
       }
-    }, 10000)
-    document.addEventListener('visibilitychange', refresh)
-    window.addEventListener('pageshow', refresh)
-    window.addEventListener('online', refresh)
+    }
+    const full = () => refresh()
+    const timer = setInterval(() => refresh(live && !offline && ++ticks % 6 !== 0), 10000)
+    document.addEventListener('visibilitychange', full)
+    window.addEventListener('pageshow', full)
+    window.addEventListener('online', full)
     return () => {
       clearInterval(timer)
-      document.removeEventListener('visibilitychange', refresh)
-      window.removeEventListener('pageshow', refresh)
-      window.removeEventListener('online', refresh)
+      document.removeEventListener('visibilitychange', full)
+      window.removeEventListener('pageshow', full)
+      window.removeEventListener('online', full)
     }
-  }, [id, busy, run, live, offline, revision, viewer])
+  }, [id, viewer, busy, run, live, offline, revision, incoming])
 
-  const back = () => run({ op: 'list', token: incoming || undefined })
-  const move = async (action: Move) => {
-    if (!room || offline || switched || busy) { return false }
-    return (await run({ op: 'write', id: room.id, host: room.host, revision: room.revision, action })) === true
-  }
+  const sent = link?.url
+  useEffect(() => {
+    if (sent && !busy) { document.querySelector<HTMLElement>('.contact-sent [role="status"]')?.focus() }
+  }, [sent, busy])
+  const ready = Boolean(list && !offline)
+  useEffect(() => {
+    if (!ready) { return }
+    const heading = document.querySelector<HTMLElement>('.together h1')
+    if (heading) {
+      heading.tabIndex = -1
+      heading.focus({ preventScroll: true })
+      if (window.scrollY) { window.scrollTo(0, 0) }
+    }
+  }, [id, ready, incoming])
+
   const errors: Record<string, string> = {
     duplicate: tr(
-      'Вы уже друзья. Откройте сравнение в списке.',
-      'You are already friends. Open the comparison in your list.',
+      'Вы уже обмениваетесь профилями. Откройте контакт в списке.',
+      'You already share profiles. Open the contact in your list.',
     ),
     changed: tr(
       'Другой участник обновил сравнение. Проверьте изменения и подтвердите свой выбор ещё раз.',
@@ -246,43 +303,41 @@ export function Together() {
       'Доступ закрыт, срок истёк или ссылка уже использована. Попросите новое приглашение.',
       'Access ended or the link was already used. Ask for a new invitation.',
     ),
-    switched: tr('Аккаунт изменился. Откройте свои сравнения.', 'Your account changed. Open your comparisons.'),
+    changedAccount: tr('Аккаунт изменился. Откройте свои контакты.', 'Your account changed. Open your contacts.'),
     offline: tr(
       'Нет связи с сервером. Когда связь восстановится, мы снова проверим доступ. Не закрывайте вкладку.',
       'We lost the connection. Keep this tab open while we check your access again.',
     ),
-    refresh: tr(
-      'Профиль изменился. Откройте сравнение заново и проверьте доступные черты.',
-      'Your profile changed. Reopen the comparison to review your traits.',
-    ),
+    refresh: tr('Данные изменились. Проверьте обновлённый список.', 'Details changed. Check the updated list.'),
     limit: tr(
-      'Закройте одно из десяти активных сравнений, чтобы создать новое.',
-      'Close one of your ten active comparisons to start another.',
+      'Закройте одно из десяти активных сравнений или отзовите ссылку, чтобы создать новое приглашение.',
+      'Close a comparison or revoke a link to create another invitation. The limit is ten.',
     ),
   }
+  const contact = manage && list?.contacts.find((item) => item.roles.some((role) => role.id === manage))
+  const invitation = list?.invitation ?? null
   return (
-    <VStack align="stretch" gap="5" data-print-hide="">
-      {!room && !incoming && (login || list && !list.rooms.length) && <Hero />}
-      {(!room && (incoming || Boolean(list?.rooms.length)) || room && !profiles) && (
-        <Text asChild fontSize="3xl" fontFamily="Georgia, serif">
-          <h1>{tr('Как нам вместе', 'Better together')}</h1>
-        </Text>
-      )}
-      {(error || switched) && (
-        <Box role="alert">
-          <Text mb="2">{errors[switched ? 'switched' : error]}</Text>
+    <div data-print-hide="" className={room ? 'pair-stack' : 'pair-stack pair-hub'}>
+      {error && (
+        <div className="hz-panel pair-stack" role="alert">
+          <p className="hz-error">{errors[error]}</p>
           {offline && id
             ? (
-              <Choice disabled={busy} onClick={() => run({ op: 'open', id })}>
+              <Choice disabled={busy} onClick={() => act({ op: 'open', id })}>
                 {tr('Проверить доступ', 'Check access')}
               </Choice>
             )
-            : <Choice disabled={busy} onClick={back}>{tr('Обновить список', 'Refresh list')}</Choice>}
-        </Box>
+            : (
+              <Choice disabled={busy} onClick={() => act({ op: 'list', token: incoming || undefined })}>
+                {tr('Обновить список', 'Refresh list')}
+              </Choice>
+            )}
+        </div>
       )}
       {login && (
-        <Box>
-          <Text mb="3">
+        <div className="pair-stack contact-card">
+          <h1 className="hz-chapter">{incoming ? tr('Приглашение', 'Invitation') : tr('Контакты', 'Contacts')}</h1>
+          <p>
             {incoming
               ? tr(
                 'Вас пригласили сравнить профили. После входа вы сможете принять приглашение или отказаться.',
@@ -292,294 +347,63 @@ export function Together() {
                 'Войдите, чтобы пригласить другого человека или вернуться к сравнению.',
                 'Sign in to invite someone or return to a comparison.',
               )}
-          </Text>
-          <Choice asChild variant="solid">
-            <a href={'/sign-in?callbackURL=' + encodeURIComponent(lang === 'ru' ? '/together' : '/en/together')}>
-              {tr('Войти', 'Sign in')}
-            </a>
-          </Choice>
-        </Box>
+          </p>
+          <a
+            className="hz-button"
+            href={'/sign-in?callbackURL=' + encodeURIComponent(lang === 'ru' ? '/together' : '/en/together')}
+          >
+            {tr('Войти', 'Sign in')}
+          </a>
+        </div>
       )}
-      {busy && !list && <Text role="status">{tr('Проверяем доступ…', 'Checking access…')}</Text>}
-      {list && !room && !offline && (
-        <VStack align="stretch" gap="4">
-          {incoming
-            ? (
-              <>
-                {list.invitation
-                  ? (
-                    <>
-                      <Title>{tr('Вас пригласили', 'Invitation')} · {contexts[list.invitation.kind].label}</Title>
-                      {list.invitation.friend
-                        ? (
-                          <>
-                            <Text fontWeight="bold">
-                              {list.invitation.name || tr('Приглашение в друзья', 'Friend invitation')}
-                            </Text>
-                            <Text>{notice}</Text>
-                          </>
-                        )
-                        : (
-                          <>
-                            <Text>
-                              {tr('Сравнение доступно до', 'Available until')} {date(list.invitation.expires)}
-                            </Text>
-                            {list.invitation.workProfiles
-                              ? (
-                                <>
-                                  <Text fontWeight="bold">{list.invitation.name}</Text>
-                                  <Text>{workNotice}</Text>
-                                </>
-                              )
-                              : (
-                                <Text>
-                                  {tr(
-                                    'Прежнее приглашение. Доступ к профилям можно открыть после присоединения.',
-                                    'Earlier invitation. You can enable profile sharing after joining.',
-                                  )}
-                                </Text>
-                              )}
-                          </>
-                        )}
-                      <Wrap>
-                        <Choice
-                          variant="solid"
-                          disabled={busy}
-                          onClick={() =>
-                            run({
-                              op: 'join',
-                              token: incoming,
-                              friend: list.invitation?.friend,
-                              workProfiles: list.invitation?.workProfiles,
-                            })}
-                        >
-                          {list.invitation.friend
-                            ? tr('Добавить в друзья', 'Add friend')
-                            : list.invitation.workProfiles
-                            ? tr('Принять и сравнить профили', 'Accept and compare profiles')
-                            : tr('Принять приглашение', 'Accept invitation')}
-                        </Choice>
-                        <Choice disabled={busy} onClick={forget}>{tr('Отказаться', 'Decline')}</Choice>
-                      </Wrap>
-                    </>
-                  )
-                  : (
-                    <>
-                      <Text role="alert">{errors.unavailable}</Text>
-                      <Choice onClick={forget}>{tr('Вернуться к сравнениям', 'Back to comparisons')}</Choice>
-                    </>
-                  )}
-              </>
-            )
-            : (
-              <>
-                {list.requests.length > 0 && (
-                  <VStack align="stretch" bg="orange.subtle" borderRadius="xl" p="4" gap="2">
-                    <Title>{tr('Уведомления', 'Notifications')}</Title>
-                    {list.requests.map((request) => (
-                      <Choice
-                        key={request.id}
-                        disabled={busy}
-                        onClick={() => run({ op: 'open', id: request.id })}
-                      >
-                        {tr('Коллега предложил сравнить профили', 'A colleague requested profile sharing')} ·{' '}
-                        {request.code}
-                      </Choice>
-                    ))}
-                  </VStack>
-                )}
-                <Title>{tr('Контакты', 'Contacts')}</Title>
-                {list.contacts.length > 0
-                  ? list.contacts.map(({ name, roles }) => (
-                    <Box key={roles[0].id} bg="bg.subtle" borderRadius="xl" p="4">
-                      <Text asChild fontWeight="semibold" mb="2">
-                        <h3>
-                          <button
-                            type="button"
-                            disabled={busy}
-                            style={{ minHeight: 44, textAlign: 'left' }}
-                            onClick={() =>
-                              run({ op: 'open', id: roles[0].id })}
-                          >
-                            {name || tr('Контакт', 'Contact') + ' · ' + roles[0].code} →
-                          </button>
-                        </h3>
-                      </Text>
-                      <Wrap>
-                        {roles.map((role) => (
-                          <Choice
-                            key={role.id}
-                            disabled={busy}
-                            onClick={() => run({ op: 'open', id: role.id })}
-                          >
-                            {role.kind === 'friends'
-                              ? tr('Друг', 'Friend')
-                              : role.kind === 'work'
-                              ? tr('Коллега', 'Colleague')
-                              : contexts[role.kind].label}
-                            {roles.filter((item) =>
-                                item.kind === role.kind
-                              ).length > 1
-                              ? ' · ' + role.code
-                              : ''}
-                          </Choice>
-                        ))}
-                      </Wrap>
-                    </Box>
-                  ))
-                  : (
-                    <Text color="fg.muted">
-                      {tr(
-                        'Здесь появятся люди, с которыми у вас есть принятое сравнение.',
-                        'People appear here once a comparison invitation has been accepted.',
-                      )}
-                    </Text>
-                  )}
-                {invitations.length > 0 && (
-                  <>
-                    <Title>{tr('Ожидают ответа', 'Awaiting a response')}</Title>
-                    {invitations.map((item) => (
-                      <Choice
-                        key={item.id}
-                        disabled={busy}
-                        onClick={() => run({ op: 'open', id: item.id })}
-                      >
-                        {contexts[item.kind].label} · {item.code} · {tr('до', 'until')} {date(item.expires)}
-                      </Choice>
-                    ))}
-                  </>
-                )}
-                <Title>{tr('Ваши отношения', 'Your relationship')}</Title>
-                <ContextPicker kind={kind} choose={setKind} />
-                <Text color="fg.muted" fontSize="sm">{kind === 'work' ? workNotice : notice}</Text>
-                <Box>
-                  <Choice
-                    variant="solid"
-                    disabled={busy}
-                    onClick={() =>
-                      run({
-                        op: 'create',
-                        kind,
-                        friend: kind === 'work' ? undefined : true,
-                        workProfiles: kind === 'work' ? true : undefined,
-                      })}
-                  >
-                    {kind === 'work'
-                      ? tr('Создать приглашение', 'Create invitation')
-                      : tr('Пригласить в друзья', 'Invite a friend')}
-                  </Choice>
-                </Box>
-              </>
-            )}
-        </VStack>
+      {busy && !manage && (
+        <p className={list ? 'contact-progress' : undefined} role="status" aria-busy="true">
+          {tr('Проверяем доступ…', 'Checking access…')}
+        </p>
       )}
-      {room && list && !switched && (
-        <VStack
-          display={offline ? 'none' : undefined}
-          key={[room.id, room.host, room.report.generation, live].join(':')}
-          align="stretch"
-          gap="5"
-        >
-          <Wrap align="center" justify="space-between">
-            <Choice disabled={busy} onClick={back}>{tr('Все контакты', 'All contacts')}</Choice>
-            {!live && (
-              <Text fontSize="sm" color="fg.muted">
-                {!profiles && <>{contexts[room.report.kind].label} ·</>}
-                {tr('До', 'Until')} {date(room.expires)}
-              </Text>
-            )}
-          </Wrap>
-          {room.paired && !live && room.report.kind !== 'work' && (
-            <Box bg="bg.subtle" p="4" borderRadius="xl">
-              <Title>{tr('Сравнить текущие профили', 'Compare current profiles')}</Title>
-              <Text my="2">{notice}</Text>
-              {room.report.friend === (room.host ? 'a' : 'b')
-                ? <Text>{tr('Запрос отправлен', 'Request sent')}</Text>
-                : (
-                  <Choice
-                    disabled={busy}
-                    variant="solid"
-                    onClick={() => move({ type: 'friend' })}
-                  >
-                    {tr('Добавить в друзья', 'Add friend')}
-                  </Choice>
-                )}
-            </Box>
-          )}
-          {!room.paired
-            ? (
-              <>
-                <Title>{tr('Отправьте ссылку лично', 'Send the link privately')}</Title>
-                <Text>
-                  {room.report.friend || room.report.workProfiles
-                    ? tr(
-                      'Первый, кто примет приглашение, получит доступ к вашим результатам. Отправьте ссылку только этому человеку.',
-                      'The first person to accept will see your results. Send the link only to the intended friend.',
-                    )
-                    : tr('Ссылка действует для одного человека.', 'This link is for one person.')}
-                </Text>
-                {link
-                  ? (
-                    <Box>
-                      <Text userSelect="all" mb="3">{link}</Text>
-                      <CopyChoice value={link} />
-                    </Box>
-                  )
-                  : (
-                    <Choice
-                      disabled={busy}
-                      onClick={() => run({ op: 'replace', id: room.id })}
-                    >
-                      {tr('Заменить прежнюю ссылку новой', 'Replace the previous link')}
-                    </Choice>
-                  )}
-              </>
-            )
-            : !offline && (
-              <>
-                {profiles && (
-                  <SharedReport
-                    {...profiles}
-                    name={room.name || tr('Собеседник', 'Other person')}
-                    host={room.host}
-                    kind={room.report.kind}
-                  />
-                )}
-                {room.paired && room.report.kind === 'work' && !offline && (
-                  <WorkProfiles
-                    room={room}
-                    busy={busy}
-                    move={move}
-                    openFriend={() => {
-                      if (room.friendshipId) { void run({ op: 'open', id: room.friendshipId }) }
-                    }}
-                  />
-                )}
-
-                <PreviousExchange room={room} move={move} busy={busy} />
-              </>
-            )}
-          <details style={{ marginTop: 24 }}>
-            <summary>
-              {live
-                ? tr('Удалить из друзей', 'Remove friend')
-                : tr('Завершить обмен и удалить данные', 'End sharing and delete data')}
-            </summary>
-            <Text my="3">
-              {tr(
-                'Оба потеряют доступ к этому сравнению и его истории. Исходные профили сохранятся. Снимки экрана отозвать нельзя.',
-                'Both of you will lose this comparison and its history. Original profiles stay intact. Screenshots cannot be recalled.',
-              )}
-            </Text>
-            <Choice colorPalette="red" disabled={busy} onClick={() => run({ op: 'close', id: room.id })}>
-              {tr('Удалить для обоих', 'Delete for both')}
-            </Choice>
-          </details>
-        </VStack>
+      {list && !room && !opening && !offline && (incoming
+        ? (
+          <Invitation
+            invitation={invitation}
+            busy={busy}
+            decline={forget}
+            accept={() =>
+              act({
+                op: 'join',
+                token: incoming,
+                friend: invitation?.friend,
+                workProfiles: invitation?.workProfiles,
+                temporary: invitation?.temporary,
+              })}
+          />
+        )
+        : <Contacts key={list.viewerId} list={list} busy={busy} run={act} manage={setManage} link={link} />)}
+      {room && list && (
+        <ContactRoom
+          key={[room.viewerId, room.id, room.host, room.report.generation, live].join(':')}
+          room={room}
+          busy={busy}
+          run={act}
+          offline={offline}
+          manage={() => run({ op: 'list', viewer }, 'manage', room.id)}
+        />
       )}
-      <Box color="brand.fg" textDecoration="underline">
-        <Link href="/profile">{tr('Мой профиль', 'My profile')}</Link>
-      </Box>
-    </VStack>
+      {contact && list && (
+        <ManageContact
+          key={contact.contactKey}
+          viewer={list.viewerId}
+          contact={contact}
+          busy={busy}
+          run={act}
+          close={() => setManage(undefined)}
+          current={id}
+        />
+      )}
+      {room && !offline && (
+        <div>
+          <Link href="/profile" className="hz-link">{tr('Мой профиль', 'My profile')}</Link>
+        </div>
+      )}
+    </div>
   )
 }

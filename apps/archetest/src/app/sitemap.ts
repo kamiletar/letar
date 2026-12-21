@@ -30,8 +30,6 @@ export default function sitemap(): MetadataRoute.Sitemap {
     return []
   }
 
-  const lastModified = new Date()
-
   return PUBLIC_PATHS.flatMap(({ path, priority }) => {
     const paths = getPublicPagePaths(path)
     const ru = new URL(paths.ru, baseUrl)
@@ -39,7 +37,6 @@ export default function sitemap(): MetadataRoute.Sitemap {
     const languages = { ru: path === '/' ? ru.origin : ru.href, en: new URL(paths.en, baseUrl).href }
     return (['ru', 'en'] as const).map((locale) => ({
       url: languages[locale],
-      lastModified,
       changeFrequency: 'monthly' as const,
       priority: locale === 'ru' ? priority : priority * 0.9,
       alternates: { languages },

@@ -7,8 +7,8 @@ export type Copy = [string, string]
 export const scenes: Record<Kind, Record<Theme, Copy>> = {
   couple: {
     contact: [
-      'После ссоры назначьте короткий обмен сообщениями. Если говорить пока трудно, достаточно написать «Я здесь. Давай продолжим завтра».',
-      'After a disagreement set a time to text. If talking still feels hard, try “I’m here. Let’s pick this up tomorrow.”',
+      'Если оба готовы вернуться к разговору, договоритесь об одном сообщении. «Я напишу завтра к семи». При просьбе не писать оставьте инициативу попросившему.',
+      'If you both want to talk again, agree to start with one message. “I’ll text by seven tomorrow.” If they asked not to be messaged, let them reach out.',
     ],
     space: [
       'Перед выходными выделите время вдвоём и время наедине. Скажите, когда снова встретитесь.',
@@ -67,8 +67,8 @@ export const scenes: Record<Kind, Record<Theme, Copy>> = {
       'Leave the choice with the person receiving help. “I can drive you or arrange delivery. Which works better?”',
     ],
     contact: [
-      'После неловкого звонка попробуйте короткое сообщение. «Я хочу продолжить, когда обоим будет удобно».',
-      'After an awkward call try a short text. “I’d like to continue when it works for us both.”',
+      'Если родственник открыт к общению после неловкого звонка, можно написать «Я хочу продолжить, когда обоим будет удобно». При просьбе не писать оставьте инициативу ему.',
+      'If your relative is open to talking after an awkward call, try “I’d like to continue when it works for us both.” If they asked not to be messaged, let them reach out.',
     ],
     trust: [
       'Прежде чем сообщить семейную новость другим родственникам, уточните, чем можно поделиться.',
@@ -85,8 +85,8 @@ export const scenes: Record<Kind, Record<Theme, Copy>> = {
   },
   friends: {
     contact: [
-      'После долгой паузы начните с простого приглашения. «Вспомнил нашу прогулку. Повторим в субботу?»',
-      'After a quiet spell try a simple invitation. “I was thinking about our walk. Another one on Saturday?”',
+      'Если приглашение уместно после паузы, начните просто. «Как насчёт ещё одной прогулки в субботу?» При просьбе не писать дождитесь инициативы друга.',
+      'If an invitation is welcome after a quiet spell, keep it simple. “How about another walk on Saturday?” If your friend asked for no messages, let them reach out.',
     ],
     trust: [
       'Если друг поделился личным, уточните, что должно остаться между вами, прежде чем обсуждать это в компании.',
@@ -131,8 +131,8 @@ export const scenes: Record<Kind, Record<Theme, Copy>> = {
       'Set a limit for shared purchases and choose where to record expenses.',
     ],
     contact: [
-      'Если спор о домашних делах затянулся, вернитесь к одному пункту после ужина и попробуйте решение на неделю.',
-      'If chores become a long argument, revisit one item after dinner and try a solution for a week.',
+      'Если спор о домашних делах затянулся, сделайте паузу. Если оба готовы, вернитесь к одному пункту после ужина.',
+      'If a disagreement over chores drags on, take a break. If you’re both ready, revisit one task after dinner.',
     ],
   },
 }
@@ -262,8 +262,8 @@ export const pitfalls: Record<Kind, Record<Theme, Copy>> = {
 // Если первая договорённость сорвалась, у пары остаётся понятный следующий шаг.
 export const recovery: Record<Theme, Copy> = {
   contact: [
-    'Если оба молчат, в согласованное время каждый отправляет один знак. «+» — можно писать, «⏸» — нужна пауза. Если ответа нет, оставьте человеку время.',
-    'If both stay silent, each sends one sign at the agreed time. “+” means texting is fine, “⏸” means more time. Allow space if there is no reply.',
+    'Кто обещал написать, выходит на связь в согласованное время или сообщает о переносе. Если ответа нет, дайте другому время. Просьба не писать отменяет прежнюю договорённость.',
+    'Whoever promised to reach out checks in at the agreed time or says they need longer. If there’s no reply, give the other person time. A request for no messages overrides the earlier plan.',
   ],
   pace: [
     'Если не успеваете, откажитесь от части задачи и назовите новый срок для самого важного.',
@@ -295,12 +295,12 @@ export const pauseScenes: Record<Kind, { title: Copy; quiet: Copy; direct: Copy;
       'One of you may replay the disagreement while the other waits for a sign. The longer the pause, the harder it can be to speak. Pressing for an answer can increase the tension.',
     ],
     quiet: [
-      'Если прошло уже несколько дней, начните с одной строки. «Я всё это время думал о нас. Мне трудно начать, но я хочу поговорить».',
-      'Even after days, try one line. “I’ve been thinking about us. It’s hard to start, but I want to talk.”',
+      'Если готовы продолжить и собеседник открыт к контакту, начните с одной строки. «Мне трудно начать, но я хочу поговорить».',
+      'If you’re ready to continue and the other person is open to contact, start with one line. “It’s hard to start, but I want to talk.”',
     ],
     direct: [
-      'Заранее договоритесь, что вы напишете первым после паузы. «Я рядом. Можно ответить одним словом, если пока трудно говорить».',
-      'Agree beforehand that you will reach out after the pause. “I’m here. One word is fine if talking is hard.”',
+      'Если оба готовы к сверке, договоритесь, кто напишет первым. Если прозвучало «Не пиши, я выйду на связь», оставьте первый шаг тому, кто попросил.',
+      'If you both want to check in, agree on who will reach out. If you hear “Don’t message me, I’ll reach out,” let that person make the first move.',
     ],
   },
   work: {
@@ -329,8 +329,8 @@ export const pauseScenes: Record<Kind, { title: Copy; quiet: Copy; direct: Copy;
       'Switch to a private message. “I’d like to explain what hurt when it’s just us.”',
     ],
     direct: [
-      'Напишите наедине. «Кажется, шутка задела. Я готов выслушать, когда захочешь».',
-      'Reach out privately. “That joke may have hurt. I’m ready to listen whenever you want.”',
+      'Если друг открыт к общению, предложите поговорить наедине. «Если захочешь вернуться к той шутке, я выслушаю». При просьбе не писать дождитесь его сообщения.',
+      'If your friend is open to contact, offer to talk privately. “If you want to come back to that joke, I’ll listen.” If they asked for no messages, wait for them to reach out.',
     ],
   },
   family: {

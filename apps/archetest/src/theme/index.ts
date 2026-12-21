@@ -7,7 +7,7 @@ import { colors } from './tokens'
 /**
  * Конфигурация темы для archetest
  *
- * Палитра: фиолетовый (brand) + бирюзовый (accent)
+ * «Горизонт» — закатный свет (brand) и бирюза (accent)
  * Тема психологического тестирования
  */
 const archetestConfig = defineConfig({

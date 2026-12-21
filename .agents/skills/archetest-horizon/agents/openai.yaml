@@ -1,0 +1,6 @@
+interface:
+  display_name: "Архетест · Горизонт"
+  short_description: "Бренд, интерфейс и графика Архетеста"
+  default_prompt: "Примени $archetest-horizon к задаче Архетеста и проверь результат по брендбуку."
+policy:
+  allow_implicit_invocation: true

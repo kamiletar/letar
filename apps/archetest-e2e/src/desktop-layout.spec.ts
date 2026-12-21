@@ -22,11 +22,26 @@ async function unobstructed(target: Locator) {
   ).toBe(true)
 }
 
-async function checkReport(page: Page, width: number, locale: 'ru' | 'en') {
+async function checkChartSwitch(page: Page, locale: 'ru' | 'en') {
   const charts = page.locator('[data-report-charts]')
   await expect(charts).toBeVisible()
-  await expect(charts.locator('#quiz-result-radar .recharts-wrapper')).toHaveCount(1)
-  await expect(charts.locator('#report-hexagram + div svg[role="img"]')).toHaveCount(1)
+  const radar = charts.locator('#quiz-result-radar')
+  const triads = charts.getByRole('button', { name: locale === 'ru' ? 'Триады' : 'Triads', exact: true })
+  await expect(radar.locator('.recharts-wrapper')).toHaveCount(1)
+  await expect(radar.locator('[data-radar-scale][role="button"]')).toHaveCount(27)
+  await triads.click()
+  await expect(triads).toHaveAttribute('aria-pressed', 'true')
+  await expect(radar).toBeHidden()
+  await expect(charts.locator('#report-hexagram + div svg[role="img"]')).toBeVisible()
+  await fitsScreen(page)
+  await charts.getByRole('button', { name: locale === 'ru' ? 'Радар' : 'Radar', exact: true }).click()
+  await expect(radar).toBeVisible()
+  await expect(charts.locator('#report-hexagram')).toBeHidden()
+}
+
+async function checkReport(page: Page, width: number, locale: 'ru' | 'en') {
+  await checkChartSwitch(page, locale)
+  const charts = page.locator('[data-report-charts]')
   const firstScale = page.locator('[data-profile-scale]').first()
   await expect(firstScale).toBeVisible()
   const [chartsRect, scaleRect] = await Promise.all([charts.boundingBox(), firstScale.boundingBox()])
@@ -53,6 +68,55 @@ async function checkReport(page: Page, width: number, locale: 'ru' | 'en') {
   }
 }
 
+for (const locale of ['ru', 'en'] as const) {
+  test(`AT-206 ${locale}: ссылка открывает скрытый радар примера и возвращает фокус`, async ({ page, baseURL }) => {
+    test.skip(!isLocalReportUrl(baseURL), 'Проверка использует только локальный сервер')
+    await page.setViewportSize({ width: 390, height: 820 })
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await page.goto('/' + locale + '/example')
+    await page.getByRole('button', { name: locale === 'ru' ? 'Только необходимые' : 'Necessary only', exact: true })
+      .click()
+    const radar = page.locator('#quiz-result-radar')
+    await checkChartSwitch(page, locale)
+    for (const link of [page.locator('.hz-panorama a[href="#quiz-result-radar"]'), page.locator('.result-axis-link')]) {
+      await page.locator('[data-report-charts] button[aria-controls="report-hexagram"]').click()
+      await expect(radar).toBeHidden()
+      await link.click()
+      await expect(radar).toBeFocused()
+      await expect(radar).toBeInViewport()
+      await expect(page).toHaveURL(/#quiz-result-radar$/)
+    }
+    await page.setViewportSize({ width: 768, height: 950 })
+    const selected = radar.locator('[data-radar-scale][tabindex="0"]')
+    await selected.focus()
+    for (const code of ['INA', 'HYI', 'ASD']) {
+      await page.keyboard.press('ArrowRight')
+      await expect(selected).toHaveAttribute('data-radar-scale', code)
+      await expect(selected).toBeFocused()
+      await expect(radar.locator('#result-scale')).toHaveValue(code)
+    }
+    await expect.poll(() =>
+      radar.locator('text[data-radar-scale]').evaluateAll((labels) =>
+        labels.filter((label) => {
+          const chart = label.closest('svg')!.getBoundingClientRect()
+          const rect = label.getBoundingClientRect()
+          return rect.left < chart.left || rect.right > chart.right
+        }).map((label) => label.getAttribute('data-radar-scale'))
+      )
+    ).toEqual([])
+    await fitsScreen(page)
+    await page.setViewportSize({ width: 320, height: 820 })
+    await page.evaluate(() => {
+      document.documentElement.style.fontSize = '200%'
+    })
+    await radar.locator('#result-scale').selectOption('OBC')
+    await fitsScreen(page)
+    await page.locator('[data-report-charts] button[aria-controls="report-hexagram"]').click()
+    await expect(radar).toBeHidden()
+    await fitsScreen(page)
+  })
+}
+
 for (const [index, [width, height]] of viewports.entries()) {
   for (const locale of ['ru', 'en'] as const) {
     const originPath = '/' + locale
@@ -71,6 +135,8 @@ for (const [index, [width, height]] of viewports.entries()) {
         await expect(home.getByRole('heading', { level: 1 })).toBeVisible()
         await expect(page.locator('html')).toHaveAttribute('lang', locale)
         await expect(page.locator('html')).toHaveClass(new RegExp(`\\b${colorScheme}\\b`))
+        await page.getByRole('button', { name: locale === 'ru' ? 'Только необходимые' : 'Necessary only', exact: true })
+          .click()
         await fitsScreen(page)
         await unobstructed(home.locator('a[href$="/test"]'))
 

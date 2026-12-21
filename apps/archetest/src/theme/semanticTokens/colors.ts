@@ -1,15 +1,6 @@
 import { defineSemanticTokens } from '@chakra-ui/react'
 
-/**
- * Семантические цветовые токены для archetest
- *
- * Все токены имеют _light и _dark варианты.
- *
- * Тёмная шкала поверхностей идёт на шаг темнее, чем «зеркало» светлой: карточка
- * `bg.subtle` — gray.800 над фоном gray.900. Раньше было gray.700, и приглушённый
- * текст на карточках проваливал WCAG AA (fg.subtle на bg.subtle — 2.2:1, «Ловушка»
- * в карточке черты почти не читалась). Аудит дизайна 2026-09-24.
- */
+/** Резервная палитра Chakra вне области data-horizon, например в независимом портале. */
 export const semanticColors = defineSemanticTokens.colors({
   bg: {
     DEFAULT: {
@@ -42,8 +33,6 @@ export const semanticColors = defineSemanticTokens.colors({
     muted: {
       value: { _light: '{colors.gray.600}', _dark: '{colors.gray.400}' },
     },
-    // В тёмной теме gray.500 давал 3.7:1 на фоне и 3.1:1 на карточке — ниже AA для мелкого
-    // текста (дисклеймеры, подписи). gray.400 — 6.9:1 и 5.8:1 соответственно
     subtle: {
       value: { _light: '{colors.gray.500}', _dark: '{colors.gray.400}' },
     },
@@ -69,7 +58,7 @@ export const semanticColors = defineSemanticTokens.colors({
 
   brand: {
     solid: {
-      value: { _light: '{colors.brand.500}', _dark: '{colors.brand.400}' },
+      value: { _light: '{colors.brand.700}', _dark: '{colors.brand.300}' },
     },
     contrast: {
       value: { _light: 'white', _dark: '{colors.gray.900}' },
@@ -87,7 +76,7 @@ export const semanticColors = defineSemanticTokens.colors({
       value: { _light: '{colors.brand.300}', _dark: '{colors.brand.600}' },
     },
     focusRing: {
-      value: { _light: '{colors.brand.500}', _dark: '{colors.brand.400}' },
+      value: { _light: '{colors.brand.700}', _dark: '{colors.brand.300}' },
     },
     border: {
       value: { _light: '{colors.brand.200}', _dark: '{colors.brand.700}' },
@@ -96,7 +85,7 @@ export const semanticColors = defineSemanticTokens.colors({
 
   accent: {
     solid: {
-      value: { _light: '{colors.accent.600}', _dark: '{colors.accent.400}' },
+      value: { _light: '{colors.accent.700}', _dark: '{colors.accent.300}' },
     },
     contrast: {
       value: { _light: 'white', _dark: '{colors.gray.900}' },
@@ -114,7 +103,7 @@ export const semanticColors = defineSemanticTokens.colors({
       value: { _light: '{colors.accent.300}', _dark: '{colors.accent.600}' },
     },
     focusRing: {
-      value: { _light: '{colors.accent.600}', _dark: '{colors.accent.400}' },
+      value: { _light: '{colors.accent.700}', _dark: '{colors.accent.300}' },
     },
     border: {
       value: { _light: '{colors.accent.200}', _dark: '{colors.accent.700}' },

@@ -30,7 +30,7 @@ export function QuizProgressBar(
   return (
     <Box w="100%">
       <HStack justify="space-between" mb={2} wrap="wrap">
-        <Text id={positionId} fontSize="sm" color="fg.muted" data-testid="quiz-question-number">
+        <Text id={positionId} className="hz-kicker" data-testid="quiz-question-number">
           {t('progress', { current: current + 1, total })}
         </Text>
         <Text fontSize="sm" color="fg.muted">
@@ -42,21 +42,21 @@ export function QuizProgressBar(
         size="sm"
         colorPalette="brand"
       >
-        <Progress.Track aria-label={tp('portion')}>
-          <Progress.Range />
+        <Progress.Track bg="var(--hz-panel)" borderRadius="full" aria-label={tp('portion')}>
+          <Progress.Range bg="var(--hz-action)" borderRadius="full" />
         </Progress.Track>
       </Progress.Root>
 
       {/* Глобальный прогресс */}
       {globalProgress && (
-        <HStack justify="space-between" mt={2}>
-          <Text fontSize="xs" color="fg.subtle">
+        <HStack justify="space-between" mt={2} wrap="wrap">
+          <Text fontSize="xs" color="var(--hz-muted)">
             {tp('total', {
               totalAnswered: globalProgress.totalAnswered,
               totalQuestions: globalProgress.totalQuestions,
             })}
           </Text>
-          <Text fontSize="xs" color="brand.fg" fontWeight="bold">
+          <Text fontSize="xs" color="var(--hz-self)" fontWeight="bold">
             {globalPercent}%
           </Text>
         </HStack>

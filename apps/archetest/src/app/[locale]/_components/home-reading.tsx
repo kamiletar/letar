@@ -1,6 +1,6 @@
 import { Link } from '@/i18n/navigation'
-import { Box, Heading, HStack, Text, VStack } from '@chakra-ui/react'
 import { useTranslations } from 'next-intl'
+import styles from './entry.module.css'
 
 export function HomeReading() {
   const t = useTranslations('home')
@@ -8,26 +8,16 @@ export function HomeReading() {
   const profile = useTranslations('profileSections')
 
   return (
-    <VStack asChild align="start" gap="4">
-      <section>
-        <Heading asChild fontSize={{ base: '3xl', md: '4xl' }} lineHeight="1.15" letterSpacing="tight">
-          <h2>{t('report')}</h2>
-        </Heading>
-        <Text fontSize={{ md: 'lg' }}>{t('result')}</Text>
-        <Text fontSize={{ md: 'lg' }}>{t('use')}</Text>
-        <Heading asChild size="lg">
-          <h2>{t('readingTitle')}</h2>
-        </Heading>
-        <Text color="fg.muted">{t('reading', { noData: profile('noData') })}</Text>
-        <HStack flexWrap="wrap" columnGap="5" rowGap="0">
-          <Box asChild minH="44px" display="inline-flex" alignItems="center" textDecoration="underline">
-            <Link href="/methodology">{methodology('title')}</Link>
-          </Box>
-          <Box asChild minH="44px" display="inline-flex" alignItems="center" textDecoration="underline">
-            <Link href="/for-professionals">{methodology('professional')}</Link>
-          </Box>
-        </HStack>
-      </section>
-    </VStack>
+    <section className={styles.column}>
+      <h2 className="hz-chapter">{t('report')}</h2>
+      <p className="hz-copy">{t('result')}</p>
+      <p className="hz-copy">{t('use')}</p>
+      <h2 className="hz-title">{t('readingTitle')}</h2>
+      <p className="hz-note">{t('reading', { noData: profile('noData') })}</p>
+      <div className={`hz-row ${styles.links}`}>
+        <Link className="hz-link" href="/methodology">{methodology('title')}</Link>
+        <Link className="hz-link" href="/for-professionals">{methodology('professional')}</Link>
+      </div>
+    </section>
   )
 }

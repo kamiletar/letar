@@ -31,9 +31,9 @@ export function QuizPortionReview(
       <Portal>
         <Dialog.Backdrop />
         <Dialog.Positioner pb="calc(var(--letar-cookie-banner-height, 0px) + 2rem)">
-          <Dialog.Content>
+          <Dialog.Content data-horizon="auto">
             <Dialog.Header>
-              <Dialog.Title>{t(confirmDiscard ? 'discardTitle' : 'title')}</Dialog.Title>
+              <Dialog.Title className="hz-title">{t(confirmDiscard ? 'discardTitle' : 'title')}</Dialog.Title>
             </Dialog.Header>
             <Dialog.Body>
               {confirmDiscard
@@ -46,19 +46,40 @@ export function QuizPortionReview(
                 )}
             </Dialog.Body>
             <Dialog.Footer flexWrap="wrap">
-              <Button variant="ghost" onClick={confirmDiscard ? () => setConfirmDiscard(false) : onCancel}>
+              <button
+                type="button"
+                className="hz-link"
+                onClick={confirmDiscard
+                  ? () => setConfirmDiscard(false)
+                  : onCancel}
+              >
                 {t('cancel')}
-              </Button>
+              </button>
               {confirmDiscard
-                ? <Button colorPalette="red" onClick={onDiscard}>{t('discard')}</Button>
+                ? (
+                  <Button
+                    colorPalette="red"
+                    h="auto"
+                    minH="var(--hz-target)"
+                    whiteSpace="normal"
+                    py="2"
+                    onClick={onDiscard}
+                  >
+                    {t('discard')}
+                  </Button>
+                )
                 : (
                   <>
-                    <Button variant="outline" onClick={onReturn}>
+                    <button type="button" className="hz-chip" onClick={onReturn}>
                       {t(answered > 0 ? 'returnUnresolved' : 'returnFirst')}
-                    </Button>
+                    </button>
                     {answered > 0
-                      ? <Button colorPalette="brand" onClick={onFinish}>{t('finish')}</Button>
-                      : <Button variant="outline" onClick={() => setConfirmDiscard(true)}>{t('exit')}</Button>}
+                      ? <button type="button" className="hz-button" onClick={onFinish}>{t('finish')}</button>
+                      : (
+                        <button type="button" className="hz-chip" onClick={() => setConfirmDiscard(true)}>
+                          {t('exit')}
+                        </button>
+                      )}
                   </>
                 )}
             </Dialog.Footer>

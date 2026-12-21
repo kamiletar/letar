@@ -1,4 +1,5 @@
 'use client'
+import { horizonInk } from '@/theme/horizon/graphics'
 import { Box, Button, Grid, Text, VStack } from '@chakra-ui/react'
 import { useTranslations } from 'next-intl'
 import { useCallback, useState } from 'react'
@@ -26,37 +27,37 @@ function paint(
   words: string[],
   motto: string,
 ) {
-  ctx.fillStyle = '#faf5eb'
+  ctx.fillStyle = horizonInk.paper
   ctx.fillRect(0, 0, 1000, 1200)
   ctx.save()
   ctx.translate(500, 227)
   ctx.lineWidth = 2
   for (let i = 0; i < 24; i++) {
     ctx.rotate(Math.PI / 12)
-    ctx.strokeStyle = i % 2 ? '#cea272' : '#71948c'
+    ctx.strokeStyle = i % 2 ? horizonInk.star : horizonInk.orbit
     ctx.beginPath()
     ctx.ellipse(0, -105, 36, 78, 0, 0, Math.PI * 2)
     ctx.stroke()
   }
-  ctx.fillStyle = '#443563'
+  ctx.fillStyle = horizonInk.ink
   ctx.beginPath()
   ctx.arc(0, 0, 102, 0, Math.PI * 2)
   ctx.fill()
-  ctx.strokeStyle = '#fff0c8'
+  ctx.strokeStyle = horizonInk.paper
   ctx.lineWidth = 6
   ctx.lineCap = 'round'
   ctx.lineJoin = 'round'
   ctx.stroke(new Path2D(symbols[code]))
   ctx.restore()
   ctx.textAlign = 'center'
-  ctx.fillStyle = '#443563'
-  ctx.font = '64px Georgia, serif'
+  ctx.fillStyle = horizonInk.ink
+  ctx.font = '600 66px "Horizon Cormorant", Georgia, serif'
   ctx.fillText(title, 500, 510, 900)
-  ctx.fillStyle = '#25655b'
-  ctx.font = 'bold 44px Arial, sans-serif'
+  ctx.fillStyle = horizonInk.self
+  ctx.font = 'bold 44px "Horizon Inter", Arial, sans-serif'
   words.forEach((word, i) => ctx.fillText(word, 500, (motto ? 712 : 785) + 76 * (i - (words.length - 1) / 2), 900))
-  ctx.font = 'italic 43px Georgia, serif'
-  ctx.fillStyle = '#443563'
+  ctx.font = 'italic 500 45px "Horizon Cormorant", Georgia, serif'
+  ctx.fillStyle = horizonInk.ink
   if (motto) {
     const lines = ['']
     for (const word of motto.split(' ')) {
@@ -66,10 +67,10 @@ function paint(
     }
     lines.forEach((line, i) => ctx.fillText(line, 500, words.length ? 928 + i * 56 : 755 + i * 56, 900))
   }
-  ctx.fillStyle = '#ae804d'
+  ctx.fillStyle = horizonInk.action
   ctx.fillRect(452, 1090, 96, 3)
-  ctx.font = 'bold 27px Arial, sans-serif'
-  ctx.fillStyle = '#443563'
+  ctx.font = 'bold 27px "Horizon Inter", Arial, sans-serif'
+  ctx.fillStyle = horizonInk.ink
   ctx.fillText('ARCHETEST', 500, 1150)
 }
 

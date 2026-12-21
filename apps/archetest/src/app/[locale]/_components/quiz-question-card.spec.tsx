@@ -94,7 +94,8 @@ describe('Карточка вопроса', () => {
     }
 
     const { rerender } = render(view(1))
-    expect(screen.getByRole('heading', { name: 'Сценарий 1' })).toHaveFocus()
+    expect(screen.getByRole('heading', { level: 1, name: 'Сценарий 1' })).toHaveFocus()
+    expect(screen.getByRole('group', { name: 'Сценарий 1' })).toContainElement(screen.getByTestId('quiz-option'))
     const option = screen.getByRole('button', { name: 'Вариант' })
     option.focus()
     rerender(view(1, 0))

@@ -10,6 +10,8 @@ export default defineConfig({
   test: {
     name: 'archetest',
     environment: 'jsdom',
+    // Vite разрешает импорт next/server без расширения внутри next-intl/middleware.
+    server: { deps: { inline: ['next-intl'] } },
     globals: true,
     setupFiles: ['./vitest.setup.tsx'],
     include: ['src/**/*.{test,spec}.{ts,tsx}'],
@@ -28,8 +30,10 @@ export default defineConfig({
   },
   resolve: {
     alias: [
+      { find: '@letar/seo', replacement: resolve(import.meta.dirname, '../../libs/seo/src/index.ts') },
       { find: '@letar/analytics', replacement: resolve(import.meta.dirname, '../../libs/analytics/src/index.ts') },
       { find: '@letar/ui/use-analytics-consent', replacement: resolve(import.meta.dirname, '../../libs/ui/src/lib/use-analytics-consent.ts') },
+      { find: '@letar/ui/consent-types', replacement: resolve(import.meta.dirname, '../../libs/ui/src/lib/consent-types.ts') },
       { find: '@', replacement: resolve(import.meta.dirname, './src') },
       {
         find: /^server-only$/,

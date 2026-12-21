@@ -10,7 +10,6 @@ import { formatArchetypeName, PERSONALITY_TYPES } from '../_data/personality-typ
 import { getLeadingCharacterTraits, getProfileScale } from '../_lib/profile-sections'
 import { Hero as TogetherHero } from '../together/ui'
 import { ProfileDetails } from './profile-details'
-import { ReportCharts } from './report-charts'
 import { ReportPrintControls } from './report-print-controls'
 import { ReportReadingLayout } from './report-reading-layout'
 import { TraitReview } from './trait-review'
@@ -54,57 +53,57 @@ export function CumulativeProfile(
   })
 
   return (
-    <VStack gap={8} w="full">
-      {cumulative && (
-        <Box w="full" maxW="5xl" borderRadius="2xl" borderWidth="1px" bg="bg.surface" p={{ base: 4, md: 8 }}>
-          <TraitReview
-            {...traits}
-            evidence={progress.evidence}
-            confidence={cumulative.confidence}
-            userId={userId}
-            cumulative
-          />
-        </Box>
-      )}
-      {children}
-      <TogetherHero compact />
-      <ProfileHistoryLink />
-      <ReportReadingLayout summaryId="profile-summary" hasDetails={!!cumulative} hasPractices={hasPractices}>
-        <ReportCharts
-          radar={{
+    <>
+      <TraitReview
+        {...traits}
+        instruction={{ source: 'cumulative', methodology: progress.reportMethodology }}
+        evidence={progress.evidence}
+        confidence={cumulative?.confidence}
+        userId={userId}
+        charts={{
+          radar: {
             data: chartData,
             title: t('cumulativeProfile'),
-            color: 'green.500',
+            color: 'var(--hz-self)',
             confidence: cumulative?.confidence,
             showCoverage: true,
-          }}
-          scores={cumulative?.normalized}
-          relevantCounts={cumulative?.relevantCounts}
-        />
-        {cumulative && (
-          <ProfileDetails
-            scores={cumulative.normalized}
-            confidence={cumulative.confidence}
-            relevantCounts={cumulative.relevantCounts}
-            userId={userId}
-          />
-        )}
-        {cumulative && (
-          <>
-            <Text fontSize="xs" color="fg.muted" maxW="lg">{t('fadedCodes')}</Text>
-            <Box id="report-export" tabIndex={-1} scrollMarginTop="6rem">
-              <ReportPrintControls
-                id={REPORT_ID}
-                source="cumulative"
-                methodology={progress.reportMethodology}
-                scores={cumulative.normalized}
-                confidence={cumulative.confidence}
-                relevantCounts={cumulative.relevantCounts}
-              />
-            </Box>
-          </>
-        )}
-      </ReportReadingLayout>
-    </VStack>
+          },
+          scores: cumulative?.normalized,
+          relevantCounts: cumulative?.relevantCounts,
+        }}
+      />
+      <div className="hz-wrap result-details">
+        <VStack gap={6} w="full">
+          {children}
+          <TogetherHero compact />
+          <ProfileHistoryLink />
+        </VStack>
+        <ReportReadingLayout summaryId="profile-summary" hasDetails={!!cumulative} hasPractices={hasPractices}>
+          {cumulative && (
+            <ProfileDetails
+              scores={cumulative.normalized}
+              confidence={cumulative.confidence}
+              relevantCounts={cumulative.relevantCounts}
+              userId={userId}
+            />
+          )}
+          {cumulative && (
+            <>
+              <Text fontSize="xs" color="fg.muted" maxW="lg">{t('fadedCodes')}</Text>
+              <Box id="report-export" tabIndex={-1} scrollMarginTop="6rem">
+                <ReportPrintControls
+                  id={REPORT_ID}
+                  source="cumulative"
+                  methodology={progress.reportMethodology}
+                  scores={cumulative.normalized}
+                  confidence={cumulative.confidence}
+                  relevantCounts={cumulative.relevantCounts}
+                />
+              </Box>
+            </>
+          )}
+        </ReportReadingLayout>
+      </div>
+    </>
   )
 }

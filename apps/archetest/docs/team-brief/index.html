@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self' file:; script-src 'self' file:; img-src 'self' file:; font-src 'self' file:; form-action 'none'; base-uri 'none'" />
+    <title>Архетест · Команда</title>
+    <link rel="stylesheet" href="../../src/theme/horizon/system.css" />
+    <link rel="stylesheet" href="brief.css" />
+    <script defer src="brief.js"></script>
+    <script defer src="demo.js"></script>
+  </head>
+  <body data-horizon="paper">
+    <header class="hz-wrap hz-row">
+      <img id="brand" height="38" alt="Архетест" />
+      <div class="hz-row">
+        <button class="hz-chip" id="theme"></button>
+        <button class="hz-chip" id="language"></button>
+      </div>
+    </header>
+    <main class="hz-wrap">
+      <div class="hz-spread">
+        <div>
+          <p class="hz-kicker" id="demo"></p>
+          <h1 class="hz-chapter" id="title"></h1>
+          <p class="hz-copy" id="scene"></p>
+        </div>
+        <section class="hz-panel">
+          <label for="person" id="viewer"></label>
+          <select class="hz-field" id="person"></select>
+          <p class="hz-copy" id="step"></p>
+          <div class="hz-row">
+            <button class="hz-button" id="edit"></button>
+            <button class="hz-link" id="reset"></button>
+          </div>
+          <p role="status" class="hz-note" id="notice"></p>
+        </section>
+      </div>
+      <div class="hz-divider" aria-hidden="true">✧</div>
+      <section id="shared" aria-labelledby="draft">
+        <h2 id="draft" class="hz-title"></h2>
+        <p class="hz-copy" id="review"></p>
+        <div id="rules"></div>
+      </section>
+    </main>
+    <dialog aria-labelledby="author">
+      <form>
+        <h2 class="hz-title" id="author"></h2>
+        <p class="hz-copy" id="sharing"></p>
+        <div id="editor"></div>
+        <div class="hz-row">
+          <button class="hz-button" id="save" type="submit"></button>
+          <button class="hz-chip" id="cancel" type="button"></button>
+          <button class="hz-link" id="withdraw" type="button"></button>
+        </div>
+      </form>
+    </dialog>
+  </body>
+</html>

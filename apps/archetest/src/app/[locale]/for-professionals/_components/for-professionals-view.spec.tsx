@@ -32,6 +32,18 @@ function renderView(locale: 'ru' | 'en') {
 }
 
 describe('ForProfessionalsView: строки из messages', () => {
+  it.each(['ru', 'en'] as const)('%s: основной регион, один H1 и каноническая ссылка на главную', (locale) => {
+    const copy = locale === 'ru' ? ruMessages : enMessages
+    renderView(locale)
+    const main = screen.getByRole('main')
+    expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1)
+    expect(within(main).getByRole('heading', { name: copy.forProfessionals.heading, level: 1 })).toBeVisible()
+    expect(within(main).getByRole('link', { name: `← ${copy.quiz.title}` })).toHaveAttribute(
+      'href',
+      locale === 'ru' ? '/' : '/en',
+    )
+  })
+
   it.each(['ru', 'en'] as const)('%s: пример различает балл, ноль и отсутствие данных', (locale) => {
     const { container } = renderView(locale)
     const heading = container.querySelector('#report-example')

@@ -44,6 +44,6 @@ nx test archetest --excludeTaskDependencies --output-style=static -- quiz-resume
 
 ## Типичные ошибки и подводные камни
 
-- `EADDRINUSE: 3012` в Nx при рабочем локальном сервере означает, что запустился зависимый `archetest:dev`. Переиспользуй сервер через `BASE_URL` и `--excludeTaskDependencies`.
+- При EADDRINUSE на 3012 проверь зависимый `archetest:dev` по [порядку запуска Playwright](/.claude/docs/browser-verification.md#запуск-playwright).
 - Русский прогон может открыть английскую главную из-за языковых настроек браузера. Для RU заходи через `/ru`, для EN — через `/en`.
 - При горизонтальной прокрутке на 768 px и 150% текста измерь границы элементов. В AT-059 за край выходила шапка. Перенос кнопок баннера проблему шапки не устранял.

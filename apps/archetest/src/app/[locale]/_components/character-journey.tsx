@@ -20,18 +20,16 @@ export function Portrait({ traits }: { traits: Trait[] }) {
   if (!data) { return null }
   const pair = second && getTraitPair(first.code, second.code, locale)
   return (
-    <Box borderInlineStartWidth="3px" borderColor="brand.400" ps={{ base: 4, md: 6 }} mb="6" maxW="70ch">
-      <Heading asChild size="md" color="brand.fg">
-        <h3>{t('portrait')}</h3>
-      </Heading>
-      <Text fontSize={{ base: 'xl', md: '2xl' }} lineHeight="1.4" fontFamily="Georgia, serif" my="3">
+    <div>
+      <h3 className="hz-title">{t('portrait')}</h3>
+      <p className="hz-copy">
         {data.portrait}
-      </Text>
-      {pair && <Text mb="2">{t('pair', { trait: second.example.title })} {pair[0]}</Text>}
-      <Text lineHeight="tall">
+      </p>
+      {pair && <p className="hz-copy">{t('pair', { trait: second.example.title })} {pair[0]}</p>}
+      <p className="hz-copy">
         <strong>{t('next')}.</strong> {pair?.[2] ?? data.actions[5]}
-      </Text>
-    </Box>
+      </p>
+    </div>
   )
 }
 
@@ -92,8 +90,7 @@ export function TraitExploration({ trait, evidence }: { trait: Trait; evidence?:
               key={key}
               borderRadius="lg"
               p="4"
-              bg={i === 1 ? 'brand.50' : 'bg.subtle'}
-              _dark={{ bg: i === 1 ? 'gray.900' : 'bg.subtle' }}
+              bg={i === 1 ? 'var(--hz-tint)' : 'var(--hz-panel)'}
             >
               <Text mb="1" color={i === 1 ? 'brand.fg' : 'fg.muted'} fontWeight="semibold">{t(key)}</Text>
               <Text>{data.balance[i]}</Text>
@@ -103,7 +100,7 @@ export function TraitExploration({ trait, evidence }: { trait: Trait; evidence?:
         <Grid templateColumns={{ md: 'minmax(12rem,1fr) 2fr' }} alignItems="center" mt="5" gap="4">
           <Box asChild>
             <label>
-              <Text as="span" fontWeight="medium">{t('area')}</Text>
+              <span>{t('area')}</span>
               <NativeSelect.Root mt="2">
                 <NativeSelect.Field
                   minH="44px"

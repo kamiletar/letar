@@ -139,7 +139,9 @@ for (const { locale, path, messages: m, viewport } of locales) {
     await finish.click()
     await review.getByRole('button', { name: m.quiz.portionReview.finish, exact: true }).click()
     const result = summary(page, m)
-    await expect(result.getByText(m.quiz.portionSummary.answered.replace('{count}', '1'), { exact: true }))
+    // У отдельных шкал на радаре может быть тот же счётчик, что и у порции.
+    const counts = result.getByRole('group', { name: m.quiz.portionSummary.title, exact: true })
+    await expect(counts.getByText(m.quiz.portionSummary.answered.replace('{count}', '1'), { exact: true }))
       .toBeVisible()
     await expect(result).toContainText(m.quiz.portionSummary.noTrait)
     await expect(page.locator('[data-profile-section="character"] [data-trait-card]')).toHaveCount(0)

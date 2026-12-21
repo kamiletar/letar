@@ -2,7 +2,7 @@
 
 import { useIsPsychologist } from '@/app/_hooks/use-psychologist'
 import { useSession } from '@/lib/auth-client'
-import { Button, Card, Container, Heading, HStack, Spinner, Text, VStack } from '@chakra-ui/react'
+import { Button, Card, Container, HStack, Spinner, Text, VStack } from '@chakra-ui/react'
 import { useTranslations } from 'next-intl'
 import { useEffect, useState } from 'react'
 import { LuBriefcase, LuMessageSquare, LuUsers } from 'react-icons/lu'
@@ -71,7 +71,7 @@ export default function CabinetPage() {
             <VStack gap={4} align="start">
               <HStack gap={2}>
                 <LuBriefcase size={24} />
-                <Heading size="lg">{t('title')}</Heading>
+                <h1 className="hz-title">{t('title')}</h1>
               </HStack>
               <Text>{t('becomePsychologistDesc')}</Text>
               <Button colorPalette="brand" onClick={handleBecomePsychologist} loading={becomingPsychologist}>
@@ -90,7 +90,7 @@ export default function CabinetPage() {
       <VStack gap={6} align="start" w="100%">
         <HStack gap={2}>
           <LuUsers size={24} />
-          <Heading size="xl">{t('title')}</Heading>
+          <h1 className="hz-chapter">{t('title')}</h1>
         </HStack>
 
         {loading

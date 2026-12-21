@@ -1,9 +1,11 @@
 'use client'
 
-import { Box, Button, Container, Heading, SimpleGrid, Text, VStack } from '@chakra-ui/react'
+import { Container, SimpleGrid, Text, VStack } from '@chakra-ui/react'
 import { Pressable, StickyActionBar } from '@letar/ui'
 import { useLocale, useTranslations } from 'next-intl'
+import { useEffect, useRef } from 'react'
 
+import styles from './entry.module.css'
 import { STICKY_BAR_BLEED } from './sticky-bar-bleed'
 
 export interface MoodValue {
@@ -41,42 +43,32 @@ const GRID: { valence: number; energy: number; emoji: string; label: string; lab
 export function MoodCheckIn({ onSubmit, onSkip, onShowGuidance }: MoodCheckInProps) {
   const isRu = useLocale() === 'ru'
   const t = useTranslations('moodCheckIn')
+  const headingRef = useRef<HTMLHeadingElement>(null)
+
+  useEffect(() => {
+    headingRef.current?.focus()
+  }, [])
 
   return (
-    <Container maxW="md" pt={16} pb={8}>
-      <VStack gap={6} textAlign="center">
+    <Container maxW="xl" pt={{ base: 8, md: 14 }} pb={8}>
+      <VStack gap={6} textAlign="center" pb="4">
         <VStack gap={2}>
-          <Heading size="xl">{t('title')}</Heading>
+          <h1 ref={headingRef} tabIndex={-1} className="hz-chapter">{t('title')}</h1>
           <Text fontWeight="medium">{t('optional')}</Text>
-          <Text color="fg.muted" maxW="sm">{t('hint')}</Text>
+          <p className="hz-note">{t('hint')}</p>
         </VStack>
 
-        <SimpleGrid columns={3} gap={3} w="100%">
+        <SimpleGrid columns={3} gap={{ base: 2, sm: 3 }} w="100%">
           {GRID.map((cell) => (
-            <Pressable key={`${cell.valence}-${cell.energy}`} borderRadius="lg">
-              <Box
-                w="100%"
-                minH="88px"
-                borderRadius="lg"
-                borderWidth="1px"
-                borderColor="border"
-                bg="bg.subtle"
-                display="flex"
-                flexDirection="column"
-                alignItems="center"
-                justifyContent="center"
-                gap={1}
-                cursor="pointer"
-                _hover={{ bg: 'bg.muted' }}
-                asChild
+            <Pressable key={`${cell.valence}-${cell.energy}`} borderRadius="var(--hz-radius)">
+              <button
+                type="button"
+                className={`hz-choice ${styles.mood}`}
+                onClick={() => onSubmit({ valence: cell.valence, energy: cell.energy })}
               >
-                <button type="button" onClick={() => onSubmit({ valence: cell.valence, energy: cell.energy })}>
-                  <Text fontSize="2xl">{cell.emoji}</Text>
-                  <Text fontSize="xs" color="fg.muted">
-                    {isRu ? cell.label : cell.labelEn}
-                  </Text>
-                </button>
-              </Box>
+                <span aria-hidden="true">{cell.emoji}</span>
+                {isRu ? cell.label : cell.labelEn}
+              </button>
             </Pressable>
           ))}
         </SimpleGrid>
@@ -95,24 +87,23 @@ export function MoodCheckIn({ onSubmit, onSkip, onShowGuidance }: MoodCheckInPro
          * «Пропустить» перехватывала ссылка «Подробнее в политике ПДн» из баннера).
          */
       }
-      <StickyActionBar bg="bg" {...STICKY_BAR_BLEED} contentProps={{ justify: 'center' }}>
+      <StickyActionBar bg="var(--hz-page)" {...STICKY_BAR_BLEED} contentProps={{ justify: 'center', flexWrap: 'wrap' }}>
         {onShowGuidance && (
-          <Button asChild variant="ghost" size="sm" minH="11">
-            <a
-              href="#quiz-guidance"
-              onClick={(event) => {
-                if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) { return }
-                event.preventDefault()
-                onShowGuidance()
-              }}
-            >
-              {t('guidance')}
-            </a>
-          </Button>
+          <a
+            className="hz-link"
+            href="#quiz-guidance"
+            onClick={(event) => {
+              if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) { return }
+              event.preventDefault()
+              onShowGuidance()
+            }}
+          >
+            {t('guidance')}
+          </a>
         )}
-        <Button variant="ghost" size="sm" minH="11" onClick={onSkip}>
+        <button className="hz-chip" type="button" onClick={onSkip}>
           {t('skip')}
-        </Button>
+        </button>
       </StickyActionBar>
     </Container>
   )

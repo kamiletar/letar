@@ -58,9 +58,8 @@ export function Practice({ room, index, busy, move }: Interaction & { index: num
       id="practice"
       scrollMarginTop="24"
       align="stretch"
-      bg="bg.subtle"
-      p={{ base: 4, md: 7 }}
-      borderRadius="2xl"
+      data-horizon="paper"
+      className="hz-panel"
       gap="4"
     >
       <Text fontWeight="semibold">{title(active)}</Text>
@@ -107,6 +106,7 @@ export function Practice({ room, index, busy, move }: Interaction & { index: num
               </Box>
             )}
             <Textarea
+              className="hz-field"
               autoFocus
               aria-label={tr('Наш вариант', 'Our version')}
               rows={5}

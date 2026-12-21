@@ -15,8 +15,10 @@ export function ReportPrintControls(props: Omit<ComponentProps<typeof ResultRepo
   return (
     <>
       <HStack w="full" gap="3" flexWrap="wrap" data-print-hide="">
-        <Box as="fieldset">
-          <Box as="legend" fontSize="sm" fontWeight="semibold">{t('format')}</Box>
+        <fieldset>
+          <Box asChild fontSize="sm" fontWeight="semibold">
+            <legend>{t('format')}</legend>
+          </Box>
           <HStack gap="3" flexWrap="wrap">
             {(['full', 'brief'] as const).map((value) => (
               <Box asChild key={value} display="inline-flex" alignItems="center" gap="2" minH="44px" cursor="pointer">
@@ -35,7 +37,7 @@ export function ReportPrintControls(props: Omit<ComponentProps<typeof ResultRepo
               </Box>
             ))}
           </HStack>
-        </Box>
+        </fieldset>
         <ReportPdfButton reportId={props.id} minH="44px" />
         <PrintButton reportId={props.id} minH="44px" />
       </HStack>

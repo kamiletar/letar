@@ -120,7 +120,14 @@ export function ResultReport(
   }
 
   return createPortal(
-    <article id={id} data-result-report="" data-report-format="full" className="result-report" lang={locale}>
+    <article
+      id={id}
+      data-horizon="paper"
+      data-result-report=""
+      data-report-format="full"
+      className="result-report"
+      lang={locale}
+    >
       <div className="report-cover">
         <p className="report-brand">ARCHETEST · {t('source.' + source)}</p>
         <h1>{t('title')}</h1>
@@ -243,7 +250,14 @@ function BriefReport({ id, source, metadataLine, input }: {
   const practice = leading.find((row) => row.practices.length > 0)?.practices[0]
 
   return (
-    <article id={id} data-result-report="" data-report-format="brief" className="result-report" lang={locale}>
+    <article
+      id={id}
+      data-horizon="paper"
+      data-result-report=""
+      data-report-format="brief"
+      className="result-report"
+      lang={locale}
+    >
       <div className="report-cover">
         <p className="report-brand">ARCHETEST · {t(`source.${source}`)}</p>
         <h1>{t('briefTitle')}</h1>

@@ -1,0 +1,88 @@
+/* «Горизонт». Цвета намеренно локальны, чтобы соседние экраны могли переходить по одному. */
+:where([data-horizon]) {
+  --hz-body: 'Horizon Inter', Arial, sans-serif;
+  --hz-book: 'Horizon Cormorant', Georgia, serif;
+  --hz-cover: clamp(3rem, 6.95vw, 7.5rem);
+  --hz-chapter: clamp(2.25rem, 3.8vw, 4rem);
+  --hz-title: clamp(1.75rem, 2.5vw, 2.625rem);
+  --hz-voice: clamp(1.5625rem, 2.12vw, 2.25rem);
+  --hz-lead: clamp(1.0625rem, 1.44vw, 1.4375rem);
+  --hz-label: 0.875rem;
+  --hz-kicker: 0.6875rem;
+  --hz-s1: 4px;
+  --hz-s2: 8px;
+  --hz-s3: 12px;
+  --hz-s4: 16px;
+  --hz-s5: 24px;
+  --hz-s6: 32px;
+  --hz-s7: 48px;
+  --hz-s8: 64px;
+  --hz-max: 1240px;
+  --hz-measure: 64ch;
+  --hz-gap: 7%;
+  --hz-radius: 16px;
+  --hz-pill: 999px;
+  --hz-target: 44px;
+  --hz-speed: 160ms;
+  --hz-ease: ease-out;
+}
+
+:where([data-horizon="night"], [data-horizon="auto"]) {
+  color-scheme: dark;
+  --hz-page: #0a1224;
+  --hz-panel: #15223b;
+  --hz-ink: #fff7e9;
+  --hz-muted: #c4c9db;
+  --hz-action: #ffc899;
+  --hz-on-action: #231825;
+  --hz-self: #79e3da;
+  --hz-peer: #ffb188;
+  --hz-rule: #ffffff30;
+  --hz-outline: #8592ac;
+  --hz-focus: #ffe2b8;
+  --hz-success: #a2e3b3;
+  --hz-error: #ffa7a8;
+}
+
+:where([data-horizon="paper"], .light [data-horizon="auto"]) {
+  color-scheme: light;
+  --hz-page: #faf5eb;
+  --hz-panel: #f1eadf;
+  --hz-ink: #211932;
+  --hz-muted: #544c5d;
+  --hz-action: #894431;
+  --hz-on-action: #fff7e9;
+  --hz-self: #285b65;
+  --hz-peer: #894431;
+  --hz-rule: #21193230;
+  --hz-outline: #837569;
+  --hz-focus: #66372d;
+  --hz-success: #28603d;
+  --hz-error: #a12636;
+}
+
+:where([data-horizon]) {
+  --hz-tint: color-mix(in srgb, var(--hz-action) 10%, var(--hz-page));
+  --hz-halo: color-mix(in srgb, var(--hz-action) 18%, transparent);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :where([data-horizon]) { --hz-speed: 0ms; }
+}
+
+:where(html[data-contrast="high"] [data-horizon]) {
+  --hz-outline: var(--hz-ink);
+  --hz-rule: var(--hz-ink);
+  --hz-muted: var(--hz-ink);
+}
+
+@media (forced-colors: active) {
+  :where([data-horizon]) {
+    --hz-self: CanvasText;
+    --hz-peer: CanvasText;
+    --hz-action: LinkText;
+    --hz-focus: Highlight;
+    --hz-outline: CanvasText;
+    --hz-rule: CanvasText;
+  }
+}

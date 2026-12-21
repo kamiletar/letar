@@ -1,12 +1,11 @@
+import { horizonInk } from '@/theme/horizon/graphics'
 import { Circle, Document, Font, Line, Link, Page, Path, pdf, StyleSheet, Svg, Text, View } from '@react-pdf/renderer'
 import type { ReactNode } from 'react'
 import type { ReportPdfElement, ReportPdfNode, ReportPdfSnapshot } from './report-pdf-snapshot'
 
-const ink = '#182338'
-const muted = '#465670'
-const border = '#d5deeb'
-const accent = '#285676'
-const family = 'Noto Sans'
+const { ink, muted, border, self: accent } = horizonInk
+const family = 'Inter'
+const display = 'Cormorant Garamond'
 const sectorColors: Record<string, string> = {
   character: '#2465a7',
   neurodivergence: '#007d76',
@@ -20,16 +19,16 @@ const styles = StyleSheet.create({
   section: { marginBottom: 13 },
   scale: { marginBottom: 9, paddingBottom: 6, borderBottomWidth: 1, borderBottomColor: border },
   heading: { fontWeight: 700, marginBottom: 6 },
-  title: { fontSize: 26, color: accent },
-  subtitle: { fontSize: 16, color: accent },
+  title: { fontFamily: display, fontSize: 30, color: ink },
+  subtitle: { fontFamily: display, fontSize: 20, color: ink },
   label: { fontSize: 11 },
   paragraph: { marginBottom: 6 },
-  brand: { color: accent, fontSize: 9, fontWeight: 700 },
+  brand: { color: horizonInk.action, fontSize: 9, fontWeight: 700 },
   subject: { fontSize: 13 },
   note: { color: muted, fontSize: 9 },
   table: { marginBottom: 7 },
   row: { flexDirection: 'row', borderBottomWidth: 1, borderBottomColor: border },
-  header: { backgroundColor: '#edf3f8', fontWeight: 700 },
+  header: { backgroundColor: horizonInk.panel, fontWeight: 700 },
   cell: { paddingVertical: 4, paddingHorizontal: 5, fontSize: 8.5 },
   small: { marginTop: 2, fontSize: 8, color: muted },
   item: { marginLeft: 9, marginBottom: 4 },
@@ -191,10 +190,14 @@ function renderBlock(node: ReportPdfElement, key: number): ReactNode {
 self.onmessage = async ({ data }: MessageEvent<ReportPdfSnapshot>) => {
   try {
     Font.register({
+      family: display,
+      fonts: [{ src: new URL('/fonts/CormorantGaramond-650.ttf', data.origin).href, fontWeight: 700 }],
+    })
+    Font.register({
       family,
       fonts: [
-        { src: new URL('/fonts/NotoSans-Regular.ttf', data.origin).href, fontWeight: 400 },
-        { src: new URL('/fonts/NotoSans-Bold.ttf', data.origin).href, fontWeight: 700 },
+        { src: new URL('/fonts/Inter-400.ttf', data.origin).href, fontWeight: 400 },
+        { src: new URL('/fonts/Inter-700.ttf', data.origin).href, fontWeight: 700 },
       ],
     })
     Font.registerHyphenationCallback((word) => [word])

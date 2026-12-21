@@ -23,7 +23,7 @@ export function BankProgressSummary({ progress }: { progress: BankProgress }) {
     progress
 
   return (
-    <Box w="full" maxW="lg" p="4" borderRadius="lg" borderWidth="1px" bg="bg.subtle">
+    <Box w="full" className="hz-panel">
       <VStack align="stretch" gap="3">
         <HStack gap="2" fontWeight="bold">
           <LuTrendingUp aria-hidden />
@@ -33,11 +33,13 @@ export function BankProgressSummary({ progress }: { progress: BankProgress }) {
           <Text fontSize="sm" color="fg.muted">
             {t('coverage.completed', { answered: totalAnswered, total: totalQuestions })}
           </Text>
-          <Text fontSize="sm" fontWeight="bold" color="brand.fg">{formatProfilePercent(coveragePercent, locale)}</Text>
+          <Text fontSize="sm" fontWeight="bold" color="var(--hz-self)">
+            {formatProfilePercent(coveragePercent, locale)}
+          </Text>
         </HStack>
         <Progress.Root value={coveragePercent} size="sm" colorPalette="brand">
-          <Progress.Track aria-labelledby={labelId}>
-            <Progress.Range />
+          <Progress.Track bg="var(--hz-rule)" borderRadius="full" aria-labelledby={labelId}>
+            <Progress.Range bg="var(--hz-self)" borderRadius="full" />
           </Progress.Track>
         </Progress.Root>
         <Text fontSize="sm" color="fg.muted">

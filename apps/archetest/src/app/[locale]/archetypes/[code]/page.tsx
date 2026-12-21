@@ -8,7 +8,7 @@ import { ALL_SCALE_CODES, getScaleName, type PersonalityTypeCode } from '../../_
 import { SCALE_GUIDE } from '../../_data/scale-guide'
 import { getArchetypeCode, getArchetypePath } from '../../_lib/archetype-path'
 import { getProfileDefinitionKey, isFocusScale } from '../../_lib/profile-sections'
-import { getPublicPageAlternates } from '../../_lib/public-page-urls'
+import { getPublicPageMetadata } from '../../_lib/public-page-metadata'
 
 type Props = { params: Promise<{ locale: string; code: string }> }
 
@@ -33,7 +33,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const code = getArchetypeCode(slug)
   if (!code) { notFound() }
   const { title, definition } = await getArticle(locale, code)
-  return { title, description: definition, alternates: getPublicPageAlternates(getArchetypePath(code), locale) }
+  return getPublicPageMetadata(getArchetypePath(code), locale, title, definition, 'article')
 }
 
 export default async function ArchetypePage({ params }: Props) {
@@ -48,72 +48,67 @@ export default async function ArchetypePage({ params }: Props) {
 
   const contexts = getEverydayGuide(code, locale)
   return (
-    <Container maxW="4xl" pt={{ base: '6', md: '12' }} pb="calc(var(--letar-cookie-banner-height, 0px) + 2rem)">
-      <VStack asChild align="stretch" gap="7" overflowWrap="anywhere">
-        <article>
-          <VStack align="stretch" gap="2">
-            <Heading
-              asChild
-              fontFamily="Georgia, serif"
-              fontSize={{ base: '4xl', md: '5xl' }}
-              fontWeight="normal"
-              lineHeight="1.1"
-            >
-              <h1>{title}</h1>
-            </Heading>
-            <Text fontSize="lg" maxW="62ch" color="fg.muted">{definition}</Text>
-          </VStack>
-          <Box bg="bg.subtle" p={{ base: 4, md: 7 }} borderRadius="2xl">
-            <Heading asChild color="brand.fg" size="lg" mb="2">
-              <h2>{t(contexts ? 'life' : 'situation')}</h2>
-            </Heading>
-            <Text fontSize="lg" lineHeight="tall">{body[0]}</Text>
-          </Box>
-          <SimpleGrid columns={{ base: 1, md: 2 }} gap={{ base: 5, md: 8 }}>
-            {(['resource', 'difficulty'] as const).map((key, index) => (
-              <VStack asChild key={key} align="stretch" gap="2">
-                <section>
-                  <Heading asChild size="md">
-                    <h2>{t(key)}</h2>
-                  </Heading>
-                  <Text>{body[index + 1]}</Text>
-                </section>
-              </VStack>
-            ))}
-            {contexts
-              && ([['stress', 0], ['relationships', 1], ['work', 2], ['conversation', 4]] as const).map((
-                [key, index],
-              ) => (
-                <Box as="section" key={key} borderTopWidth="1px" pt="4">
-                  <Heading asChild size="md" mb="2">
-                    <h2>{t(key)}</h2>
-                  </Heading>
-                  <Text lineHeight="tall">{contexts[index]}</Text>
-                </Box>
-              ))}
-          </SimpleGrid>
-          {contexts && (
-            <Box as="section" borderInlineStartWidth="3px" borderColor="brand.fg" ps="5">
-              <Heading asChild size="xl" color="brand.fg" mb="2">
-                <h2>{t('balance')}</h2>
+    <Container asChild maxW="4xl" pt={{ base: '6', md: '12' }} pb="calc(var(--letar-cookie-banner-height, 0px) + 2rem)">
+      <main>
+        <VStack asChild align="stretch" gap="7" overflowWrap="anywhere">
+          <article>
+            <VStack align="stretch" gap="2">
+              <span className="hz-kicker">{code}</span>
+              <h1 className="hz-chapter">{title}</h1>
+              <Text fontSize="lg" maxW="62ch" color="fg.muted">{definition}</Text>
+            </VStack>
+            <Box bg="bg.subtle" p={{ base: 4, md: 7 }} borderRadius="2xl">
+              <Heading asChild color="brand.fg" size="lg" mb="2">
+                <h2>{t(contexts ? 'life' : 'situation')}</h2>
               </Heading>
-              <Text lineHeight="tall">{contexts[3]}</Text>
-              <Text color="fg.muted" mt="3">{t('intro')}</Text>
+              <Text fontSize="lg" lineHeight="tall">{body[0]}</Text>
             </Box>
-          )}
-          <HStack flexWrap="wrap">
-            <Button asChild variant="plain">
-              <Link href="/archetypes">{t('title')}</Link>
-            </Button>
-            <Button asChild variant="outline">
-              <Link href="/methodology">{t('methodology')}</Link>
-            </Button>
-            <Button asChild colorPalette="brand">
-              <Link href="/test" prefetch={false}>{t('test')}</Link>
-            </Button>
-          </HStack>
-        </article>
-      </VStack>
+            <SimpleGrid columns={{ base: 1, md: 2 }} gap={{ base: 5, md: 8 }}>
+              {(['resource', 'difficulty'] as const).map((key, index) => (
+                <VStack asChild key={key} align="stretch" gap="2">
+                  <section>
+                    <Heading asChild size="md">
+                      <h2>{t(key)}</h2>
+                    </Heading>
+                    <Text>{body[index + 1]}</Text>
+                  </section>
+                </VStack>
+              ))}
+              {contexts
+                && ([['stress', 0], ['relationships', 1], ['work', 2], ['conversation', 4]] as const).map((
+                  [key, index],
+                ) => (
+                  <Box as="section" key={key} borderTopWidth="1px" pt="4">
+                    <Heading asChild size="md" mb="2">
+                      <h2>{t(key)}</h2>
+                    </Heading>
+                    <Text lineHeight="tall">{contexts[index]}</Text>
+                  </Box>
+                ))}
+            </SimpleGrid>
+            {contexts && (
+              <Box as="section" borderInlineStartWidth="3px" borderColor="brand.fg" ps="5">
+                <Heading asChild size="xl" color="brand.fg" mb="2">
+                  <h2>{t('balance')}</h2>
+                </Heading>
+                <Text lineHeight="tall">{contexts[3]}</Text>
+                <Text color="fg.muted" mt="3">{t('intro')}</Text>
+              </Box>
+            )}
+            <HStack flexWrap="wrap">
+              <Button asChild variant="plain">
+                <Link href="/archetypes">{t('title')}</Link>
+              </Button>
+              <Button asChild variant="outline">
+                <Link href="/methodology">{t('methodology')}</Link>
+              </Button>
+              <Button asChild colorPalette="brand">
+                <Link href="/test" prefetch={false}>{t('test')}</Link>
+              </Button>
+            </HStack>
+          </article>
+        </VStack>
+      </main>
     </Container>
   )
 }

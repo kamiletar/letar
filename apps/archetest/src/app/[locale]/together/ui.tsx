@@ -1,6 +1,6 @@
 'use client'
 import { Link } from '@/i18n/navigation'
-import { Box, Button, type ButtonProps, Heading, Text, VStack } from '@chakra-ui/react'
+import { Button, type ButtonProps, VStack } from '@chakra-ui/react'
 import { useLocale } from 'next-intl'
 import type { ReactNode } from 'react'
 
@@ -11,80 +11,34 @@ export function useCopy() {
   return { tr, lang, date }
 }
 
-export function Choice(props: ButtonProps) {
+export function Choice({ variant, ...props }: ButtonProps) {
   return (
     <Button
-      variant={props['aria-pressed'] ? 'solid' : 'outline'}
-      colorPalette="teal"
-      borderRadius="full"
-      fontSize="md"
-      px="5"
-      whiteSpace="normal"
-      height="auto"
-      minH="44px"
-      py="2"
-      maxW="full"
-      {...((props.variant === 'solid' || props['aria-pressed'])
-        && { bg: 'teal.700', color: 'white', _hover: { bg: 'teal.800' } })}
+      unstyled
+      className={variant === 'solid' ? 'hz-button' : variant === 'plain' ? 'hz-link' : 'hz-chip'}
       {...props}
     />
   )
 }
+
 export function Title({ children, level = 2 }: { children: ReactNode; level?: 2 | 3 }) {
   const Tag = level === 2 ? 'h2' : 'h3'
-  return (
-    <Heading asChild fontFamily="Georgia, serif" fontWeight="normal" size="2xl" lineHeight="short">
-      <Tag>{children}</Tag>
-    </Heading>
-  )
+  return <Tag className="hz-title">{children}</Tag>
 }
+
 export function Hero({ compact = false, description }: { compact?: boolean; description?: string }) {
   const { tr } = useCopy()
   const label = tr('Как нам вместе', 'Better together')
   return (
-    <Box
-      w="full"
-      borderRadius="2xl"
-      bg="orange.subtle"
-      color="fg"
-      data-print-hide=""
-      overflow="hidden"
-      display="grid"
-      gridTemplateColumns={{ base: '1fr', md: '1.6fr 1fr' }}
-    >
-      <VStack align="start" gap="3" p={{ base: 5, md: compact ? 6 : 9 }} pb={{ base: 1, md: 7 }}>
-        <Heading
-          asChild
-          fontFamily="Georgia, serif"
-          fontSize={compact ? '3xl' : { base: '4xl', md: '5xl' }}
-          lineHeight="1.1"
-          fontWeight="normal"
-        >
-          {compact ? <h3>{label}</h3> : <h1>{label}</h1>}
-        </Heading>
-        <Text fontSize={{ base: 'md', md: compact ? 'md' : 'lg' }} lineHeight="tall">
-          {description ?? tr(
-            'Два профиля на одном радаре, триады и советы для каждого.',
-            'Two profiles on one radar, triads and practical advice for each of you.',
-          )}
-        </Text>
-        {compact && (
-          <Choice asChild variant="solid">
-            <Link href="/together">{tr('Сравнить профили', 'Compare profiles')}</Link>
-          </Choice>
+    <VStack className={compact ? 'hz-panel' : undefined} align="start" w="full" gap="3" data-print-hide="">
+      {compact ? <Title level={3}>{label}</Title> : <h1 className="hz-chapter">{label}</h1>}
+      <p className={compact ? 'hz-copy' : 'hz-lead'}>
+        {description ?? tr(
+          'Два профиля на одном радаре, триады и советы для каждого.',
+          'Two profiles on one radar, triads and practical advice for each of you.',
         )}
-      </VStack>
-      <Box
-        aria-hidden
-        alignSelf="end"
-        justifySelf="end"
-        w={{ base: '48%', md: 'full' }}
-        aspectRatio={470 / 254}
-        bgImage="url(/together.svg)"
-        bgSize="contain"
-        bgRepeat="no-repeat"
-        bgPos="bottom right"
-      />
-    </Box>
+      </p>
+      {compact && <Link href="/together" className="hz-button">{tr('Сравнить профили', 'Compare profiles')}</Link>}
+    </VStack>
   )
 }

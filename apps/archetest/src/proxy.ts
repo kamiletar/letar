@@ -16,7 +16,7 @@ export async function proxy(request: NextRequest) {
   // Напечатанные QR-коды и сохранённые ссылки ведут на основной тест той же локали.
   if (/^\/(?:ru\/|en\/)?express\/?$/.test(pathname)) {
     const destination = request.nextUrl.clone()
-    destination.pathname = pathname.startsWith('/en/') ? '/en/test' : '/ru/test'
+    destination.pathname = pathname.startsWith('/en/') ? '/en/test' : '/test'
     destination.searchParams.delete('kiosk')
     return NextResponse.redirect(destination, 308)
   }

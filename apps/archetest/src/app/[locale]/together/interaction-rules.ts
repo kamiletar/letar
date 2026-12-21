@@ -22,16 +22,16 @@ export function rulesFor(kind: Kind): Rule[] {
       title: ['Когда оба ждут первого шага', 'When both wait for the first move'],
       plus: ['Оба можете дать друг другу время подобрать слова.', 'You can give each other time to find words.'],
       risk: [
-        'Оба могут бояться неудачно начать разговор. Каждый ждёт сигнала, пауза растёт, и к теме разговора добавляется неловкость из-за молчания.',
-        'Both may worry about a false start. Each waits for a sign, and the silence itself becomes awkward to explain.',
+        'Оба могут бояться неудачно начать разговор. Если каждый ждёт сигнала, к теме разговора добавляется неловкость из-за молчания.',
+        'Both may worry about a false start. If each waits for a sign, the silence itself can start to feel awkward.',
       ],
       first: [
-        'Поставьте напоминание и отправьте короткое «Я хочу продолжить, давай начнём с переписки», даже если чат пока пуст.',
-        'Set a reminder and send “I want to continue. Let’s start by text” even if the chat is quiet.',
+        'Если оба готовы продолжить, пусть один из вас предложит сам написать в удобное обоим время. Если другой попросил не писать, оставьте инициативу ему.',
+        'If you both want to continue, one of you can offer to text at an agreed time. If the other person asked you not to message, leave the first move to them.',
       ],
       second: [
-        'Если сообщение уже пришло, начните с «Спасибо, что написал. Я здесь».',
-        'If a message has arrived, start with “Thanks for reaching out. I’m here.”',
+        'Когда сообщение придёт, можно ответить «Давай начнём с переписки» или сказать, что нужно ещё время.',
+        'When the message comes, you can reply “Let’s start by text” or say you need more time.',
       ],
     },
     {
@@ -80,12 +80,12 @@ export function rulesFor(kind: Kind): Rule[] {
         'One hesitates to reach out while the other waits for a cue to adapt. Both may mistake waiting for lack of interest.',
       ],
       first: [
-        'Дайте короткий сигнал. «Я хочу вернуться к теме, но мне трудно начать».',
-        'Send a brief signal. “I want to come back to this but starting is hard.”',
+        'Если вы хотите вернуться к теме и другой открыт к контакту, можно сказать «Я хочу вернуться к теме, но мне трудно начать».',
+        'If you want to come back to this and the other person is open to talking, try “I want to come back to this but starting is hard.”',
       ],
       second: [
-        'Предложите удобное вам время первым. «Я свободен вечером. Можем просто обменяться сообщениями».',
-        'Offer a time that works for you. “I’m free tonight. We could just text.”',
+        'Если вы тоже готовы, предложите удобное вам время. «Могу вечером. Можем просто обменяться сообщениями».',
+        'If you’re ready too, offer a time that works for you. “I’m free tonight. We could just text.”',
       ],
     },
     {
@@ -105,8 +105,8 @@ export function rulesFor(kind: Kind): Rule[] {
         'Acknowledge the message if you can. “I see this. It matters to me. I’ll reply later.”',
       ],
       second: [
-        'Попросите один короткий сигнал и дайте время. «Поставь плюс, если прочитал. Обсудим позже».',
-        'Ask for a brief sign and allow time. “Send a plus when you see this. We can talk later.”',
+        'Если другой готов к контакту, предложите короткий сигнал. «Если удобно, дай знать, когда захочешь вернуться к теме». При просьбе о тишине дайте тишину.',
+        'If the other person is open to contact, suggest a brief sign. “If you’re comfortable, let me know when you want to come back to this.” If they ask for quiet, give them space.',
       ],
     },
     {
@@ -143,8 +143,8 @@ export function rulesFor(kind: Kind): Rule[] {
         'Silence leaves space for guesses. Repeated checks can push a person seeking quiet further away.',
       ],
       first: [
-        'Назовите факт и проверьте одну версию. «Ответа пока нет. Тебе нужно больше времени?»',
-        'State the fact and check one possibility. “I haven’t heard back. Do you need more time?”',
+        'Если приглашение к общению по-прежнему уместно, можно один раз спросить «Тебе нужно больше времени?» Если попросили не писать, дождитесь инициативы другого.',
+        'If a check-in is still welcome, you can ask “Do you need more time?” once. If they asked you not to message, wait for them to reach out.',
       ],
       second: [
         'Сообщите, когда снова будете доступны. «Я сейчас занят, вернусь завтра утром».',

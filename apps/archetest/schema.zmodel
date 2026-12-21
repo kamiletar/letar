@@ -79,6 +79,7 @@ model User {
   resultsTokens     ResultsToken[]
   togetherInvites   TogetherRoom[] @relation("TogetherHost")
   togetherVisits    TogetherRoom[] @relation("TogetherGuest")
+  instructionRevisions InstructionRevision[]
 
   /// Связи психолог ↔ клиент
   clientLinks       ClientPsychologistLink[] @relation("ClientLinks")
@@ -94,6 +95,39 @@ model User {
   @@allow('read,update,delete', auth() != null && 'ADMIN' in auth().roles)
 }
 
+/// Личные редакции видны только автору через серверные действия с проверкой сессии.
+model InstructionRevision {
+  id         String   @id @default(cuid())
+  ownerId    String
+  owner      User     @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  locale     String
+  audience   String
+  source     String
+  signature  String
+  decisions  String
+  createdAt  DateTime @default(now())
+  publications InstructionPublication[]
+
+  @@deny('all', true)
+  @@index([ownerId, locale, audience, source, createdAt])
+}
+
+/// Закреплённый текст для одной стороны действующего обмена. Удаляется вместе с источником.
+model InstructionPublication {
+  id         String   @id @default(cuid())
+  roomId     String
+  room       TogetherRoom @relation(fields: [roomId], references: [id], onDelete: Cascade)
+  host       Boolean
+  revisionId String
+  revision   InstructionRevision @relation(fields: [revisionId], references: [id], onDelete: Cascade)
+  lines      String
+  createdAt  DateTime @default(now())
+
+  @@deny('all', true)
+  @@unique([roomId, host])
+  @@index([revisionId])
+}
+
 /// Временный обмен для двоих. Доступ только через проверяемые серверные действия.
 model TogetherRoom {
   id         String   @id @default(cuid())
@@ -102,6 +136,12 @@ model TogetherRoom {
   guestId    String?
   guest      User?    @relation("TogetherGuest", fields: [guestId], references: [id], onDelete: Cascade)
   inviteHash String?  @unique
+  /// Личные метки каждой стороны. В общую проекцию state не попадают.
+  hostLabels String[] @default([])
+  guestLabels String[] @default([])
+  /// Два независимых подтверждения по теме и открытым редакциям. Личного текста здесь нет.
+  instructionPlan String?
+  publications InstructionPublication[]
   revision   Int      @default(0)
   state      String
   expiresAt  DateTime

@@ -14,7 +14,7 @@ import { type DarkCoreSession, toDarkCoreChartPoints } from '../../../_lib/sessi
 export function DarkCoreDynamicsChart({ sessions }: { sessions: readonly DarkCoreSession[] }) {
   const locale = useLocale()
   const t = useTranslations('cabinet.darkCoreDynamics')
-  const [line, band, grid] = useToken('colors', ['orange.500', 'orange.200', 'border'])
+  const [line, band, grid] = useToken('colors', ['brand.fg', 'brand.emphasized', 'border'])
   const points = useMemo(() => toDarkCoreChartPoints(sessions, locale), [sessions, locale])
 
   if (points.length < 2) {

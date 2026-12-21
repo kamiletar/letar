@@ -1,0 +1,37 @@
+[data-instruction-print] { display: none; }
+
+@media print {
+  /* Нулевые поля исключают колонтитулы с адресом страницы. Отступ повторяется внутри каждого листа. */
+  @page instruction { size: A4; margin: 0; }
+  html:has(> body[data-instruction-only]) { background: white !important; }
+  body[data-instruction-only] {
+    page: instruction;
+    background: white !important;
+    margin: 0;
+    padding: 0;
+  }
+  /* Обработчик beforeprint полного отчёта может пометить второй портал как активный. */
+  body[data-instruction-only] > :not([data-instruction-print]) { display: none !important; }
+  body > [data-instruction-print] {
+    display: block;
+    box-decoration-break: clone;
+    padding: 20mm 24mm;
+    color: var(--hz-ink);
+    background: white;
+    font: 12pt/1.6 var(--hz-body);
+    overflow-wrap: anywhere;
+    white-space: pre-line;
+  }
+  [data-instruction-print] p {
+    max-width: var(--hz-measure);
+    margin: 0 auto 6mm;
+    break-inside: avoid;
+    orphans: 3;
+    widows: 3;
+  }
+  [data-instruction-print] p:first-child {
+    border-top: 1.5pt solid var(--hz-action);
+    padding-top: 6mm;
+  }
+  [data-instruction-print] p:last-child { margin-bottom: 0; }
+}

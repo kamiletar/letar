@@ -86,6 +86,8 @@ describe('PersonalityRadarChart: расшифровка сокращений', (
     expect(legend.querySelector('[data-radar-scale="MAC"]')).toHaveTextContent(/Нет данных.*Ответов: 0/)
     const macTitle = [...container.querySelectorAll('svg title')].find((item) => item.textContent?.startsWith('MAC'))
     expect(macTitle).toHaveTextContent('Нет данных')
+    expect(container.querySelectorAll('.recharts-radar-dot')).toHaveLength(1)
+    expect(container.querySelector('.recharts-polar-grid-concentric-circle')).toBeInTheDocument()
   })
 
   it('группирует оси в порядке отчёта и связывает сравнение по коду, даже когда порядок расходится', () => {
@@ -124,6 +126,28 @@ describe('PersonalityRadarChart: расшифровка сокращений', (
     expect(container.querySelector('[data-scope="collapsible"][data-part="root"]')?.textContent).toContain(
       'Гроссмейстер50%⌀ 97',
     )
+  })
+
+  it('в отчёте Tab останавливается на выбранной оси, стрелки переходят по кругу', () => {
+    const onScaleSelect = vi.fn()
+    const { container, getByRole } = render(
+      <ChakraProvider value={defaultSystem}>
+        <NextIntlClientProvider locale="ru" messages={ruMessages}>
+          <PersonalityRadarChart
+            data={data}
+            title="Профиль"
+            color="currentColor"
+            selectedCode="PAR"
+            onScaleSelect={onScaleSelect}
+          />
+        </NextIntlClientProvider>
+      </ChakraProvider>,
+    )
+    const selected = getByRole('button', { name: data[0].label })
+    expect(container.querySelectorAll('[data-radar-scale][tabindex="0"]')).toHaveLength(1)
+    fireEvent.keyDown(selected, { key: 'ArrowLeft' })
+    expect(getByRole('button', { name: data[2].label })).toHaveFocus()
+    expect(onScaleSelect).toHaveBeenCalledWith('OBC')
   })
 
   it('черты идут по убыванию балла, состояния (BAR/DPR) — отдельной группой', () => {

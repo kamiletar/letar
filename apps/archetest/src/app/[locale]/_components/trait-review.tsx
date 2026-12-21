@@ -1,163 +1,200 @@
 'use client'
 
-import { Box, Button, Grid, Heading, HStack, NativeSelect, Text, VStack } from '@chakra-ui/react'
 import { useLocale, useTranslations } from 'next-intl'
-import Image from 'next/image'
 import { useState } from 'react'
-import { LuLightbulb, LuMessageCircle, LuTriangleAlert } from 'react-icons/lu'
+import { LuArrowDown, LuArrowRight, LuMoon, LuRadar, LuSun } from 'react-icons/lu'
+import { getCharacterReading } from '../_data/character-readings'
 import { getGrowthPractices } from '../_data/growth-practices'
 import { formatArchetypeName, getPersonalityType, type PersonalityTypeCode } from '../_data/personality-types'
+import { QUESTION_BANK_VERSION } from '../_data/question-bank-version'
 import type { Evidence } from '../_lib/answer-evidence'
+import { buildInstructionDraft } from '../_lib/instruction-draft'
 import { formatProfilePercent, type getLeadingCharacterTraits } from '../_lib/profile-sections'
-import { confidenceFromCount, type ScaleConfidence } from '../_lib/scoring-core'
+import type { ReportMethodology } from '../_lib/result-report'
+import { confidenceFromCount, type ScaleConfidence, SCORING_VERSION } from '../_lib/scoring-core'
 import { Portrait, TraitExploration } from './character-journey'
+import { InstructionEditor } from './instruction-editor'
 import { PracticeBookmarkButton } from './practice-bookmark'
+import { ReportCharts, type ReportChartsProps } from './report-charts'
+import { SocialAlbum } from './social-album'
+import './result-chapters.css'
 
 interface TraitReviewProps extends ReturnType<typeof getLeadingCharacterTraits> {
   confidence?: Partial<Record<PersonalityTypeCode, ScaleConfidence>> | null
   userId?: string | null
-  cumulative?: boolean
   evidence?: Evidence
   demo?: boolean
+  charts: ReportChartsProps
+  instruction?: { source: 'session' | 'cumulative'; methodology?: ReportMethodology }
 }
 
-export function TraitReview({ leaders, onlyZeros, confidence, userId, cumulative, demo, evidence }: TraitReviewProps) {
+/** Общая глава примера, порции и накопительного профиля. Выбор один для истории, карты и практики. */
+export function TraitReview(
+  { leaders, onlyZeros, confidence, userId, demo, evidence, charts, instruction }: TraitReviewProps,
+) {
   const locale = useLocale()
-  const isRu = locale === 'ru'
+  const ru = locale === 'ru'
   const t = useTranslations('quiz.portionSummary')
   const sections = useTranslations('profileSections')
   const labels = useTranslations('home')
+  const demoText = useTranslations('example')
   const [selected, setSelected] = useState<PersonalityTypeCode>()
+  const [axis, setAxis] = useState<string>()
+  function chooseTrait(code: PersonalityTypeCode | undefined) {
+    setSelected(code)
+    setAxis(code)
+  }
   const options = leaders.flatMap(({ code, score, interval }) => {
     const practices = getGrowthPractices(code)
     const index = practices.findIndex((practice) => practice.example)
     const practice = practices[index]
-    const example = practice?.example?.[isRu ? 'ru' : 'en']
+    const example = practice?.example?.[ru ? 'ru' : 'en']
     if (!example) { return [] }
     return [{ code, score, interval, example, practice, index }]
   })
   const current = options.find(({ code }) => code === selected) ?? options[0]
-  if (!current) {
-    return (
-      <Box maxW="65ch" py="3">
-        <Text fontWeight="medium">{onlyZeros ? sections('zeroCharacterScores') : t('noTrait')}</Text>
-        <Text mt="2" color="fg.muted">{t('reflect')}</Text>
-      </Box>
-    )
-  }
-
-  const { code, score, interval, example, practice, index } = current
-  const low = confidence?.[code] === 'low' || confidenceFromCount(interval.n) === 'low'
-  const tied = options.some((option) => option.code !== code && option.interval.tieGroup === interval.tieGroup)
+  const reading = current && getCharacterReading(current.code, locale)
+  const low = current && (confidence?.[current.code] === 'low' || confidenceFromCount(current.interval.n) === 'low')
+  const tied = current
+    && options.some((option) => option.code !== current.code && option.interval.tieGroup === current.interval.tieGroup)
   return (
-    <Box w="full" minW="0" overflowWrap="anywhere" data-trait-review="">
-      {!demo && <Text mb="4" color="fg.muted">{cumulative ? t('profileCaveat') : t('traitCaveat')}</Text>}
-      {!demo && <Portrait traits={options} />}
-      {options.length > 1 && (
-        <>
-          <NativeSelect.Root display={{ md: 'none' }} mb="4" color="brand.fg">
-            <NativeSelect.Field
-              aria-label={t('choose')}
-              value={code}
-              minH="44px"
-              fontWeight="semibold"
-              onChange={(event) => setSelected(options.find((item) => item.code === event.target.value)?.code)}
-            >
-              {options.map((item) => <option key={item.code} value={item.code}>{item.example.title}</option>)}
-            </NativeSelect.Field>
-            <NativeSelect.Indicator />
-          </NativeSelect.Root>
-          <HStack
-            display={{ base: 'none', md: 'flex' }}
-            flexWrap="wrap"
-            gap="2"
-            mb="5"
-            role="group"
-            aria-label={t('choose')}
-          >
-            {options.map((option) => (
-              <Button
-                key={option.code}
-                aria-pressed={option.code === code}
-                variant={option.code === code ? 'solid' : 'outline'}
-                colorPalette="brand"
-                borderRadius="full"
-                h="auto"
-                minH="44px"
-                py="2"
-                whiteSpace="normal"
-                onClick={() => setSelected(option.code)}
-              >
-                {option.example.title}
-              </Button>
-            ))}
-          </HStack>
-        </>
-      )}
-      <Grid
-        templateColumns={{ base: 'minmax(0, 1fr)', lg: 'minmax(0, 2fr) minmax(0, 3fr)' }}
-        gap={{ base: '6', lg: '10' }}
-        alignItems="start"
-      >
-        <VStack align="start" gap="3" minW="0">
-          {options.length === 1 && <Text color="brand.fg" fontWeight="semibold">{example.title}</Text>}
-          <Heading
-            asChild
-            fontFamily="Georgia, serif"
-            fontWeight="normal"
-            fontSize={{ base: 'clamp(1.35rem, 7vw, 1.875rem)', md: '4xl' }}
-            maxW="full"
-            hyphens="auto"
-            lineHeight="1.1"
-            color="brand.fg"
-          >
-            <h3 aria-live="polite">{formatArchetypeName(getPersonalityType(code), isRu)}</h3>
-          </Heading>
-          <HStack gapX="3" flexWrap="wrap" align="baseline">
-            <Text fontSize="xl" fontWeight="semibold">{formatProfilePercent(score, locale)}</Text>
-            <Text fontSize="sm">{t('traitAnswers', { count: interval.n })}</Text>
-          </HStack>
-          <Text fontSize="sm" color="fg.muted">{t('score')}</Text>
-          {low && <Text fontSize="sm" color="warning.fg">{t('few')}</Text>}
-          {tied && <Text fontSize="sm" color="fg.muted">{t('close')}</Text>}
-          {!demo && (
-            <Box display={{ base: 'none', lg: 'block' }} maxW="19rem" mt="2">
-              <Image src="/paths.webp" width={780} height={520} sizes="304px" alt="" loading="eager" />
-            </Box>
+    <>
+      <section data-horizon="night" id="result-story" className="result-story" tabIndex={-1}>
+        <div className="hz-wrap">
+          <div className="hz-divider" aria-hidden>✧</div>
+          <div className="hz-spread">
+            <div data-trait-review="">
+              <div className="album-heading hz-row">
+                <p className="hz-kicker">
+                  {ru ? 'Глава I' : 'Chapter I'} &nbsp; / &nbsp;{' '}
+                  {demo ? demoText('traits') : ru ? 'Ваши реакции' : 'Your reactions'}
+                </p>
+                {!demo && (
+                  <SocialAlbum
+                    key={JSON.stringify([userId, locale, current?.code])}
+                    code={current?.code}
+                    locale={locale}
+                  />
+                )}
+              </div>
+              {demo && <p className="hz-note">{demoText('read')}</p>}
+              {!demo && instruction && (
+                <a className="hz-link" href="#my-instruction">
+                  {ru ? 'Инструкция ко мне' : 'A guide to me'} <LuArrowDown aria-hidden />
+                </a>
+              )}
+              {options.length > 1 && current && (
+                <>
+                  <select
+                    className="hz-field result-trait-select"
+                    aria-label={t('choose')}
+                    value={current.code}
+                    onChange={(event) => chooseTrait(options.find(({ code }) => code === event.target.value)?.code)}
+                  >
+                    {options.map(({ code, example }) => <option key={code} value={code}>{example.title}</option>)}
+                  </select>
+                  <div className="hz-row result-trait-options" role="group" aria-label={t('choose')}>
+                    {options.map(({ code, example }) => (
+                      <button
+                        key={code}
+                        type="button"
+                        className="hz-chip"
+                        aria-pressed={code === current.code}
+                        onClick={() => chooseTrait(code)}
+                      >
+                        {example.title}
+                      </button>
+                    ))}
+                  </div>
+                </>
+              )}
+              {current
+                ? (
+                  <>
+                    <h2 className="hz-chapter" aria-live="polite">{current.example.title}</h2>
+                    <a
+                      className="hz-link result-axis-link"
+                      href="#quiz-result-radar"
+                      onClick={() => setAxis(current.code)}
+                    >
+                      <LuRadar aria-hidden />
+                      <span>
+                        {formatArchetypeName(getPersonalityType(current.code), ru)} ·{' '}
+                        <span className="hz-score">{formatProfilePercent(current.score, locale)}</span>
+                      </span>
+                      <LuArrowRight aria-hidden />
+                    </a>
+                    <p className="hz-note">{t('traitAnswers', { count: current.interval.n })}</p>
+                    <p className="hz-note">{t('score')}</p>
+                    {low && <p className="hz-note">{t('few')}</p>}
+                    {tied && <p className="hz-note">{t('close')}</p>}
+                    {reading && (
+                      <div className="hz-voice hz-self">
+                        <p>{ru ? 'Возможная реакция' : 'A possible reaction'}</p>
+                        <p className="hz-quote">{ru ? '«' : '“'}{reading.motto}{ru ? '»' : '”'}</p>
+                      </div>
+                    )}
+                    <h3>
+                      <LuSun aria-hidden /> {labels('strength')}
+                    </h3>
+                    <p className="hz-copy">{current.example.strength}</p>
+                    <h3>
+                      <LuMoon aria-hidden /> {labels('trap')}
+                    </h3>
+                    <p className="hz-copy">{current.example.trap}</p>
+                    <a href="#result-practice" className="hz-link">
+                      {t('practice')} <LuArrowDown aria-hidden />
+                    </a>
+                  </>
+                )
+                : (
+                  <>
+                    <p className="hz-title">{onlyZeros ? sections('zeroCharacterScores') : t('noTrait')}</p>
+                    <p className="hz-copy">{t('reflect')}</p>
+                  </>
+                )}
+            </div>
+            <ReportCharts {...charts} active={axis ?? current?.code} onSelect={setAxis} demo={demo} />
+          </div>
+          {!demo && instruction && (
+            <InstructionEditor
+              owner={userId}
+              lang={ru ? 'ru' : 'en'}
+              source={instruction.source}
+              draft={buildInstructionDraft({
+                scores: charts.scores ?? {},
+                relevantCounts: charts.relevantCounts ?? {},
+                confidence: confidence ?? {},
+                bankVersion: instruction.methodology?.bankVersion ?? QUESTION_BANK_VERSION,
+                scoringVersion: instruction.methodology?.scoringVersion ?? SCORING_VERSION,
+              }, ru ? 'ru' : 'en')}
+            />
           )}
-        </VStack>
-        <VStack align="stretch" gap="5" minW="0">
-          <Box>
-            <HStack color="accent.fg" mb="1">
-              <LuMessageCircle aria-hidden />
-              <Heading asChild size="lg">
-                <h4>{labels('strength')}</h4>
-              </Heading>
-            </HStack>
-            <Text lineHeight="tall">{example.strength}</Text>
-          </Box>
-          <Box>
-            <HStack color="warning.fg" mb="1">
-              <LuTriangleAlert aria-hidden />
-              <Heading asChild size="lg">
-                <h4>{labels('trap')}</h4>
-              </Heading>
-            </HStack>
-            <Text lineHeight="tall">{example.trap}</Text>
-          </Box>
-          <Box bg="brand.50" _dark={{ bg: 'gray.900' }} p={{ base: '4', md: '5' }} borderRadius="xl">
-            <HStack color="brand.fg" mb="2">
-              <LuLightbulb aria-hidden />
-              <Heading asChild size="lg">
-                <h4>{t('practice')}</h4>
-              </Heading>
-            </HStack>
-            <Text lineHeight="tall">{isRu ? practice.text : practice.textEn}</Text>
-            {userId && <PracticeBookmarkButton key={userId + code} userId={userId} code={code} index={index} />}
-          </Box>
-        </VStack>
-      </Grid>
-      {!demo && <TraitExploration trait={current} evidence={evidence} />}
-    </Box>
+        </div>
+      </section>
+      {current && (
+        <section className="result-paper" data-horizon="paper">
+          <div className="hz-wrap" id="result-practice" tabIndex={-1}>
+            <p className="hz-kicker">{ru ? 'Глава II' : 'Chapter II'} &nbsp; / &nbsp; {ru ? 'Практика' : 'Practice'}</p>
+            <h2 className="hz-chapter">{t('practice')}</h2>
+            <div className={demo ? undefined : 'hz-spread'}>
+              <div>
+                <p className="hz-quote">{ru ? current.practice.text : current.practice.textEn}</p>
+                {userId && (
+                  <PracticeBookmarkButton
+                    key={userId + current.code}
+                    userId={userId}
+                    code={current.code}
+                    index={current.index}
+                  />
+                )}
+              </div>
+              {!demo && <Portrait traits={[current, ...options.filter(({ code }) => code !== current.code)]} />}
+            </div>
+            {!demo && <TraitExploration trait={current} evidence={evidence} />}
+          </div>
+        </section>
+      )}
+    </>
   )
 }

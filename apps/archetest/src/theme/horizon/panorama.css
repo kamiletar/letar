@@ -1,0 +1,65 @@
+/* Полоса занимает ширину страницы даже внутри узкой колонки. */
+.hz-panorama {
+  --hz-art: url('/horizon/solo.webp');
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: center;
+  width: 100vw;
+  max-width: none;
+  margin-inline: calc(50% - 50vw);
+  padding-block: clamp(42px, 4vw, 72px);
+  min-height: clamp(414px, 39vw, 730px);
+  text-align: start;
+}
+.hz-panorama[data-cover="pair"] { --hz-art: url('/horizon/pair.webp'); }
+.hz-panorama::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background:
+    linear-gradient(90deg, color-mix(in srgb, var(--hz-page) 82%, transparent), color-mix(in srgb, var(--hz-page) 52%, transparent) 36%, transparent 60%),
+    linear-gradient(var(--hz-page), transparent 11% 81%, var(--hz-page)),
+    var(--hz-art) 64% center / cover no-repeat;
+}
+.hz-panorama > .hz-wrap { min-width: 0; overflow-wrap: anywhere; }
+.hz-panorama .hz-kicker { max-width: 50%; }
+.hz-panorama .hz-cover {
+  max-width: 56%;
+  margin-block: 16px 22px;
+  scroll-margin-top: 6rem;
+}
+.hz-panorama .hz-cover-compact {
+  font-size: clamp(2.75rem, 4.8vw, 5.5rem);
+  max-width: 47%;
+}
+.hz-panorama .hz-lead { max-width: min(40vw, 39ch); }
+.hz-panorama .hz-row { gap: 12px 26px; margin-top: 30px; max-width: 54%; }
+.hz-panorama .hz-link { color: var(--hz-ink); text-decoration-color: var(--hz-action); }
+.hz-panorama .hz-link svg { color: var(--hz-action); }
+@media (min-width: 741px) and (max-width: 1080px) {
+  .hz-panorama::before { background-position: center, center, 53% center; }
+  .hz-panorama .hz-row { gap: 8px 16px; }
+}
+@media (max-width: 740px) {
+  .hz-panorama { min-height: 0; padding-block: 0 32px; text-align: center; }
+  .hz-panorama::before {
+    position: static;
+    height: clamp(220px, 63vw, 400px);
+    background:
+      linear-gradient(var(--hz-page), transparent 12% 73%, var(--hz-page)),
+      var(--hz-art) 96% center / cover no-repeat;
+  }
+  .hz-panorama .hz-kicker, .hz-panorama .hz-cover, .hz-panorama .hz-row, .hz-panorama .hz-lead { max-width: 100%; }
+  .hz-panorama .hz-kicker { justify-content: center; }
+  .hz-panorama .hz-kicker::before { display: none; }
+  .hz-panorama .hz-cover { font-size: clamp(2.6875rem, 12.2vw, 4.0625rem); margin-block: 10px 12px; }
+  .hz-panorama .hz-lead { max-width: 38ch; margin-inline: auto; text-wrap: balance; }
+  .hz-panorama .hz-row { margin-top: 20px; gap: 8px 16px; justify-content: center; }
+}
+@media (forced-colors: active), print {
+  .hz-panorama { min-height: 0; padding-block: 1rem; }
+  .hz-panorama::before { display: none; }
+}

@@ -89,7 +89,7 @@ export function DevelopmentalProfileCard({
               </Box>
             </Heading>
             {type.beta && (
-              <Badge colorPalette="purple" variant="subtle" size="sm">
+              <Badge colorPalette="brand" variant="subtle" size="sm">
                 β {t('beta')}
               </Badge>
             )}

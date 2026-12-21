@@ -5,20 +5,21 @@
   body[data-print-report] > :not([data-print-active]) { display: none !important; }
   .result-report[data-print-active] {
     display: block !important;
-    font-family: Arial, sans-serif;
+    font-family: var(--hz-body);
     font-size: 10pt;
     line-height: 1.5;
     color: var(--chakra-colors-fg);
     background: var(--chakra-colors-white);
     overflow: visible;
   }
+  .result-report :is(h1, h2, h3) { font-family: var(--hz-book); font-weight: 650; }
   .result-report h1 { font-size: 27pt; line-height: 1.2; margin: 7mm 0; }
   .result-report h2 { font-size: 17pt; margin: 0 0 4mm; break-after: avoid; }
   .result-report h3 { font-size: 12pt; margin: 0 0 3mm; break-after: avoid; }
   .result-report h4 { font-size: 10pt; margin: 3mm 0 1mm; break-after: avoid; }
   .result-report p { margin: 0 0 3mm; orphans: 3; widows: 3; }
   .result-report small { display: block; font-size: 8pt; }
-  .report-brand { font-size: 9pt; letter-spacing: 0.1em; font-weight: bold; }
+  .report-brand { color: var(--hz-action); font-size: 9pt; letter-spacing: 0.1em; font-weight: bold; }
   .report-subject { font-size: 14pt; }
   .report-note { font-size: 9pt; }
   .report-cover, .report-table-section { margin-bottom: 6mm; }

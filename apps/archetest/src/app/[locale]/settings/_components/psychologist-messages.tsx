@@ -46,7 +46,7 @@ export function PsychologistMessages() {
             <LuMessageSquare size={20} />
             <Heading size="md">{t('title')}</Heading>
             {unreadCount > 0 && (
-              <Badge colorPalette="purple" variant="solid" size="sm">
+              <Badge colorPalette="brand" variant="solid" size="sm">
                 {t('unread', { count: unreadCount })}
               </Badge>
             )}
@@ -61,7 +61,7 @@ export function PsychologistMessages() {
                       {message.psychologistName}
                     </Text>
                     {!message.readAt && (
-                      <Badge colorPalette="purple" size="sm">
+                      <Badge colorPalette="brand" size="sm">
                         {t('new')}
                       </Badge>
                     )}

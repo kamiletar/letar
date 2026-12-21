@@ -82,9 +82,9 @@ export function ProfileDetails(
           </Heading>
           <Box maxW="2xl" w="full" textAlign="start">
             <Text fontSize="sm" color="fg.muted">{sections('scoreMeaning')}</Text>
-            <Box as="details">
+            <details>
               <Box
-                as="summary"
+                asChild
                 display="list-item"
                 minH="44px"
                 py="3"
@@ -93,11 +93,11 @@ export function ProfileDetails(
                 cursor="pointer"
                 _focusVisible={{ outline: 'solid 2px', outlineColor: 'brand.fg', outlineOffset: '2px' }}
               >
-                {t('scoreMethod')}
+                <summary>{t('scoreMethod')}</summary>
               </Box>
               <Text fontSize="sm" color="fg.muted">{t('ipsativeNote')}</Text>
               <ScoreCoverageExample />
-            </Box>
+            </details>
           </Box>
           {top3.length > 0
             ? (
@@ -152,7 +152,7 @@ export function ProfileDetails(
             }
             const type = getPersonalityType(code)
             return (
-              <Card.Root key={code} w="100%" variant="outline" borderColor="orange.300">
+              <Card.Root key={code} w="100%" variant="outline" borderColor="var(--hz-action)">
                 <Card.Body>
                   <Heading size="sm" mb={2}>
                     {t('ifPronounced', { name: formatArchetypeName(type, isRu) })}
@@ -264,13 +264,15 @@ function ProfileScaleRows({ codes, scores, confidence, relevantCounts }: Profile
           : getScaleName(code, { audience: 'user' }, locale === 'ru')
         const definition = t(getProfileDefinitionKey(code))
         return (
-          <Box key={code} data-profile-scale={code} p={3} bg="bg.subtle" borderRadius="md">
+          <Box key={code} data-profile-scale={code} p={4} bg="var(--hz-panel)" borderRadius="var(--hz-radius)">
             <HStack justify="space-between" align="baseline" wrap="wrap">
               <Text fontWeight="semibold">{title}</Text>
-              <Text>{score === null ? t('noData') : formatProfilePercent(score, locale)}</Text>
+              <Text className="hz-score hz-self">
+                {score === null ? t('noData') : formatProfilePercent(score, locale)}
+              </Text>
             </HStack>
             {score !== null && (
-              <ScoreBar value={score} color="brand.solid" trackColor="bg.emphasized" mt="2" aria-hidden="true" />
+              <ScoreBar value={score} color="var(--hz-self)" trackColor="bg.emphasized" mt="2" aria-hidden="true" />
             )}
             <Text fontSize="sm" mt="1" maxW="65ch">{definition}</Text>
             <HStack gap={2} wrap="wrap" fontSize="sm" color="fg.muted">

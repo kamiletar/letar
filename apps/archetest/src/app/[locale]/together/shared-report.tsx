@@ -1,48 +1,23 @@
 'use client'
 import { Link } from '@/i18n/navigation'
-import { Box, Grid, Text, VStack } from '@chakra-ui/react'
 import { useTranslations } from 'next-intl'
-import { useState } from 'react'
+import { type ReactNode, useState } from 'react'
+import { LuArrowDown, LuMoon, LuSun } from 'react-icons/lu'
+import { HorizonCover } from '../_components/horizon-cover'
 import { getScaleName, STATE_CODES } from '../_data/personality-types'
 import { formatProfilePercent, getProfileDefinitionKey } from '../_lib/profile-sections'
+import { AuthorPerspectives } from './author-perspectives'
 import { Charts } from './charts'
 import { ContextPicker } from './context'
 import { pitfalls, recovery } from './interaction-scenes'
 import { analyse, contrast, type Insight } from './interactions'
 import type { Kind, Point } from './model'
-import { Duo } from './overview'
-import { Choice, Title, useCopy } from './ui'
+import { Duo, Voices } from './overview'
+import { SituationGuides } from './situation-guides'
+import { Title, useCopy } from './ui'
+import { type Exchange, useInstructions } from './use-instructions'
 
 type Profiles = { mine: Point[]; other: Point[]; name: string; host: boolean }
-export function SharedReport({ kind, ...profiles }: Profiles & { kind: Kind }) {
-  const { tr } = useCopy()
-  const [context, choose] = useState(kind)
-  return (
-    <VStack align="stretch" gap={{ base: '6', md: '8' }}>
-      <Grid gap="3" alignItems="end" templateColumns={{ base: 'minmax(0,1fr)', md: 'minmax(0,1fr) auto' }}>
-        <Box minW="0">
-          <Text asChild fontFamily="Georgia, serif" fontSize={{ base: '3xl', md: '5xl' }} lineHeight="short">
-            <h1>{tr('Ваша совместимость', 'Your compatibility')}</h1>
-          </Text>
-          <Text mt="1.5" overflowWrap="anywhere" color="fg.muted" fontWeight="semibold">
-            {tr('Вы и ', 'You and ')}
-            {profiles.name}
-          </Text>
-        </Box>
-        {(profiles.mine.length > 0 || profiles.other.length > 0) && (
-          <Choice
-            justifySelf="start"
-            onClick={() => goTo('charts')}
-          >
-            {tr('Радар и триады', 'Radar and triads')} ↓
-          </Choice>
-        )}
-      </Grid>
-      <ContextPicker kind={context} choose={choose} preview />
-      <ReportBody key={context} kind={context} {...profiles} />
-    </VStack>
-  )
-}
 
 function goTo(id: string) {
   requestAnimationFrame(() => {
@@ -56,17 +31,42 @@ function insightId(row: Insight) {
   return row.left.code + '-' + row.right.code
 }
 
-function ReportBody({ kind, ...profiles }: Profiles & { kind: Kind }) {
+export function SharedReport(
+  { kind: initialKind, topicKey, navigation, exchange, ...profiles }: Profiles & {
+    kind: Kind
+    exchange?: Exchange
+    topicKey?: string
+    navigation?: ReactNode
+  },
+) {
+  const [kind, choose] = useState(() => {
+    if (topicKey) {
+      try {
+        const value = localStorage.getItem(topicKey)
+        if (value === 'friends' || value === 'home' || value === 'work' || value === 'family' || value === 'couple') {
+          return value
+        }
+      } catch { /* Выбор останется до закрытия отчёта. */ }
+    }
+    return initialKind
+  })
   const { tr, lang } = useCopy()
+  const { shared, pending, busy, failed, onAgree } = useInstructions(exchange, kind)
+  const defaultAdvice = !shared && !pending && !failed
   const explain = useTranslations('profileSections')
   const { mine, other, name, host } = profiles
   const insights = analyse(mine, other, kind, lang)
   const [selection, select] = useState('')
-  const [chartTarget, target] = useState({ id: '', revision: 0 })
+  const [guide, setGuide] = useState<{ id: string; origin: string }>()
+  const [revision, resetChart] = useState(0)
   const active = insights.find((row) => insightId(row) === selection) ?? insights[0]
-  const focus = insights.find((row) => insightId(row) === chartTarget.id)
+  const related = guide && insights.find((row) => insightId(row) === guide.id)
+  const focus = related ?? active
+  const chartKey = [revision, focus?.left.code, focus?.right.code, focus?.extraLeft?.code, focus?.extraRight?.code]
+    .join(':')
   const show = (row: Insight) => {
-    target((prev) => ({ id: insightId(row), revision: prev.revision + 1 }))
+    setGuide(undefined)
+    resetChart((prev) => prev + 1)
     select(insightId(row))
     goTo('interaction')
   }
@@ -107,227 +107,316 @@ function ReportBody({ kind, ...profiles }: Profiles & { kind: Kind }) {
   const states = STATE_CODES.filter((code) => [...mine, ...other].some((p) => p.code === code))
   const score = (rows: Point[], code: Point['code']) => {
     const point = rows.find((p) => p.code === code)
-    return point ? formatProfilePercent(point.score, lang) : '—'
+    return point ? formatProfilePercent(point.score, lang) : tr('Нет данных', 'No data')
   }
+  const hasChart = mine.length > 0 || other.length > 0
+  const compatibility = tr('Как нам вместе', 'Better together')
+  const you = tr('Вы', 'You')
+  const and = tr('и ', 'and ')
+  const duo = { host, name }
+  const go = (id: string, text: string, primary = false) => (
+    <button
+      type="button"
+      className={primary ? 'hz-button' : 'hz-link'}
+      onClick={() => goTo(id)}
+    >
+      {text} <LuArrowDown aria-hidden />
+    </button>
+  )
   function situation(row: Insight) {
     return (
-      <Box
-        asChild
-        key={insightId(row)}
-        px="4"
-        py="4"
-        borderWidth="1px"
-        rounded="xl"
-        textAlign="start"
-        w="full"
-        _hover={{ bg: 'bg.subtle' }}
-      >
-        <button type="button" onClick={() => show(row)}>
-          <Text asChild display="block" fontSize="sm" color="teal.fg">
-            <span>
-              {row.left.code} × {row.right.code} · {relation(row)}
-            </span>
-          </Text>
-          <Text asChild display="block" fontWeight="semibold" mt="1">
-            <span>{row.title} →</span>
-          </Text>
-          <Text asChild display="block" color="fg.muted" fontSize="sm" mt="1">
-            <span>{row.plus}</span>
-          </Text>
-        </button>
-      </Box>
+      <button type="button" key={insightId(row)} className="pair-situation" onClick={() => show(row)}>
+        <span className="hz-note">{row.left.code} × {row.right.code} · {relation(row)}</span>
+        <strong>{row.title} →</strong>
+        <span>{row.plus}</span>
+      </button>
     )
   }
   return (
-    <>
-      {active
-        ? (
-          <VStack id="interaction" tabIndex={-1} align="stretch" gap={{ base: '5', md: '6' }} scrollMarginTop="24">
-            <Box borderTopWidth="1px" pt={{ base: '5', md: '6' }} aria-live="polite">
-              <Text color="teal.fg" fontWeight="medium" fontSize="sm">
-                {relation(active)} · {active.left.code} × {active.right.code}
-              </Text>
-              <Title>{active.title}</Title>
-              <Text mt="3" maxW="70ch">
-                <strong>{tr('Что помогает. ', 'What helps. ')}</strong>
-                {active.plus}
-              </Text>
-              <Text mt="3" maxW="70ch">
-                <strong>{tr('Где можно застрять. ', 'Where things may stall. ')}</strong>
-                {active.risk}
-              </Text>
-            </Box>
-            {active.mine === active.theirs
-              ? (
-                <Box bg="teal.subtle" rounded="xl" p={{ base: '4', md: '5' }}>
-                  <Text fontWeight="bold">{tr('Каждому из вас', 'For both of you')}</Text>
-                  <Text mt="2" maxW="70ch">{active.mine}</Text>
-                </Box>
-              )
-              : <Duo first={active.mine} second={active.theirs} name={name} host={host} />}
-
-            <Box borderInlineStartWidth="3px" borderColor="teal.muted" ps="4" maxW="70ch">
-              <Text fontWeight="semibold">{tr('Попробуйте вместе', 'Try together')}</Text>
-              <Text mt="1">{active.example}</Text>
-              <Text mt="2">
-                <strong>{tr('Что может помешать. ', 'What may backfire. ')}</strong>
-                {pitfalls[kind][active.theme][lang === 'ru' ? 0 : 1]}
-              </Text>
-              <details style={{ marginTop: 8 }}>
-                <summary>{tr('Если не получилось', 'If that didn’t work')}</summary>
-                <Text mt="2">{recovery[active.theme][lang === 'ru' ? 0 : 1]}</Text>
-              </details>
-            </Box>
-            <Box borderTopWidth="1px" pt="4" fontSize="sm" overflowWrap="anywhere">
-              <Text fontWeight="semibold" mb="1">{tr('На чём основан разбор', 'Behind this suggestion')}</Text>
-              <Text color={host ? 'teal.fg' : 'orange.fg'}>
-                {tr('Вы', 'You')} · {source(active.left)}
-                {active.extraLeft && ' + ' + source(active.extraLeft)}
-              </Text>
-              <Text color={host ? 'orange.fg' : 'teal.fg'}>
-                {name} · {source(active.right)}
-                {active.extraRight && ' + ' + source(active.extraRight)}
-              </Text>
-              <details style={{ marginTop: 6 }}>
-                <summary>{tr('Что измеряют эти шкалы', 'What these scales measure')}</summary>
-                {[...new Set([active.left.code, active.right.code, active.extraLeft?.code, active.extraRight?.code])]
-                  .map((code) =>
-                    code && (
-                      <Text mt="2" key={code}>
-                        <strong>{code}</strong> · {explain(getProfileDefinitionKey(code))}
-                      </Text>
-                    )
-                  )}
-              </details>
-              <Text mt="3" color="fg.muted" maxW="70ch">
-                {tr(
-                  'Это возможная ситуация по результатам теста. У вас она может проявляться иначе.',
-                  'This is a possible pattern based on your scores. Your experience may differ.',
-                )}
-              </Text>
-              <Box display="flex" flexWrap="wrap" gap="2" mt="3">
-                <Choice
-                  fontSize="sm"
-                  onClick={() => {
-                    target((prev) => ({ id: insightId(active), revision: prev.revision + 1 }))
-                    goTo('charts')
-                  }}
-                >
-                  {tr('Показать эти шкалы', 'Show these scales')} ↓
-                </Choice>
-                {more.length > 0 && (
-                  <Choice variant="plain" fontSize="sm" onClick={() => goTo('situations')}>
-                    {tr('Другие ситуации', 'More situations')} ↓
-                  </Choice>
-                )}
-              </Box>
-            </Box>
-          </VStack>
-        )
-        : (
-          <Box bg="bg.subtle" p="5" rounded="xl">
-            <Title>
-              {!mine.length || !other.length
-                ? tr('Пока мало данных для парного разбора', 'Not enough evidence for a joint reading')
-                : tr('Сравнение по отдельным шкалам', 'Scale-by-scale comparison')}
-            </Title>
-            <Text my="2">
-              {tr(
-                'Для конкретного совета нужны подходящие сочетания измеренных черт у обоих. Доступные баллы обновятся после основного теста.',
-                'Specific advice needs a matching combination of measured traits in both profiles. Scores update after the main test.',
-              )}
-            </Text>
-            {!mine.length && (
-              <Choice asChild>
-                <Link href="/test">{tr('Перейти к тесту', 'Go to test')}</Link>
-              </Choice>
-            )}
-          </Box>
+    <article className="pair-report">
+      {(navigation || hasChart) && (
+        <div className="hz-row pair-toolbar" data-horizon="night">
+          {navigation}
+          {hasChart && go('charts', tr('Радар и триады', 'Radar and triads'))}
+        </div>
+      )}
+      <HorizonCover
+        id="pair-title"
+        variant="pair"
+        eyebrow={compatibility}
+        title={
+          <>
+            {you} <em>{and}{name}</em>
+          </>
+        }
+        headingLabel={compatibility + ' · ' + you + ' ' + and + name}
+        compactTitle={name.length > 14}
+        intro={!defaultAdvice
+          ? tr(
+            'Сначала учитывайте то, что вы сами сказали друг другу. Баллы дают повод для разговора.',
+            'Start with what you have told each other. Scores can help you explore patterns.',
+          )
+          : active?.example ?? tr(
+            'Сравните доступные баллы двух профилей. Результаты обновятся после основного теста.',
+            'Compare the available scores from both profiles. Results update after the main test.',
+          )}
+      >
+        {go(
+          'interaction',
+          active ? tr('Читать разбор', 'Read the report') : tr('К сравнению', 'View comparison'),
+          true,
         )}
-      {highlights.length > 0 && (
-        <Grid templateColumns={{ base: '1fr', md: 'repeat(' + highlights.length + ',minmax(0,1fr))' }} gap="3">
-          {highlights.map(({ title, row }) =>
-            row && (
-              <Box
-                key={title}
-                asChild
-                borderWidth="1px"
-                rounded="xl"
-                p="4"
-                textAlign="start"
-                _hover={{ bg: 'bg.subtle' }}
-              >
-                <button
-                  type="button"
-                  onClick={() => show(row)}
-                >
-                  <Text asChild display="block" fontWeight="semibold" mb="2">
-                    <span>{title}</span>
-                  </Text>
-                  <Text asChild display="block" mb="2">
+        {(shared || (defaultAdvice && active)) && go('words', tr('Что сказать?', 'What to say?'))}
+      </HorizonCover>
+      <div className="hz-divider" aria-hidden>✧</div>
+      <div className={hasChart ? 'hz-spread pair-story' : 'pair-story'}>
+        <section id="interaction" className="pair-stack" tabIndex={-1}>
+          <ContextPicker
+            kind={kind}
+            choose={(next) => {
+              if (kind === next) { return }
+              choose(next)
+              if (topicKey) {
+                try {
+                  localStorage.setItem(topicKey, next)
+                } catch { /* Хранилище отключено. */ }
+              }
+              select('')
+              setGuide(undefined)
+              resetChart((prev) => prev + 1)
+            }}
+          />
+          {pending && <p className="hz-note" role="status">{tr('Проверяем доступ…', 'Checking access…')}</p>}
+          {failed && (
+            <p className="hz-note" role="status">
+              {tr(
+                'Не удалось проверить доступ. Повторим автоматически.',
+                'Could not verify access. Retrying automatically.',
+              )}
+            </p>
+          )}
+          {shared && <AuthorPerspectives {...duo} kind={kind} shared={shared} busy={busy} onAgree={onAgree} />}
+          <p className="hz-kicker">{tr('Глава I / Два взгляда', 'Chapter I / Two perspectives')}</p>
+          {active
+            ? (
+              <>
+                <div className="pair-stack">
+                  <h2 className="hz-chapter" aria-live="polite">{active.title}</h2>
+                  <p className="hz-note">{relation(active)} · {active.left.code} × {active.right.code}</p>
+                  <p className="hz-copy">
+                    {tr(
+                      'Это возможная ситуация по результатам теста. У вас она может проявляться иначе.',
+                      'This is a possible pattern based on your scores. Your experience may differ.',
+                    )}
+                  </p>
+                  <div className="pair-source">
+                    <h3>{tr('На чём основан разбор', 'Behind this suggestion')}</h3>
+                    <p className={host ? 'hz-self' : 'hz-peer'}>
+                      {you} · {source(active.left)}
+                      {active.extraLeft && ' + ' + source(active.extraLeft)}
+                    </p>
+                    <p className={host ? 'hz-peer' : 'hz-self'}>
+                      {name} · {source(active.right)}
+                      {active.extraRight && ' + ' + source(active.extraRight)}
+                    </p>
+                    <button
+                      type="button"
+                      className="hz-link"
+                      onClick={() => {
+                        setGuide(undefined)
+                        resetChart((prev) => prev + 1)
+                        goTo('charts')
+                      }}
+                    >
+                      {tr('Показать эти шкалы', 'Show these scales')} →
+                    </button>
+                    <details>
+                      <summary>{tr('Что измеряют эти шкалы', 'What these scales measure')}</summary>
+                      {[
+                        ...new Set([
+                          active.left.code,
+                          active.right.code,
+                          active.extraLeft?.code,
+                          active.extraRight?.code,
+                        ]),
+                      ]
+                        .map((code) =>
+                          code && (
+                            <p className="hz-copy" key={code}>
+                              <strong>{code}</strong> · {explain(getProfileDefinitionKey(code))}
+                            </p>
+                          )
+                        )}
+                    </details>
+                  </div>
+                  {defaultAdvice && <Voices {...duo} first={active.mine} second={active.theirs} />}
+                  <div className="pair-reason">
+                    <h3>
+                      <LuSun aria-hidden /> {tr('Что помогает', 'What helps')}
+                    </h3>
+                    <p className="hz-copy">{active.plus}</p>
+                  </div>
+                  <div className="pair-reason">
+                    <h3>
+                      <LuMoon aria-hidden /> {tr('Где можно застрять', 'Where things may stall')}
+                    </h3>
+                    <p className="hz-copy">{active.risk}</p>
+                  </div>
+                </div>
+                <div className="hz-row pair-links">
+                  {(defaultAdvice || shared) && go('words', tr('К практике', 'Go to practice'))}
+                  {(more.length > 0 || highlights.length > 0)
+                    && go('situations', tr('Другие ситуации', 'More situations'))}
+                </div>
+              </>
+            )
+            : (
+              <div className="pair-stack">
+                <h2 className="hz-chapter">
+                  {!mine.length || !other.length
+                    ? tr('Пока мало данных для парного разбора', 'Not enough evidence for a joint reading')
+                    : tr('Сравнение по отдельным шкалам', 'Scale-by-scale comparison')}
+                </h2>
+                <p className="hz-copy">
+                  {tr(
+                    'Для конкретного совета нужны подходящие сочетания измеренных черт у обоих. Доступные баллы обновятся после основного теста.',
+                    'Specific advice needs a matching combination of measured traits in both profiles. Scores update after the main test.',
+                  )}
+                </p>
+                {!other.length && (
+                  <p className="hz-note">
+                    {tr(
+                      'У собеседника пока нет результатов основного теста.',
+                      'The other person has no results from the main test yet.',
+                    )}
+                  </p>
+                )}
+                <div>
+                  <Link className="hz-button" href="/test">
+                    {tr('Продолжить основной тест', 'Continue the main test')}
+                  </Link>
+                </div>
+              </div>
+            )}
+        </section>
+        {hasChart && (
+          <div className="pair-stack">
+            <Charts
+              key={chartKey}
+              {...profiles}
+              insights={insights}
+              focus={focus}
+              onSelect={show}
+              onReturn={related && guide
+                ? () => {
+                  goTo(guide.origin)
+                  setGuide(undefined)
+                }
+                : undefined}
+            />
+            {states.length > 0 && (
+              <div className="pair-states">
+                <h3>{tr('Состояния могут меняться', 'States can change')}</h3>
+                <p className="hz-note">
+                  {tr(
+                    'Эти показатели описывают отдельный период и не участвуют в подборе советов.',
+                    'These scores reflect a particular period and are excluded from advice.',
+                  )}
+                </p>
+                {states.map((code) => (
+                  <p key={code}>
+                    {getScaleName(code, { audience: 'user' }, lang === 'ru')} ·{' '}
+                    <span className={host ? 'hz-self' : 'hz-peer'}>{you} {score(mine, code)}</span> ·{' '}
+                    <span className={host ? 'hz-peer' : 'hz-self'}>{name} {score(other, code)}</span>
+                  </p>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+      </div>
+      {active && defaultAdvice && (
+        <section id="words" className="pair-practice pair-stack" data-horizon="paper" tabIndex={-1}>
+          <p className="hz-kicker">{tr('Глава II / Практика', 'Chapter II / Practice')}</p>
+          <h2 className="hz-chapter">{tr('Шаг навстречу', 'Meeting halfway')}</h2>
+          <Duo {...duo} first={active.mine} second={active.theirs} copy />
+          <SituationGuides
+            key={kind}
+            {...duo}
+            kind={kind}
+            active={active}
+            insights={insights}
+            onChart={(row, origin) => {
+              setGuide({ id: insightId(row), origin })
+              resetChart((prev) =>
+                prev + 1
+              )
+              goTo('charts')
+            }}
+          />
+          <div className="hz-spread pair-later">
+            <div className="pair-reason">
+              <h3>{tr('Попробуйте вместе', 'Try together')}</h3>
+              <p className="hz-copy">{active.example}</p>
+            </div>
+            <div className="pair-reason">
+              <h3>{tr('Что может помешать', 'What may backfire')}</h3>
+              <p className="hz-copy">{pitfalls[kind][active.theme][lang === 'ru' ? 0 : 1]}</p>
+              <details>
+                <summary>{tr('Если не получилось', 'If that didn’t work')}</summary>
+                <p className="hz-copy">{recovery[active.theme][lang === 'ru' ? 0 : 1]}</p>
+              </details>
+            </div>
+          </div>
+        </section>
+      )}
+      {(highlights.length > 0 || more.length > 0) && (
+        <section id="situations" className="pair-stack pair-situations" tabIndex={-1}>
+          <Title>{tr('Другие ситуации', 'More situations')}</Title>
+          {highlights.length > 0 && (
+            <div className="pair-highlights">
+              {highlights.map(({ title, row }) =>
+                row && (
+                  <button
+                    type="button"
+                    className="pair-situation"
+                    key={title}
+                    onClick={() => show(row)}
+                  >
+                    <strong>{title}</strong>
                     <span>
                       {row.left.code === row.right.code && Math.abs(row.left.score - row.right.score) >= contrast
                         ? row.risk
                         : row.plus}
                     </span>
-                  </Text>
-                  <Text asChild color="teal.fg" fontSize="sm">
-                    <span>{row.title} →</span>
-                  </Text>
-                </button>
-              </Box>
-            )
+                    <span className="hz-self">{row.title} →</span>
+                  </button>
+                )
+              )}
+            </div>
           )}
-        </Grid>
-      )}
-      {(mine.length > 0 || other.length > 0) && (
-        <Charts key={chartTarget.revision} {...profiles} insights={insights} focus={focus} onSelect={show} />
-      )}
-      {states.length > 0 && (
-        <Box>
-          <Text fontWeight="semibold">{tr('Состояния могут меняться', 'States can change')}</Text>
-          <Text fontSize="sm" color="fg.muted" maxW="70ch">
-            {tr(
-              'Эти показатели описывают отдельный период и не участвуют в подборе советов.',
-              'These scores reflect a particular period and are excluded from advice.',
-            )}
-          </Text>
-          {states.map((code) => (
-            <Text key={code} fontSize="sm" overflowWrap="anywhere">
-              {getScaleName(code, { audience: 'user' }, lang === 'ru')} · {tr('Вы', 'You')} {score(mine, code)} · {name}
-              {' '}
-              {score(other, code)}
-            </Text>
-          ))}
-        </Box>
-      )}
-      {more.length > 0 && (
-        <VStack id="situations" tabIndex={-1} scrollMarginTop="24" align="stretch" gap="3">
-          <Title>{tr('Другие ситуации', 'More situations')}</Title>
-          <Grid templateColumns={{ base: '1fr', md: '1fr 1fr' }} gap="3">{featured.map(situation)}</Grid>
+          {featured.length > 0 && <div className="hz-spread">{featured.map(situation)}</div>}
           {remaining.length > 0 && (
             <details>
               <summary>{tr('Все остальные сочетания', 'All remaining combinations')} · {remaining.length}</summary>
-              <Grid mt="3" templateColumns={{ base: '1fr', md: '1fr 1fr' }} gap="3">{remaining.map(situation)}</Grid>
+              <div className="hz-spread">{remaining.map(situation)}</div>
             </details>
           )}
-        </VStack>
+        </section>
       )}
-      {reminders.length > 1 && (
-        <details>
+      {defaultAdvice && reminders.length > 1 && (
+        <details className="pair-reminders">
           <summary>{tr('Памятка для двоих', 'Quick guide for both of you')}</summary>
-          <VStack align="stretch" gap="4" mt="3">
+          <div className="pair-stack">
             {reminders.map((row) => (
-              <Box key={insightId(row)}>
-                <Text fontWeight="semibold" mb="2">{row.title}</Text>
-                {row.mine === row.theirs
-                  ? <Text>{row.mine}</Text>
-                  : <Duo first={row.mine} second={row.theirs} host={host} name={name} />}
-              </Box>
+              <div key={insightId(row)}>
+                <strong>{row.title}</strong>
+                <Duo {...duo} first={row.mine} second={row.theirs} />
+              </div>
             ))}
-          </VStack>
+          </div>
         </details>
       )}
-    </>
+    </article>
   )
 }

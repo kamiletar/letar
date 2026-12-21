@@ -1,65 +1,183 @@
 'use client'
 
-import { Box, Grid, Heading, Link, Text } from '@chakra-ui/react'
-import { useTranslations } from 'next-intl'
-import type { ComponentProps } from 'react'
-import { HEXAGRAM_SCALE_CODES, type PersonalityTypeCode } from '../_data/personality-types'
-import { getProfileScale } from '../_lib/profile-sections'
+import { useLocale, useTranslations } from 'next-intl'
+import { type ComponentProps, useEffect, useRef, useState } from 'react'
+import { LuChevronDown } from 'react-icons/lu'
+import { HEXAGRAM_SCALE_CODES, PERSONALITY_TYPES, type PersonalityTypeCode } from '../_data/personality-types'
+import { formatProfilePercent, getProfileDefinitionKey, getProfileScale } from '../_lib/profile-sections'
 import { HexagramChart } from './hexagram-chart'
 import { PersonalityRadarChart } from './personality-radar-chart'
 
 type ScaleValues = Partial<Record<PersonalityTypeCode, number>>
+export interface ReportChartsProps {
+  radar: ComponentProps<typeof PersonalityRadarChart>
+  scores?: ScaleValues
+  relevantCounts?: ScaleValues | null
+  radarOpen?: boolean
+}
+
+const RADAR = 'quiz-result-radar'
+const TRIADS = 'report-hexagram'
 
 export function ReportCharts({
   radar,
   scores,
   relevantCounts,
   radarOpen = true,
-}: {
-  radar: ComponentProps<typeof PersonalityRadarChart>
-  scores?: ScaleValues
-  relevantCounts?: ScaleValues | null
-  radarOpen?: boolean
-}) {
+  active,
+  onSelect,
+  demo,
+}: ReportChartsProps & { active?: string; onSelect: (code: string) => void; demo?: boolean }) {
+  const locale = useLocale()
+  const ru = locale === 'ru'
   const t = useTranslations('profileSections')
   const nav = useTranslations('quiz.resultNavigation')
   const measured = scores
     && HEXAGRAM_SCALE_CODES.every((code) => getProfileScale(code, scores, relevantCounts).score !== null)
+  const [triadsRequested, setTriads] = useState(false)
+  // В старом профиле без накопленных баллов доступен только радар.
+  const triads = !!scores && triadsRequested
+  const [nearby, setNearby] = useState(false)
+  const chart = useRef<HTMLDivElement>(null)
+  const pendingAnchor = useRef<string | null>(null)
+  const visible = radarOpen || nearby
+
+  // На телефоне откладываем тяжёлую диаграмму до прокрутки или явного перехода.
+  useEffect(() => {
+    if (visible || !chart.current || typeof IntersectionObserver === 'undefined') { return }
+    const observer = new IntersectionObserver(([entry]) => {
+      if (entry.isIntersecting) { setNearby(true) }
+    }, { rootMargin: '200px' })
+    observer.observe(chart.current)
+    return () => observer.disconnect()
+  }, [visible])
+
+  useEffect(() => {
+    const followAnchor = () => {
+      const id = window.location.hash.slice(1)
+      if (id !== RADAR && id !== TRIADS) { return }
+      pendingAnchor.current = document.getElementById(id)?.hidden ? id : null
+      setTriads(id === TRIADS)
+      setNearby(true)
+    }
+    followAnchor()
+    window.addEventListener('hashchange', followAnchor)
+    return () => window.removeEventListener('hashchange', followAnchor)
+  }, [])
+
+  // Если при переходе панель была скрыта, браузер сам не сможет прокрутить до неё.
+  useEffect(() => {
+    const id = triads ? TRIADS : RADAR
+    if (!visible || pendingAnchor.current !== id) { return }
+    const panel = document.getElementById(id)
+    panel?.focus({ preventScroll: true })
+    panel?.scrollIntoView?.({ block: 'start' })
+    pendingAnchor.current = null
+  }, [triads, visible])
+
+  function chooseView(showTriads: boolean) {
+    setTriads(showTriads)
+    setNearby(true)
+    // Прямая ссылка на уже открытый вид должна сработать и после смены вкладки.
+    if (window.location.hash === '#' + (showTriads ? RADAR : TRIADS)) {
+      window.history.replaceState(window.history.state, '', '#' + (showTriads ? TRIADS : RADAR))
+    }
+  }
+
+  const selected = radar.data.find((row) => row.type === active)
+    ?? radar.data.find((row) => row.value !== null)
+    ?? radar.data[0]
+  const type = PERSONALITY_TYPES.find(({ code }) => code === selected?.type)
+  const average = radar.comparisonData?.find((row) => row.type === selected?.type)
+  const percent = (value: number | null) => value === null ? t('noData') : formatProfilePercent(value, locale)
+  const reading = selected && type && (
+    <div className="hz-panel result-scale" data-result-reading="">
+      <div className="result-scale-heading">
+        <label htmlFor="result-scale" className="hz-kicker">
+          {type.code} &nbsp; / &nbsp; {ru ? 'Выберите шкалу' : 'Select a scale'} <LuChevronDown aria-hidden />
+        </label>
+        <select
+          id="result-scale"
+          aria-label={ru ? 'Выберите шкалу' : 'Select a scale'}
+          value={selected.type}
+          onChange={(event) => onSelect(event.target.value)}
+        >
+          {radar.data.map((row) => <option key={row.type} value={row.type}>{row.type} · {row.label}</option>)}
+        </select>
+      </div>
+      <div aria-live="polite" aria-atomic="true">
+        <div className="result-values">
+          <p className="hz-title">{selected.label}</p>
+          <span className="hz-score hz-self">{percent(selected.value)}{average && <small>{radar.title}</small>}</span>
+          {average && (
+            <span className="hz-score hz-peer">
+              {percent(average.value)}
+              <small>{radar.comparisonTitle}</small>
+            </span>
+          )}
+        </div>
+        <p className="hz-note">{t('answered', { count: selected.answered ?? t('unknown') })}</p>
+        <p className="hz-copy">{t(getProfileDefinitionKey(type.code))}</p>
+      </div>
+    </div>
+  )
   return (
-    <Grid
-      data-report-charts=""
-      w="full"
-      alignItems="start"
-      templateColumns={{ base: 'minmax(0, 1fr)', lg: scores ? 'repeat(2, minmax(0, 1fr))' : 'minmax(0, 1fr)' }}
-      gap={{ base: '4', md: '6' }}
-    >
-      <Box
-        id="quiz-result-radar"
-        display={radarOpen ? 'block' : 'none'}
-        minW={0}
-        tabIndex={-1}
-        role="region"
-        aria-label={nav('radar')}
-        scrollMarginTop="6rem"
-        p={{ base: '3', md: '5' }}
-        borderWidth="1px"
-        borderRadius="lg"
-      >
-        {radarOpen && <PersonalityRadarChart {...radar} />}
-      </Box>
+    <div className="result-charts" data-report-charts="" ref={chart}>
+      <div className="result-chart-head">
+        <p className="hz-title">{ru ? 'Карта характера' : 'Character map'}</p>
+        {scores && (
+          <div className="hz-row" role="group" aria-label={ru ? 'Вид графика' : 'Chart view'}>
+            <button
+              type="button"
+              className="hz-chip"
+              aria-pressed={!triads}
+              aria-controls={RADAR}
+              onClick={() => chooseView(false)}
+            >
+              {nav('radar')}
+            </button>
+            <button
+              type="button"
+              className="hz-chip"
+              aria-pressed={triads}
+              aria-controls={TRIADS}
+              onClick={() => chooseView(true)}
+            >
+              {nav('triads')}
+            </button>
+          </div>
+        )}
+      </div>
+      <section id={RADAR} hidden={triads} tabIndex={-1} aria-label={nav('radar')}>
+        <div className="result-series hz-row">
+          <span className="hz-series hz-self">{radar.title}</span>
+          {radar.comparisonData && <span className="hz-series hz-peer">{radar.comparisonTitle}</span>}
+          <span className="hz-note">0–100%</span>
+        </div>
+        {visible
+          ? (
+            <PersonalityRadarChart {...radar} onScaleSelect={onSelect} selectedCode={selected?.type}>
+              {reading}
+            </PersonalityRadarChart>
+          )
+          : (
+            <>
+              <button type="button" className="hz-link" onClick={() => chooseView(false)}>
+                {ru ? 'Показать радар' : 'Show radar'}
+              </button>
+              {reading}
+            </>
+          )}
+      </section>
       {scores && (
-        <Box p={{ base: '3', md: '5' }} minW={0} borderWidth="1px" borderRadius="lg">
-          <Heading asChild size="md" mb="2" scrollMarginTop="6rem">
-            <h2 id="report-hexagram" tabIndex={-1}>{t('hexagram')}</h2>
-          </Heading>
+        <div hidden={!triads && !!measured}>
+          <p className="hz-title" id={TRIADS} hidden={!triads} tabIndex={-1}>{t('hexagram')}</p>
           {measured
-            ? <HexagramChart scores={scores} showNarrative />
-            : <Text maxW="60ch" color="fg.muted" fontSize="sm">{t('hexagramPartial')}</Text>}
-          <Link asChild display="inline-flex" minH="44px" alignItems="center" textDecoration="underline">
-            <a href="#report-triads">{t('hexagramDetails')}</a>
-          </Link>
-        </Box>
+            ? <HexagramChart scores={scores} showNarrative relevantCounts={relevantCounts} />
+            : <p className="hz-note">{t('hexagramPartial')}</p>}
+          {!demo && <a href="#report-triads" className="hz-link">{t('hexagramDetails')}</a>}
+        </div>
       )}
-    </Grid>
+    </div>
   )
 }

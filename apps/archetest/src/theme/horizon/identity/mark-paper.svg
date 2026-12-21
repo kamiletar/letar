@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 44 44" role="img">
+  <title>Архетест</title>
+  <g fill="none" stroke="#894431" stroke-width="1.4">
+    <circle cx="22" cy="22" r="17"/>
+    <ellipse cx="22" cy="22" rx="8" ry="22" transform="rotate(45 22 22)"/>
+    <path fill="#894431" stroke="none" d="M22 7Q23 21 35 22Q23 23 22 37Q21 23 9 22Q21 21 22 7"/>
+    <circle cx="35" cy="11" r="2" fill="#894431"/>
+  </g>
+</svg>

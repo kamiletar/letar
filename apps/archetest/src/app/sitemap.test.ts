@@ -17,6 +17,7 @@ it('содержит только публичные адреса, без дуб
   expect(map.map(({ url }) => new URL(url).pathname).sort())
     .toEqual(paths.flatMap((path) => [path, path === '/' ? '/en' : `/en${path}`]).sort())
   for (const entry of map) {
+    expect(entry).not.toHaveProperty('lastModified')
     const languages = entry.alternates?.languages
     expect(Object.values(languages ?? {})).toContain(entry.url)
     expect(languages?.ru).toMatch(/^https:\/\/example\.com(?:$|\/(?!en(?:\/|$)))/)

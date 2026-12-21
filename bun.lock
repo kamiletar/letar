@@ -542,7 +542,7 @@
     },
     "apps/archetest": {
       "name": "@letar/archetest",
-      "version": "0.50.1",
+      "version": "0.56.0",
       "dependencies": {
         "@letar/email-auth": "0.1.0",
         "@letar/env-load": "workspace:*",
@@ -551,6 +551,7 @@
         "@letar/i18n-proxy": "workspace:*",
         "@letar/pg-url": "workspace:*",
         "@letar/theme-check": "workspace:*",
+        "fflate": "0.8.4",
       },
     },
     "apps/archetest-e2e": {

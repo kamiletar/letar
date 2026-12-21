@@ -1,3 +1,4 @@
+import { horizonInk } from '@/theme/horizon/graphics'
 import { UmamiScript } from '@letar/analytics'
 import { AnalyticsGate } from '@letar/ui'
 import type { Metadata, Viewport } from 'next'
@@ -53,11 +54,11 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
 }
 
 export const viewport: Viewport = {
-  // Цвет адресной строки — фон страницы (`bg` = gray.50 / gray.900) по системной теме.
+  // Цвет адресной строки берём из палитры «Горизонт» по системной теме.
   // Ручной выбор темы в приложении сюда не доезжает: `<meta>` читается до гидратации.
   themeColor: [
-    { media: '(prefers-color-scheme: light)', color: '#FAFAFA' },
-    { media: '(prefers-color-scheme: dark)', color: '#18181B' },
+    { media: '(prefers-color-scheme: light)', color: horizonInk.paper },
+    { media: '(prefers-color-scheme: dark)', color: horizonInk.sky },
   ],
   width: 'device-width',
   initialScale: 1,
@@ -77,7 +78,7 @@ export default async function LocaleLayout({
 
   return (
     <html lang={locale} suppressHydrationWarning>
-      <body>
+      <body data-horizon="auto">
         <NextIntlClientProvider messages={messages}>
           <Providers locale={locale}>
             <Header />

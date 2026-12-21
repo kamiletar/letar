@@ -1,6 +1,6 @@
 'use client'
 
-import { Box, Button, Container, Heading, HStack } from '@chakra-ui/react'
+import { Button, HStack } from '@chakra-ui/react'
 import { ColorModeButton } from '@letar/chakra-provider'
 import { UserMenu } from '@letar/ui'
 import { useTranslations } from 'next-intl'
@@ -30,10 +30,9 @@ function NavLink({ href, children, active, onClick }: {
     <Button
       asChild
       variant="ghost"
+      className="hz-nav"
       size="sm"
       display={{ base: 'none', xl: 'inline-flex' }}
-      color={active ? 'brand.fg' : undefined}
-      bg={active ? 'brand.subtle' : undefined}
     >
       <Link
         href={href}
@@ -64,59 +63,53 @@ export function Header() {
   const isActive = (href: string) => pathname === href || pathname.startsWith(`${href}/`)
 
   return (
-    <Box asChild borderBottomWidth="1px" borderColor="border" bg="bg">
-      <header>
-        <Container maxW="7xl" py={{ base: 2, md: 3 }}>
-          <HStack justify="space-between" flexWrap="wrap" rowGap="2">
-            {/* Лого и навигация */}
-            <HStack asChild gap={{ base: 2, xl: 3 }} flexWrap="wrap">
-              <nav>
-                <Heading size="md" asChild>
-                  <Link href="/">{t('home')}</Link>
-                </Heading>
-                {PUBLIC_ENTRY_LINKS.map(({ href, label }) => (
-                  <NavLink key={href} href={href} active={isActive(href)}>{t(label)}</NavLink>
-                ))}
-                {session && (
-                  <NavLink
-                    href="/together#contacts"
-                    active={isActive('/together')}
-                    onClick={(event) => openContactList(event, isActive('/together'))}
-                  >
-                    {contactsLabel}
-                  </NavLink>
-                )}
-              </nav>
-            </HStack>
+    <header className="hz-header" data-horizon="night">
+      <HStack className="hz-wrap" justify="space-between" flexWrap="wrap" rowGap="2">
+        {/* Лого и навигация */}
+        <Link className="hz-brand" href="/">{t('home')}</Link>
+        <HStack asChild gap={{ base: 1, '2xl': 3 }} display={{ base: 'none', xl: 'flex' }} flexWrap="wrap">
+          <nav>
+            {PUBLIC_ENTRY_LINKS.map(({ href, label }) => (
+              <NavLink key={href} href={href} active={isActive(href)}>{t(label)}</NavLink>
+            ))}
+            {session && (
+              <NavLink
+                href="/together#contacts"
+                active={isActive('/together')}
+                onClick={(event) => openContactList(event, isActive('/together'))}
+              >
+                {contactsLabel}
+              </NavLink>
+            )}
+          </nav>
+        </HStack>
 
-            {/* Десктоп: язык + авторизация */}
-            <HStack gap={3} display={{ base: 'none', xl: 'flex' }} flexWrap="wrap">
-              <CookieSettingsButton />
-              <LanguageSwitcher />
-              <HighContrastToggle />
-              <ColorModeButton aria-label={t('toggleTheme')} title={t('toggleTheme')} />
-              <UserMenu
-                session={session?.user ?? null}
-                onSignIn={() => signInWithLetarAuth()}
-                onSignOut={logoutAction}
-                profileHref={profile?.href}
-                labels={{ profile: t('profile'), signIn: common('signIn'), signOut: common('signOut') }}
-                extraItems={personalLinks}
-              />
-            </HStack>
+        {/* Десктоп: язык + авторизация */}
+        <HStack gap={{ base: 1, '2xl': 2 }} display={{ base: 'none', xl: 'flex' }} flexWrap="wrap">
+          <CookieSettingsButton />
+          <LanguageSwitcher />
+          <HighContrastToggle />
+          <ColorModeButton aria-label={t('toggleTheme')} title={t('toggleTheme')} />
+          <UserMenu
+            session={session?.user ?? null}
+            onSignIn={() => signInWithLetarAuth()}
+            onSignOut={logoutAction}
+            profileHref={profile?.href}
+            labels={{ profile: t('profile'), signIn: common('signIn'), signOut: common('signOut') }}
+            extraItems={personalLinks}
+          />
+        </HStack>
 
-            {
-              /* Мобильный: тема + гамбургер-меню. Раньше здесь стояла кнопка контраста с иконкой ◐ —
+        {
+          /* Мобильный: тема + гамбургер-меню. Раньше здесь стояла кнопка контраста с иконкой ◐ —
                 её принимали за переключатель темы («темы не различаются», аудит 2026-09-24).
                 Контраст теперь — подписанный переключатель в меню */
-            }
-            <HStack gap={1} display={{ base: 'flex', xl: 'none' }}>
-              <ColorModeButton aria-label={t('toggleTheme')} boxSize="11" minW="11" minH="11" />
-              <MobileDrawer contactNotices={contactNotices} />
-            </HStack>
-          </HStack>
-        </Container>
-      </header>
-    </Box>
+        }
+        <HStack gap={1} display={{ base: 'flex', xl: 'none' }}>
+          <ColorModeButton aria-label={t('toggleTheme')} boxSize="11" minW="11" minH="11" />
+          <MobileDrawer contactNotices={contactNotices} />
+        </HStack>
+      </HStack>
+    </header>
   )
 }

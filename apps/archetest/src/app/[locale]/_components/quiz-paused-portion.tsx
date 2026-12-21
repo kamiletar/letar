@@ -1,6 +1,6 @@
 'use client'
 
-import { Button, Container, Dialog, Heading, HStack, Portal, Text, VStack } from '@chakra-ui/react'
+import { Button, Container, Dialog, HStack, Portal, Text, VStack } from '@chakra-ui/react'
 import { useTranslations } from 'next-intl'
 import { useEffect, useRef, useState } from 'react'
 
@@ -23,40 +23,40 @@ export function QuizPausedPortion(
   return (
     <Container maxW="md" pt={8} pb="calc(var(--letar-cookie-banner-height, 0px) + 2rem)">
       <VStack gap={4} textAlign="center">
-        <Heading ref={headingRef} tabIndex={-1} size="lg">{t('title')}</Heading>
+        <h1 className="hz-chapter" ref={headingRef} tabIndex={-1}>{t('title')}</h1>
         <Text>{t('rest')}</Text>
         {!temporary && <Text color="fg.muted">{t('local')}</Text>}
         {temporary && <Text role="status" color="warning.fg">{t('temporary')}</Text>}
         <HStack wrap="wrap" justify="center">
-          <Button
-            size="lg"
-            maxW="full"
-            whiteSpace="normal"
-            py="2"
-            h="auto"
-            minH="44px"
-            colorPalette="brand"
-            onClick={onResume}
-          >
+          <button type="button" className="hz-button" onClick={onResume}>
             {t('resume', { number })}
-          </Button>
-          <Button size="lg" variant="ghost" onClick={() => setConfirmReset(true)}>{t('reset')}</Button>
+          </button>
+          <button type="button" className="hz-chip" onClick={() => setConfirmReset(true)}>{t('reset')}</button>
         </HStack>
       </VStack>
       <Dialog.Root open={confirmReset} onOpenChange={({ open }) => setConfirmReset(open)} size="md">
         <Portal>
           <Dialog.Backdrop />
           <Dialog.Positioner pb="calc(var(--letar-cookie-banner-height, 0px) + 2rem)">
-            <Dialog.Content>
+            <Dialog.Content data-horizon="auto">
               <Dialog.Header>
-                <Dialog.Title>{t('resetTitle')}</Dialog.Title>
+                <Dialog.Title className="hz-title">{t('resetTitle')}</Dialog.Title>
               </Dialog.Header>
               <Dialog.Body>
                 <Dialog.Description>{t('resetDescription')}</Dialog.Description>
               </Dialog.Body>
               <Dialog.Footer flexWrap="wrap">
-                <Button variant="ghost" onClick={() => setConfirmReset(false)}>{t('cancel')}</Button>
-                <Button colorPalette="red" onClick={onReset}>{t('discard')}</Button>
+                <button type="button" className="hz-link" onClick={() => setConfirmReset(false)}>{t('cancel')}</button>
+                <Button
+                  colorPalette="red"
+                  h="auto"
+                  minH="var(--hz-target)"
+                  whiteSpace="normal"
+                  py="2"
+                  onClick={onReset}
+                >
+                  {t('discard')}
+                </Button>
               </Dialog.Footer>
             </Dialog.Content>
           </Dialog.Positioner>

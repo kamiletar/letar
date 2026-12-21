@@ -116,7 +116,7 @@ export function FilteredClientsTable({ clients }: { clients: readonly CabinetCli
                                       <Link href={`/cabinet/${client.clientId}`}>{client.clientName}</Link>
                                     </Box>
                                     {client.newSessions > 0 && (
-                                      <Badge colorPalette="purple" variant="solid" size="sm">
+                                      <Badge colorPalette="brand" variant="solid" size="sm">
                                         {t('newSessions', { count: client.newSessions })}
                                       </Badge>
                                     )}

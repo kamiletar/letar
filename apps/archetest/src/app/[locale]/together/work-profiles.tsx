@@ -13,7 +13,7 @@ export function WorkProfiles({ room, busy, move, openFriend }: Interaction & { o
   const scores = room.workScores
   return (
     <>
-      <Box bg="bg.subtle" borderRadius="xl" p={{ base: 4, md: 5 }}>
+      <Box className="hz-panel">
         <Title>{tr('Обмен профилями', 'Profile sharing')}</Title>
         {scores
           ? (
@@ -22,7 +22,7 @@ export function WorkProfiles({ room, busy, move, openFriend }: Interaction & { o
               <Wrap>
                 {room.friendshipId && (
                   <Choice disabled={busy} onClick={openFriend}>
-                    {tr('Управлять обменом с другом', 'Manage profile sharing as friends')}
+                    {tr('Управлять основным обменом', 'Manage main sharing')}
                   </Choice>
                 )}
                 {state === 'live' && (

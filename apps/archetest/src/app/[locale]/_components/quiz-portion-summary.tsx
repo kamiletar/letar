@@ -1,6 +1,5 @@
 'use client'
 
-import { Box, Heading, HStack, Text } from '@chakra-ui/react'
 import { useTranslations } from 'next-intl'
 import { type ReactNode, useId } from 'react'
 
@@ -14,22 +13,14 @@ export function QuizPortionSummary({ portion, children }: { portion: QuizPortion
   const t = useTranslations('quiz.portionSummary')
   const headingId = useId()
   return (
-    <Box
-      as="section"
-      aria-labelledby={headingId}
-      w="full"
-      p={{ base: 4, md: 8 }}
-      borderRadius="2xl"
-      borderWidth="1px"
-      bg="bg.surface"
-    >
-      <HStack gapX="4" gapY="1" flexWrap="wrap" fontSize="sm" color="fg.muted" borderBottomWidth="1px" pb="4" mb="4">
-        <Heading id={headingId} as="h2" size="md" color="fg">{t('title')}</Heading>
-        <Text>{t('answered', { count: portion.answered })}</Text>
-        <Text>{t('skipped', { count: portion.skipped })}</Text>
-        <Text role="status">{t(`status.${portion.saveStatus}`)}</Text>
-      </HStack>
+    <section className={children ? 'result-summary' : 'hz-panel'} aria-labelledby={headingId}>
+      <div className={children ? 'result-status hz-wrap' : 'hz-note'} role="group" aria-labelledby={headingId}>
+        <h2 id={headingId} className="hz-title">{t('title')}</h2>
+        <p>{t('answered', { count: portion.answered })}</p>
+        <p>{t('skipped', { count: portion.skipped })}</p>
+        <p role="status">{t(`status.${portion.saveStatus}`)}</p>
+      </div>
       {children}
-    </Box>
+    </section>
   )
 }

@@ -19,13 +19,11 @@ export function ReportReadingLayout({
   summaryId,
   hasDetails = true,
   hasPractices = false,
-  onOpenRadar,
 }: {
   children: ReactNode
   summaryId: string
   hasDetails?: boolean
   hasPractices?: boolean
-  onOpenRadar?: () => void
 }) {
   const t = useTranslations('quiz.resultNavigation')
   const [current, setCurrent] = useState(summaryId)
@@ -35,10 +33,10 @@ export function ReportReadingLayout({
     let focusFrame = 0
     let scrollFrame = 0
     const readHash = () => {
-      const id = window.location.hash.slice(1)
+      const hash = window.location.hash.slice(1)
+      const id = hash === SECTION_IDS.hexagram && !hasDetails ? SECTION_IDS.radar : hash
       const heading = sections.includes(id) ? document.getElementById(id) : null
       if (!heading) { return }
-      if (id === SECTION_IDS.radar) { onOpenRadar?.() }
       const disclosure = heading.closest('details')
       if (disclosure) { disclosure.open = true }
       setCurrent(id)
@@ -78,7 +76,7 @@ export function ReportReadingLayout({
       window.removeEventListener('hashchange', readHash)
       window.removeEventListener('scroll', updateOnScroll)
     }
-  }, [summaryId, onOpenRadar])
+  }, [summaryId, hasDetails])
 
   const targets = [
     { key: 'summary' as const, id: summaryId },
@@ -100,7 +98,7 @@ export function ReportReadingLayout({
           alignItems="start"
           columnGap="3"
         >
-          <nav aria-label={t('title')}>
+          <nav aria-label={t('title')} className="result-index">
             {targets.map(({ key, id }) => (
               <Link
                 key={id}

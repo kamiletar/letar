@@ -40,11 +40,11 @@ export function ExperimentalScalesBlock({ scores, relevantCounts }: Experimental
   const armorRadar = measured ? computeArmorRadar(phys, aff) : null
 
   return (
-    <Card.Root w="100%" variant="outline" borderColor="purple.300">
+    <Card.Root w="100%" variant="outline" borderColor="brand.border">
       <Card.Body>
         <HStack mb={1} gap={2}>
           <Heading size="md">{t('title')}</Heading>
-          <Badge colorPalette="purple" variant="subtle" size="sm">
+          <Badge colorPalette="brand" variant="subtle" size="sm">
             {t('beta')}
           </Badge>
         </HStack>
@@ -64,7 +64,7 @@ export function ExperimentalScalesBlock({ scores, relevantCounts }: Experimental
                     <Text fontWeight="bold" fontSize="sm">
                       {isRu ? scale.label : scale.labelEn} · {isRu ? scale.clinical : scale.clinicalEn}
                     </Text>
-                    <Badge colorPalette="purple" variant="outline" size="xs">
+                    <Badge colorPalette="brand" variant="outline" size="xs">
                       β
                     </Badge>
                   </HStack>
@@ -107,7 +107,7 @@ export function ExperimentalScalesBlock({ scores, relevantCounts }: Experimental
             <Text fontSize="xs" color="fg.muted" mb={2}>
               {isRu ? armorRadar.description : armorRadar.descriptionEn}
             </Text>
-            <Text fontSize="xs" color="orange.500">
+            <Text fontSize="sm" color="brand.fg">
               {t('attention')}
               {isRu ? armorRadar.attention : armorRadar.attentionEn}
             </Text>

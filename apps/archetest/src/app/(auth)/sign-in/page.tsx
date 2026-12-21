@@ -42,11 +42,11 @@ function SignInContent() {
   }, [attemptSignIn])
 
   return (
-    <VStack gap={4} bg="bg.surface" p={8} borderRadius="xl" shadow="lg" border="1px solid" borderColor="border">
+    <VStack gap={4} bg="bg.surface" p={8} borderRadius="xl" border="1px solid" borderColor="border">
       {loading
         ? (
           <>
-            <Spinner size="xl" color="brand.500" />
+            <Spinner size="xl" color="brand.fg" />
             <Text color="fg.muted" textAlign="center">
               Перенаправление на auth.letar.best...
             </Text>
@@ -73,10 +73,13 @@ export default function SignInPage() {
   return (
     <Box minH="100vh" bg="bg" display="flex" alignItems="center" justifyContent="center">
       <Container maxW="sm">
+        <div className="hz-auth-brand">
+          <span className="hz-brand">Архетест</span>
+        </div>
         <Suspense
           fallback={
-            <VStack gap={4} bg="bg.surface" p={8} borderRadius="xl" shadow="lg" border="1px solid" borderColor="border">
-              <Spinner size="xl" color="brand.500" />
+            <VStack gap={4} bg="bg.surface" p={8} borderRadius="xl" border="1px solid" borderColor="border">
+              <Spinner size="xl" color="brand.fg" />
             </VStack>
           }
         >

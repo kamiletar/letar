@@ -1,19 +1,23 @@
 import { ChakraProvider, defaultSystem } from '@chakra-ui/react'
-import { fireEvent, render, screen } from '@testing-library/react'
+import { fireEvent, render, screen, within } from '@testing-library/react'
 import { NextIntlClientProvider, useLocale } from 'next-intl'
 import type { ReactNode } from 'react'
-import { expect, it, vi } from 'vitest'
+import { afterEach, expect, it, vi } from 'vitest'
 import en from '../../../../messages/en.json'
 import ru from '../../../../messages/ru.json'
 import { ExampleView } from './_components/example-view'
 
+vi.mock('@/app/_hooks/use-psychologist', () => ({ useShowClinicalNames: () => false }))
 vi.mock('@/i18n/navigation', () => ({
   Link: ({ href, children }: { href: string; children: ReactNode }) => (
     <a href={(useLocale() === 'en' ? '/en' : '') + href}>{children}</a>
   ),
 }))
 
+afterEach(() => vi.unstubAllGlobals())
+
 it.each(['ru', 'en'] as const)('%s: показывает три раскрытия и локализованный переход к тесту', (locale) => {
+  vi.stubGlobal('matchMedia', () => ({ matches: true, addEventListener: vi.fn(), removeEventListener: vi.fn() }))
   const copy = locale === 'ru' ? ru : en
   const { container } = render(
     <ChakraProvider value={defaultSystem}>
@@ -22,9 +26,15 @@ it.each(['ru', 'en'] as const)('%s: показывает три раскрыти
       </NextIntlClientProvider>
     </ChakraProvider>,
   )
-  expect(screen.getByRole('heading', { name: copy.example.title, level: 1 })).toBeVisible()
+  const main = screen.getByRole('main')
+  expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1)
+  expect(within(main).getByRole('heading', { name: copy.example.title, level: 1 })).toBeVisible()
   expect(screen.getByText(copy.quiz.intro.exampleSynthetic)).toBeVisible()
   expect(screen.getByText(copy.example.story)).toBeVisible()
+  expect(container.querySelector('[data-report-charts] select')?.querySelectorAll('option')).toHaveLength(27)
+  expect(screen.getByRole('link', { name: locale === 'ru' ? 'К графикам' : 'View charts' }))
+    .toHaveAttribute('href', '#quiz-result-radar')
+  expect(container.querySelector('[data-horizon="paper"] #result-practice')).toBeVisible()
   const choose = screen.getByRole('combobox', { name: copy.quiz.portionSummary.choose })
   expect(choose).toHaveValue('OBC')
   fireEvent.change(choose, { target: { value: 'PAR' } })

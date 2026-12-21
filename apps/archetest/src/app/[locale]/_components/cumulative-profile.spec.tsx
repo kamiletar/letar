@@ -7,6 +7,7 @@ import en from '../../../../messages/en.json'
 import type { QuizProgress } from '../_actions/quiz.action'
 import { computeScoresCore } from '../_lib/scoring-core'
 import { CumulativeProfile } from './cumulative-profile'
+import { ResultCover } from './result-cover'
 
 vi.mock('@/i18n/navigation', () => ({
   Link: ({ children, href }: { children: ReactNode; href: string }) => <a href={href}>{children}</a>,
@@ -33,6 +34,7 @@ function profile(progress: QuizProgress) {
   return (
     <ChakraProvider value={defaultSystem}>
       <NextIntlClientProvider locale="en" messages={en}>
+        {(progress.cumulativeScores || progress.averagedScores) && <ResultCover source="cumulative" />}
         <CumulativeProfile progress={progress} userId="test-owner" />
       </NextIntlClientProvider>
     </ChakraProvider>
@@ -75,6 +77,7 @@ it('разбирает черту по накопленным ответам и 
     },
   }))
   expect(screen.getByText(en.quiz.portionSummary.profileCaveat)).toBeVisible()
+  expect(screen.getByRole('heading', { name: en.profilePage.title, level: 1 })).toHaveAttribute('id', 'profile-summary')
   expect(screen.getByText('Vigilance')).toBeVisible()
   view.rerender(profile({ ...empty, averagedScores: scores.normalized }))
   expect(screen.queryByText('Vigilance')).toBeNull()
@@ -88,4 +91,16 @@ it('показывает средние без PDF, а пустому профи
   view.rerender(profile(empty))
   expect(screen.queryByLabelText('RADAR')).not.toBeInTheDocument()
   expect(screen.getByRole('link')).toHaveAttribute('href', '/history')
+})
+
+it('оставляет радар доступным по старой ссылке на Шаткону, когда есть только средние', () => {
+  const scores = computeScoresCore([])
+  window.history.replaceState(null, '', '#report-hexagram')
+  try {
+    render(profile({ ...empty, averagedScores: { ...scores.normalized, PAR: 21 } }))
+    expect(screen.getByLabelText('RADAR')).toBeVisible()
+    expect(screen.queryByRole('button', { name: 'Triads' })).toBeNull()
+  } finally {
+    window.history.replaceState(null, '', window.location.pathname)
+  }
 })

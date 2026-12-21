@@ -1,55 +1,47 @@
 import { defineTokens } from '@chakra-ui/react'
 
-/**
- * Цветовые токены для archetest
- *
- * Палитры:
- * - brand: Фиолетовый (#7C3AED) — интроспекция, психология
- * - accent: Бирюзовый (#0D9488) — гармония, рост
- * - gray: Нейтральные цвета
- * - success/warning/error/info: Функциональные цвета
- */
+/** Оттенки «Горизонта» для шкал и состояний Chakra. Роли поверхностей задаёт horizon/app.css. */
 export const colors = defineTokens.colors({
   brand: {
-    50: { value: '#F5F3FF' },
-    100: { value: '#EDE9FE' },
-    200: { value: '#DDD6FE' },
-    300: { value: '#C4B5FD' },
-    400: { value: '#A78BFA' },
-    500: { value: '#7C3AED' },
-    600: { value: '#6D28D9' },
-    700: { value: '#5B21B6' },
-    800: { value: '#4C1D95' },
-    900: { value: '#3B0764' },
-    950: { value: '#1E0038' },
+    50: { value: '#FFF7E9' },
+    100: { value: '#FFE8CE' },
+    200: { value: '#FFDBB9' },
+    300: { value: '#FFC899' },
+    400: { value: '#F7A276' },
+    500: { value: '#CB7151' },
+    600: { value: '#A15339' },
+    700: { value: '#894431' },
+    800: { value: '#703525' },
+    900: { value: '#4F302C' },
+    950: { value: '#2D2028' },
   },
 
   accent: {
-    50: { value: '#F0FDFA' },
-    100: { value: '#CCFBF1' },
-    200: { value: '#99F6E4' },
-    300: { value: '#5EEAD4' },
-    400: { value: '#2DD4BF' },
-    500: { value: '#14B8A6' },
-    600: { value: '#0D9488' },
-    700: { value: '#0F766E' },
-    800: { value: '#115E59' },
-    900: { value: '#134E4A' },
-    950: { value: '#042F2E' },
+    50: { value: '#F2FCF9' },
+    100: { value: '#D2F6F2' },
+    200: { value: '#9FECE6' },
+    300: { value: '#79E3DA' },
+    400: { value: '#4DC9C1' },
+    500: { value: '#2C9998' },
+    600: { value: '#28757B' },
+    700: { value: '#285B65' },
+    800: { value: '#214753' },
+    900: { value: '#153347' },
+    950: { value: '#102436' },
   },
 
   gray: {
-    50: { value: '#FAFAFA' },
-    100: { value: '#F4F4F5' },
-    200: { value: '#E4E4E7' },
-    300: { value: '#D4D4D8' },
-    400: { value: '#A1A1AA' },
-    500: { value: '#71717A' },
-    600: { value: '#52525B' },
-    700: { value: '#3F3F46' },
-    800: { value: '#27272A' },
-    900: { value: '#18181B' },
-    950: { value: '#09090B' },
+    50: { value: '#FAF5EB' },
+    100: { value: '#F1EADF' },
+    200: { value: '#E0D9CE' },
+    300: { value: '#C4C9DB' },
+    400: { value: '#ABB4CB' },
+    500: { value: '#6B6476' },
+    600: { value: '#544C5D' },
+    700: { value: '#2A3952' },
+    800: { value: '#15223B' },
+    900: { value: '#0A1224' },
+    950: { value: '#070E1C' },
   },
 
   success: {

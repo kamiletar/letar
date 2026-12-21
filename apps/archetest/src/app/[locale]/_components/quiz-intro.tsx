@@ -1,7 +1,7 @@
 'use client'
 
 import { Link } from '@/i18n/navigation'
-import { Box, Button, Container, Heading, HStack, Text, VStack } from '@chakra-ui/react'
+import { Box, Container, HStack, Text, VStack } from '@chakra-ui/react'
 import { StickyActionBar } from '@letar/ui'
 import { useTranslations } from 'next-intl'
 import { useEffect, useRef, useState } from 'react'
@@ -93,9 +93,7 @@ export function QuizIntro({
         pb="calc(var(--letar-sticky-actionbar-height, 0px) + var(--letar-cookie-banner-height, 0px) + 1rem)"
       >
         <Box>
-          <Heading asChild size="2xl">
-            <h1>{t('intro.testTitle')}</h1>
-          </Heading>
+          <h1 className="hz-chapter">{t('intro.testTitle')}</h1>
           {(!noQuestions || !hasProgress) && (
             <Text mt="3" color="fg.muted" role={noQuestions ? 'status' : undefined}>
               {bankUnavailable
@@ -107,8 +105,8 @@ export function QuizIntro({
           )}
         </Box>
         {!noQuestions && !bankUnavailable && !invalidDraft && (
-          <Box borderInlineStartWidth="3px" borderColor="brand.fg" ps="4" maxW="62ch">
-            <Text lineHeight="tall">{t('intro.approach')}</Text>
+          <Box className="hz-voice" borderColor="var(--hz-action)">
+            <p className="hz-copy">{t('intro.approach')}</p>
           </Box>
         )}
         <LegacyExpressResult isAuthenticated={isAuthenticated} />
@@ -120,9 +118,9 @@ export function QuizIntro({
           />
         )}
         {onRetrySave && (
-          <Button alignSelf="start" variant="outline" onClick={onRetrySave}>
+          <button type="button" className="hz-chip" onClick={onRetrySave}>
             {t('container.retry')}
-          </Button>
+          </button>
         )}
         {invalidDraft && <Text role="status" color="fg.muted">{t('intro.invalidDraft')}</Text>}
 
@@ -132,14 +130,14 @@ export function QuizIntro({
         {!noQuestions && !disclaimerAccepted && <DisclaimerSummary />}
 
         {!noQuestions && (
-          <Button asChild alignSelf="start" variant="plain" minH="44px">
-            <Link href="/example">{t('intro.exampleLink')}</Link>
-          </Button>
+          <div>
+            <Link className="hz-link" href="/example">{t('intro.exampleLink')}</Link>
+          </div>
         )}
       </VStack>
 
       {/* Липкая панель: чекбокс согласия (пока не принято) + CTA, всегда вместе на экране (UX-фикс 2026-07-29) */}
-      <StickyActionBar bg="bg" {...STICKY_BAR_BLEED}>
+      <StickyActionBar bg="var(--hz-page)" {...STICKY_BAR_BLEED}>
         <VStack gap={3} w="100%">
           {!noQuestions && !disclaimerAccepted && (
             <DisclaimerConsentCheckbox accepted={disclaimerAccepted} onChange={setDisclaimerAccepted} />
@@ -147,23 +145,20 @@ export function QuizIntro({
           <HStack gap={3} justify="center" w="100%" flexWrap="wrap">
             {noQuestions
               ? (
-                <Button asChild colorPalette="brand" minH="44px">
-                  <Link prefetch={false} ref={exitLink} href={isAuthenticated && hasProgress ? '/profile' : '/example'}>
-                    {isAuthenticated && hasProgress ? t('myProfile') : t('intro.exampleLink')}
-                  </Link>
-                </Button>
+                <Link
+                  className="hz-button"
+                  prefetch={false}
+                  ref={exitLink}
+                  href={isAuthenticated && hasProgress ? '/profile' : '/example'}
+                >
+                  {isAuthenticated && hasProgress ? t('myProfile') : t('intro.exampleLink')}
+                </Link>
               )
               : (
-                <Button
+                <button
+                  type="button"
                   ref={startButton}
-                  size="lg"
-                  colorPalette="brand"
-                  flex={{ base: '1 1 12rem', sm: 'initial' }}
-                  minW={{ base: 0, sm: '14rem' }}
-                  h="auto"
-                  minH="44px"
-                  py="2"
-                  whiteSpace="normal"
+                  className="hz-button"
                   onClick={onStart}
                   disabled={!disclaimerAccepted}
                 >
@@ -176,21 +171,13 @@ export function QuizIntro({
                     : hasProgress
                     ? t('intro.continue')
                     : t('start')}
-                </Button>
+                </button>
               )}
             {!noQuestions && isAuthenticated && (
-              <Button
-                asChild
-                size="lg"
-                variant="outline"
-                flex={{ base: '1 1 9rem', sm: 'initial' }}
-                minW={0}
-              >
-                <Link href="/profile" prefetch={false}>
-                  <LuChartNoAxesCombined aria-hidden />
-                  {t('myProfile')}
-                </Link>
-              </Button>
+              <Link className="hz-chip" href="/profile" prefetch={false}>
+                <LuChartNoAxesCombined aria-hidden />
+                {t('myProfile')}
+              </Link>
             )}
           </HStack>
           {isAuthenticated && userId && <PracticeBookmark key={userId} userId={userId} returnFocus={returnFocus} />}

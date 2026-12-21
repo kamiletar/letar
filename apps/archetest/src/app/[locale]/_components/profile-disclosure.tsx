@@ -34,16 +34,14 @@ export function ProfileDisclosure({ compact, practiceHeading, children }: Profil
           {t('goToPractice')}
         </Button>
       )}
-      <Box
-        as="details"
+      <details
         ref={details}
         onToggle={() => {
           if (!details.current?.open) { summary.current?.focus() }
         }}
       >
         <Box
-          as="summary"
-          ref={summary}
+          asChild
           display="list-item"
           minH="44px"
           py="3"
@@ -52,7 +50,7 @@ export function ProfileDisclosure({ compact, practiceHeading, children }: Profil
           cursor="pointer"
           _focusVisible={{ outline: 'solid 2px', outlineColor: 'brand.fg', outlineOffset: '2px' }}
         >
-          {t('disclosure')}
+          <summary ref={summary}>{t('disclosure')}</summary>
         </Box>
         <VStack align="stretch" gap="5">
           {children}
@@ -70,7 +68,7 @@ export function ProfileDisclosure({ compact, practiceHeading, children }: Profil
             {t('collapseDetails')}
           </Button>
         </VStack>
-      </Box>
+      </details>
     </Box>
   )
 }

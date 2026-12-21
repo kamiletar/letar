@@ -24,7 +24,6 @@ vi.mock('@/app/_components/ui/toaster', () => ({ toaster: { create: vi.fn() } })
 // Баррель @letar/ui тянет next/*: для MoodCheckIn достаточно простых обёрток
 vi.mock('@letar/ui', async () => ({
   CookieBanner: (await import('@letar/ui/cookie-banner')).CookieBanner,
-  CookieSettingsButton: (await import('@letar/ui/cookie-settings-button')).CookieSettingsButton,
   Pressable: ({ children }: { children: ReactNode }) => <div>{children}</div>,
   StickyActionBar: ({ children }: { children: ReactNode }) => <div>{children}</div>,
 }))

@@ -18,10 +18,12 @@ export function LanguageSwitcher() {
   }
 
   return (
-    <HStack gap={1}>
+    <HStack className="hz-language" gap={1}>
       <Button
         size="xs"
-        variant={locale === 'ru' ? 'solid' : 'ghost'}
+        colorPalette="brand"
+        aria-pressed={locale === 'ru'}
+        variant={locale === 'ru' ? 'subtle' : 'ghost'}
         onClick={() => switchLocale('ru')}
         fontWeight={locale === 'ru' ? 'bold' : 'normal'}
       >
@@ -29,7 +31,9 @@ export function LanguageSwitcher() {
       </Button>
       <Button
         size="xs"
-        variant={locale === 'en' ? 'solid' : 'ghost'}
+        colorPalette="brand"
+        aria-pressed={locale === 'en'}
+        variant={locale === 'en' ? 'subtle' : 'ghost'}
         onClick={() => switchLocale('en')}
         fontWeight={locale === 'en' ? 'bold' : 'normal'}
       >

@@ -138,6 +138,8 @@ describe('первый экран теста', () => {
     expect(screen.getByRole('heading', { name: 'Перед началом теста' })).toBeVisible()
     expect(screen.getByText('37 вопросов · 10–15 минут · можно без регистрации')).toBeVisible()
     const start = screen.getByRole('button', { name: /начать тест/i })
+    const details = screen.getByRole('button', { name: ruMessages.disclaimer.learnMore })
+    expect(details).toHaveAttribute('aria-haspopup', 'dialog')
     expect(screen.getByRole('link', { name: 'Пример результата' })).toHaveAttribute('href', '/example')
     expect(start).toBeDisabled()
     expect(localStorage.getItem(DISCLAIMER_CONSENT_KEY)).toBeNull()

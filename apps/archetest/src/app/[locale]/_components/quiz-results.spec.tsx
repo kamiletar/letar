@@ -24,11 +24,16 @@ vi.mock('@/i18n/navigation', () => ({
 // Тяжёлые дочерние блоки не относятся к проверяемым строкам
 vi.mock('./personality-radar-chart', () => ({
   PersonalityRadarChart: (
-    { title, comparisonTitle }: Pick<
+    { title, comparisonTitle, children }: Pick<
       React.ComponentProps<typeof import('./personality-radar-chart').PersonalityRadarChart>,
-      'title' | 'comparisonTitle'
+      'title' | 'comparisonTitle' | 'children'
     >,
-  ) => <div data-testid="chart">{title}{comparisonTitle}</div>,
+  ) => (
+    <>
+      <div data-testid="chart">{title}{comparisonTitle}</div>
+      {children}
+    </>
+  ),
 }))
 vi.mock('./hexagram-chart', () => ({ HexagramChart: () => null }))
 vi.mock('./profile-details', () => ({
@@ -92,6 +97,35 @@ describe('QuizResults: строки интерфейса из messages', () => {
 
   beforeEach(() => viewport(false))
 
+  it('связывает историю, карту и практику, различая пропуск и нулевой балл', async () => {
+    viewport(true)
+    const { container } = renderResults('ru', {
+      scores: { ...scores, OBC: 60, PAR: 85 },
+      relevantCounts: { PAR: 10, OBC: 12, INA: 3, HYI: 0 },
+    })
+    expect(screen.getByRole('link', { name: 'К графикам' })).toHaveAttribute('href', '#quiz-result-radar')
+    expect(container.querySelector('[data-horizon="night"] .hz-spread [data-report-charts]')).toBeVisible()
+    const practice = container.querySelector('[data-horizon="paper"] #result-practice')!
+    expect(practice).toBeVisible()
+    const text = practice.textContent
+    const scale = screen.getByRole('combobox', { name: 'Выберите шкалу' })
+    expect(scale).toHaveValue('PAR')
+    fireEvent.change(screen.getByRole('combobox', { name: ruMessages.quiz.portionSummary.choose }), {
+      target: { value: 'OBC' },
+    })
+    expect(scale).toHaveValue('OBC')
+    expect(practice.textContent).not.toEqual(text)
+    fireEvent.change(scale, { target: { value: 'INA' } })
+    expect(container.querySelector('[data-result-reading]')).toHaveTextContent(/0%.*Ответов: 3/)
+    fireEvent.change(scale, { target: { value: 'HYI' } })
+    expect(container.querySelector('[data-result-reading]')).toHaveTextContent(/Нет данных.*Ответов: 0/)
+    fireEvent.click(screen.getByRole('link', { name: 'Шаткона' }))
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Триады' })).toHaveAttribute('aria-pressed', 'true'))
+    expect(screen.getByText(ruMessages.profileSections.hexagramPartial)).toBeVisible()
+    fireEvent.click(screen.getByRole('button', { name: 'Радар' }))
+    expect(screen.getByTestId('chart')).toBeVisible()
+  })
+
   it.each(['ru', 'en'] as const)('%s: меняет ситуацию вместе с чертой и сохраняет её практику', (locale) => {
     const ru = locale === 'ru'
     const messages = ru ? ruMessages : enMessages
@@ -110,7 +144,8 @@ describe('QuizResults: строки интерфейса из messages', () => {
     expect(summary.getByText(ru ? 'Когда мешает' : 'When it gets in the way')).toBeVisible()
     fireEvent.change(selector, { target: { value: 'OBC' } })
     expect(summary.getByText(ru ? 'Ответов по шкале: 15' : 'Answers for this scale: 15')).toBeVisible()
-    expect(summary.getByText('65%')).toBeVisible()
+    expect(summary.getByRole('link', { name: /65%/ })).toHaveAttribute('href', '#quiz-result-radar')
+    expect(document.querySelector('[data-result-reading]')).toHaveTextContent('65%')
     fireEvent.click(summary.getByRole('button', { name: messages.practiceBookmark.save }))
     expect(summary.getByRole('button', { name: messages.practiceBookmark.saved })).toHaveAttribute(
       'aria-disabled',
@@ -204,6 +239,11 @@ describe('QuizResults: строки интерфейса из messages', () => {
     renderResults('en', { averagedScores: { ...scores, PAR: 70 }, relevantCounts: { PAR: 12 } })
     expect(screen.getByTestId('chart')).toHaveTextContent(enMessages.quiz.results.averaged)
     expect(screen.getByRole('region', { name: 'Radar' })).toContainElement(screen.getByTestId('chart'))
+    const reading = document.querySelector('[data-result-reading]')!
+    expect(reading.querySelector('.hz-self')).toHaveTextContent('0%')
+    expect(reading.querySelector('.hz-self')).toHaveTextContent(enMessages.quiz.results.currentSession)
+    expect(reading.querySelector('.hz-peer')).toHaveTextContent('70%')
+    expect(reading.querySelector('.hz-peer')).toHaveTextContent(enMessages.quiz.results.averaged)
   })
 
   it.each(['ru', 'en'] as const)('%s: навигация меняет якорь и переводит фокус', async (locale) => {
@@ -283,7 +323,10 @@ describe('QuizResults: строки интерфейса из messages', () => {
     const summary = screen.getByRole('region', { name: ru ? 'Эта порция' : 'This batch' })
     expect(summary).toHaveTextContent(ru ? 'Не сохранено' : 'Not saved')
     expect(summary).toHaveTextContent(ru ? /мало данных/ : /too little data/)
-    expect(within(summary).getAllByRole('heading')).toHaveLength(1)
+    const headings = within(summary).getAllByRole('heading')
+    expect(headings).toHaveLength(2)
+    expect(headings[1]).toHaveTextContent(ru ? 'Если я замолчал' : 'When I go quiet')
+    expect(summary.querySelector('[data-trait-review] h2')).toBeNull()
     expect(screen.queryByRole('link', { name: ru ? 'Войти и сохранить' : 'Sign in and save' }))
       .not.toBeInTheDocument()
   })

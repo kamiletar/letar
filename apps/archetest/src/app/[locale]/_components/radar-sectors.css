@@ -1,3 +1,9 @@
+/* Общие стили радара нужны и при прямом входе в историю или кабинет. */
+.result-drawing { background: radial-gradient(closest-side, color-mix(in srgb, var(--hz-self) 15%, transparent), transparent); }
+.result-drawing .recharts-radar-polygon { filter: drop-shadow(0 0 5px color-mix(in srgb, var(--hz-self) 36%, transparent)); }
+.result-drawing .radar-scale-link[aria-pressed="true"] { text-decoration: underline; text-underline-offset: 3px; }
+.result-drawing .recharts-polar-angle-axis-line { stroke: var(--hz-rule); }
+
 .radar-sector-legend {
   display: flex;
   flex-wrap: wrap;

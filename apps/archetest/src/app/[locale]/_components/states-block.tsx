@@ -38,7 +38,7 @@ export function StatesBlock({ scores, confidence, userId, threshold = 40 }: Stat
 
   return (
     <Box w="100%">
-      <HStack gap={2} mb={2} color="orange.500">
+      <HStack gap={2} mb={2} color="var(--hz-action)">
         <LuActivity />
         <Heading size="lg">{t('title')}</Heading>
       </HStack>

@@ -1,10 +1,11 @@
 'use client'
 
-import { Box, Button, Heading, HStack, SimpleGrid, Switch, Text, VStack } from '@chakra-ui/react'
+import { Box, SimpleGrid, Switch, Text, VStack } from '@chakra-ui/react'
 import { useTranslations } from 'next-intl'
-import { useCallback, useEffect, useRef, useState } from 'react'
-import { LuCheck } from 'react-icons/lu'
+import { useCallback, useEffect, useId, useRef, useState } from 'react'
+import { LuArrowLeft, LuArrowRight, LuCheck, LuPause } from 'react-icons/lu'
 import { getQuestionCopy } from '../_lib/question-copy'
+import styles from './entry.module.css'
 
 interface QuizQuestionCardProps {
   /** Текст вопроса */
@@ -58,6 +59,7 @@ export function QuizQuestionCard({
   // обнуляет весь локальный стейт компонента (см. React docs: "Resetting all
   // state when a prop changes").
   const [optimisticIndex, setOptimisticIndex] = useState<number | null>(null)
+  const headingId = useId()
   const headingRef = useRef<HTMLHeadingElement>(null)
 
   // Карточка монтируется заново по ID вопроса, поэтому выбор ответа не меняет фокус.
@@ -100,94 +102,104 @@ export function QuizQuestionCard({
   )
 
   return (
-    <VStack gap={6} w="100%">
-      <Box maxW="65ch" textAlign="center">
-        <Heading
+    <VStack gap={5} w="100%" align="stretch">
+      <Box>
+        <h1
+          className="hz-title"
+          id={headingId}
           ref={headingRef}
           tabIndex={-1}
           aria-describedby={positionId}
-          size="lg"
-          lineHeight="tall"
           data-testid="quiz-scenario"
         >
           {question}
-        </Heading>
+        </h1>
         {note && <Text fontSize="sm" color="fg.muted" mt={2} whiteSpace="pre-line">{note}</Text>}
       </Box>
 
-      <SimpleGrid columns={1} gap={3} w="100%">
+      <SimpleGrid role="group" aria-labelledby={headingId} columns={1} gap="3" w="100%">
         {options.map((opt) => {
           // Оптимистичное выделение имеет приоритет над ответом родителя (0ms lag)
           const isSelected = optimisticIndex !== null
             ? optimisticIndex === opt.originalIndex
             : selectedOption === opt.originalIndex
           return (
-            <Button
+            <button
+              type="button"
               key={opt.originalIndex}
               data-testid="quiz-option"
               aria-pressed={isSelected}
-              variant={isSelected ? 'solid' : 'outline'}
-              colorPalette={isSelected ? 'brand' : 'gray'}
-              size="lg"
-              minH="56px"
-              py={4}
-              h="auto"
-              whiteSpace="normal"
-              textAlign="left"
-              justifyContent="flex-start"
+              className={`hz-choice ${styles.answer}`}
               onClick={() => handleSelect(opt.originalIndex)}
             >
-              {isSelected && <LuCheck aria-hidden="true" />}
-              <Text>{opt.text}</Text>
-            </Button>
+              <span className={styles.indicator} aria-hidden="true">{isSelected && <LuCheck />}</span>
+              {opt.text}
+            </button>
           )
         })}
-        <Button
+      </SimpleGrid>
+      <div className={`hz-row ${styles.navigation}`}>
+        <button
+          type="button"
+          className="hz-chip"
           data-testid="quiz-skip"
           aria-pressed={isSkipped}
-          variant="outline"
-          size="lg"
-          minH="56px"
-          colorPalette="gray"
-          mt={2}
           onClick={() => {
             setOptimisticIndex(null)
             onSkip()
             setJustAnswered(autoAdvance)
           }}
         >
+          {isSkipped && <LuCheck aria-hidden />}
           {t('skipQuestion')}
-        </Button>
-        {isSkipped && <Text fontSize="sm" color="fg.muted">{t('skippedQuestion')}</Text>}
-      </SimpleGrid>
-      <HStack wrap="wrap" justify="center">
-        <Button size="lg" minH="11" variant="ghost" disabled={!onPrevious} onClick={onPrevious}>
+        </button>
+        <button type="button" className="hz-chip" disabled={!onPrevious} onClick={onPrevious}>
+          <LuArrowLeft aria-hidden />
           {t('prev')}
-        </Button>
+        </button>
         {!justAnswered && (
-          <Button size="lg" minH="11" colorPalette="brand" disabled={isLastQuestion && !resolved} onClick={onNext}>
-            {t(nextLabel)}
-          </Button>
+          <button
+            type="button"
+            className="hz-button"
+            disabled={isLastQuestion && !resolved}
+            onClick={onNext}
+          >
+            {t(nextLabel)} <LuArrowRight aria-hidden />
+          </button>
         )}
-      </HStack>
-      {onAutoAdvanceChange && (
-        <Switch.Root
-          checked={autoAdvance}
-          colorPalette="brand"
-          minH="11"
-          onCheckedChange={({ checked }) => {
-            if (!checked) { setJustAnswered(false) }
-            onAutoAdvanceChange(checked)
-          }}
-        >
-          <Switch.HiddenInput role="switch" />
-          <Switch.Control>
-            <Switch.Thumb />
-          </Switch.Control>
-          <Switch.Label>{t('autoAdvance')}</Switch.Label>
-        </Switch.Root>
+      </div>
+      {isSkipped && <p className="hz-note" role="status">{t('skippedQuestion')}</p>}
+      {(onAutoAdvanceChange || onPause) && (
+        <div className={`hz-row ${styles.tools}`}>
+          {onAutoAdvanceChange && (
+            <Switch.Root
+              checked={autoAdvance}
+              colorPalette="brand"
+              minH="11"
+              onCheckedChange={({ checked }) => {
+                if (!checked) { setJustAnswered(false) }
+                onAutoAdvanceChange(checked)
+              }}
+            >
+              <Switch.HiddenInput role="switch" />
+              <Switch.Control
+                borderWidth="1px"
+                borderColor="var(--hz-outline)"
+                _checked={{ borderColor: 'var(--hz-action)' }}
+              >
+                <Switch.Thumb />
+              </Switch.Control>
+              <Switch.Label>{t('autoAdvance')}</Switch.Label>
+            </Switch.Root>
+          )}
+          {onPause && (
+            <button type="button" className="hz-link" onClick={onPause}>
+              <LuPause aria-hidden />
+              {t('pause.action')}
+            </button>
+          )}
+        </div>
       )}
-      {onPause && <Button size="lg" variant="ghost" onClick={onPause}>{t('pause.action')}</Button>}
     </VStack>
   )
 }

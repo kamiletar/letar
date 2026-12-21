@@ -34,7 +34,7 @@ export function DarkCoreBlock({ index }: DarkCoreBlockProps) {
   const t = useTranslations('cabinet.darkCore')
 
   return (
-    <Card.Root w="100%" variant="outline" borderColor="gray.400">
+    <Card.Root w="100%" variant="outline" borderColor="border.emphasized">
       <Card.Body>
         <HStack mb={1} gap={2}>
           <Heading size="md">{t('title')}</Heading>
@@ -55,7 +55,7 @@ export function DarkCoreBlock({ index }: DarkCoreBlockProps) {
           <Text fontSize="xs" color="fg.muted" mb={2}>
             {isRu ? index.description : index.descriptionEn}
           </Text>
-          <Text fontSize="xs" color="orange.500">
+          <Text fontSize="sm" color="brand.fg">
             {t('attention')}
             {isRu ? index.attention : index.attentionEn}
           </Text>
@@ -71,12 +71,12 @@ export function DarkCoreBlock({ index }: DarkCoreBlockProps) {
                     {scaleName(flavor.code, isRu)} · {isRu ? flavor.label : flavor.labelEn}
                   </Text>
                   {flavor.pronounced && (
-                    <Badge colorPalette={flavor.deviation > 0 ? 'orange' : 'blue'} variant="subtle" size="xs">
+                    <Badge colorPalette={flavor.deviation > 0 ? 'brand' : 'accent'} variant="subtle" size="xs">
                       {signed(flavor.deviation)}
                     </Badge>
                   )}
                   {flavor.source === 'extrapolated' && (
-                    <Badge colorPalette="purple" variant="outline" size="xs">
+                    <Badge colorPalette="brand" variant="outline" size="xs">
                       {t('extrapolated')}
                     </Badge>
                   )}
@@ -87,7 +87,7 @@ export function DarkCoreBlock({ index }: DarkCoreBlockProps) {
               </HStack>
               <ScoreBar
                 value={flavor.score}
-                color={flavor.pronounced && flavor.deviation > 0 ? 'orange.400' : 'gray.400'}
+                color={flavor.pronounced && flavor.deviation > 0 ? 'brand.fg' : 'fg.muted'}
                 mb={2}
               />
               <Text fontSize="xs" color="fg.muted">

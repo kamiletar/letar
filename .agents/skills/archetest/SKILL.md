@@ -6,6 +6,8 @@ disable-model-invocation: true
 
 # Archetest - Воркфлоу разработки
 
+Для интерфейсов, графиков, печати, визуального ревью и материалов бренда используй [archetest-horizon](../archetest-horizon/SKILL.md). Действующий стандарт — [«Горизонт»](../../../apps/archetest/docs/horizon/README.md), направление 06. Следующие разделы определяют продуктовое поведение и границы интерпретации.
+
 ## Сначала вопрос, потом пояснение
 
 - Начинай карточку с самого вопроса. Период ответа, общую рамку и условие пропуска показывай ниже, обычным текстом. В новом тексте банка отделяй пояснение пустой строкой (`\n\n`). Применяй правило к обеим локалям.
@@ -36,21 +38,15 @@ disable-model-invocation: true
 
 ## Регистрация в Agent Mail
 
-Фиксированное имя агента: `archetest-dev`. Общий шаблон вызова `macro_start_session` —
-см. `.claude/rules/app-workflow.md`.
+Пройди [регистрацию в Agent Mail](/.claude/docs/project-session.md#agent-mail) под именем `archetest-dev`.
 
 ## Учёт времени
 
-Сразу стартуй таймер `time_start({ app: "archetest", ... })` — общий шаблон и правила
-переключения/остановки см. `.claude/rules/app-workflow.md` и `.claude/rules/time-tracking.md`.
+Сразу запусти [таймер](/.claude/docs/project-session.md#старт) проекта `archetest`.
 
 ## Действия
 
-После изучения документации:
-
-- Выбери задачу из «можно брать», `start AT-NNN --owner archetest-dev`
-- План работы запиши в раздел «План» файла задачи и предложи его
-- Находку вне задачи заводи через `tasks new archetest …`, не абзацем в плане
+Для `AT-NNN` используй [порядок работы с карточкой](/.claude/docs/project-session.md#карточка).
 
 ## После завершения задачи
 
@@ -58,7 +54,7 @@ disable-model-invocation: true
 
 ## Деплой
 
-Запрещено деплоить самостоятельно — см. `.claude/rules/app-workflow.md`.
+Самостоятельный деплой запрещён. См. [порядок передачи](/.claude/docs/project-session.md#деплой).
 
 ## Проект
 

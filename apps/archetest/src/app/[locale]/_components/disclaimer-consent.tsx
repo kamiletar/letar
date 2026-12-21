@@ -1,9 +1,8 @@
 'use client'
 
 import { Link } from '@/i18n/navigation'
-import { Box, Button, Checkbox, Dialog, Link as ChakraLink, Portal, Text } from '@chakra-ui/react'
+import { Box, Checkbox, Dialog, Link as ChakraLink, Portal, Text } from '@chakra-ui/react'
 import { useLocale, useTranslations } from 'next-intl'
-import { useState } from 'react'
 import { DISCLAIMER_EN, DISCLAIMER_RU, DISCLAIMER_SUMMARY_EN, DISCLAIMER_SUMMARY_RU } from '../_data/disclaimer'
 
 /**
@@ -16,26 +15,20 @@ import { DISCLAIMER_EN, DISCLAIMER_RU, DISCLAIMER_SUMMARY_EN, DISCLAIMER_SUMMARY
 export function DisclaimerSummary() {
   const isRu = useLocale() === 'ru'
   const t = useTranslations('disclaimer')
-  const [open, setOpen] = useState(false)
 
   return (
-    <Box w="100%" maxW="lg" textAlign="left">
-      <Text fontSize="sm" color="fg.muted">
-        {isRu ? DISCLAIMER_SUMMARY_RU : DISCLAIMER_SUMMARY_EN}{' '}
-        <ChakraLink asChild color="brand.fg" textDecoration="underline">
-          <button type="button" onClick={() => setOpen(true)}>
-            {t('learnMore')}
-          </button>
-        </ChakraLink>
-      </Text>
-
-      <Dialog.Root open={open} onOpenChange={(e) => setOpen(e.open)} size="md">
+    <Box w="100%" maxW="var(--hz-measure)" textAlign="start">
+      <p className="hz-note">{isRu ? DISCLAIMER_SUMMARY_RU : DISCLAIMER_SUMMARY_EN}</p>
+      <Dialog.Root size="md">
+        <Dialog.Trigger asChild>
+          <button type="button" className="hz-link">{t('learnMore')}</button>
+        </Dialog.Trigger>
         <Portal>
           <Dialog.Backdrop />
           <Dialog.Positioner>
-            <Dialog.Content>
+            <Dialog.Content data-horizon="auto">
               <Dialog.Header>
-                <Dialog.Title>{t('informedConsent')}</Dialog.Title>
+                <Dialog.Title className="hz-title">{t('informedConsent')}</Dialog.Title>
               </Dialog.Header>
               <Dialog.Body>
                 <Text fontSize="sm" color="fg.muted" whiteSpace="pre-line">
@@ -43,9 +36,10 @@ export function DisclaimerSummary() {
                 </Text>
               </Dialog.Body>
               <Dialog.Footer>
-                <Button onClick={() => setOpen(false)}>{t('close')}</Button>
+                <Dialog.CloseTrigger asChild position="static">
+                  <button type="button" className="hz-button">{t('close')}</button>
+                </Dialog.CloseTrigger>
               </Dialog.Footer>
-              <Dialog.CloseTrigger />
             </Dialog.Content>
           </Dialog.Positioner>
         </Portal>
@@ -76,6 +70,7 @@ export function DisclaimerConsentCheckbox({ accepted, onChange }: DisclaimerCons
       checked={accepted}
       onCheckedChange={(e) => onChange(!!e.checked)}
       size="lg"
+      minH="var(--hz-target)"
       colorPalette="brand"
     >
       <Checkbox.HiddenInput />
@@ -83,7 +78,7 @@ export function DisclaimerConsentCheckbox({ accepted, onChange }: DisclaimerCons
       <Checkbox.Label fontSize="sm" textAlign="left">
         {t.rich('consent', {
           link: (chunks) => (
-            <ChakraLink asChild color="brand.fg" textDecoration="underline">
+            <ChakraLink asChild color="var(--hz-self)" textDecoration="underline">
               <Link href="/privacy" target="_blank" rel="noopener noreferrer">
                 {chunks}
               </Link>

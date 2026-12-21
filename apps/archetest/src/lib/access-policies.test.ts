@@ -60,6 +60,57 @@ describe.skipIf(!databaseUrl)('политики доступа кабинета 
     await orm.$disconnect()
   })
 
+  it('закрывает доступ к версиям, тексту для контакта и личным меткам через обычный ORM', async () => {
+    const revision = await orm.instructionRevision.create({
+      data: {
+        ownerId: clientId,
+        locale: 'ru',
+        audience: 'close',
+        source: 'cumulative',
+        signature: '4.2.00000000',
+        decisions: '{}',
+      },
+    })
+    const room = await orm.togetherRoom.create({
+      data: {
+        hostId: clientId,
+        guestId: strangerId,
+        state: '{}',
+        expiresAt: new Date(Date.now() + 60000),
+        hostLabels: ['friend'],
+      },
+    })
+    const publication = await orm.instructionPublication.create({
+      data: { roomId: room.id, revisionId: revision.id, host: true, lines: '["пример"]' },
+    })
+    for (
+      const db of [enhanced.$setAuth(undefined), asClient(), asPsy(), as(strangerId, ['USER']), as(adminId, ['ADMIN'])]
+    ) {
+      const where = { id: revision.id }
+      expect(await db.instructionRevision.findUnique({ where })).toBeNull()
+      expect(await db.instructionPublication.findUnique({ where: { id: publication.id } })).toBeNull()
+      expect(await db.togetherRoom.findUnique({ where: { id: room.id } })).toBeNull()
+      expect(
+        (await db.user.findUnique({ where: { id: clientId }, include: { instructionRevisions: true } }))
+          ?.instructionRevisions ?? [],
+      ).toEqual([])
+      await expect(db.instructionRevision.create({
+        data: {
+          ownerId: clientId,
+          locale: 'en',
+          audience: 'work',
+          source: 'session',
+          signature: '4.2.00000000',
+          decisions: '{}',
+        },
+      })).rejects.toThrow()
+      expect((await db.instructionRevision.updateMany({ where, data: { decisions: '[]' } })).count).toBe(0)
+      expect((await db.instructionPublication.deleteMany({ where: { id: publication.id } })).count).toBe(0)
+    }
+    await orm.instructionRevision.delete({ where: { id: revision.id } })
+    expect(await orm.instructionPublication.findUnique({ where: { id: publication.id } })).toBeNull()
+  })
+
   describe('User', () => {
     it('пользователь не меняет себе roles', async () => {
       await expect(asClient().user.update({ where: { id: clientId }, data: { roles: ['USER', 'ADMIN'] } }))

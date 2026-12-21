@@ -1,0 +1,135 @@
+@import './system.css';
+@import './panorama.css';
+
+/* Chakra объявляет переменные на :root. Обновляем их там, где меняется поверхность,
+   чтобы вложенная светлая глава и ночная обложка работали при обеих темах. */
+[data-horizon] {
+  --chakra-fonts-body: var(--hz-body);
+  --chakra-fonts-heading: var(--hz-book);
+  --chakra-colors-bg: var(--hz-page);
+  --chakra-colors-bg-panel: var(--hz-panel);
+  --chakra-colors-bg-subtle: var(--hz-panel);
+  --chakra-colors-bg-surface: var(--hz-panel);
+  --chakra-colors-bg-muted: color-mix(in srgb, var(--hz-ink) 11%, var(--hz-page));
+  --chakra-colors-bg-emphasized: color-mix(in srgb, var(--hz-ink) 18%, var(--hz-page));
+  --chakra-colors-fg: var(--hz-ink);
+  --chakra-colors-fg-muted: var(--hz-muted);
+  --chakra-colors-fg-subtle: var(--hz-muted);
+  --chakra-colors-border: var(--hz-rule);
+  --chakra-colors-border-muted: var(--hz-rule);
+  --chakra-colors-border-subtle: var(--hz-rule);
+  --chakra-colors-border-emphasized: var(--hz-outline);
+  --chakra-colors-brand-solid: var(--hz-action);
+  --chakra-colors-brand-contrast: var(--hz-on-action);
+  --chakra-colors-brand-fg: var(--hz-action);
+  --chakra-colors-brand-subtle: var(--hz-tint);
+  --chakra-colors-brand-muted: color-mix(in srgb, var(--hz-action) 19%, var(--hz-page));
+  --chakra-colors-brand-emphasized: color-mix(in srgb, var(--hz-action) 32%, var(--hz-page));
+  --chakra-colors-brand-border: color-mix(in srgb, var(--hz-action) 55%, var(--hz-page));
+  --chakra-colors-brand-focus-ring: var(--hz-focus);
+  --chakra-colors-accent-solid: var(--hz-self);
+  --chakra-colors-accent-fg: var(--hz-self);
+  --chakra-colors-accent-contrast: var(--hz-page);
+  --chakra-colors-accent-subtle: color-mix(in srgb, var(--hz-self) 10%, var(--hz-page));
+  --chakra-colors-accent-muted: color-mix(in srgb, var(--hz-self) 18%, var(--hz-page));
+  --chakra-colors-accent-emphasized: color-mix(in srgb, var(--hz-self) 32%, var(--hz-page));
+  --chakra-colors-accent-border: color-mix(in srgb, var(--hz-self) 55%, var(--hz-page));
+  --chakra-colors-accent-focus-ring: var(--hz-self);
+  --chakra-colors-gray-fg: var(--hz-ink);
+  --chakra-colors-gray-subtle: var(--hz-panel);
+  --chakra-colors-gray-muted: var(--chakra-colors-bg-muted);
+  --chakra-colors-gray-emphasized: var(--chakra-colors-bg-emphasized);
+  --chakra-colors-gray-focus-ring: var(--hz-focus);
+  --chakra-colors-gray-solid: var(--hz-ink);
+  --chakra-colors-gray-contrast: var(--hz-page);
+  --chakra-colors-gray-border: var(--hz-outline);
+}
+
+body[data-horizon] {
+  min-height: 100dvh;
+  overflow-wrap: break-word;
+  -webkit-font-smoothing: antialiased;
+}
+body:has(.hz-panorama) { overflow-x: clip; }
+:where([data-horizon]) .chakra-heading {
+  font-family: var(--hz-book);
+  font-weight: 600;
+  line-height: 1.12;
+  letter-spacing: -0.026em;
+  text-wrap: balance;
+}
+:where([data-horizon]) h1.chakra-heading { font-size: var(--hz-chapter); letter-spacing: -0.04em; }
+:where([data-horizon]) h2.chakra-heading { font-size: clamp(1.625rem, 2.25vw, 2.25rem); }
+:where([data-horizon]) h3.chakra-heading { font-size: clamp(1.375rem, 1.75vw, 1.75rem); }
+:where([data-horizon]) .chakra-button { border-radius: var(--hz-pill); }
+:where([data-horizon]) .chakra-card__root { border-radius: var(--hz-radius); }
+:where([data-horizon]) :is(.chakra-input, .chakra-textarea, .chakra-native-select__field) {
+  border-color: var(--hz-outline);
+  border-radius: var(--hz-s3);
+}
+:where([data-horizon]) :is(.chakra-input, .chakra-textarea, .chakra-native-select__field)[aria-invalid="true"] {
+  border-color: var(--hz-error);
+}
+:where([data-horizon]) :is(.chakra-button, a, input, summary, select, textarea):focus-visible {
+  outline: 3px solid var(--hz-focus);
+  outline-offset: 3px;
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-horizon] :is(.chakra-button, .chakra-card__root, .chakra-link) { transition: none; }
+}
+
+/* Бренд и навигация сохраняют единый горизонт с обложкой. */
+.hz-header { border-bottom: 1px solid var(--hz-rule); }
+.hz-header > .hz-wrap { min-height: 78px; padding-block: 12px; }
+.hz-header .hz-brand { font-size: clamp(26px, 2.3vw, 32px); color: var(--hz-ink); text-decoration: none; }
+.hz-header .hz-brand::before {
+  content: '';
+  width: 1.25em;
+  height: 1.25em;
+  background: url('./identity/mark-night.svg') center / contain no-repeat;
+}
+.hz-header .hz-nav {
+  font-size: 0.875rem;
+  font-weight: 500;
+  min-height: var(--hz-target);
+  color: var(--hz-ink);
+  padding-inline: 10px;
+}
+.hz-header .hz-nav[aria-current="page"] { color: var(--hz-action); }
+.hz-header .hz-nav[aria-current="page"]::after {
+  content: '';
+  position: absolute;
+  inset: auto 10px -5px;
+  height: 1px;
+  background: currentColor;
+}
+.hz-header .hz-nav:hover { color: var(--hz-action); background: var(--hz-tint); }
+.hz-header .chakra-button { min-height: 40px; }
+.hz-header .chakra-button[aria-label]:not([aria-pressed="true"]) { color: var(--hz-ink); }
+.hz-header .chakra-button[aria-label]:not([aria-pressed="true"]):hover { background: var(--hz-tint); }
+.hz-header [aria-haspopup="menu"] { color: var(--hz-ink); max-width: 12rem; }
+.hz-header [aria-haspopup="menu"] svg { flex-shrink: 0; }
+.hz-header .hz-language { gap: 0; }
+.hz-header .hz-language button { padding-inline: 8px; min-width: 40px; }
+@media (max-width: 1399px) {
+  .hz-header > .hz-wrap { width: min(94%, var(--hz-max)); }
+}
+@media (max-width: 740px) {
+  .hz-header > .hz-wrap { width: calc(100% - 32px); min-height: 64px; padding-block: 8px; }
+}
+@media (pointer: coarse) {
+  .hz-header .chakra-button { min-height: var(--hz-target); min-width: var(--hz-target); }
+}
+.hz-auth-brand { display: flex; justify-content: center; margin-bottom: var(--hz-s5); }
+.hz-auth-brand .hz-brand::before {
+  content: '';
+  width: 1.25em;
+  height: 1.25em;
+  background: var(--hz-action);
+  mask: url('./identity/mark-night.svg') center / contain no-repeat;
+}
+:where([data-horizon]) .chakra-card__title {
+  font: 600 clamp(1.375rem, 1.75vw, 1.75rem)/1.16 var(--hz-book);
+  letter-spacing: -0.02em;
+}
+:where([data-horizon]) .chakra-drawer__title { font: 600 1.875rem/1.14 var(--hz-book); }

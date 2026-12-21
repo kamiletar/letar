@@ -1,5 +1,4 @@
 'use client'
-import { Box, Grid, Text, VStack, Wrap } from '@chakra-ui/react'
 import { useTranslations } from 'next-intl'
 import { useState } from 'react'
 import { getScaleDisplayCode, getScaleName, type PersonalityTypeCode as Code } from '../_data/personality-types'
@@ -7,7 +6,7 @@ import { formatProfilePercent, getProfileDefinitionKey } from '../_lib/profile-s
 import type { Insight } from './interactions'
 import type { Point } from './model'
 import { axes, coordinates, dark, light, type Mode, segments } from './overlay'
-import { Choice, Title, useCopy } from './ui'
+import { Title, useCopy } from './ui'
 
 type Data = {
   mine: Point[]
@@ -17,6 +16,7 @@ type Data = {
   focus?: Insight
   insights?: Insight[]
   onSelect?: (item: Insight) => void
+  onReturn?: () => void
 }
 function Chart({ mine, other, host, name, triads, focus, insights, onSelect }: Data & { triads: boolean }) {
   const { lang, tr } = useCopy()
@@ -24,8 +24,14 @@ function Chart({ mine, other, host, name, triads, focus, insights, onSelect }: D
   const highlighted = focus
     ? [focus.left.code, focus.right.code, focus.extraLeft?.code, focus.extraRight?.code].filter((c): c is Code => !!c)
     : []
+  const character = axes('character')
   const [mode, setMode] = useState<Mode>(() =>
-    triads ? 'both' : highlighted.some((c) => !axes('character').includes(c)) ? 'all' : 'character'
+    triads
+      ? 'both'
+      : highlighted.some((c) => !character.includes(c))
+          || ![...mine, ...other].some(({ code }) => character.includes(code))
+      ? 'all'
+      : 'character'
   )
   const [picked, pick] = useState<Code | undefined>(() => highlighted.find((c) => axes(mode).includes(c)))
   const fullRadar = mode === 'all'
@@ -35,6 +41,7 @@ function Chart({ mine, other, host, name, triads, focus, insights, onSelect }: D
   const full = (c: Code) =>
     getScaleName(c, triads ? { audience: 'construct', triadAlias: true } : { audience: 'user' }, lang === 'ru')
   const at = (code: Code, value: number) => coordinates(code, codes, triads, value)
+  const radius = (value: number) => 180 - at(codes[0], value).y
   const xy = (code: Code, value: number) => {
     const { x, y } = at(code, value)
     return x + ',' + y
@@ -46,7 +53,9 @@ function Chart({ mine, other, host, name, triads, focus, insights, onSelect }: D
   }
   const delta = (c: Code) => Math.abs((value(mine, c) ?? NaN) - (value(other, c) ?? NaN))
   const common = codes.filter((c) => Number.isFinite(delta(c))).sort((a, b) => delta(b) - delta(a))
-  const active = picked && codes.includes(picked) ? picked : common[0] ?? codes[0]
+  const active = picked && codes.includes(picked)
+    ? picked
+    : common[0] ?? codes.find((c) => value(mine, c) !== undefined || value(other, c) !== undefined) ?? codes[0]
   const related =
     insights?.filter((item) =>
       [item.left, item.right, item.extraLeft, item.extraRight].some((point) => point?.code === active)
@@ -62,20 +71,19 @@ function Chart({ mine, other, host, name, triads, focus, insights, onSelect }: D
   }
   const title = triads ? tr('Триады', 'Triads') : tr('Радар', 'Radar')
   const you = tr('Вы', 'You')
-  const people = [{ points: host ? mine : other, who: host ? you : name, color: 'teal.fg' }, {
-    points: host ? other : mine,
-    who: host ? name : you,
-    color: 'orange.fg',
-  }]
+  const people = [
+    { points: host ? mine : other, who: host ? you : name, color: 'hz-self' },
+    { points: host ? other : mine, who: host ? name : you, color: 'hz-peer' },
+  ]
+  const noData = tr('Нет данных', 'No data')
   return (
-    <VStack align="stretch" gap="4" minW="0" borderWidth="1px" borderRadius="2xl" p={{ base: 3, md: 5 }}>
-      <Title level={3}>{title}</Title>
-      <Wrap role="group" aria-label={title} gap="1">
+    <div className="pair-plot">
+      <div role="group" aria-label={title} className="hz-row pair-filter">
         {options.map((m) => (
-          <Choice
+          <button
+            type="button"
+            className="hz-chip"
             key={m}
-            px="3"
-            fontSize="sm"
             aria-pressed={mode === m}
             onClick={() => {
               setMode(m)
@@ -83,53 +91,47 @@ function Chart({ mine, other, host, name, triads, focus, insights, onSelect }: D
             }}
           >
             {labels[m]}
-          </Choice>
+          </button>
         ))}
-      </Wrap>
-      <Wrap justify="center" gap="4" fontSize="sm" fontWeight="semibold">
-        {people.map((p, i) => <Text key={i} color={p.color} overflowWrap="anywhere">{i ? '■ ┄' : '● ━'} {p.who}</Text>)}
-      </Wrap>
+      </div>
+      <div className="hz-row pair-legend">
+        {people.map(({ who, color }) => <span key={color} className={`hz-series ${color}`}>{who}</span>)}
+        <span className="hz-note">0–100%</span>
+      </div>
       {fullRadar && (
         <details>
-          <Box asChild px="3" py="2.5" minH="44px" borderWidth="1px" rounded="lg" cursor="pointer">
-            <summary>
-              <strong>{tr('Шкала радара', 'Radar scale')}</strong> · {label(active)}
-            </summary>
-          </Box>
-          <Box asChild mt="2" maxH="64" overflowY="auto" overscrollBehavior="contain" p="1">
-            <ul>
-              {codes.map((c) => (
-                <li key={c}>
-                  <Choice
-                    aria-pressed={c === active}
-                    variant={c === active ? 'solid' : 'plain'}
-                    w="full"
-                    justifyContent="start"
-                    textAlign="start"
-                    rounded="md"
-                    px="3"
-                    fontSize="sm"
-                    onClick={(event) => {
-                      pick(c)
-                      const details = event.currentTarget.closest('details')
-                      if (details) { details.open = false }
-                      details?.querySelector('summary')?.focus()
-                    }}
-                  >
-                    {label(c)} · {full(c)}
-                  </Choice>
-                </li>
-              ))}
-            </ul>
-          </Box>
+          <summary>
+            <strong>{tr('Шкала радара', 'Radar scale')}</strong> · {label(active)}
+          </summary>
+          <ul className="pair-scale-options">
+            {codes.map((c) => (
+              <li key={c}>
+                <button
+                  type="button"
+                  aria-pressed={c === active}
+                  onClick={(event) => {
+                    pick(c)
+                    const details = event.currentTarget.closest('details')
+                    if (details) { details.open = false }
+                    details?.querySelector('summary')?.focus()
+                  }}
+                >
+                  {label(c)} · {full(c)}
+                </button>
+              </li>
+            ))}
+          </ul>
         </details>
       )}
-      <Box maxW="400px" mx="auto" w="full">
+      <div className={fullRadar ? 'pair-drawing pair-full' : 'pair-drawing'}>
         <svg viewBox="0 0 360 360" width="100%" role="group" aria-label={title}>
           <g stroke="currentColor" fill="none" opacity=".21">
             {[25, 50, 75, 100].map((n) =>
-              groups.map((g) => <polygon key={n + g[0]} points={g.map((c) => xy(c, n)).join(' ')} />)
+              triads
+                ? groups.map((g) => <polygon key={n + g[0]} points={g.map((c) => xy(c, n)).join(' ')} />)
+                : <circle key={n} cx="180" cy="180" r={radius(n)} />
             )}
+            {!triads && <circle cx="180" cy="180" r={radius(104)} strokeDasharray="0.8 5.3" strokeWidth="3" />}
           </g>
           {codes.map((c) => (
             <line
@@ -144,81 +146,80 @@ function Chart({ mine, other, host, name, triads, focus, insights, onSelect }: D
             />
           ))}
           {people.map(({ points, color }, i) => (
-            <Box key={i} asChild color={color}>
-              <g>
-                {groups.map((g) => {
-                  const edges = segments(g, points)
-                  return (
-                    <g key={g[0]}>
-                      {edges.length === g.length && (
-                        <polygon
-                          fill="currentColor"
-                          opacity=".095"
-                          points={g.map((c) => xy(c, value(points, c)!)).join(' ')}
-                        />
-                      )}
-                      {edges.map(([a, b]) => (
-                        <polyline
-                          key={a}
-                          points={xy(a, value(points, a)!) + ' ' + xy(b, value(points, b)!)}
-                          stroke="currentColor"
-                          strokeWidth="2.6"
-                          fill="none"
-                          strokeDasharray={i ? '6 4' : undefined}
-                        />
-                      ))}
-                    </g>
-                  )
-                })}
-                {codes.map((c) => {
-                  const score = value(points, c)
-                  if (score === undefined) { return null }
-                  const { x, y } = at(c, score)
-                  return i
-                    ? (
-                      <rect
-                        key={c}
-                        x={x - 5}
-                        y={y - 5}
-                        width="10"
-                        height="10"
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="2.5"
+            <g key={i} className={color}>
+              {groups.map((g) => {
+                const edges = segments(g, points)
+                return (
+                  <g key={g[0]}>
+                    {edges.length === g.length && (
+                      <polygon
+                        fill="currentColor"
+                        opacity=".095"
+                        points={g.map((c) => xy(c, value(points, c)!)).join(' ')}
                       />
-                    )
-                    : <circle key={c} cx={x} cy={y} r="4" fill="currentColor" />
-                })}
-              </g>
-            </Box>
+                    )}
+                    {edges.map(([a, b]) => (
+                      <polyline
+                        key={a}
+                        points={xy(a, value(points, a)!) + ' ' + xy(b, value(points, b)!)}
+                        stroke="currentColor"
+                        strokeWidth={fullRadar ? 1.8 : 2.6}
+                        fill="none"
+                        strokeDasharray={i ? '6 4' : undefined}
+                      />
+                    ))}
+                  </g>
+                )
+              })}
+              {codes.map((c) => {
+                const score = value(points, c)
+                if (score === undefined) { return null }
+                const { x, y } = at(c, score)
+                return i
+                  ? (
+                    <rect
+                      key={c}
+                      transform={`rotate(45 ${x} ${y})`}
+                      x={x - (fullRadar ? 3 : 5)}
+                      y={y - (fullRadar ? 3 : 5)}
+                      width={fullRadar ? 6 : 10}
+                      height={fullRadar ? 6 : 10}
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth={fullRadar ? 1.8 : 2.5}
+                    />
+                  )
+                  : <circle key={c} cx={x} cy={y} r={fullRadar ? 2.6 : 4} fill="currentColor" />
+              })}
+            </g>
           ))}
-          {(fullRadar ? [active] : codes).map((c) => {
-            const { x, y } = at(c, 116)
+          {codes.map((c) => {
+            const { x, y } = at(c, fullRadar ? 119 : 116)
             const mark = (
               <>
                 <rect
-                  x={x - 21}
-                  y={y - 17}
-                  width="42"
-                  height="34"
-                  rx="9"
+                  x={x - (fullRadar ? 17 : 22)}
+                  y={y - (fullRadar ? 10 : 22)}
+                  width={fullRadar ? 34 : 44}
+                  height={fullRadar ? 20 : 44}
+                  rx="6"
                   fill="currentColor"
-                  opacity={c === active ? .2 : highlighted.includes(c) ? .11 : 0}
+                  opacity={c === active ? .12 : highlighted.includes(c) ? .08 : 0}
                 />
                 <text
                   x={x}
-                  y={y + 5}
+                  y={y + (fullRadar ? 4 : 5)}
                   textAnchor="middle"
-                  fontWeight={active === c ? 800 : 550}
-                  fontSize="16"
-                  fill="currentColor"
+                  fill={active === c ? 'var(--hz-self)' : 'currentColor'}
                 >
                   {label(c)}
                 </text>
               </>
             )
             // На полном радаре шкалы выбираются через список, чтобы области нажатия не пересекались.
-            if (fullRadar) { return <g key={c} aria-hidden="true">{mark}</g> }
+            if (fullRadar) {
+              return <g key={c} className={active === c ? 'pair-active' : 'pair-label'} aria-hidden="true">{mark}</g>
+            }
             return (
               <g
                 key={c}
@@ -227,7 +228,7 @@ function Chart({ mine, other, host, name, triads, focus, insights, onSelect }: D
                 data-axis={c}
                 aria-label={label(c) + ' · ' + full(c)}
                 aria-pressed={active === c}
-                style={{ cursor: 'pointer' }}
+                className="pair-axis"
                 onClick={() => pick(c)}
                 onKeyDown={(e) => {
                   if (['ArrowRight', 'ArrowLeft', 'ArrowDown', 'ArrowUp', 'Home', 'End'].includes(e.key)) {
@@ -253,101 +254,137 @@ function Chart({ mine, other, host, name, triads, focus, insights, onSelect }: D
             )
           })}
         </svg>
-      </Box>
-      <Box aria-live="polite" bg="bg.subtle" p="4" borderRadius="xl" overflowWrap="anywhere">
-        <Text fontWeight="bold">{label(active)} · {full(active)}</Text>
-        <Text my="1">{you} {fmt(mine, active)} · {name} {fmt(other, active)}</Text>
-        <Text fontSize="sm">{t(getProfileDefinitionKey(active))}</Text>
+      </div>
+      <div className="hz-panel pair-selection" aria-live="polite">
+        <div className="hz-row pair-heading">
+          <div>
+            <p className="hz-kicker">{label(active)} · {labels[mode]}</p>
+            <Title level={3}>{full(active)}</Title>
+          </div>
+          <div className="hz-row pair-scores">
+            {people.map(({ who, points, color }) => (
+              <div key={color} className={color}>
+                <span className={value(points, active) === undefined ? 'hz-note' : 'hz-score'}>
+                  {value(points, active) === undefined ? noData : fmt(points, active)}
+                </span>
+                <span>{who}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+        <p className="hz-copy">{t(getProfileDefinitionKey(active))}</p>
         {linked && (
-          <Box mt="3">
-            <Text fontSize="sm" fontWeight="medium" mb="2">{linked.risk}</Text>
-            <Choice fontSize="sm" px="3" onClick={() => onSelect?.(linked)}>{linked.title} →</Choice>
-          </Box>
+          <div>
+            <p className="hz-note">{linked.risk}</p>
+            <button type="button" className="hz-link" onClick={() => onSelect?.(linked)}>{linked.title} →</button>
+          </div>
         )}
         {!linked && Number.isFinite(delta(active)) && (
-          <Text mt="2" fontSize="sm">
+          <p className="hz-note">
             {tr('Разница в баллах', 'Score gap')} · {Number(delta(active).toFixed(1)).toLocaleString(lang)}{' '}
             {tr('из 100', 'out of 100')}
-          </Text>
+          </p>
         )}
-      </Box>
+      </div>
       {common.length > 1 && delta(common[0]) > delta(common[common.length - 1]) && (
-        <Box>
+        <div>
           {[common[0], common[common.length - 1]].map((code, i) => (
-            <Box key={code} asChild>
-              <button
-                type="button"
-                style={{ display: 'block', textAlign: 'left', minHeight: 44 }}
-                onClick={() => pick(code)}
-              >
-                {i ? tr('Ближе всего', 'Closest scores') : tr('Больше всего различаются', 'Largest difference')} ·{' '}
-                <u>{full(code)}</u> ·{' '}
-                <span style={{ whiteSpace: 'nowrap' }}>{fmt(mine, code)} / {fmt(other, code)}</span>
-              </button>
-            </Box>
+            <button
+              type="button"
+              className="pair-extreme"
+              key={code}
+              onClick={() => pick(code)}
+            >
+              {i ? tr('Ближе всего', 'Closest scores') : tr('Больше всего различаются', 'Largest difference')} ·{' '}
+              <u>{full(code)}</u> ·{' '}
+              <span className="hz-score">
+                <span className="hz-self">{fmt(people[0].points, code)}</span> /{' '}
+                <span className="hz-peer">{fmt(people[1].points, code)}</span>
+              </span>
+            </button>
           ))}
-        </Box>
+        </div>
       )}
       {common.length < codes.length && (
-        <Text fontSize="sm" color="fg.muted">
+        <p className="hz-note">
           {tr('Разрыв и прочерк означают, что пока мало ответов.', 'A gap or dash means there are too few answers.')}
-        </Text>
+        </p>
       )}
       <details>
         <summary>{tr('Все значения', 'All values')} · {codes.length}</summary>
-        <table
-          style={{
-            width: '100%',
-            fontSize: '0.9rem',
-            textAlign: 'start',
-            tableLayout: 'fixed',
-            overflowWrap: 'anywhere',
-          }}
-        >
+        <table className="pair-values">
           <thead>
             <tr>
-              <th style={{ width: '54%' }}>{title}</th>
-              <th>{you}</th>
-              <th>{name}</th>
+              <th scope="col">{title}</th>
+              {people.map(({ who, color }) => <th key={color} scope="col" className={color}>{who}</th>)}
             </tr>
           </thead>
           <tbody>
             {codes.map((c) => (
               <tr key={c}>
-                <th scope="row" style={{ fontWeight: 400, paddingBlock: 6, paddingInlineEnd: 8 }}>
-                  {label(c)} · {full(c)}
-                </th>
-                <td>{fmt(mine, c)}</td>
-                <td>{fmt(other, c)}</td>
+                <th scope="row">{label(c)} · {full(c)}</th>
+                {people.map(({ points, color }) => (
+                  <td className={color} key={color} aria-label={value(points, c) === undefined ? noData : undefined}>
+                    {fmt(points, c)}
+                  </td>
+                ))}
               </tr>
             ))}
           </tbody>
         </table>
       </details>
-    </VStack>
+    </div>
   )
 }
+
 export function Charts(data: Data) {
   const { tr } = useCopy()
+  // Держим оба графика в дереве, чтобы при переключении не терять фильтры и выбранные шкалы.
+  const [triads, setTriads] = useState(() => {
+    const codes = data.focus
+      ? [data.focus.left.code, data.focus.right.code]
+      : [...data.mine, ...data.other].map(({ code }) => code)
+    return codes.length > 0 && codes.every((code) => axes('both').includes(code))
+      && codes.some((code) => !axes('character').includes(code))
+  })
   return (
-    <VStack gap="4" align="stretch" id="charts" tabIndex={-1} scrollMarginTop="24">
-      <Title>{tr('Ваши профили', 'Your profiles')}</Title>
-      <Text maxW="70ch">
+    <section id="charts" className="pair-stack" tabIndex={-1}>
+      {data.onReturn && (
+        <div>
+          <button type="button" className="hz-link" onClick={data.onReturn}>
+            {tr('Вернуться к примеру', 'Back to the example')} ↓
+          </button>
+        </div>
+      )}
+      <div className="hz-row pair-heading">
+        <Title>{tr('Профили рядом', 'Profiles side by side')}</Title>
+        <div className="hz-row" role="group" aria-label={tr('Вид графика', 'Chart type')}>
+          <button type="button" className="hz-chip" aria-pressed={!triads} onClick={() => setTriads(false)}>
+            {tr('Радар', 'Radar')}
+          </button>
+          <button type="button" className="hz-chip" aria-pressed={triads} onClick={() => setTriads(true)}>
+            {tr('Триады', 'Triads')}
+          </button>
+        </div>
+      </div>
+      <div hidden={triads}>
+        <Chart {...data} triads={false} />
+      </div>
+      <div hidden={!triads}>
+        <Chart {...data} triads />
+      </div>
+      <p className="hz-note">
         {tr(
           'Выберите ось на графике или шкалу из списка в полном профиле. Чем дальше точка от центра, тем выше балл. Баллы описывают ваши ответы и не предсказывают отношения.',
           'Pick an axis on the chart or choose a scale from the full profile list. A point farther from the centre means a higher score. Scores describe your answers and cannot predict a relationship.',
         )}
-      </Text>
-      <Grid templateColumns={{ base: 'minmax(0,1fr)', lg: 'repeat(2,minmax(0,1fr))' }} gap="5" alignItems="start">
-        <Chart {...data} triads={false} />
-        <Chart {...data} triads />
-      </Grid>
-      <Text color="fg.muted" fontSize="sm" maxW="70ch">
+      </p>
+      <p className="hz-note">
         {tr(
           'ANT на радаре и PSY в тёмной триаде — один показатель. NAR тоже повторяется. SAD и MAS видны в полном профиле.',
           'ANT on the radar and PSY in the dark triad share one score. NAR also appears twice. See SAD and MAS in the full profile.',
         )}
-      </Text>
-    </VStack>
+      </p>
+    </section>
   )
 }

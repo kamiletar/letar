@@ -1,7 +1,7 @@
 'use client'
 
 import { toaster } from '@/app/_components/ui/toaster'
-import { Button, Container, Heading, Text, VStack } from '@chakra-ui/react'
+import { Button, Container, Text, VStack } from '@chakra-ui/react'
 import { useLocale, useTranslations } from 'next-intl'
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
 import type { QuizProgress, QuizQuestionDTO } from '../_actions/quiz.action'
@@ -671,11 +671,11 @@ export function QuizContainer({
     return (
       <Container maxW="md" py={16}>
         <VStack gap={6} textAlign="center">
-          <Heading size="xl">{t('noQuestions')}</Heading>
+          <h1 className="hz-chapter">{t('noQuestions')}</h1>
           <Text color="fg.muted">{t('noQuestionsHint')}</Text>
-          <Button size="lg" variant="outline" onClick={() => handleReturnToIntro()}>
+          <button type="button" className="hz-button" onClick={() => handleReturnToIntro()}>
             {t('backToIntro')}
-          </Button>
+          </button>
         </VStack>
       </Container>
     )
@@ -695,8 +695,8 @@ export function QuizContainer({
 
   if (state === 'quiz' && currentQuestion) {
     return (
-      <Container maxW="2xl" pt={8} pb="calc(var(--letar-cookie-banner-height, 0px) + 2rem)">
-        <VStack gap={8}>
+      <Container maxW="3xl" pt={{ base: 5, md: 8 }} pb="calc(var(--letar-cookie-banner-height, 0px) + 2rem)">
+        <VStack gap={{ base: 5, md: 6 }}>
           <QuizProgressBar
             current={currentIndex}
             positionId={positionId}
@@ -757,7 +757,7 @@ export function QuizContainer({
     return (
       <Container maxW="md" py={16}>
         <VStack gap={4} textAlign="center">
-          <Heading size="lg">{tc('loadingMore')}</Heading>
+          <p role="status" className="hz-title">{tc('loadingMore')}</p>
         </VStack>
       </Container>
     )
@@ -768,7 +768,7 @@ export function QuizContainer({
     return (
       <Container maxW="md" py={16}>
         <VStack gap={4} textAlign="center">
-          <Heading size="lg">{t('submitting')}</Heading>
+          <h1 className="hz-title">{t('submitting')}</h1>
           <QuizPortionSummary portion={{ answered: answers.size, skipped: skipped.size, saveStatus: 'saving' }} />
         </VStack>
       </Container>

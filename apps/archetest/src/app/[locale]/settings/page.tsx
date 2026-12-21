@@ -94,7 +94,7 @@ export default function SettingsPage() {
   return (
     <Container maxW="2xl" py={12}>
       <VStack gap={8} align="start" w="100%">
-        <Heading size="xl">{t('title')}</Heading>
+        <h1 className="hz-chapter">{t('title')}</h1>
 
         <ResultsTokens key={session.user.id} />
 

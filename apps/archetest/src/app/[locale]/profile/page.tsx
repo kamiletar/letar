@@ -45,28 +45,28 @@ export default async function ProfilePage({ params }: { params: Promise<{ locale
     : null
 
   return (
-    <Container maxW="1480px" py="8">
-      <VStack key={session.user.id} align="stretch" gap="6">
-        <CurrentPractice userId={session.user.id} />
-        {progress.cumulativeScores || progress.averagedScores
-          ? (
-            <CumulativeProfile progress={progress} userId={session.user.id}>
-              {progress.cumulativeScores && (
-                <ProfileChangeSummary
-                  current={progress.cumulativeScores}
-                  snapshots={history?.snapshots.filter(({ profile }) => profile !== null).slice(-2) ?? []}
-                />
-              )}
-              {progress.availableCount > 0 && (
-                <Button asChild colorPalette="brand" h="auto" minH="44px" py="2" whiteSpace="normal">
-                  <Link href="/test" prefetch={false}>{t('explore')}</Link>
-                </Button>
-              )}
-            </CumulativeProfile>
-          )
-          : <Text>{t('empty')}</Text>}
+    <div className="result-page" key={session.user.id}>
+      <CurrentPractice userId={session.user.id} hasProfile={!!(progress.cumulativeScores || progress.averagedScores)} />
+      {progress.cumulativeScores || progress.averagedScores
+        ? (
+          <CumulativeProfile progress={progress} userId={session.user.id}>
+            {progress.cumulativeScores && (
+              <ProfileChangeSummary
+                current={progress.cumulativeScores}
+                snapshots={history?.snapshots.filter(({ profile }) => profile !== null).slice(-2) ?? []}
+              />
+            )}
+            {progress.availableCount > 0 && (
+              <Button asChild colorPalette="brand" h="auto" minH="44px" py="2" whiteSpace="normal">
+                <Link href="/test" prefetch={false}>{t('explore')}</Link>
+              </Button>
+            )}
+          </CumulativeProfile>
+        )
+        : <p className="hz-wrap">{t('empty')}</p>}
+      <div className="hz-wrap result-actions">
         <ProfileActions notice={progress.scoringNotice ?? []} />
-      </VStack>
-    </Container>
+      </div>
+    </div>
   )
 }

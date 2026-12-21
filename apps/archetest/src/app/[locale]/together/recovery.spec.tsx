@@ -1,5 +1,5 @@
 import { ChakraProvider, defaultSystem } from '@chakra-ui/react'
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { NextIntlClientProvider } from 'next-intl'
 import type { ReactNode } from 'react'
 import { afterEach, expect, it, vi } from 'vitest'
@@ -13,6 +13,7 @@ vi.mock('@/i18n/navigation', () => ({ Link: ({ children }: { children: ReactNode
 
 afterEach(() => {
   cleanup()
+  sessionStorage.clear()
   vi.resetAllMocks()
   vi.unstubAllGlobals()
 })
@@ -40,20 +41,68 @@ const click = (name: string | RegExp) => fireEvent.click(screen.getByRole('butto
 
 async function start() {
   vi.stubGlobal('requestAnimationFrame', vi.fn())
-  const role = { id: 'test', code: '123456', kind: 'work', expires: room.expires, paired: true, friend: false } as const
+  const role = {
+    id: 'test',
+    code: '123456',
+    kind: 'work',
+    expires: room.expires,
+    paired: true,
+    friend: false,
+    profiles: false,
+  } as const
   vi.mocked(roomAction).mockResolvedValueOnce({
     status: 'list',
     viewerId: 'viewer',
     rooms: [role],
-    contacts: [{ name: '', roles: [role] }],
+    contacts: [{ name: '', roles: [role], primaryId: role.id, contactKey: 'peer' }],
     requests: [],
     invitation: null,
   }).mockResolvedValueOnce(room)
   render(wrap(<Together />))
-  fireEvent.click(await screen.findByRole('button', { name: 'Коллега' }))
+  const contact = await screen.findByRole('button', { name: /Контакт · 123456 Открыть обмен/ })
+  // Завершаем открытие комнаты и установку обработчика visibilitychange до имитации обрыва.
+  await act(async () => {
+    fireEvent.click(contact)
+  })
   expect(await screen.findByRole('button', { name: 'Предложить обмен профилями' })).toBeTruthy()
   expect(screen.queryByText('Перейти к вопросам')).toBeNull()
 }
+
+it('второй сигнал проверки не отменяет медленный ответ об отзыве', async () => {
+  await start()
+  const api = vi.mocked(roomAction)
+  const response = Promise.withResolvers<{ status: 'unavailable' }>()
+  api.mockReturnValueOnce(response.promise).mockResolvedValue(room)
+  fireEvent(document, new Event('visibilitychange'))
+  fireEvent(document, new Event('visibilitychange'))
+  await act(async () => response.resolve({ status: 'unavailable' }))
+  expect(screen.queryByText('Обмен профилями')).toBeNull()
+  expect(screen.getByText(/Доступ закрыт/)).toBeTruthy()
+})
+
+it('после принятия повторяет только открытие комнаты, если связь оборвалась до получения отчёта', async () => {
+  const token = 't'.repeat(43)
+  sessionStorage.setItem('archetest:together:invite', token)
+  const api = vi.mocked(roomAction)
+    .mockResolvedValueOnce({
+      status: 'list',
+      viewerId: 'viewer',
+      rooms: [],
+      contacts: [],
+      requests: [],
+      invitation: { kind: 'work', expires: room.expires, workProfiles: true, name: 'Лена' },
+    })
+    .mockResolvedValueOnce({ status: 'joined', id: room.id })
+    .mockRejectedValueOnce(Error('offline'))
+    .mockResolvedValueOnce(room)
+  render(wrap(<Together />))
+  fireEvent.click(await screen.findByRole('button', { name: 'Добавить и сравнить' }))
+  await screen.findByRole('alert')
+  expect(sessionStorage.getItem('archetest:together:invite')).toBeNull()
+  fireEvent.click(screen.getByRole('button', { name: 'Проверить доступ' }))
+  await screen.findByText('Обмен профилями')
+  expect(api.mock.calls.map(([input]) => input.op)).toEqual(['list', 'join', 'open', 'open'])
+})
 
 it.each(['same', 'logout', 'account', 'closed', 'role', 'withdraw'] as const)(
   'при обрыве проверяет доступ перед возвратом отчёта — %s',

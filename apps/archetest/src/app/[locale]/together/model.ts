@@ -49,6 +49,8 @@ interface Person {
   review: Feedback | null
 }
 export interface Pair {
+  // Срок нового приглашения задаётся отдельно от темы разбора.
+  temporary?: true
   // Отзыв начинает новый обмен, даже если пропущено несколько обновлений.
   friend?: Side | 'live'
   workProfiles?: Side | 'live'
@@ -92,6 +94,7 @@ export function project(pair: Pair, side: Side) {
       ? them.sheet.answers.flatMap((v, i) => v !== null && mine?.answers[i] === null ? [i] : [])
       : [],
     friend: pair.friend,
+    ...(pair.temporary && { temporary: true as const }),
     workProfiles: pair.workProfiles,
     generation: pair.generation ?? 0,
     kind: pair.kind,

@@ -34,7 +34,7 @@ export function StabilityMapBlock({ sessions }: { sessions: readonly StabilitySe
       <Card.Body>
         <HStack mb={1} gap={2}>
           <Heading size="md">{t('title')}</Heading>
-          <Badge colorPalette="purple" variant="subtle">
+          <Badge colorPalette="brand" variant="subtle">
             {t('beta')}
           </Badge>
         </HStack>

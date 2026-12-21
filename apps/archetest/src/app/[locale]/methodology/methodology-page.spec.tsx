@@ -1,5 +1,5 @@
 import { ChakraProvider, defaultSystem } from '@chakra-ui/react'
-import { render, screen } from '@testing-library/react'
+import { render, screen, within } from '@testing-library/react'
 import { createTranslator } from 'next-intl'
 import type { ComponentProps } from 'react'
 import { expect, it, vi } from 'vitest'
@@ -21,7 +21,9 @@ it.each(['ru', 'en'] as const)('%s: объясняет порцию, балл и
       {await MethodologyPage({ params: Promise.resolve({ locale }) })}
     </ChakraProvider>,
   )
-  expect(screen.getByRole('heading', { name: copy.methodology.title, level: 1 })).toBeVisible()
+  const main = screen.getByRole('main')
+  expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1)
+  expect(within(main).getByRole('heading', { name: copy.methodology.title, level: 1 })).toBeVisible()
   for (const name of [copy.methodology.one, copy.methodology.score, copy.methodology.limits]) {
     expect(screen.getByRole('heading', { name, level: 2 })).toBeVisible()
   }

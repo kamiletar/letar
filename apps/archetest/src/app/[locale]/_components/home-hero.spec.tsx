@@ -24,13 +24,22 @@ it.each(['ru', 'en'] as const)('%s: читает первый экран до э
     </ChakraProvider>
   )
   const html = renderToString(view)
+  const head = new DOMParser().parseFromString(html, 'text/html').head
+  const coverPreload = head.querySelector('link[rel="preload"][as="image"][href="/horizon/solo.webp"]')
+  expect(coverPreload?.getAttribute('fetchpriority')).toBe('high')
+  expect(coverPreload?.getAttribute('media')).toBe('screen and (forced-colors: none)')
   expect(html).toContain(copy.home.time)
   expect(html).toContain(copy.home.action.start)
   expect(html).toContain(locale === 'ru' ? '47,1%' : '47.1%')
   expect(html).toContain(locale === 'ru' ? '14 ответов' : '14 answers')
   render(view)
   expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1)
-  expect(screen.getByRole('heading', { name: copy.quiz.intro.title })).toBeVisible()
+  const heading = screen.getByRole('heading', { name: copy.quiz.intro.title })
+  expect(heading).toBeVisible()
+  expect(heading.querySelector('em')).toHaveTextContent(locale === 'ru' ? 'сила' : 'strengths')
+  expect(screen.getByRole('link', { name: copy.home.privacy })).toHaveAttribute('href', '/privacy')
+  expect(screen.getByRole('link', { name: copy.home.jump })).toHaveAttribute('href', '#situations')
+  expect(screen.getByText(copy.home.guest)).toBeVisible()
   expect(screen.getByRole('link', { name: copy.home.action.start })).toHaveAttribute('href', '/test')
   expect(screen.getByRole('link', { name: copy.home.explore })).toHaveAttribute('href', '/example')
   expect(screen.getByText(copy.home.direct.practice)).toBeVisible()
@@ -42,7 +51,7 @@ it.each(['ru', 'en'] as const)('%s: читает первый экран до э
 })
 
 it('показывает прогресс и сворачивает образец владельца', () => {
-  render(
+  const view = (
     <ChakraProvider value={defaultSystem}>
       <NextIntlClientProvider locale="en" messages={en}>
         <HomeHero
@@ -61,8 +70,10 @@ it('показывает прогресс и сворачивает образе
           }}
         />
       </NextIntlClientProvider>
-    </ChakraProvider>,
+    </ChakraProvider>
   )
+  expect(renderToString(view)).not.toContain('href="/horizon/solo.webp"')
+  render(view)
   expect(screen.getByRole('progressbar', { name: en.quiz.intro.yourProgress })).toBeVisible()
   expect(screen.getByRole('link', { name: en.home.action.resume })).toHaveAttribute('href', '/test')
   expect(screen.getByText(en.quiz.intro.exampleSummary).closest('details')).not.toHaveAttribute('open')

@@ -1,5 +1,6 @@
 {
   "home": {
+    "coverTitle": "When can your <em>strengths</em> get in your way?",
     "action": {
       "start": "Go to the test",
       "resume": "Continue test",
@@ -56,6 +57,7 @@
   "methodology": {
     "guide": "Scale guide",
     "title": "How the test works",
+    "metaTitle": "How test results are calculated",
     "description": "How Archetest presents questions, calculates scale scores and bank coverage, and limits interpretation.",
     "one": "One batch",
     "oneText": "Each batch has up to 50 situations. You can skip a question. Saved answers build your profile. Old and new wording share one bank position, so an updated question can sometimes be available even at full coverage.",
@@ -90,7 +92,8 @@
   },
   "example": {
     "title": "Meet Anna",
-    "description": "Explore when attention to detail helps Anna, why she finds it hard to stop checking and what she can try.",
+    "metaTitle": "Sample report: Anna’s personality profile",
+    "description": "Explore Anna’s fictional personality profile and learn how to read her traits, scores, answer counts and scales with missing data.",
     "test": "Go to the test",
     "home": "Back to home",
     "professional": "Example for professionals",
@@ -695,8 +698,8 @@
     },
     "heading": "For Clinicians",
     "meta": {
-      "description": "What Archetest is grounded in: {coreScales} scales mapped onto validated instruments (PID-5, Light Triad Scale, SD3, AQ, TAS-20), the AMPD and ICD-11 dimensional models, the Dark Factor of Personality, and a clinician dashboard with client dynamics.",
-      "title": "For Clinicians: Test Methodology"
+      "description": "Learn to read a client profile and interpret scores within their limits. See a sample report and how {coreScales} Archetest scales relate to established tools.",
+      "title": "Test methodology for clinicians"
     },
     "subtitle": "A guide for clinical psychologists, psychotherapists, and psychiatrists.",
     "reading": {
@@ -751,6 +754,7 @@
   },
   "archetypeGuide": {
     "title": "Scale guide",
+    "metaTitle": "Test scales: a guide",
     "description": "What the Archetest scales measure and how the responses they describe can show up in everyday situations.",
     "open": "About this scale",
     "openNamed": "About the {title} scale",

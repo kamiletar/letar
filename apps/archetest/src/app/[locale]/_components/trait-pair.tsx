@@ -1,4 +1,4 @@
-import { Box, Heading, Text, VStack } from '@chakra-ui/react'
+import { Box, Text, VStack } from '@chakra-ui/react'
 import { useLocale, useTranslations } from 'next-intl'
 import { getGrowthPractices } from '../_data/growth-practices'
 import type { PersonalityTypeCode } from '../_data/personality-types'
@@ -13,32 +13,25 @@ export function TraitPair({ first, second }: { first: PersonalityTypeCode; secon
     getGrowthPractices(code).find((item) => item.example)?.example?.[lang].title
   return (
     <Box
-      as="section"
+      asChild
       w="full"
       borderRadius="2xl"
       bg="bg.subtle"
       p={{ base: 4, md: 7 }}
       overflowWrap="anywhere"
-      data-trait-pair=""
     >
-      <VStack gap="3" align="stretch" maxW="72ch">
-        <Text color="brand.fg" fontWeight="semibold">{t('dynamic')}</Text>
-        <Heading
-          asChild
-          fontFamily="Georgia, serif"
-          fontSize={{ base: '2xl', md: '3xl' }}
-          fontWeight="normal"
-          lineHeight="1.2"
-        >
-          <h3>{label(first)} + {label(second)}</h3>
-        </Heading>
-        <Text lineHeight="tall">{pair[0]}</Text>
-        <Text lineHeight="tall">{pair[1]}</Text>
-        <Box borderInlineStartWidth="3px" borderColor="brand.fg" ps="4" mt="1">
-          <Text color="brand.fg" fontWeight="semibold">{t('advice')}</Text>
-          <Text lineHeight="tall">{pair[2]}</Text>
-        </Box>
-      </VStack>
+      <section data-trait-pair="">
+        <VStack gap="3" align="stretch" maxW="72ch">
+          <p className="hz-kicker">{t('dynamic')}</p>
+          <h3 className="hz-title">{label(first)} + {label(second)}</h3>
+          <Text lineHeight="tall">{pair[0]}</Text>
+          <Text lineHeight="tall">{pair[1]}</Text>
+          <Box borderInlineStartWidth="1px" borderColor="brand.fg" ps="4" mt="1">
+            <Text color="brand.fg" fontWeight="semibold">{t('advice')}</Text>
+            <Text lineHeight="tall">{pair[2]}</Text>
+          </Box>
+        </VStack>
+      </section>
     </Box>
   )
 }

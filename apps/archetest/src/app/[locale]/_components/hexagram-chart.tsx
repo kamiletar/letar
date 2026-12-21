@@ -1,6 +1,6 @@
 'use client'
 
-import { Badge, Box, Heading, HStack, SimpleGrid, Text, useToken, VStack } from '@chakra-ui/react'
+import { Badge, Box, Heading, HStack, SimpleGrid, Text, VStack } from '@chakra-ui/react'
 import { useLocale, useTranslations } from 'next-intl'
 import { type RefObject, useEffect, useRef, useState } from 'react'
 
@@ -25,7 +25,7 @@ const ANIMATION_MS = 700
  * на экране. С полными названиями (PAD_X 115) на телефоне подписи ужимались до ~7px.
  */
 const PAD_X = 50
-const PAD_Y = 16
+const PAD_Y = 28
 /** Ширина viewBox — от неё считается масштаб SVG на экране */
 const VIEWBOX_WIDTH = DEFAULT_SIZE + PAD_X * 2
 /** Целевой экранный размер подписи вершины, px — одинаковый на телефоне и десктопе */
@@ -62,6 +62,7 @@ function useLabelFontSize(svgRef: RefObject<SVGSVGElement | null>): number {
 }
 
 interface HexagramChartProps {
+  relevantCounts?: Partial<Record<PersonalityTypeCode, number>> | null
   /** Нормализованные баллы 0–100 (достаточно 8 шкал гексаграммы) */
   scores: Partial<Record<PersonalityTypeCode, number>>
   /** Заголовок над чартом */
@@ -178,21 +179,29 @@ function VertexLabel({
     >
       <title>{hint}</title>
       {code}
-      <tspan opacity={0.7} style={{ fontWeight: 400 }}>{` ${percent}%`}</tspan>
+      <tspan x={x} dy={dy < 0 && Math.abs(dx) < 1 ? -fontSize : fontSize} style={{ fontWeight: 400 }}>
+        {`${percent}%`}
+      </tspan>
     </text>
   )
 }
 
 /** Строка легенды: цветная метка группы, код, полное название, балл */
-function LegendRow({ code, name, value, swatch }: { code: string; name: string; value: number; swatch: string }) {
+function LegendRow(
+  { code, name, value, swatch, count }: { code: string; name: string; value: number; swatch: string; count?: number },
+) {
+  const sections = useTranslations('profileSections')
   return (
     <HStack gap={2} fontSize="sm" minW={0}>
       <Box w={2.5} h={2.5} borderRadius="full" flexShrink={0} style={{ background: swatch }} />
       <Text fontFamily="mono" fontWeight="bold" fontSize="xs" w="2.25rem" flexShrink={0}>
         {code}
       </Text>
-      <Text flex="1" minW={0} truncate>
+      <Text flex="1" minW={0}>
         {name}
+        {count !== undefined && (
+          <span className="hz-note" style={{ display: 'block' }}>{sections('answered', { count })}</span>
+        )}
       </Text>
       <Text fontWeight="semibold" flexShrink={0}>
         {Math.round(value)}%
@@ -211,6 +220,7 @@ function LegendRow({ code, name, value, swatch }: { code: string; name: string; 
  */
 export function HexagramChart({
   scores,
+  relevantCounts,
   title,
   showIntegrationIndex = true,
   showNarrative = false,
@@ -225,15 +235,13 @@ export function HexagramChart({
   const geometry = computeHexagramGeometry(animatedScores, DEFAULT_SIZE)
   const { center, maxRadius } = geometry
 
-  const [lightColor, darkColor, integrationColor, sadColor, masColor, gridColor, fgColor] = useToken('colors', [
-    'yellow.400',
-    'purple.500',
-    'teal.400',
-    'red.500',
-    'blue.400',
-    'border',
-    'fg',
-  ])
+  const lightColor = 'var(--hz-self)'
+  const darkColor = 'var(--hz-peer)'
+  const integrationColor = 'var(--hz-action)'
+  const sadColor = 'var(--hz-muted)'
+  const masColor = 'var(--hz-action)'
+  const gridColor = 'var(--hz-rule)'
+  const fgColor = 'var(--hz-ink)'
 
   const toPoints = (vertices: HexagramVertex[]) => vertices.map((v) => `${v.point.x},${v.point.y}`).join(' ')
   const intersectionPoints = geometry.intersectionPolygon.map((p) => `${p.x},${p.y}`).join(' ')
@@ -254,7 +262,7 @@ export function HexagramChart({
         </Heading>
       )}
 
-      <Box w="100%" maxW="460px" mx="auto">
+      <Box w="100%" maxW="460px" mx="auto" className="result-drawing">
         <svg
           ref={svgRef}
           viewBox={`0 0 ${VIEWBOX_WIDTH} ${DEFAULT_SIZE + PAD_Y * 2}`}
@@ -318,6 +326,7 @@ export function HexagramChart({
               fill={darkColor}
               fillOpacity={0.25}
               stroke={darkColor}
+              strokeDasharray="7 5"
               strokeWidth={2.5}
               strokeLinejoin="round"
             />
@@ -327,8 +336,17 @@ export function HexagramChart({
             )}
 
             {/* Вершины */}
-            {[...geometry.light, ...geometry.dark].map((v, i) => (
-              <circle key={v.code} cx={v.point.x} cy={v.point.y} r={4} fill={i < 3 ? lightColor : darkColor} />
+            {geometry.light.map((v) => <circle key={v.code} cx={v.point.x} cy={v.point.y} r={4} fill={lightColor} />)}
+            {geometry.dark.map(({ code, point }) => (
+              <rect
+                key={code}
+                x={-4}
+                y={-4}
+                width={8}
+                height={8}
+                transform={`translate(${point.x} ${point.y}) rotate(45)`}
+                fill={darkColor}
+              />
             ))}
 
             {/* S-вектор: центр тяжести профиля */}
@@ -375,7 +393,14 @@ export function HexagramChart({
         )}
 
         {/* Расшифровка кодов: полные названия и баллы — на диаграмме только коды */}
-        <SimpleGrid columns={{ base: 1, sm: 2 }} columnGap={8} rowGap={1} w="100%" maxW="520px" mt={1}>
+        <SimpleGrid
+          templateColumns="repeat(auto-fit, minmax(min(100%, 210px), 1fr))"
+          columnGap={4}
+          rowGap={1}
+          w="100%"
+          maxW="520px"
+          mt={1}
+        >
           <VStack align="stretch" gap={1}>
             <Text fontSize="xs" fontWeight="semibold" color="fg.muted" textTransform="uppercase" letterSpacing="wide">
               {t('lightTriad')}
@@ -387,6 +412,7 @@ export function HexagramChart({
                 name={scaleLabel(code, isRu)}
                 value={scores[code] ?? 0}
                 swatch={lightColor}
+                count={relevantCounts?.[code]}
               />
             ))}
           </VStack>
@@ -401,6 +427,7 @@ export function HexagramChart({
                 name={scaleLabel(code, isRu)}
                 value={scores[code] ?? 0}
                 swatch={darkColor}
+                count={relevantCounts?.[code]}
               />
             ))}
           </VStack>

@@ -1,7 +1,7 @@
 'use client'
 
 import { Link } from '@/i18n/navigation'
-import { Alert, Box, Button, Card, Container, Heading, HStack, Input, Spinner, Text, VStack } from '@chakra-ui/react'
+import { Alert, Box, Button, Card, Container, HStack, Input, Spinner, Text, VStack } from '@chakra-ui/react'
 import { useLocale, useTranslations } from 'next-intl'
 import { use, useCallback, useEffect, useMemo, useState } from 'react'
 import { LuPencil, LuSave } from 'react-icons/lu'
@@ -184,7 +184,7 @@ export default function ClientDetailPage({ params }: { params: Promise<{ clientI
           <Card.Body>
             <HStack justify="space-between" w="100%">
               <VStack align="start" gap={1}>
-                <Heading size="lg">{detail.client.name || detail.client.email}</Heading>
+                <h1 className="hz-title">{detail.client.name || detail.client.email}</h1>
                 <Text fontSize="sm" color="fg.muted">
                   {detail.client.email}
                 </Text>
@@ -238,7 +238,7 @@ export default function ClientDetailPage({ params }: { params: Promise<{ clientI
           <PersonalityRadarChart
             data={chartData}
             title={t('cumulativeProfile')}
-            color="green.500"
+            color="accent.fg"
           />
         )}
 

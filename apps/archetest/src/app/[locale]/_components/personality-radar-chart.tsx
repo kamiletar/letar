@@ -3,16 +3,15 @@
 import { useShowClinicalNames } from '@/app/_hooks/use-psychologist'
 import { Box, Collapsible, Heading, HStack, Text, useToken, VStack } from '@chakra-ui/react'
 import { useLocale, useTranslations } from 'next-intl'
-import { useEffect, useMemo, useState } from 'react'
+import { type ReactNode, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { LuChevronDown } from 'react-icons/lu'
 import { PolarAngleAxis, PolarGrid, PolarRadiusAxis, Radar, RadarChart, ResponsiveContainer, Tooltip } from 'recharts'
 import { formatProfilePercent } from '../_lib/profile-sections'
 import { groupLegendPoints } from '../_lib/radar-legend'
 import { groupRadarAxes, radarSectorArc } from '../_lib/radar-sectors'
+import { confidenceFromCount } from '../_lib/scoring-core'
 import { RadarSectorLegend } from './radar-sectors'
 
-/** Порог ширины для мобильной адаптации */
-const MOBILE_BREAKPOINT = 640
 /** С какого балла шкала считается выраженной (как `whenHigh` в карточках черт) */
 const HIGH_SCORE = 40
 
@@ -41,6 +40,8 @@ interface PersonalityRadarChartProps {
   confidence?: Record<string, string>
   onScaleSelect?: (code: string) => void
   showCoverage?: boolean
+  selectedCode?: string
+  children?: ReactNode
 }
 
 /** Точка данных recharts: код на оси, полные названия — для тултипа и расшифровки */
@@ -54,16 +55,24 @@ interface RadarPoint {
   lowConfidence: boolean
 }
 
-/** Хук для определения мобильного экрана */
-function useIsMobile() {
-  const [isMobile, setIsMobile] = useState(false)
-  useEffect(() => {
-    const check = () => setIsMobile(window.innerWidth < MOBILE_BREAKPOINT)
-    check()
-    window.addEventListener('resize', check)
-    return () => window.removeEventListener('resize', check)
+/** Ширина карты в двух колонках на планшете бывает меньше, чем на телефоне. */
+function useChartWidth() {
+  const container = useRef<HTMLDivElement>(null)
+  const [compact, setCompact] = useState(true)
+  useLayoutEffect(() => {
+    if (!container.current) { return }
+    // Измеряем до первого рендера осей. Иначе при возврате из истории Recharts
+    // заменит сфокусированную подпись после первого вызова ResizeObserver.
+    const update = (width: number) => {
+      if (width > 0) { setCompact(width < 390) }
+    }
+    update(container.current.getBoundingClientRect().width)
+    if (typeof ResizeObserver === 'undefined') { return }
+    const observer = new ResizeObserver(([entry]) => update(entry.contentRect.width))
+    observer.observe(container.current)
+    return () => observer.disconnect()
   }, [])
-  return isMobile
+  return { container, compact }
 }
 
 /**
@@ -83,6 +92,7 @@ function AxisTick({
   sectorsByFirstCode,
   isMobile,
   onScaleSelect,
+  selectedCode,
 }: {
   x?: number
   y?: number
@@ -93,6 +103,7 @@ function AxisTick({
   sectorsByFirstCode: Map<string, ReturnType<typeof groupRadarAxes<string>>[number]>
   isMobile: boolean
   onScaleSelect?: (code: string) => void
+  selectedCode?: string
 }) {
   const locale = useLocale()
   const t = useTranslations('profileSections')
@@ -140,7 +151,8 @@ function AxisTick({
         textAnchor={textAnchor}
         dominantBaseline="central"
         role={onScaleSelect ? 'button' : undefined}
-        tabIndex={onScaleSelect ? 0 : undefined}
+        aria-pressed={selectedCode ? code === selectedCode : undefined}
+        tabIndex={onScaleSelect ? selectedCode && code !== selectedCode ? -1 : 0 : undefined}
         aria-label={onScaleSelect ? point?.name : undefined}
         data-radar-scale={onScaleSelect ? code : undefined}
         className={onScaleSelect ? 'radar-scale-link' : undefined}
@@ -150,15 +162,38 @@ function AxisTick({
             event.preventDefault()
             event.stopPropagation()
             onScaleSelect(code)
+          } else if (selectedCode && (event.key === 'ArrowRight' || event.key === 'ArrowLeft')) {
+            event.preventDefault()
+            event.stopPropagation()
+            const axes = Array.from(
+              event.currentTarget.ownerSVGElement?.querySelectorAll<SVGTextElement>('[data-radar-scale]') ?? [],
+            )
+            const step = event.key === 'ArrowRight' ? 1 : -1
+            const next = axes[(axes.indexOf(event.currentTarget) + step + axes.length) % axes.length]
+            const nextCode = next?.dataset.radarScale
+            if (nextCode) {
+              const chart = next.closest('.result-drawing')
+              next.focus()
+              onScaleSelect(nextCode)
+              // Recharts может пересоздать SVG-метки при смене выбранной оси.
+              requestAnimationFrame(() => {
+                if (!next.isConnected && document.activeElement === document.body) {
+                  chart?.querySelector<SVGTextElement>('[data-radar-scale][tabindex="0"]')?.focus({
+                    preventScroll: true,
+                  })
+                }
+              })
+            }
           }
         })}
         // style, а не SVG-атрибуты: атрибуты fill/font-weight перебиваются любым CSS-правилом
         // (замер: font-weight="700" давал вычисленные 400), а CSS-переменные темы гарантированно
         // работают только в CSS
         style={{
-          fill: point?.lowConfidence ? 'var(--chakra-colors-fg-subtle)' : 'var(--chakra-colors-fg)',
+          fill: code === selectedCode ? 'var(--hz-self)' : point?.lowConfidence ? 'var(--hz-muted)' : 'var(--hz-ink)',
           opacity: point?.lowConfidence && !onScaleSelect ? 0.75 : 1,
-          fontSize: isMobile ? 12 : 13,
+          fontFamily: 'monospace',
+          fontSize: isMobile ? 12 : 14,
           fontWeight: isHigh ? 700 : 500,
           letterSpacing: '0.02em',
           cursor: onScaleSelect ? 'pointer' : 'default',
@@ -242,8 +277,7 @@ function LegendRow({ point: p, hasComparison }: { point: RadarPoint; hasComparis
   const showCoverage = p.answered !== undefined
   return (
     <HStack
-      as="li"
-      data-radar-scale={p.code}
+      asChild
       gap={2}
       fontSize="sm"
       py={showCoverage ? 2 : 0.5}
@@ -253,36 +287,38 @@ function LegendRow({ point: p, hasComparison }: { point: RadarPoint; hasComparis
       minW={0}
       breakInside="avoid"
     >
-      <Text fontFamily="mono" fontWeight="bold" fontSize="xs" w="2.5rem" flexShrink={0}>
-        {p.code}
-      </Text>
-      <Text
-        flex="1"
-        minW={showCoverage ? '7rem' : 0}
-        truncate={!showCoverage}
-        overflowWrap="anywhere"
-        title={showCoverage ? undefined : p.clinical ? `${p.name} (${p.clinical})` : p.name}
-      >
-        {p.name}
-        {p.clinical && (
-          <Box asChild color="fg.muted">
-            <span>{` (${p.clinical})`}</span>
-          </Box>
+      <li data-radar-scale={p.code}>
+        <Text fontFamily="mono" fontWeight="bold" fontSize="xs" w="2.5rem" flexShrink={0}>
+          {p.code}
+        </Text>
+        <Text
+          flex="1"
+          minW={showCoverage ? '7rem' : 0}
+          truncate={!showCoverage}
+          overflowWrap="anywhere"
+          title={showCoverage ? undefined : p.clinical ? `${p.name} (${p.clinical})` : p.name}
+        >
+          {p.name}
+          {p.clinical && (
+            <Box asChild color="fg.muted">
+              <span>{` (${p.clinical})`}</span>
+            </Box>
+          )}
+        </Text>
+        <Text fontWeight={(p.value ?? 0) >= HIGH_SCORE ? 'bold' : 'normal'} flexShrink={0}>
+          {p.value === null ? t('noData') : formatProfilePercent(p.value, locale)}
+        </Text>
+        {hasComparison && (
+          <Text color="fg.muted" fontSize="xs" flexShrink={0} w="2.75rem" textAlign="end">
+            ⌀ {typeof p.comparison === 'number' ? Math.round(p.comparison) : '—'}
+          </Text>
         )}
-      </Text>
-      <Text fontWeight={(p.value ?? 0) >= HIGH_SCORE ? 'bold' : 'normal'} flexShrink={0}>
-        {p.value === null ? t('noData') : formatProfilePercent(p.value, locale)}
-      </Text>
-      {hasComparison && (
-        <Text color="fg.muted" fontSize="xs" flexShrink={0} w="2.75rem" textAlign="end">
-          ⌀ {typeof p.comparison === 'number' ? Math.round(p.comparison) : '—'}
-        </Text>
-      )}
-      {showCoverage && (
-        <Text w="full" color="fg.muted" fontSize="xs">
-          {t('answered', { count: p.answered ?? t('unknown') })}
-        </Text>
-      )}
+        {showCoverage && (
+          <Text w="full" color="fg.muted" fontSize="xs">
+            {t('answered', { count: p.answered ?? t('unknown') })}
+          </Text>
+        )}
+      </li>
     </HStack>
   )
 }
@@ -315,8 +351,10 @@ function LegendGroup({
         /* Многоколоночная раскладка, а не сетка: сетка шла бы по строкам (1-й слева, 2-й справа),
           а ранжированный список читается столбцом */
       }
-      <Box as="ul" role="list" listStyle="none" columnCount={columns ? { base: 1, sm: 2 } : 1} columnGap={6}>
-        {points.map((p) => <LegendRow key={p.code} point={p} hasComparison={hasComparison} />)}
+      <Box asChild listStyle="none" columnCount={columns ? { base: 1, sm: 2 } : 1} columnGap={6}>
+        <ul role="list">
+          {points.map((p) => <LegendRow key={p.code} point={p} hasComparison={hasComparison} />)}
+        </ul>
       </Box>
     </Box>
   )
@@ -389,17 +427,22 @@ export function PersonalityRadarChart({
   confidence,
   onScaleSelect,
   showCoverage = false,
+  selectedCode,
+  children,
 }: PersonalityRadarChartProps) {
   const showClinical = useShowClinicalNames()
-  const isMobile = useIsMobile()
+  const { container, compact } = useChartWidth()
   const t = useTranslations('radar')
 
   // Резолвим токены для SVG-обводок/заливок
-  const [resolvedColor, resolvedComparisonColor, resolvedBorder] = useToken('colors', [
+  const [seriesColor, comparisonSeriesColor, border] = useToken('colors', [
     color,
     comparisonColor,
     'border',
   ])
+  const resolvedColor = showCoverage ? 'var(--hz-self)' : seriesColor
+  const resolvedComparisonColor = showCoverage ? 'var(--hz-peer)' : comparisonSeriesColor
+  const resolvedBorder = showCoverage ? 'var(--hz-rule)' : border
 
   // useMemo обязателен: recharts перезапускает анимацию построения на каждый новый массив
   // данных, и без мемоизации раскрытие расшифровки схлопывало диаграмму в точку и
@@ -410,6 +453,7 @@ export function PersonalityRadarChart({
     const points = groups.flatMap(({ points }) =>
       points.map((d): RadarPoint => {
         const conf = confidence?.[d.type]
+          ?? (typeof d.answered === 'number' ? confidenceFromCount(d.answered) : undefined)
         return {
           code: d.type,
           name: d.label,
@@ -429,16 +473,20 @@ export function PersonalityRadarChart({
   const hasLowConfidence = points.some((p) => p.lowConfidence)
 
   // Короткие подписи-коды освобождают место: радиус больше, чем при полных названиях
-  const outerRadius = isMobile ? '72%' : '76%'
+  const outerRadius = compact ? '72%' : '76%'
 
   return (
     <Box w="100%">
-      <Heading size="md" mb={2} textAlign="center" srOnly={!!onScaleSelect}>
-        {title}
-      </Heading>
+      {!selectedCode && (
+        <Heading size="md" mb={2} textAlign="center" srOnly={!!onScaleSelect}>
+          {title}
+        </Heading>
+      )}
       <Box
         w="100%"
         aspectRatio="1 / 1"
+        className="result-drawing"
+        ref={container}
         maxW={onScaleSelect ? '460px' : '560px'}
         mx="auto"
         css={{ '& .radar-scale-link:hover, & .radar-scale-link:focus-visible': { textDecoration: 'underline' } }}
@@ -449,7 +497,7 @@ export function PersonalityRadarChart({
               В recharts 3 это умолчание, флаг стоит явно — чтобы смена умолчания не прошла тихо */
           }
           <RadarChart data={points} cx="50%" cy="50%" outerRadius={outerRadius} accessibilityLayer>
-            <PolarGrid stroke={resolvedBorder} gridType={onScaleSelect && points.length < 3 ? 'circle' : 'polygon'} />
+            <PolarGrid stroke={resolvedBorder} gridType="circle" />
             {(onScaleSelect || showCoverage) && (
               <PolarRadiusAxis domain={[0, 100]} allowDataOverflow tick={false} axisLine={false} />
             )}
@@ -460,8 +508,9 @@ export function PersonalityRadarChart({
                   {...props}
                   points={pointsByCode}
                   sectorsByFirstCode={sectorsByFirstCode}
-                  isMobile={isMobile}
+                  isMobile={compact}
                   onScaleSelect={onScaleSelect}
+                  selectedCode={selectedCode}
                 />
               )}
             />
@@ -484,8 +533,22 @@ export function PersonalityRadarChart({
                 stroke={resolvedComparisonColor}
                 fill={resolvedComparisonColor}
                 fillOpacity={0.15}
-                strokeWidth={1}
-                strokeDasharray="4 4"
+                strokeWidth={2}
+                strokeDasharray="5 4"
+                isAnimationActive={false}
+                dot={({ cx, cy }) =>
+                  Number.isFinite(cx) && Number.isFinite(cy)
+                    ? (
+                      <rect
+                        x={-3}
+                        y={-3}
+                        width={6}
+                        height={6}
+                        transform={`translate(${cx} ${cy}) rotate(45)`}
+                        fill={resolvedComparisonColor}
+                      />
+                    )
+                    : <g />}
               />
             )}
             <Radar
@@ -495,17 +558,18 @@ export function PersonalityRadarChart({
               fill={resolvedColor}
               fillOpacity={0.35}
               strokeWidth={2}
-              dot={{ r: 2.5, fillOpacity: 1 }}
+              dot={{ r: 3, fillOpacity: 1 }}
               // Углы осей в истории меняются вместе с набором шкал, а Recharts сопоставляет точки по индексу.
-              isAnimationActive={onScaleSelect ? false : undefined}
+              isAnimationActive={false}
             />
           </RadarChart>
         </ResponsiveContainer>
       </Box>
+      {children}
       <RadarSectorLegend sectors={sectors} />
       {/* Легенда: слои и пометка достоверности */}
       <HStack justify="center" mt={1} gap={4} flexWrap="wrap" fontSize="xs" color="fg.muted">
-        {comparisonData && (
+        {comparisonData && !selectedCode && (
           <>
             <HStack gap={1.5}>
               <Box w={3} h={0.5} style={{ background: resolvedColor }} />

@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 44 44" role="img">
+  <title>Архетест</title>
+  <circle cx="22" cy="22" r="19" fill="none" stroke="#ffc899" stroke-width="3"/>
+  <path fill="#ffc899" d="M22 7Q24 20 35 22Q24 24 22 37Q20 24 9 22Q20 20 22 7"/>
+</svg>

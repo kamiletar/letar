@@ -2,23 +2,11 @@
 
 import { useShowClinicalNames } from '@/app/_hooks/use-psychologist'
 import { getPathname, Link as LocalizedLink } from '@/i18n/navigation'
-import {
-  Alert,
-  Box,
-  Button,
-  Container,
-  Dialog,
-  Heading,
-  HStack,
-  Portal,
-  Text,
-  useBreakpointValue,
-  VStack,
-} from '@chakra-ui/react'
+import { Alert, Box, Button, Dialog, Heading, HStack, Portal, Text, useBreakpointValue, VStack } from '@chakra-ui/react'
 import { useNow } from '@letar/hooks/utility'
 import { useLocale, useTranslations } from 'next-intl'
 import Link from 'next/link'
-import { useCallback, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { LuArrowRight, LuTriangleAlert } from 'react-icons/lu'
 import { getGrowthPractices } from '../_data/growth-practices'
 import type { PersonalityTypeCode } from '../_data/personality-types'
@@ -35,9 +23,9 @@ import { ProfileDetails } from './profile-details'
 import { PsychologistLinkBlock } from './psychologist-link-block'
 import { type QuizPortion, QuizPortionSummary } from './quiz-portion-summary'
 import { RankBadge } from './rank-badge'
-import { ReportCharts } from './report-charts'
 import { ReportPrintControls } from './report-print-controls'
 import { ReportReadingLayout } from './report-reading-layout'
+import { ResultCover } from './result-cover'
 import { DarkReassuranceNote, SafetyNetBlock } from './safety-net-block'
 import { ShareResultButton } from './share-result-button'
 import { StatesBlock } from './states-block'
@@ -140,10 +128,7 @@ export function QuizResults({
   const now = useNow()
   const [confirmRestart, setConfirmRestart] = useState(false)
   const [isRestarting, setIsRestarting] = useState(false)
-  const [mobileRadarOpen, setMobileRadarOpen] = useState(false)
-  const wideLayout = useBreakpointValue({ base: false, lg: true })
-  const radarOpen = wideLayout || mobileRadarOpen
-  const openRadar = useCallback(() => setMobileRadarOpen(true), [])
+  const wideLayout = useBreakpointValue({ base: false, md: true })
 
   async function restart() {
     if (isRestarting) { return }
@@ -193,40 +178,47 @@ export function QuizResults({
   const hasRecentChange = portion.saveStatus === 'saved' && (progress?.sessionsCount ?? 0) >= 2
 
   return (
-    <Container
-      id="quiz-results"
-      maxW="1480px"
-      pt={8}
-      pb="calc(var(--letar-cookie-banner-height, 0px) + 2rem)"
-      tabIndex={-1}
-    >
-      <VStack gap={{ base: 5, md: 8 }} overflowWrap="anywhere">
-        <Heading as="h1" size={{ base: '2xl', md: '4xl' }} letterSpacing="tight" textAlign="center">
-          {t('results.title')}
-        </Heading>
+    <div id="quiz-results" className="result-page" tabIndex={-1}>
+      <div data-horizon="night">
+        <ResultCover source="session" />
+        <div className="hz-wrap result-warnings">
+          {showSafetyNet && <SafetyNetBlock />}
 
-        {showSafetyNet && <SafetyNetBlock />}
-
-        {warnings.map((warning) => (
-          <Alert.Root key={warning.messageKey} status={warning.type} variant="outline" borderRadius="lg">
-            <Alert.Indicator>
-              <LuTriangleAlert />
-            </Alert.Indicator>
-            <Alert.Description>{t(`results.warnings.${warning.messageKey}`)}</Alert.Description>
-          </Alert.Root>
-        ))}
-
-        <VStack w="full" maxW="5xl" align="stretch" minW={0} gap="5">
-          <QuizPortionSummary portion={portion}>
-            <TraitReview
-              {...traits}
-              evidence={evidence}
-              confidence={confidence}
-              userId={isAuthenticated ? userId : null}
-            />
-          </QuizPortionSummary>
-          <TogetherHero compact />
-
+          {warnings.map((warning) => (
+            <Alert.Root key={warning.messageKey} status={warning.type} variant="outline" borderRadius="lg">
+              <Alert.Indicator>
+                <LuTriangleAlert />
+              </Alert.Indicator>
+              <Alert.Description>{t(`results.warnings.${warning.messageKey}`)}</Alert.Description>
+            </Alert.Root>
+          ))}
+        </div>
+        <QuizPortionSummary portion={portion}>
+          <TraitReview
+            {...traits}
+            instruction={{ source: 'session', methodology: reportMethodology }}
+            evidence={evidence}
+            confidence={confidence}
+            userId={isAuthenticated ? userId : null}
+            charts={{
+              radar: {
+                data: chartData,
+                title: t('results.currentSession'),
+                color: 'var(--hz-self)',
+                comparisonData,
+                comparisonTitle: averagedScores ? t('results.averaged') : undefined,
+                confidence: confidence ?? undefined,
+                showCoverage: true,
+              },
+              radarOpen: !!wideLayout,
+              scores,
+              relevantCounts,
+            }}
+          />
+        </QuizPortionSummary>
+      </div>
+      <div className="hz-wrap result-details">
+        <VStack w="full" align="stretch" minW={0} gap="5">
           {!isAuthenticated && (
             <VStack w="full" align="start" gap="2" data-print-hide="">
               <Button asChild colorPalette="brand" minH="44px">
@@ -235,27 +227,12 @@ export function QuizResults({
               <Text fontSize="sm" color="fg.muted">{t('guestBanner.returnHint')}</Text>
             </VStack>
           )}
+          <TogetherHero compact />
         </VStack>
         <ReportReadingLayout
           summaryId="quiz-results"
           hasPractices={traits.leaders.some(({ code }) => getGrowthPractices(code).length > 0)}
-          onOpenRadar={openRadar}
         >
-          <ReportCharts
-            radar={{
-              data: chartData,
-              title: t('results.currentSession'),
-              color: 'green.500',
-              comparisonData,
-              comparisonTitle: averagedScores ? t('results.averaged') : undefined,
-              confidence: confidence ?? undefined,
-              showCoverage: true,
-            }}
-            radarOpen={radarOpen}
-            scores={scores}
-            relevantCounts={relevantCounts}
-          />
-
           {progress && (
             <Box mx="auto" w="full" maxW="lg">
               <BankProgressSummary progress={progress} />
@@ -390,7 +367,7 @@ export function QuizResults({
             {t('results.shortDisclaimer')}
           </Text>
         </ReportReadingLayout>
-      </VStack>
+      </div>
       <Dialog.Root
         open={confirmRestart}
         onOpenChange={({ open }) => {
@@ -425,7 +402,7 @@ export function QuizResults({
           </Dialog.Positioner>
         </Portal>
       </Dialog.Root>
-    </Container>
+    </div>
   )
 }
 

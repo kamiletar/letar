@@ -18,7 +18,7 @@ export function PreviousExchange(props: Interaction) {
     space: tr('Мне нужна тишина', 'I need space'),
   }
   return (
-    <details>
+    <details className="contact-history">
       <summary>{tr('Прежние договорённости и ответы', 'Previous agreements and answers')}</summary>
       <Box mt="3">
         {mine.contact && <Text>{tr('Вы', 'You')} · {contacts[mine.contact]}</Text>}
