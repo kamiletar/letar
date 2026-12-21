@@ -6,7 +6,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { LuArrowLeft, LuCalendarDays, LuChartNoAxesCombined, LuList } from 'react-icons/lu'
 import type { getResultHistoryAction } from '../../_actions/result-history.action'
 import { PersonalityRadarChart } from '../../_components/personality-radar-chart'
-import { findRecentProfileChange, getHistoryScalePoint } from '../../_lib/profile-history'
+import { findRecentProfileChange } from '../../_lib/profile-history'
 import { formatProfilePercent, getProfileScale } from '../../_lib/profile-sections'
 
 import { HistoryTimeline } from './history-timeline'
@@ -16,6 +16,11 @@ type History = NonNullable<Awaited<ReturnType<typeof getResultHistoryAction>>>
 const PLAY_INTERVAL_MS = 2000
 
 export function ResultHistory({ data }: { data: History }) {
+  // Порции принадлежат одному владельцу. Смена набора сбрасывает дату, фокус и таймер.
+  return <HistoryView key={data.snapshots.at(-1)?.id} data={data} />
+}
+
+function HistoryView({ data }: { data: History }) {
   const t = useTranslations('history')
   const format = useFormatter()
   const locale = useLocale()
@@ -40,18 +45,12 @@ export function ResultHistory({ data }: { data: History }) {
         : [],
     [data.scales, profile],
   )
-  const points = activeScale
-    ? data.snapshots.flatMap((snapshot) => {
-      const point = getHistoryScalePoint(snapshot, activeScale.code)
-      return point ? [point] : []
-    })
-    : []
   const recent = useMemo(() =>
     findRecentProfileChange(
-      data.snapshots,
+      data.snapshots.slice(0, selectedIndex + 1),
       data.scales.map(({ code }) => code),
       (date) => format.dateTime(date, { dateStyle: 'medium' }),
-    ), [data.scales, data.snapshots, format])
+    ), [data.scales, data.snapshots, format, selectedIndex])
   const recentLabel = data.scales.find(({ code }) => code === recent?.code)?.label
 
   useEffect(() => {
@@ -155,58 +154,60 @@ export function ResultHistory({ data }: { data: History }) {
 
       <Tabs.Content value="changes" pt={4}>
         <VStack align="stretch" gap={5} borderWidth="1px" borderRadius="2xl" p={{ base: 4, md: 7 }}>
-          <Box
-            as="section"
-            id="recent-profile-change"
-            aria-labelledby="recent-profile-title"
-            scrollMarginTop="6rem"
-            p={{ base: 3, md: 4 }}
-            bg="bg.subtle"
-            borderRadius="lg"
-          >
-            <Heading as="h2" id="recent-profile-title" size="md">{t('whatChanged')}</Heading>
-            {recent
-              ? (
-                <VStack mt="2" align="stretch" gap="1">
-                  <Text fontWeight="semibold">{recentLabel}</Text>
-                  {[recent.earlier, recent.later].map((point) => (
-                    <Text key={point.id} fontSize="sm">
-                      {t('recentPoint', {
-                        date: format.dateTime(point.completedAt, { dateStyle: 'medium' }),
-                        score: formatProfilePercent(point.score, locale),
-                        answers: t('answers', { count: point.relevantCount }),
-                      })}
-                    </Text>
-                  ))}
-                  <Text fontWeight="semibold">
-                    {t('points', {
-                      value: format.number(recent.difference, {
-                        maximumFractionDigits: 1,
-                        signDisplay: 'exceptZero',
-                      }),
-                    })}
-                  </Text>
-                  <Text color="fg.muted" fontSize="sm">{t('recentChangeHint')}</Text>
-                  {!activeScale && (
-                    <Button
-                      ref={recentButton}
-                      variant="outline"
-                      colorPalette="brand"
-                      alignSelf="start"
-                      minH="44px"
-                      h="auto"
-                      whiteSpace="normal"
-                      py="2"
-                      maxW="full"
-                      onClick={() => openScale(recent.code, 'recent')}
-                    >
-                      {t('exploreChange')}
-                    </Button>
-                  )}
-                </VStack>
-              )
-              : <Text mt="2" color="fg.muted" fontSize="sm">{t('noRecentChange')}</Text>}
-          </Box>
+          {!activeScale && (
+            <Box
+              asChild
+              scrollMarginTop="6rem"
+              p={{ base: 3, md: 4 }}
+              bg="bg.subtle"
+              borderRadius="lg"
+            >
+              <section id="recent-profile-change" aria-labelledby="recent-profile-title">
+                <Heading asChild size="md">
+                  <h2 id="recent-profile-title">{t('whatChanged')}</h2>
+                </Heading>
+                {recent
+                  ? (
+                    <VStack mt="2" align="stretch" gap="1">
+                      <Text fontWeight="semibold">{recentLabel}</Text>
+                      {[recent.earlier, recent.later].map((point) => (
+                        <Text key={point.id} fontSize="sm">
+                          {t('recentPoint', {
+                            date: format.dateTime(point.completedAt, { dateStyle: 'medium' }),
+                            score: formatProfilePercent(point.score, locale),
+                            answers: t('answers', { count: point.relevantCount }),
+                          })}
+                        </Text>
+                      ))}
+                      <Text fontWeight="semibold">
+                        {t('points', {
+                          value: format.number(recent.difference, {
+                            maximumFractionDigits: 1,
+                            signDisplay: 'exceptZero',
+                          }),
+                        })}
+                      </Text>
+                      <Text color="fg.muted" fontSize="sm">{t('recentChangeHint')}</Text>
+                      <Button
+                        ref={recentButton}
+                        variant="outline"
+                        colorPalette="brand"
+                        alignSelf="start"
+                        minH="44px"
+                        h="auto"
+                        whiteSpace="normal"
+                        py="2"
+                        maxW="full"
+                        onClick={() => openScale(recent.code, 'recent')}
+                      >
+                        {t('exploreChange')}
+                      </Button>
+                    </VStack>
+                  )
+                  : <Text mt="2" color="fg.muted" fontSize="sm">{t('noRecentChange')}</Text>}
+              </section>
+            </Box>
+          )}
           {activeScale
             ? (
               <>
@@ -216,9 +217,12 @@ export function ResultHistory({ data }: { data: History }) {
                 <Heading asChild size="xl">
                   <h2 ref={detailHeading} tabIndex={-1}>{activeScale.label}</h2>
                 </Heading>
-                {points.length > 0
-                  ? <ProfileComparison code={activeScale.code} key={activeScale.code} rows={points} />
-                  : <Text color="fg.muted">{t('notEnoughAnswers')}</Text>}
+                <ProfileComparison
+                  code={activeScale.code}
+                  key={activeScale.code}
+                  snapshots={data.snapshots}
+                  selectedIndex={selectedIndex}
+                />
               </>
             )
             : (

@@ -80,7 +80,16 @@ body:has(.hz-panorama) { overflow-x: clip; }
 
 /* Бренд и навигация сохраняют единый горизонт с обложкой. */
 .hz-header { border-bottom: 1px solid var(--hz-rule); }
-.hz-header > .hz-wrap { min-height: 78px; padding-block: 12px; }
+.hz-header > .hz-wrap { min-height: 78px; padding-block: 12px; container-type: inline-size; }
+.hz-header .hz-header-desktop { display: none; }
+.hz-header-mobile .chakra-button { width: var(--hz-target); height: var(--hz-target); }
+/* На xl оставляем компактное меню, если при увеличенном шрифте строка уже 75rem. */
+@media (min-width: 80rem) {
+  @container (min-width: 75rem) {
+    .hz-header .hz-header-desktop { display: flex; }
+    .hz-header .hz-header-mobile { display: none; }
+  }
+}
 .hz-header .hz-brand { font-size: clamp(26px, 2.3vw, 32px); color: var(--hz-ink); text-decoration: none; }
 .hz-header .hz-brand::before {
   content: '';
@@ -91,34 +100,30 @@ body:has(.hz-panorama) { overflow-x: clip; }
 .hz-header .hz-nav {
   font-size: 0.875rem;
   font-weight: 500;
-  min-height: var(--hz-target);
   color: var(--hz-ink);
-  padding-inline: 10px;
+  padding-inline: var(--hz-s2);
 }
 .hz-header .hz-nav[aria-current="page"] { color: var(--hz-action); }
 .hz-header .hz-nav[aria-current="page"]::after {
   content: '';
   position: absolute;
-  inset: auto 10px -5px;
+  inset: auto var(--hz-s2) -5px;
   height: 1px;
   background: currentColor;
 }
 .hz-header .hz-nav:hover { color: var(--hz-action); background: var(--hz-tint); }
-.hz-header .chakra-button { min-height: 40px; }
+.hz-header .chakra-button { min-height: var(--hz-target); min-width: var(--hz-target); }
 .hz-header .chakra-button[aria-label]:not([aria-pressed="true"]) { color: var(--hz-ink); }
 .hz-header .chakra-button[aria-label]:not([aria-pressed="true"]):hover { background: var(--hz-tint); }
-.hz-header [aria-haspopup="menu"] { color: var(--hz-ink); max-width: 12rem; }
+.hz-header [aria-haspopup="menu"] { color: var(--hz-ink); min-width: 0; max-width: 12rem; min-height: var(--hz-target); }
 .hz-header [aria-haspopup="menu"] svg { flex-shrink: 0; }
 .hz-header .hz-language { gap: 0; }
-.hz-header .hz-language button { padding-inline: 8px; min-width: 40px; }
+.hz-header .hz-language button { padding-inline: 8px; }
 @media (max-width: 1399px) {
   .hz-header > .hz-wrap { width: min(94%, var(--hz-max)); }
 }
 @media (max-width: 740px) {
   .hz-header > .hz-wrap { width: calc(100% - 32px); min-height: 64px; padding-block: 8px; }
-}
-@media (pointer: coarse) {
-  .hz-header .chakra-button { min-height: var(--hz-target); min-width: var(--hz-target); }
 }
 .hz-auth-brand { display: flex; justify-content: center; margin-bottom: var(--hz-s5); }
 .hz-auth-brand .hz-brand::before {

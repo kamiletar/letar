@@ -38,6 +38,27 @@
 .guide-reader .hz-row { align-items: center; column-gap: 1rem; }
 .guide-reader .instruction-storage { margin-top: 1rem; }
 .guide-reader :is(input, textarea, select, button) { max-width: 100%; }
+.guide-reader [data-guide-chapter] { scroll-margin-top: 6rem; }
+.profile-insights { border-block: 1px solid var(--hz-rule); padding-block: 1.25rem 0.5rem; }
+.profile-insights [data-insight] + [data-insight] { border-top: 1px solid var(--hz-rule); }
+.profile-insights [data-insight] > summary {
+  display: list-item;
+  color: var(--hz-ink);
+  font-size: clamp(1.45rem, 2.2vw, 2rem);
+  line-height: 1.2;
+  padding-block: 1rem;
+}
+.profile-insights summary::marker { color: var(--hz-action); font-size: 0.65em; }
+.insight-content { display: grid; gap: 0.75rem; padding-bottom: 1rem; justify-items: start; }
+.insight-basis[open] { width: 100%; padding: 0 1rem 1rem; background: var(--hz-panel); border-radius: var(--hz-radius); }
+.insight-basis > div { margin-top: 0.8rem; }
+.guide-draft, .insight-options, .insight-content { min-width: 0; width: 100%; }
+.guide-draft { display: grid; gap: var(--hz-s3); }
+.insight-extra[open] { padding-bottom: 1rem; }
+.insight-extra > * + * { margin-top: 0.75rem; }
+.insight-extra > [role="status"] { border-left: 2px solid var(--hz-action); padding-left: 1rem; }
+.insight-content .hz-link { text-align: start; }
+.guide-reader [data-insight] summary:focus-visible { outline: 2px solid var(--hz-focus); outline-offset: 2px; }
 @media (max-width: 32rem) {
   .guide-reader { border-radius: 1rem; }
   .guide-reader .hz-row { gap: 0.25rem 0.6rem; }

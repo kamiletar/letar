@@ -1,0 +1,40 @@
+body, p, dl, dd { margin: 0; }
+header.hz-row { padding-block: 16px; justify-content: space-between; }
+header img { max-width: 48%; }
+.hz-panorama { --hz-art: url('../../../public/horizon/solo.webp'); width: 100%; margin-inline: 0; min-height: clamp(320px, 29vw, 510px); }
+.hz-panorama a { margin-top: 12px; }
+.chapter { padding-block: clamp(32px, 5vw, 80px); }
+.layout { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 36px 8%; margin-top: 36px; }
+article > * + *, aside > * + *, #partner .hz-wrap > * + *, #partner .layout > div > * + * { margin-block-start: 16px; }
+article .hz-chapter + p, aside .hz-title + p, article .hz-quote { margin-block-start: 20px; }
+article .hz-copy + .hz-copy { margin-top: 12px; font-weight: 550; }
+.hz-kicker { margin-top: 24px; margin-bottom: 8px; }
+article .hz-chapter { max-width: 22ch; }
+.hz-quote { padding-inline-start: 20px; border-left: 2px solid var(--hz-action); margin-inline: 0; }
+.hz-note { max-width: 52ch; }
+#axes label { margin-block: 12px; }
+#axes span { flex: 1; }
+#axes strong { font-size: var(--hz-label); color: var(--hz-self); }
+#axes small { display: block; color: var(--hz-muted); }
+details { border-top: 1px solid var(--hz-rule); padding-top: 12px; }
+summary { padding-block: 12px; color: var(--hz-self); cursor: pointer; }
+#history p + p, #preview p + p { margin-top: 12px; }
+#partner h2 { margin-top: 12px; }
+#suggestion { margin-block: 24px 36px; padding-left: 20px; border-left: 2px solid var(--hz-action); }
+#suggestion .hz-lead { margin-top: 6px; max-width: 52ch; }
+#partner .layout { margin-top: 32px; }
+dt { font-weight: 650; margin-bottom: 4px; color: var(--hz-self); }
+dd { max-width: 57ch; margin-bottom: 18px; }
+@media (max-width: 850px) {
+  .layout { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 740px) {
+  .hz-panorama { min-height: auto; padding-bottom: 0; }
+  .hz-panorama::before { height: clamp(158px, 49vw, 290px); }
+  .hz-panorama .hz-cover { font-size: clamp(2.6rem, 10vw, 4.2rem); }
+  .hz-panorama .hz-lead { margin-inline: auto; }
+  #axes label { padding-inline: 10px; gap: 8px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hz-chip { transition: none; }
+}

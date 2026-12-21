@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self' file:; script-src 'self' file:; img-src 'self' file:; font-src 'self' file:; form-action 'none'; base-uri 'none'">
+  <title>Архетест · Как меня понять</title>
+  <link rel="stylesheet" href="../../src/theme/horizon/system.css">
+  <link rel="stylesheet" href="../../src/theme/horizon/panorama.css">
+  <link rel="stylesheet" href="reading.css">
+  <script defer src="reading.js"></script>
+</head>
+<body data-horizon="night">
+  <header class="hz-wrap hz-row">
+    <img width="152" alt="Архетест" src="../../src/theme/horizon/identity/logo-ru-night.svg">
+    <a class="hz-link" href="#partner">Кого я ищу?</a>
+  </header>
+  <main>
+    <section class="hz-panorama">
+      <div class="hz-wrap">
+        <p class="hz-kicker">Пример · Личный разбор</p>
+        <h1 class="hz-cover hz-cover-compact">Как меня понять</h1>
+        <p class="hz-lead">Три знакомые ситуации. Посмотрите, что в них видят другие и что вы могли бы им сказать.</p>
+        <a class="hz-link" href="#evidence">К шкалам и истории ↓</a>
+      </div>
+    </section>
+    <section class="hz-wrap chapter" aria-label="Ситуации">
+      <div id="situations" class="hz-row"></div>
+      <div class="layout">
+        <article aria-live="polite" aria-atomic="true" id="reading"></article>
+        <aside id="evidence">
+          <h2 class="hz-title">Почему такая версия?</h2>
+          <p class="hz-note">Данные вымышлены. Отключите шкалу, чтобы увидеть её вклад в текст.</p>
+          <div id="axes"></div>
+          <p class="hz-note" id="basis"></p>
+          <details>
+            <summary>Что изменилось с прошлого раза</summary>
+            <div id="history"></div>
+          </details>
+        </aside>
+      </div>
+    </section>
+    <section class="chapter" data-horizon="paper" id="partner">
+      <div class="hz-wrap">
+        <p class="hz-kicker">Личное</p>
+        <h2 class="hz-chapter">Кого я ищу?</h2>
+        <div id="suggestion" aria-live="polite"></div>
+        <h3 class="hz-title">Два вымышленных примера</h3>
+        <div class="hz-row" id="examples"></div>
+        <div class="layout">
+          <div>
+            <h3 class="hz-title">Личные заметки автора</h3>
+            <div id="private" aria-live="polite"></div>
+          </div>
+          <div>
+            <h3 class="hz-title">Что мог бы увидеть собеседник</h3>
+            <p class="hz-note" id="preview-help">При смене примера предпросмотр закрывается. Макет ничего не сохраняет и не отправляет.</p>
+            <label class="hz-choice"><input id="include" type="checkbox" aria-describedby="preview-help" aria-controls="preview">Показать фразу и вопрос для знакомства</label>
+            <div id="preview" aria-live="polite"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

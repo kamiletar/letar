@@ -5,14 +5,16 @@ import type { Locale } from '@/i18n/routing'
 import { useEffect, useRef, useState } from 'react'
 import { formatArchetypeName, getPersonalityType, type PersonalityTypeCode } from '../_data/personality-types'
 import { composeGuide, type GuideChapter, guideGraphicAxes } from '../_lib/guide-book'
-import { GUIDE_TEXT_LIMIT, type GuideAudience, guideSnapshot } from '../_lib/guide-edits'
+import { type GuideAudience, guideSnapshot } from '../_lib/guide-edits'
 import type { GuideForecast } from '../_lib/guide-forecast'
 import { buildGuideProfile, type GuideProfileInput } from '../_lib/guide-profile'
 import { SCENE_COPY } from '../_lib/guide-scenes-copy'
 import { formatProfilePercent } from '../_lib/profile-sections'
+import { GuideDraft } from './guide-draft'
 import { GuideRevisionControls, useGuideEdits } from './guide-edits'
 import { CoverageSummary, formatGuideTiming, useGuideForecast } from './guide-progress'
 import { printGuidePreview } from './instruction-print'
+import { ProfileInsights } from './profile-insights'
 import { SocialAlbum } from './social-album'
 import './guide-reader.css'
 
@@ -112,6 +114,14 @@ function Reader({ lang, owner, input, standalone, forecast, onAxis }: Props) {
               <p className="hz-quote">{book.summary}</p>
             </div>
           )}
+          {audience === 'self' && (
+            <ProfileInsights
+              profile={profile}
+              lang={lang}
+              hidden={edits.hidden}
+              onUse={canEdit ? edits.setText : undefined}
+            />
+          )}
           {!!chapters.length && (
             <div className="hz-row">
               <a className="hz-button" href="#guide-chapters">{ru ? 'Читать подробнее' : 'Read in full'}</a>
@@ -165,15 +175,10 @@ function Chapter(
   },
 ) {
   const ru = lang === 'ru'
-  const [draft, edit] = useState<string>()
   const goal = estimate?.topics[ch.id]
   const range = goal?.range
-  const input = useRef<HTMLTextAreaElement>(null)
-  useEffect(() => {
-    if (draft !== undefined) { input.current?.focus() }
-  }, [draft])
   return (
-    <article data-guide-chapter={ch.id}>
+    <article data-guide-chapter={ch.id} id={'guide-' + ch.id} tabIndex={-1}>
       <h3 className="hz-title">{ch.title}</h3>
       {ch.authorText
         ? (
@@ -265,56 +270,22 @@ function Chapter(
           )}
         </details>
       )}
-      {canEdit && (draft === undefined
-        ? (
-          <div className="hz-row">
-            <button type="button" className="hz-link" onClick={() => edit(ch.authorText ?? ch.observation)}>
-              {ru ? 'Написать по-своему' : 'Use my own words'}
+      {canEdit && (
+        <GuideDraft
+          ru={ru}
+          initial={ch.authorText ?? ch.observation}
+          apply={(text) => edits.setText(ch.id, text)}
+        >
+          {ch.authorText && (
+            <button type="button" className="hz-link" onClick={() => edits.setText(ch.id, '')}>
+              {ru ? 'Вернуть подсказку' : 'Reset suggestion'}
             </button>
-            {ch.authorText && (
-              <button type="button" className="hz-link" onClick={() => edits.setText(ch.id, '')}>
-                {ru ? 'Вернуть подсказку' : 'Reset suggestion'}
-              </button>
-            )}
-            <button type="button" className="hz-link" onClick={() => edits.hide(ch.id)}>
-              {ru ? 'Скрыть тему' : 'Hide topic'}
-            </button>
-          </div>
-        )
-        : (
-          <>
-            <label>
-              {ru ? 'Ваш текст заменит эту главу' : 'Your wording will replace this chapter'}
-              <textarea
-                className="hz-field"
-                ref={input}
-                value={draft}
-                rows={5}
-                maxLength={GUIDE_TEXT_LIMIT}
-                onChange={(e) => edit(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === 'Escape') { edit(undefined) }
-                }}
-              />
-            </label>
-            <div className="hz-row">
-              <button
-                type="button"
-                className="hz-button"
-                disabled={!draft.trim()}
-                onClick={() => {
-                  edits.setText(ch.id, draft.trim())
-                  edit(undefined)
-                }}
-              >
-                {ru ? 'Применить' : 'Apply'}
-              </button>
-              <button type="button" className="hz-link" onClick={() => edit(undefined)}>
-                {ru ? 'Отмена' : 'Cancel'}
-              </button>
-            </div>
-          </>
-        ))}
+          )}
+          <button type="button" className="hz-link" onClick={() => edits.hide(ch.id)}>
+            {ru ? 'Скрыть тему' : 'Hide topic'}
+          </button>
+        </GuideDraft>
+      )}
     </article>
   )
 }

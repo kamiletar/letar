@@ -4,6 +4,7 @@
 
 ## Текущий фокус
 
+- В 0.62.0 исправлена [шапка после входа](done/2026-12/AT-255-uderzhat-menyu-nastroyki-i-profil-v-odno.md), готовы [личные сочетания, возможные затраты сил и действия](../docs/profile-insights/README.md) и объяснение истории (AT-250–254). В [AT-199](AT-199-partner-preferences.md) остаётся проверка понимания действий на примере. См. [отзыв](../docs/profile-insights/reader-review.md).
 - Для следующего исследования [инструкции и карточек](../docs/guide-and-cards.md) см. AT-136 и AT-155. В 0.61.0 готовы [разделы радара](done/2026-12/AT-233-radar-section-switcher.md), прогноз порций и [проверка подбора](../docs/coverage-pilot.md).
 - Для проверки редакционных порогов команд нужна [AT-231](AT-231-team-pattern-pilot.md). [Интеграции](AT-228-team-integrations.md) и [консультант](AT-229-team-adviser.md) остаются идеями без доступа работодателя к профилям.
 - Карта сайта отправлена в обе поисковые системы. На 28.12.2026 намечена [проверка индексации](../docs/seo-audit-2026-12-21.md). Проверки с участниками и предложения о новых функциях см. в [плане](AT-179-product-roadmap.md).
@@ -116,5 +117,4 @@ AT-086 и AT-115 выполняются всегда. Для AT-104 допуст
 
 ## Справка
 
-- Архивные `PLAN.md`, `PLAN_COMPLETED.md` и `PLAN_COMPLETED_1…10.md` заморожены. Читать только раздел по полю `source`.
-- Актуальны `PLAN_TESTING.md`, `AGENTS.md`, `docs/` и `CHANGELOG*.md`.
+Актуальны `PLAN_TESTING.md`, `AGENTS.md`, `docs/` и `CHANGELOG*.md`. В замороженных `PLAN.md` и `PLAN_COMPLETED*.md` читать только раздел по полю `source`.

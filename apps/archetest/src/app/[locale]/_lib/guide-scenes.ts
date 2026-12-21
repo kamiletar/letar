@@ -4,6 +4,7 @@ import type { GuideAuthorWords, GuideAxis, GuideProfile } from './guide-profile'
 import { AXIS_COPY, TENTATIVE_COPY } from './guide-scenes-axis-copy'
 import { SCENE_COPY } from './guide-scenes-copy'
 import { GUIDE_TOPICS, type GuideTopic } from './guide-topics'
+import { CHOICE_INSIGHT, hasDetailedGuideBasis, PAUSE_INSIGHT, SOLITUDE_INSIGHT } from './profile-insights'
 
 export interface GuideScene {
   id: string
@@ -21,7 +22,7 @@ export interface GuideScene {
 }
 
 interface JointAction {
-  codes: PersonalityTypeCode[]
+  codes: readonly PersonalityTypeCode[]
   ru: string
   en: string
 }
@@ -29,7 +30,7 @@ interface JointAction {
 // Порядок задаёт приоритет более конкретной сцены. Каждая ось меняет действие только один раз.
 const jointActions: JointAction[] = [
   {
-    codes: ['SZD', 'INA', 'HYI'],
+    codes: [...SOLITUDE_INSIGHT.codes, SOLITUDE_INSIGHT.refinement],
     ru:
       'Если после тишины мне захочется сразу обсудить несколько мыслей, я могу спросить, удобно ли сейчас, записать их и предложить начать с одной.',
     en:
@@ -42,7 +43,7 @@ const jointActions: JointAction[] = [
     en: 'When I rejoin a conversation after time alone, I can ask where we left off and jot down the next step.',
   },
   {
-    codes: ['SZD', 'HYI'],
+    codes: SOLITUDE_INSIGHT.codes,
     ru:
       'Если после тихого вечера мысль покажется срочной, я могу записать её, спросить, есть ли у тебя минутка, и принять «позже».',
     en:
@@ -61,7 +62,7 @@ const jointActions: JointAction[] = [
       'When I want to share an unexpected connection, I can ask if now works, show one example and give you room to tell me what you see.',
   },
   {
-    codes: ['AVD', 'ALX'],
+    codes: PAUSE_INSIGHT.codes,
     ru:
       'Если я пока не понимаю, что меня задело, я могу сказать об этом прямо и предложить время, когда сам выйду на связь. Даже если ясности ещё нет, я могу написать в этот срок.',
     en:
@@ -82,7 +83,7 @@ const jointActions: JointAction[] = [
       'Even if I appreciate directness, raising an objection can take effort. I can write down one disagreement and suggest talking about that point.',
   },
   {
-    codes: ['MAC', 'KAN'],
+    codes: CHOICE_INSIGHT.codes,
     ru:
       'До того как приводить доводы, я могу сказать, какого исхода сам хочу, и спросить, что бы ты выбрал без моего предложения.',
     en: 'Before making my case, I can say which outcome I want and ask what you would choose without my proposal.',
@@ -113,11 +114,6 @@ const jointActions: JointAction[] = [
     en: 'If I need support, I can ask for it directly without offering more help in return than I can manage.',
   },
 ]
-
-function strong(axis: GuideAxis) {
-  const confidence = axis.fact?.confidence
-  return (axis.fact?.answered ?? 0) >= 15 && (confidence === 'moderate' || confidence === 'high')
-}
 
 function actionsFor(axes: GuideAxis[], lang: Locale) {
   const remaining = new Set(axes.map(({ code }) => code))
@@ -174,7 +170,7 @@ export function buildGuideScenes(
       continue
     }
     const observations = axes.map((axis) =>
-      strong(axis) ? AXIS_COPY[lang][axis.code].observation : TENTATIVE_COPY[lang][axis.code]
+      hasDetailedGuideBasis(axis) ? AXIS_COPY[lang][axis.code].observation : TENTATIVE_COPY[lang][axis.code]
     )
     if (
       id === 'conversation' && solitude

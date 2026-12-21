@@ -4,6 +4,7 @@ import { NextIntlClientProvider } from 'next-intl'
 import type { ComponentProps } from 'react'
 import { afterEach, expect, it, vi } from 'vitest'
 import en from '../../../../../messages/en.json'
+import ru from '../../../../../messages/ru.json'
 import type { PersonalityRadarChart } from '../../_components/personality-radar-chart'
 import { computeScoresCore } from '../../_lib/scoring-core'
 import { ResultHistory } from './result-history'
@@ -86,6 +87,8 @@ it('выбор даты меняет радар, воспроизведение 
   const radarScale = screen.getByRole('button', { name: 'PAR 20' })
   fireEvent.click(radarScale)
   expect(screen.getByRole('heading', { name: 'Guardian' })).toBeVisible()
+  expect(screen.getByRole('status')).not.toHaveTextContent(/pp\b/)
+  expect(screen.getByRole('status')).toHaveTextContent('20%')
   fireEvent.click(screen.getByRole('button', { name: en.history.backToRadar }))
   expect(buttons()[0]).toHaveAttribute('aria-pressed', 'true')
   expect(screen.getByRole('button', { name: 'PAR 20' })).toBeVisible()
@@ -117,8 +120,68 @@ it('оставляет измеренный ноль, пропускает от�
   fireEvent.click(screen.getByRole('button', { name: 'PAR 20' }))
   const graph = screen.getByRole('group', { name: en.history.chart })
   expect(within(graph).getAllByRole('button')).toHaveLength(2)
-  expect(within(graph).getByRole('button', { name: /0%.*9 answers/ })).toBeInTheDocument()
-  expect(graph.querySelector('polyline')).toHaveAttribute('points', '50,100 50,80')
+  expect(within(graph).getByRole('button', { name: /0%.*9\sanswers/ })).toBeInTheDocument()
+  expect(graph.querySelector('polyline')).toBeNull()
+  expect(screen.getByRole('status')).not.toHaveTextContent(/pp\b/)
+})
+
+it('выбирает день радара, сообщает о замене и сбрасывает сравнение при смене истории', () => {
+  const view = (items: HistoryData['snapshots']) => (
+    <ChakraProvider value={defaultSystem}>
+      <NextIntlClientProvider locale="ru" messages={ru} timeZone="Europe/Moscow">
+        <ResultHistory data={{ portions: [], scales: [{ code: 'PAR', label: 'Страж' }], snapshots: items }} />
+      </NextIntlClientProvider>
+    </ChakraProvider>
+  )
+  const { rerender } = render(view([
+    snapshots[0],
+    { ...snapshot('repeat', '2026-12-02T21:15:00Z', 0, 9), replacements: { PAR: 'answer' } },
+    snapshot('sameDay', '2026-12-03T08:00:00Z', 0, 9),
+    snapshots[2],
+  ]))
+  fireEvent.click(within(screen.getByRole('group', { name: ru.history.timeline })).getAllByRole('button')[2])
+  fireEvent.click(screen.getByRole('button', { name: 'PAR 0' }))
+  const status = screen.getByRole('status')
+  expect(status).toHaveAttribute('aria-atomic', 'true')
+  expect(status).toHaveTextContent(/20\s?%.*9 ответов.*0\s?%.*9 ответов.*[-−]20 п\. п\./)
+  expect(status).toHaveTextContent(/заменили ответ/i)
+  expect(screen.getByRole('combobox', { name: ru.history.earlier })).toHaveValue('first')
+  rerender(view([snapshot('other', '2026-12-05', 65, 10)]))
+  expect(screen.queryByRole('status')).toBeNull()
+  expect(screen.getByRole('button', { name: 'PAR 65' })).toBeVisible()
+})
+
+it('при неизменной оценке показывает рост покрытия, не додумывает причину изменения при равном числе ответов', () => {
+  setup([snapshots[0], snapshot('second', '2026-12-03', 20, 10), snapshot('third', '2026-12-04', 25, 10)])
+  fireEvent.click(screen.getByRole('button', { name: 'PAR 25' }))
+  expect(screen.getByRole('status')).toHaveTextContent(/cannot tell why/i)
+  fireEvent.change(screen.getByRole('combobox', { name: en.history.later }), { target: { value: 'second' } })
+  expect(screen.getByRole('status')).toHaveTextContent(/unchanged/i)
+  expect(screen.getByRole('status')).toHaveTextContent(/increased by 1/i)
+})
+
+it('не соединяет несопоставимые точки и не предлагает толкование по шкале периода', () => {
+  const items = snapshots.slice(0, 2).map((row, index) => ({
+    ...row,
+    profile: {
+      normalized: { ...row.profile.normalized, BAR: index * 35 },
+      relevantCounts: { ...row.profile.relevantCounts, BAR: index ? 8 : 12 },
+      confidence: { ...row.profile.confidence, BAR: 'low' as const },
+    },
+  }))
+  setup(items, [{ code: 'BAR', label: 'Period' }])
+  fireEvent.click(screen.getByRole('button', { name: 'BAR 35' }))
+  expect(screen.getByRole('status')).toHaveTextContent(/0%.*12 answers.*35%.*8 answers.*cannot be compared directly/)
+  expect(screen.getByRole('status')).toHaveTextContent(/Only you can see/)
+  expect(screen.getByRole('group', { name: en.history.chart }).querySelector('polyline')).toBeNull()
+  expect(screen.queryByText(en.history.observe)).toBeNull()
+})
+
+it('показывает первое покрытие отдельно от измеренного нуля, без разницы', () => {
+  setup([snapshot('first', '2026-12-01', 0, 0), snapshot('second', '2026-12-02', 0, 5)])
+  fireEvent.click(screen.getByRole('button', { name: 'PAR 0' }))
+  expect(screen.getByRole('status')).toHaveTextContent(/No score.*0 answers.*0%.*5 answers.*now enough answers/)
+  expect(screen.getByRole('status')).not.toHaveTextContent(/pp\b/)
 })
 
 it.each(

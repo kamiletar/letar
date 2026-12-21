@@ -1,12 +1,18 @@
 'use client'
 
-import { Box, Heading, HStack, Icon, SimpleGrid, Text, VStack } from '@chakra-ui/react'
+import { Box, Heading, Icon, SimpleGrid, Text, VStack } from '@chakra-ui/react'
 import { useFormatter, useLocale, useTranslations } from 'next-intl'
 import { useId, useState } from 'react'
-import { LuArrowRight, LuChevronDown } from 'react-icons/lu'
-import type { PersonalityTypeCode } from '../../_data/personality-types'
+import { LuChevronDown } from 'react-icons/lu'
+import { type PersonalityTypeCode, STATE_CODES } from '../../_data/personality-types'
 import { SCALE_GUIDE } from '../../_data/scale-guide'
-import type { HistoryScalePoint } from '../../_lib/profile-history'
+import {
+  getHistoryComparison,
+  getHistoryScalePoint,
+  type HistoryScalePoint,
+  type ProfileHistorySnapshot,
+} from '../../_lib/profile-history'
+import { HistoryCaption } from './history-caption'
 import { HistoryScaleChart } from './history-scale-chart'
 
 export function HistorySelect({ label, value, onChange, options }: {
@@ -46,83 +52,76 @@ export function HistorySelect({ label, value, onChange, options }: {
   )
 }
 
-export function ProfileComparison({ rows, code }: { rows: HistoryScalePoint[]; code: PersonalityTypeCode }) {
+export function ProfileComparison({ snapshots, code, selectedIndex }: {
+  snapshots: readonly ProfileHistorySnapshot[]
+  code: PersonalityTypeCode
+  selectedIndex: number
+}) {
   const lang = useLocale() === 'ru' ? 'ru' : 'en'
   const t = useTranslations('history')
   const format = useFormatter()
-  const [baseId, setBaseId] = useState(rows.at(-2)?.id)
-  const [endId, setEndId] = useState(rows.at(-1)?.id)
-  const base = Math.max(0, rows.findIndex((row) => row.id === baseId))
-  const end = Math.max(0, rows.findIndex((row) => row.id === endId))
-  const earlier = rows[base]!
-  const later = rows[end]!
-  const latest = rows.at(-1)
-  if (!latest) { return null }
+  const [baseIndex, setBaseIndex] = useState<number>()
+  const [end, setEnd] = useState(selectedIndex)
+  const dayKey = (date: Date) => format.dateTime(date, { dateStyle: 'medium' })
+  const comparison = getHistoryComparison(snapshots, code, end, dayKey, baseIndex)
+  const { base, reason } = comparison
+  const rows = snapshots.map((snapshot) => getHistoryScalePoint(snapshot, code))
+  const measured = rows.filter(Boolean).length
+  const period = STATE_CODES.includes(code)
   const percent = (score: number) => format.number(score / 100, { style: 'percent', maximumFractionDigits: 1 })
-  const date = (value: Date) => format.dateTime(value, { dateStyle: 'medium' })
+  const dateTime = (date: Date) => format.dateTime(date, { dateStyle: 'medium', timeStyle: 'short' })
+  const answersLabel = (count: number) => t('answers', { count }).replace(' ', '\u00a0')
   const label = (row: HistoryScalePoint) =>
-    format.dateTime(row.completedAt, {
-      dateStyle: 'medium',
-      timeStyle: 'short',
-    }) + ' · ' + percent(row.score) + ' · ' + t('answers', { count: row.relevantCount })
+    t('recentPoint', {
+      date: dateTime(row.completedAt),
+      score: percent(row.score),
+      answers: answersLabel(row.relevantCount),
+    })
+  const missing = lang === 'ru' ? 'Нет оценки' : 'No score'
+  const options = snapshots.map(({ id, completedAt, profile }, index) => {
+    const point = rows[index]
+    const count = profile?.relevantCounts[code]
+    const answers = count !== undefined && Number.isInteger(count) && count >= 0 ? ' · ' + answersLabel(count) : ''
+    const caption = point ? label(point) : dateTime(completedAt) + ' · ' + missing + answers
+    return { value: id, label: dateTime(completedAt), caption }
+  })
+  const selected = options[end]
+  if (!selected) { return null }
 
-  function chooseBase(index: number) {
+  function chooseBase(id: string) {
+    const index = snapshots.findIndex((row) => row.id === id)
     if (index < 0 || index >= rows.length - 1) { return }
-    setBaseId(rows[index]?.id)
-    setEndId(rows[Math.max(index + 1, end)]?.id)
+    setBaseIndex(index)
+    setEnd(Math.max(index + 1, end))
   }
 
   function chooseEnd(index: number) {
-    if (index < 1 || index >= rows.length) { return }
-    setEndId(rows[index]?.id)
-    setBaseId(rows[Math.min(index - 1, base)]?.id)
+    if (index < 0 || index >= rows.length) { return }
+    setEnd(index)
+    setBaseIndex(undefined)
   }
 
   return (
-    <VStack align="stretch" gap={5}>
-      <Box bg="bg.subtle" borderRadius="xl" p={{ base: 4, md: 6 }}>
-        <HStack justify="space-between" align="start" flexWrap="wrap" gap={4} mb={rows.length > 1 ? 6 : 3}>
-          <VStack align="start" gap={1}>
-            <Text fontSize="sm" fontWeight="semibold" color="brand.fg">{t('latestScore')}</Text>
-            <Text
-              textStyle={{ base: '4xl', md: '5xl' }}
-              lineHeight="1"
-              fontWeight="semibold"
-              fontVariantNumeric="tabular-nums"
-            >
-              {percent(latest.score)}
-            </Text>
-            <Text color="fg.muted" fontSize="sm">
-              {date(latest.completedAt)} · {t('answers', { count: latest.relevantCount })}
-            </Text>
-          </VStack>
-          {rows.length > 1 && (
-            <VStack gap={1} align={{ base: 'start', sm: 'end' }} role="status">
-              <Text fontSize="sm" color="fg.muted">{t('difference')}</Text>
-              <Text fontWeight="semibold" textStyle="2xl" fontVariantNumeric="tabular-nums">
-                {t('points', {
-                  value: format.number(Number((later.score - earlier.score).toFixed(1)), { signDisplay: 'exceptZero' }),
-                })}
-              </Text>
-              <HStack gap={2} fontSize="sm">
-                <Text>{percent(earlier.score)}</Text>
-                <LuArrowRight aria-hidden />
-                <Text>{percent(later.score)}</Text>
-              </HStack>
-            </VStack>
-          )}
-        </HStack>
-        {rows.length === 1
-          ? <Text fontSize="sm" color="fg.muted">{t('onePoint')}</Text>
+    <VStack align="stretch" gap={5} minW={0}>
+      <Box bg="bg.subtle" borderRadius="xl" p={{ base: 4, md: 6 }} data-horizon="auto">
+        {measured < 2
+          ? <Text fontSize="sm" color="fg.muted">{t(measured ? 'onePoint' : 'notEnoughAnswers')}</Text>
           : (
             <HistoryScaleChart
               rows={rows}
               base={base}
               end={end}
-              onSelectPoint={(index) => index < end ? chooseBase(index) : chooseEnd(index)}
+              onSelectPoint={chooseEnd}
+              breakBefore={(index) =>
+                getHistoryComparison(snapshots, code, index, dayKey, index - 1).reason !== 'compared'}
               label={label}
             />
           )}
+        <HistoryCaption
+          comparison={comparison}
+          labels={base < 0 ? [selected] : [options[base], selected]}
+          period={period}
+        />
       </Box>
       {rows.length > 1 && (
         <VStack align="stretch" gap={3}>
@@ -135,29 +134,26 @@ export function ProfileComparison({ rows, code }: { rows: HistoryScalePoint[]; c
           <SimpleGrid columns={{ base: 1, sm: 2 }} gap={3}>
             <HistorySelect
               label={t('earlier')}
-              value={earlier.id}
-              onChange={(id) => chooseBase(rows.findIndex((row) => row.id === id))}
-              options={rows.slice(0, -1).map((row) => ({ value: row.id, label: label(row) }))}
+              value={options[base]?.value ?? ''}
+              onChange={chooseBase}
+              options={base < 0 ? [{ value: '', label: '—' }, ...options.slice(0, -1)] : options.slice(0, -1)}
             />
             <HistorySelect
               label={t('later')}
-              value={later.id}
-              onChange={(id) => chooseEnd(rows.findIndex((row) => row.id === id))}
-              options={rows.slice(1).map((row) => ({ value: row.id, label: label(row) }))}
+              value={selected.value}
+              onChange={(id) => chooseEnd(snapshots.findIndex((row) => row.id === id))}
+              options={end === 0 ? options : options.slice(1)}
             />
           </SimpleGrid>
-          <Box borderInlineStartWidth="3px" borderColor="brand.fg" ps="4" my="3" maxW="68ch">
-            <Heading asChild size="lg">
-              <h3>{t('observe')}</h3>
-            </Heading>
-            <Text role="note" mt="2" color="fg.muted">
-              {later.relevantCount > earlier.relevantCount
-                ? t('added', { count: later.relevantCount - earlier.relevantCount })
-                : t('sameCount')}
-            </Text>
-            <Text mt="3">{t('cue')} {SCALE_GUIDE[code][lang][0]}</Text>
-            <Text mt="2" fontWeight="medium">{t('prompt')}</Text>
-          </Box>
+          {reason === 'compared' && !period && (
+            <Box borderInlineStartWidth="3px" borderColor="brand.fg" ps="4" my="3" maxW="68ch">
+              <Heading asChild size="lg">
+                <h3>{t('observe')}</h3>
+              </Heading>
+              <Text mt="3">{t('cue')} {SCALE_GUIDE[code][lang][0]}</Text>
+              <Text mt="2" fontWeight="medium">{t('prompt')}</Text>
+            </Box>
+          )}
         </VStack>
       )}
     </VStack>

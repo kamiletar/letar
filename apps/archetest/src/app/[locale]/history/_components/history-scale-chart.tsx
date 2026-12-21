@@ -4,24 +4,31 @@ import { Box, HStack, Text, VStack } from '@chakra-ui/react'
 import { useFormatter, useTranslations } from 'next-intl'
 import type { HistoryScalePoint } from '../../_lib/profile-history'
 
-export function HistoryScaleChart({ rows, base, end, onSelectPoint, label }: {
-  rows: readonly HistoryScalePoint[]
+export function HistoryScaleChart({ rows, base, end, onSelectPoint, label, breakBefore }: {
+  rows: readonly (HistoryScalePoint | null)[]
   base: number
   end: number
   onSelectPoint: (index: number) => void
   label: (row: HistoryScalePoint) => string
+  breakBefore: (index: number) => boolean
 }) {
   const t = useTranslations('history')
   const format = useFormatter()
-  const first = rows[0]
-  const latest = rows.at(-1)
-  if (!first || !latest || rows.length < 2) { return null }
+  const points = rows.flatMap((row, index) => row ? [{ row, index }] : [])
+  const first = points[0]?.row
+  const latest = points.at(-1)?.row
+  if (!first || !latest || points.length < 2) { return null }
   const startTime = first.completedAt.getTime()
   const duration = latest.completedAt.getTime() - startTime
   const pointX = (row: HistoryScalePoint) => duration ? 6 + 88 * (row.completedAt.getTime() - startTime) / duration : 50
   const pointY = (row: HistoryScalePoint) => 100 - row.score
   const percent = (score: number) => format.number(score / 100, { style: 'percent', maximumFractionDigits: 1 })
   const date = (value: Date) => format.dateTime(value, { dateStyle: 'medium' })
+  const segments: HistoryScalePoint[][] = []
+  for (const { row, index } of points) {
+    if (!rows[index - 1] || breakBefore(index)) { segments.push([]) }
+    segments[segments.length - 1].push(row)
+  }
 
   return (
     <Box role="group" aria-label={t('chart')} pt={2}>
@@ -38,7 +45,7 @@ export function HistoryScaleChart({ rows, base, end, onSelectPoint, label }: {
               strokeOpacity={0.2}
               vectorEffect="non-scaling-stroke"
             />
-            {rows.filter((_, index) => index === base || index === end).map((row) => (
+            {points.filter(({ index }) => index === base || index === end).map(({ row }) => (
               <line
                 key={row.id}
                 x1={pointX(row)}
@@ -51,15 +58,18 @@ export function HistoryScaleChart({ rows, base, end, onSelectPoint, label }: {
                 vectorEffect="non-scaling-stroke"
               />
             ))}
-            <polyline
-              points={rows.map((row) => `${pointX(row)},${pointY(row)}`).join(' ')}
-              fill="none"
-              stroke="currentColor"
-              strokeWidth={2}
-              vectorEffect="non-scaling-stroke"
-            />
+            {segments.filter((segment) => segment.length > 1).map((segment) => (
+              <polyline
+                key={segment[0].id}
+                points={segment.map((row) => `${pointX(row)},${pointY(row)}`).join(' ')}
+                fill="none"
+                stroke="currentColor"
+                strokeWidth={2}
+                vectorEffect="non-scaling-stroke"
+              />
+            ))}
           </svg>
-          {rows.map((row, index) => (
+          {points.map(({ row, index }) => (
             <Box
               key={row.id}
               asChild

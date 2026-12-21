@@ -1,7 +1,7 @@
 import type { Locale } from '@/i18n/routing'
 import type { GuideAuthorWords, GuideAxis, GuideProfile } from './guide-profile'
 import { buildGuideScenes, type GuideScene } from './guide-scenes'
-import { GUIDE_TOPICS } from './guide-topics'
+import { guideExcludedCodes } from './profile-insights'
 
 export interface GuideChapter extends GuideScene {
   basis: GuideAxis[]
@@ -9,9 +9,7 @@ export interface GuideChapter extends GuideScene {
 }
 /** Для графиков автор может включить и невысокие баллы. Скрытые и переписанные темы не попадают в эту проекцию. */
 export function guideGraphicAxes(profile: GuideProfile, hidden: readonly string[], chapters: readonly GuideChapter[]) {
-  const blocked = new Set(
-    [...hidden, ...chapters.filter((ch) => ch.authorText).map((ch) => ch.id)].flatMap((id) => GUIDE_TOPICS[id] ?? []),
-  )
+  const blocked = guideExcludedCodes([...hidden, ...chapters.filter((ch) => ch.authorText).map((ch) => ch.id)])
   return profile.axes.filter((axis) =>
     axis.scope === 'general' && !blocked.has(axis.code) && typeof axis.fact?.score === 'number'
     && (axis.fact.answered ?? 0) >= 5
@@ -46,7 +44,7 @@ export function composeGuide(
   audience: GuideAuthorWords['audience'],
   hidden: readonly string[] = [],
 ): GuideBook {
-  const excluded = new Set(hidden.flatMap((id) => GUIDE_TOPICS[id] ?? []))
+  const excluded = guideExcludedCodes(hidden)
   const axes = profile.axes.filter((axis) => !excluded.has(axis.code))
   const scenes = buildGuideScenes({ ...profile, axes }, lang, audience)
   const chapters = scenes.filter((scene) => !hidden.includes(scene.id)).sort((a, b) =>

@@ -28,13 +28,7 @@ function NavLink({ href, children, active, onClick }: {
   onClick?: (event: MouseEvent<HTMLAnchorElement>) => void
 }) {
   return (
-    <Button
-      asChild
-      variant="ghost"
-      className="hz-nav"
-      size="sm"
-      display={{ base: 'none', xl: 'inline-flex' }}
-    >
+    <Button asChild variant="ghost" className="hz-nav" size="sm">
       <Link
         href={href}
         onClick={onClick}
@@ -69,10 +63,10 @@ export function Header() {
 
   return (
     <header className="hz-header" data-horizon="night">
-      <HStack className="hz-wrap" justify="space-between" flexWrap="wrap" rowGap="2">
+      <HStack className="hz-wrap" justify="space-between">
         {/* Лого и навигация */}
         <Link className="hz-brand" href="/">{t('home')}</Link>
-        <HStack asChild gap={{ base: 1, '2xl': 3 }} display={{ base: 'none', xl: 'flex' }} flexWrap="wrap">
+        <HStack asChild gap={1} className="hz-header-desktop" flexShrink={0}>
           <nav>
             {PUBLIC_ENTRY_LINKS.map(({ href, label }) => (
               <NavLink key={href} href={href} active={isActive(href)}>{t(label)}</NavLink>
@@ -89,8 +83,8 @@ export function Header() {
           </nav>
         </HStack>
 
-        {/* Десктоп: язык + авторизация */}
-        <HStack gap={{ base: 1, '2xl': 2 }} display={{ base: 'none', xl: 'flex' }} flexWrap="wrap">
+        {/* На десктопе при нехватке места сокращается только имя в кнопке профиля. */}
+        <HStack gap={1} className="hz-header-desktop" minW="0">
           <CookieSettingsButton />
           <LanguageSwitcher />
           <HighContrastToggle />
@@ -110,8 +104,8 @@ export function Header() {
                 её принимали за переключатель темы («темы не различаются», аудит 2026-09-24).
                 Контраст теперь — подписанный переключатель в меню */
         }
-        <HStack gap={1} display={{ base: 'flex', xl: 'none' }}>
-          <ColorModeButton aria-label={t('toggleTheme')} boxSize="11" minW="11" minH="11" />
+        <HStack gap={1} className="hz-header-mobile">
+          <ColorModeButton aria-label={t('toggleTheme')} />
           <MobileDrawer contactNotices={contactNotices} />
         </HStack>
       </HStack>

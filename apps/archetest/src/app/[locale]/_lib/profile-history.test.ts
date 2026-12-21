@@ -1,7 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import { bankV4Replacements } from '../_data/bank-v4/registry'
 import { appendCumulativeAnswer, type CumulativeAnswer } from './cumulative-answers'
-import { buildProfileHistory, findRecentProfileChange, getHistoryScalePoint } from './profile-history'
+import {
+  buildProfileHistory,
+  findRecentProfileChange,
+  getHistoryComparison,
+  getHistoryScalePoint,
+} from './profile-history'
 import { BANK_SCORING_DATA, BANK_V4_SCORING_DATA_V2, computeScoresCore, type QuizOptionData } from './scoring-core'
 
 describe('buildProfileHistory', () => {
@@ -39,6 +44,11 @@ describe('buildProfileHistory', () => {
     expect(snapshots[0]).toEqual(buildProfileHistory(portions.slice(0, 1), questions, data)[0])
     expect(snapshots.map((point) => getHistoryScalePoint(point, 'AVD')?.score)).toEqual([20, 0, 0])
     expect(snapshots.map((point) => getHistoryScalePoint(point, 'DEP'))).toEqual([null, null, null])
+    const day = (date: Date) => date.toDateString()
+    expect(getHistoryComparison(snapshots, 'AVD', 1, day)).toMatchObject({ difference: -20, replacement: 'revision' })
+    expect(getHistoryComparison(snapshots, 'AVD', 2, day)).toMatchObject({ difference: 0, replacement: null })
+    expect(JSON.stringify(snapshots)).not.toContain(original.id)
+    expect(JSON.stringify(snapshots)).not.toContain('selectedOption')
     const cumulative = new Map<string, CumulativeAnswer>()
     for (const { answers } of portions) {
       for (const { questionId, selectedOption } of answers) {
@@ -75,6 +85,8 @@ describe('buildProfileHistory', () => {
       ['3', 100],
     ])
     expect(snapshots.map(({ profile }) => profile?.relevantCounts.PAR ?? 0)).toEqual([0, 1, 1, 1])
+    expect(snapshots.map(({ replacements }) => replacements?.PAR)).toEqual([undefined, undefined, 'answer', undefined])
+    expect(snapshots[2].replacements?.BAR).toBeUndefined()
   })
 })
 
@@ -94,6 +106,37 @@ describe('недавние изменения профиля', () => {
   const day = (date: Date) => date.toISOString().slice(0, 10)
   const before = snapshot('1', '2026-12-10T18:00:00Z', 40, 8)
   const after = snapshot('2', '2026-12-12T19:00:00Z', 47, 14)
+
+  it('берёт последнюю точку предыдущего дня в часовом поясе подписи и не заглядывает в будущее', () => {
+    const localDay = (date: Date) => date.toLocaleDateString('ru', { timeZone: 'Europe/Moscow' })
+    const rows = [
+      before,
+      after,
+      snapshot('3', '2026-12-12T21:10:00Z', 50, 15),
+      snapshot('4', '2026-12-13T08:00:00Z', 0, 16),
+    ]
+    expect(getHistoryComparison(rows, 'PAR', 3, localDay)).toMatchObject({ base: 1, difference: -47 })
+    expect(getHistoryComparison(rows, 'PAR', 2, day)).toMatchObject({ base: 0, difference: 10 })
+    expect(findRecentProfileChange(rows, ['PAR'], localDay)).toMatchObject({ earlier: { id: '2' }, difference: -47 })
+  })
+
+  it('различает первое покрытие, пропуск, снижение покрытия и равные отображаемые значения', () => {
+    const compare = (first: Snapshot, last: Snapshot) => getHistoryComparison([first, last], 'PAR', 1, day)
+    expect(compare(snapshot('1', '2026-12-10', 0, 4, false), after)).toMatchObject({
+      reason: 'covered',
+      difference: null,
+    })
+    expect(compare(before, { ...after, profile: null })).toMatchObject({ reason: 'missing', difference: null })
+    expect(compare(before, snapshot('2', '2026-12-12', 0, 7))).toMatchObject({
+      reason: 'incompatible',
+      difference: null,
+    })
+    expect(compare(snapshot('1', '2026-12-10', 40.06, 8), snapshot('2', '2026-12-12', 40.14, 9))).toMatchObject({
+      difference: 0,
+    })
+    expect(compare(before, snapshot('2', '2026-12-12', 55, 8))).toMatchObject({ replacement: null })
+    expect(compare(before, snapshot('2', '2026-12-10', 55, 9))).toMatchObject({ reason: 'single', difference: null })
+  })
 
   it('показывает оба балла и объёма ответов для первой пригодной шкалы', () => {
     expect(findRecentProfileChange([before, after], ['SZD', 'PAR'], day)).toEqual({
