@@ -113,7 +113,7 @@ export function TeamReport({ members, back, save, scenario }: {
   }
   return (
     <article className="team-report">
-      <div className="hz-row pair-toolbar" data-horizon="night">
+      <div className="hz-row pair-toolbar" data-horizon="auto">
         {back}
         {hasData && go('team-charts', graphs)}
       </div>
@@ -170,7 +170,7 @@ export function TeamReport({ members, back, save, scenario }: {
           />
         )}
         {contributions.length > 0 && (
-          <div className="team-actions" data-horizon="paper">
+          <div className="team-actions" data-horizon="chapter">
             <h2 className="hz-chapter">{tr('Что может сделать каждый', 'What each of you can do')}</h2>
             <p className="hz-note">
               {tr(
@@ -217,7 +217,7 @@ export function TeamReport({ members, back, save, scenario }: {
             <article
               className="team-pair"
               id="team-pair-detail"
-              data-horizon="paper"
+              data-horizon="chapter"
               tabIndex={-1}
               aria-labelledby="team-pair-title"
             >

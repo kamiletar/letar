@@ -183,7 +183,7 @@ export function QuizResults({
 
   return (
     <div id="quiz-results" className="result-page" tabIndex={-1}>
-      <div data-horizon="night">
+      <div data-horizon="auto">
         <div className="hz-wrap result-warnings">
           {showSafetyNet && <SafetyNetBlock />}
 

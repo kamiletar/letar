@@ -25,7 +25,7 @@ export function HorizonCover({
   headingLabel,
 }: HorizonCoverProps) {
   return (
-    <div className="hz-panorama" data-horizon="night" data-cover={variant}>
+    <div className="hz-panorama" data-horizon="auto" data-cover={variant}>
       <div className="hz-wrap">
         <div className="hz-kicker">{eyebrow}</div>
         <h1

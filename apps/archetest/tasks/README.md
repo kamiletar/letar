@@ -4,7 +4,7 @@
 
 ## Текущий фокус
 
-- [«Синтез» · AT-259](../docs/profile-navigation/README.md) — навигация профиля, разбор десяти черт, главная и результат порции в 0.63.0. [Сравнить четыре макета](../docs/profile-navigation/index.html#v=4). В [AT-199](AT-199-partner-preferences.md) остаётся [проверка понимания примера](../docs/profile-insights/reader-review.md).
+- [«Синтез» · AT-259](../docs/profile-navigation/README.md) — навигация профиля, разбор десяти черт, главная и результат порции в 0.63.0. В 0.63.1 добавлено [переключение тем «Горизонта» · AT-260](../docs/horizon/README.md#светлая-тёмная-и-автоматическая-тема). [Сравнить четыре макета](../docs/profile-navigation/index.html#v=4). В [AT-199](AT-199-partner-preferences.md) остаётся [проверка понимания примера](../docs/profile-insights/reader-review.md).
 - Для следующего исследования [инструкции и карточек](../docs/guide-and-cards.md) см. AT-136 и AT-155. В 0.61.0 готовы [разделы радара](done/2026-12/AT-233-radar-section-switcher.md), прогноз порций и [проверка подбора](../docs/coverage-pilot.md).
 - Для проверки редакционных порогов команд нужна [AT-231](AT-231-team-pattern-pilot.md). [Интеграции](AT-228-team-integrations.md) и [консультант](AT-229-team-adviser.md) остаются идеями без доступа работодателя к профилям.
 - Карта сайта отправлена в обе поисковые системы. На 28.12.2026 намечена [проверка индексации](../docs/seo-audit-2026-12-21.md). Проверки с участниками и предложения о новых функциях см. в [плане](AT-179-product-roadmap.md).

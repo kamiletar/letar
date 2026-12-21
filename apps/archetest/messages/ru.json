@@ -147,7 +147,8 @@
     "themeLight": "Светлая",
     "themeSystem": "Авто",
     "themeDark": "Тёмная",
-    "toggleTheme": "Переключить тему",
+    "switchToLight": "Включить светлую тему",
+    "switchToDark": "Включить тёмную тему",
     "highContrast": "Высокий контраст",
     "cookieSettings": "Настройки cookie"
   },

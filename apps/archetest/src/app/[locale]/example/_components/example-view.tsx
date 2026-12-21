@@ -65,7 +65,7 @@ export function ExampleView() {
           relevantCounts: counts,
         }}
       />
-      <div data-horizon="paper">
+      <div data-horizon="chapter">
         <div className="hz-wrap result-example">
           <TraitPair first="OBC" second="PAR" />
           <Link className="hz-button" href="/test" prefetch={false}>{t('test')}</Link>

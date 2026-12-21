@@ -155,7 +155,7 @@ describe('QuizResults: строки интерфейса из messages', () => {
     })
     openSection('situations')
     openSection('result-story')
-    const practice = container.querySelector('[data-horizon="paper"] #result-practice')!
+    const practice = container.querySelector('[data-horizon="chapter"] #result-practice')!
     expect(practice).toBeVisible()
     const text = practice.textContent
     fireEvent.change(screen.getByRole('combobox', { name: ruMessages.quiz.portionSummary.choose }), {
@@ -229,7 +229,7 @@ describe('QuizResults: строки интерфейса из messages', () => {
     expect(link).toHaveAttribute('href', '#work-with-me')
     fireEvent.click(link)
     const chapter = screen.getByRole('region', { name: title })
-    expect(chapter).toHaveAttribute('data-horizon', 'paper')
+    expect(chapter).toHaveAttribute('data-horizon', 'chapter')
     expect(chapter).toHaveAttribute('data-print-hide')
     expect(within(chapter).getByRole('heading', { name: title })).toHaveAttribute('tabindex', '-1')
     expect(within(chapter).getByText(/INA.*86%/)).toBeVisible()

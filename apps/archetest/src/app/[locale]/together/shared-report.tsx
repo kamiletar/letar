@@ -136,7 +136,7 @@ export function SharedReport(
   return (
     <article className="pair-report">
       {(navigation || hasChart) && (
-        <div className="hz-row pair-toolbar" data-horizon="night">
+        <div className="hz-row pair-toolbar" data-horizon="auto">
           {navigation}
           {hasChart && go('charts', tr('Радар и триады', 'Radar and triads'))}
         </div>
@@ -341,7 +341,7 @@ export function SharedReport(
       </div>
       {kind === 'work' && <LeadReport {...profiles} onCharts={hasChart ? () => goTo('charts') : undefined} />}
       {active && defaultAdvice && (
-        <section id="words" className="pair-practice pair-stack" data-horizon="paper" tabIndex={-1}>
+        <section id="words" className="pair-practice pair-stack" data-horizon="chapter" tabIndex={-1}>
           <p className="hz-kicker">{tr('Глава II / Практика', 'Chapter II / Practice')}</p>
           <h2 className="hz-chapter">{tr('Шаг навстречу', 'Meeting halfway')}</h2>
           <Duo {...duo} first={active.mine} second={active.theirs} copy />

@@ -203,7 +203,7 @@ function TraitReading({ code, leaders, userId, evidence, score }: ChapterProps &
               id={id + i}
               className="synthesis-trait-body"
               hidden={!open}
-              data-horizon={practice ? 'paper' : undefined}
+              data-horizon={practice ? 'chapter' : undefined}
             >
               {open && (
                 <>

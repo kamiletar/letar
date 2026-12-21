@@ -175,7 +175,7 @@ export function HomeEntry({ data, children, situations, progressSummary, owner }
       <HorizonCover variant="solo" compactTitle eyebrow={t('time')} title={title} intro={t('lead')}>
         {actionLink('hz-button')}
       </HorizonCover>
-      <div data-horizon="night">
+      <div data-horizon="auto">
         <div className="hz-wrap">
           <div className={homeStyles.guestIntro}>
             <p className="hz-note">{t('guest')}</p>
@@ -200,7 +200,7 @@ export function HomeEntry({ data, children, situations, progressSummary, owner }
           <div className={styles.conditions}>{conditions}</div>
         </div>
       </div>
-      <div data-horizon="paper">
+      <div data-horizon="chapter">
         <div className={`hz-wrap ${styles.chapter}`}>{children}</div>
       </div>
     </>

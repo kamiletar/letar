@@ -1,15 +1,17 @@
 .synthesis { min-width: 0; padding-bottom: calc(4rem + env(safe-area-inset-bottom)); overflow-wrap: anywhere; }
 .synthesis [hidden] { display: none !important; }
 .result-page:has(.synthesis) > .result-actions { padding-bottom: calc(5rem + env(safe-area-inset-bottom) + var(--letar-cookie-banner-height, 0px)); }
-.synthesis:has(> [data-horizon="night"]:not([hidden])) { padding-bottom: 0; }
-.synthesis > [data-reading-panel][data-horizon="night"] { min-height: calc(100svh - 4rem); padding-bottom: calc(4rem + env(safe-area-inset-bottom)); }
+.synthesis:has(> [data-horizon="auto"]:not([hidden])) { padding-bottom: 0; }
+.synthesis > [data-reading-panel][data-horizon="auto"] { min-height: calc(100svh - 4rem); padding-bottom: calc(4rem + env(safe-area-inset-bottom)); }
 .synthesis [tabindex="-1"] { scroll-margin-block-start: 6rem; }
 .synthesis-cover {
   padding-block: clamp(48px, 8vw, 108px) 16px;
   background:
     linear-gradient(0deg, var(--hz-page), transparent 74%),
-    linear-gradient(90deg, var(--hz-page) 5%, transparent 86%),
+    linear-gradient(90deg, var(--hz-page) 5%, color-mix(in srgb, var(--hz-page) 86%, transparent) 42%, transparent 84%),
     url('/horizon/solo.webp') 98% 37% / cover;
+  background-color: var(--hz-art-base);
+  background-blend-mode: normal, normal, var(--hz-art-blend);
 }
 .synthesis-cover .hz-kicker { max-width: 60%; margin-bottom: var(--hz-s2); }
 .synthesis-cover .hz-chapter { font-size: clamp(2.25rem, 5vw, 4.75rem); }

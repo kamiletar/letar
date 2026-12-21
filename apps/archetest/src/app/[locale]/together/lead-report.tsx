@@ -118,7 +118,7 @@ export function LeadReport({ mine, other, name, host, onCharts }: {
                 'This scenario uses only shared scales with enough answers from both people. Try the suggestion on a specific task.',
               )}
             </p>
-            <div className="lead-practice pair-stack" data-horizon="paper">
+            <div className="lead-practice pair-stack" data-horizon="chapter">
               <div className="lead-voices">
                 <Voice
                   role="manager"

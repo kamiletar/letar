@@ -147,7 +147,8 @@
     "themeLight": "Light",
     "themeSystem": "Auto",
     "themeDark": "Dark",
-    "toggleTheme": "Toggle theme",
+    "switchToLight": "Switch to light theme",
+    "switchToDark": "Switch to dark theme",
     "highContrast": "High contrast",
     "cookieSettings": "Cookie settings"
   },

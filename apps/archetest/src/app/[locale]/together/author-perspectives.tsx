@@ -160,7 +160,7 @@ export function AuthorPerspectives({ shared, host, name, kind, busy, onAgree }: 
           {scene.event} {scene.reading} {scene.response} <strong>{scene.step}</strong>
         </p>
       </div>
-      <section id="words" data-horizon="paper" className="hz-panel pair-stack" tabIndex={-1}>
+      <section id="words" data-horizon="chapter" className="hz-panel pair-stack" tabIndex={-1}>
         <h3 className="hz-title">{tr('Что можно сказать', 'What you could say')}</h3>
         <p className="hz-note">
           {tr(

@@ -34,7 +34,7 @@ it.each(['ru', 'en'] as const)('%s: показывает три раскрыти
   expect(container.querySelector('[data-report-charts] select')?.querySelectorAll('option')).toHaveLength(27)
   expect(screen.getByRole('link', { name: locale === 'ru' ? 'К графикам' : 'View charts' }))
     .toHaveAttribute('href', '#quiz-result-radar')
-  expect(container.querySelector('[data-horizon="paper"] #result-practice')).toBeVisible()
+  expect(container.querySelector('[data-horizon="chapter"] #result-practice')).toBeVisible()
   const choose = screen.getByRole('combobox', { name: copy.quiz.portionSummary.choose })
   expect(choose).toHaveValue('OBC')
   fireEvent.change(choose, { target: { value: 'PAR' } })

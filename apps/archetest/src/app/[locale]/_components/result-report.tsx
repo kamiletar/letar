@@ -122,7 +122,7 @@ export function ResultReport(
   return createPortal(
     <article
       id={id}
-      data-horizon="paper"
+      data-horizon="chapter"
       data-result-report=""
       data-report-format="full"
       className="result-report"
@@ -252,7 +252,7 @@ function BriefReport({ id, source, metadataLine, input }: {
   return (
     <article
       id={id}
-      data-horizon="paper"
+      data-horizon="chapter"
       data-result-report=""
       data-report-format="brief"
       className="result-report"

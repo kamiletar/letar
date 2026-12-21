@@ -20,9 +20,11 @@
   inset: 0;
   z-index: -1;
   background:
-    linear-gradient(90deg, color-mix(in srgb, var(--hz-page) 82%, transparent), color-mix(in srgb, var(--hz-page) 52%, transparent) 36%, transparent 60%),
+    linear-gradient(90deg, color-mix(in srgb, var(--hz-page) 98%, transparent), color-mix(in srgb, var(--hz-page) 90%, transparent) 38%, transparent 68%),
     linear-gradient(var(--hz-page), transparent 11% 81%, var(--hz-page)),
     var(--hz-art) 64% center / cover no-repeat;
+  background-color: var(--hz-art-base);
+  background-blend-mode: normal, normal, var(--hz-art-blend);
 }
 .hz-panorama > .hz-wrap { min-width: 0; overflow-wrap: anywhere; }
 .hz-panorama .hz-kicker { max-width: 50%; }
@@ -51,6 +53,8 @@
     background:
       linear-gradient(var(--hz-page), transparent 12% 73%, var(--hz-page)),
       var(--hz-art) 96% center / cover no-repeat;
+    background-color: var(--hz-art-base);
+    background-blend-mode: normal, var(--hz-art-blend);
   }
   .hz-panorama .hz-kicker, .hz-panorama .hz-cover, .hz-panorama .hz-row, .hz-panorama .hz-lead { max-width: 100%; }
   .hz-panorama .hz-kicker { justify-content: center; }

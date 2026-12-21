@@ -65,7 +65,7 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
 
 export const viewport: Viewport = {
   // Цвет адресной строки берём из палитры «Горизонт» по системной теме.
-  // Ручной выбор темы в приложении сюда не доезжает: `<meta>` читается до гидратации.
+  // После гидратации ThemeToggle учитывает и ручной выбор.
   themeColor: [
     { media: '(prefers-color-scheme: light)', color: horizonInk.paper },
     { media: '(prefers-color-scheme: dark)', color: horizonInk.sky },

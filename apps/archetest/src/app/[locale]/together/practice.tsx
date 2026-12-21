@@ -58,7 +58,7 @@ export function Practice({ room, index, busy, move }: Interaction & { index: num
       id="practice"
       scrollMarginTop="24"
       align="stretch"
-      data-horizon="paper"
+      data-horizon="chapter"
       className="hz-panel"
       gap="4"
     >

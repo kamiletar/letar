@@ -96,11 +96,13 @@ for (const panel of list('.palette')) {
     + contrast('action', 'on-action')
 }
 
-byId('theme').onclick = (event) => {
-  const night = byId('controls').dataset.horizon !== 'night'
-  byId('controls').dataset.horizon = night ? 'night' : 'paper'
-  event.currentTarget.setAttribute('aria-pressed', String(night))
+const darkScreen = matchMedia('(prefers-color-scheme: dark)')
+function applyTheme() {
+  const mode = byId('theme').querySelector(':checked').value
+  byId('controls').dataset.horizon = mode === 'auto' ? (darkScreen.matches ? 'night' : 'paper') : mode
 }
+byId('theme').onchange = applyTheme
+darkScreen.addEventListener('change', applyTheme)
 const form = byId('sample')
 form.onsubmit = (event) => {
   event.preventDefault()

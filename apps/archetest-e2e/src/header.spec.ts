@@ -1,10 +1,10 @@
 /// <reference lib="dom" />
 
 import { expect, type Locator, test } from '@playwright/test'
-import { isLocalReportUrl } from './report-fixture'
+import { isLocalReportUrl, stageGuestReport } from './report-fixture'
 
 async function expectSingleRow(header: Locator, width: number) {
-  const controls = header.getByRole('link').or(header.getByRole('button'))
+  const controls = header.getByRole('link').or(header.getByRole('button')).or(header.getByRole('radio'))
   const boxes = await controls.evaluateAll((elements) =>
     elements.map((element) => {
       const { left, right, top, height } = element.getBoundingClientRect()
@@ -49,7 +49,8 @@ for (const locale of ['ru', 'en'] as const) {
       await test.step(`${width} px`, async () => {
         await page.setViewportSize({ width, height: 900 })
         await expect(header.getByRole('link')).toHaveCount(6)
-        await expect(header.getByRole('button')).toHaveCount(6)
+        await expect(header.getByRole('button')).toHaveCount(5)
+        await expect(header.getByRole('radio')).toHaveCount(3)
         await expect(profile).toBeVisible()
         await expectSingleRow(header, width)
       })
@@ -78,5 +79,52 @@ for (const locale of ['ru', 'en'] as const) {
       await expect(menu).toBeVisible()
       await expectSingleRow(header, width)
     }
+  })
+
+  test(`AT-260 ${locale}: ручная и системная тема на обложке, в меню и в Синтезе`, async ({ page, baseURL }) => {
+    test.skip(!isLocalReportUrl(baseURL), 'Синтетический результат только на локальном сервере')
+    test.setTimeout(65000)
+    const ru = locale === 'ru'
+    const prefix = ru ? '' : '/en'
+    const paper = 'rgb(250, 245, 235)'
+    const sky = 'rgb(10, 18, 36)'
+    await page.emulateMedia({ colorScheme: 'light', reducedMotion: 'reduce' })
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await page.goto(prefix + '/')
+    const header = page.getByRole('banner')
+    const cover = page.locator('.hz-panorama')
+    const auto = header.getByRole('radio', { name: ru ? 'Авто' : 'Auto' })
+    await expect(cover).toHaveCSS('background-color', paper)
+    await expect(auto).toBeChecked()
+    await page.emulateMedia({ colorScheme: 'dark' })
+    await expect(cover).toHaveCSS('background-color', sky)
+    await auto.focus()
+    await page.keyboard.press('ArrowLeft')
+    await expect(cover).toHaveCSS('background-color', paper)
+    await page.reload()
+    await expect(header).toHaveCSS('background-color', paper)
+    await page.setViewportSize({ width: 320, height: 740 })
+    const toggle = header.getByRole('button', { name: ru ? 'Включить тёмную тему' : 'Switch to dark theme' })
+    await toggle.click()
+    await expect(cover).toHaveCSS('background-color', sky)
+    await page.emulateMedia({ colorScheme: 'light' })
+    await expect(header).toHaveCSS('background-color', sky)
+    await header.getByRole('button', { name: ru ? 'Меню' : 'Menu' }).click()
+    const drawer = page.getByRole('dialog')
+    await drawer.getByRole('radio', { name: ru ? 'Авто' : 'Auto' }).check()
+    await page.keyboard.press('Escape')
+    await expect(header).toHaveCSS('background-color', paper)
+    await stageGuestReport(page, locale)
+    await page.goto(prefix + '/test#quiz-results')
+    const nav = page.locator('.synthesis-nav')
+    await expect(nav).toBeVisible({ timeout: 15000 })
+    const current = page.locator('.synthesis > [data-reading-panel]:visible')
+    await expect(current).toHaveCSS('background-color', paper)
+    await expect(nav).toHaveCSS('background-color', 'rgb(241, 234, 223)')
+    await page.emulateMedia({ colorScheme: 'dark' })
+    await expect(current).toHaveCSS('background-color', sky)
+    await expect(nav).toHaveCSS('background-color', 'rgb(21, 34, 59)')
+    await expect(nav.locator('a[aria-current="page"]')).toHaveCount(1)
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320)
   })
 }

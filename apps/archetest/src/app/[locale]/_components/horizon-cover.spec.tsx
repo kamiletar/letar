@@ -23,7 +23,7 @@ it.each(['solo', 'pair'] as const)('Обложка %s оставляет вид�
   )
   const heading = screen.getByRole('heading', { level: 1, name: 'Профиль Анны' })
   expect(heading).toHaveAttribute('id', 'report-summary')
-  expect(heading.closest('[data-horizon]')).toHaveAttribute('data-horizon', 'night')
+  expect(heading.closest('[data-horizon]')).toHaveAttribute('data-horizon', 'auto')
   expect(heading.closest('[data-cover]')).toHaveAttribute('data-cover', variant)
   ref.current?.focus()
   expect(heading).toHaveFocus()

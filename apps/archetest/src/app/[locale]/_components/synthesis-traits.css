@@ -35,7 +35,7 @@
 }
 .synthesis-trait-heading[aria-expanded="true"] { color: var(--hz-action); }
 .synthesis-trait-body { padding-block: var(--hz-s4); border-bottom: 1px solid var(--hz-rule); }
-.synthesis-trait-body[data-horizon="paper"] { padding: var(--hz-s4); border-radius: var(--hz-radius); }
+.synthesis-trait-body[data-horizon="chapter"] { padding: var(--hz-s4); border-radius: var(--hz-radius); }
 @media (hover: hover) {
   .synthesis-trait:hover, .synthesis-trait-heading:hover { color: var(--hz-action); }
 }

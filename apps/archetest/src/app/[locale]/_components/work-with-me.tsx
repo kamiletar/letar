@@ -29,7 +29,7 @@ export function WorkWithMe(
     : (fromSession ? 'Based on your answers in this batch.' : 'Based on your cumulative answers.')
 
   return (
-    <section className="result-paper" data-horizon="paper" aria-labelledby={anchor} data-print-hide="">
+    <section className="result-paper" data-horizon="chapter" aria-labelledby={anchor} data-print-hide="">
       <div className="hz-wrap">
         <h2 id={anchor} className="hz-chapter" tabIndex={-1}>{titles[locale]}</h2>
         <p className="hz-copy">

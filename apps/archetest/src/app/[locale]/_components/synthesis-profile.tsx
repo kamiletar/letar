@@ -169,7 +169,7 @@ export function SynthesisProfile({ children, work, together, changes, cover, ...
   const target = first ? 'scene-' + first.id : leader ? 'trait-' + leader.code : 'quiz-result-radar'
   return (
     <div className="synthesis" ref={nav.root} onClick={nav.click}>
-      <div hidden={!portrait} data-reading-panel="" data-horizon="night">
+      <div hidden={!portrait} data-reading-panel="" data-horizon="auto">
         {cover ?? (
           <div className="synthesis-cover" data-cover="solo">
             <div className="hz-wrap">
@@ -243,7 +243,7 @@ export function SynthesisProfile({ children, work, together, changes, cover, ...
             {code && (
               <div
                 hidden={tab !== 'portrait'}
-                data-horizon="night"
+                data-horizon="auto"
                 data-reading-panel=""
                 tabIndex={-1}
                 id={'trait-' + code}
@@ -262,7 +262,7 @@ export function SynthesisProfile({ children, work, together, changes, cover, ...
                 </div>
               </div>
             )}
-            <div data-horizon="night" hidden={tab !== 'situations'} data-reading-panel="" tabIndex={-1}>
+            <div data-horizon="auto" hidden={tab !== 'situations'} data-reading-panel="" tabIndex={-1}>
               <div
                 className="hz-wrap synthesis-narrow"
                 hidden={!!scene || story || id === 'work-with-me'}
@@ -309,7 +309,7 @@ export function SynthesisProfile({ children, work, together, changes, cover, ...
                 {work}
               </div>
             </div>
-            <div data-horizon="night" hidden={tab !== 'charts'} id="charts" tabIndex={-1} data-reading-panel="">
+            <div data-horizon="auto" hidden={tab !== 'charts'} id="charts" tabIndex={-1} data-reading-panel="">
               <div className="hz-wrap synthesis-narrow">{parts.map}</div>
             </div>
             <div hidden={tab !== 'guide'} data-reading-panel="" tabIndex={-1}>
@@ -340,7 +340,7 @@ export function SynthesisProfile({ children, work, together, changes, cover, ...
       </div>
       <nav
         className="synthesis-nav"
-        data-horizon="night"
+        data-horizon="auto"
         data-print-hide=""
         aria-label={ru ? 'Разделы профиля' : 'Profile sections'}
       >

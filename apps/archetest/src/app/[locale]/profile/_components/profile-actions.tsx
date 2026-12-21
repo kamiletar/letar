@@ -15,7 +15,7 @@ export function CurrentPractice(
   const heading = useRef<HTMLHeadingElement>(null)
   const t = useTranslations('profilePage')
   return (
-    <div data-horizon={hasProfile ? 'night' : 'auto'}>
+    <div data-horizon="auto">
       <div className={hasProfile ? 'synthesis-cover' : 'result-actions'} data-cover="solo">
         <div className="hz-wrap">
           {hasProfile && name && <p className="hz-kicker">{name}</p>}

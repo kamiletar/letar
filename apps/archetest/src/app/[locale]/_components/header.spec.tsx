@@ -21,7 +21,6 @@ vi.mock('@/i18n/navigation', () => ({
   getPathname: ({ href, locale }: { href: string; locale: string }) => (locale === 'en' ? '/en' : '') + href,
   usePathname: () => '/example',
 }))
-vi.mock('@letar/chakra-provider', () => ({ ColorModeButton: () => null }))
 vi.mock('./cookie-settings-button', () => ({ CookieSettingsButton: () => null }))
 vi.mock('./high-contrast-toggle', () => ({ HighContrastToggle: () => null }))
 vi.mock('./language-switcher', () => ({ LanguageSwitcher: () => null }))

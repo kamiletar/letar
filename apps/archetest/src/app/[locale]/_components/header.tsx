@@ -1,7 +1,6 @@
 'use client'
 
 import { Button, HStack, VisuallyHidden } from '@chakra-ui/react'
-import { ColorModeButton } from '@letar/chakra-provider'
 import { UserMenu } from '@letar/ui'
 import { useTranslations } from 'next-intl'
 import { useEffect } from 'react'
@@ -18,6 +17,7 @@ import { CookieSettingsButton } from './cookie-settings-button'
 import { HighContrastToggle } from './high-contrast-toggle'
 import { LanguageSwitcher } from './language-switcher'
 import { MobileDrawer } from './mobile-drawer'
+import { ThemeOptions, ThemeToggle } from './theme-options'
 import { useContactNotices } from './use-contact-notices'
 
 /** Пункт навигации десктопа с подсветкой текущего раздела */
@@ -59,7 +59,7 @@ export function Header() {
   const isActive = (href: string) => pathname === href || pathname.startsWith(`${href}/`)
 
   return (
-    <header className="hz-header" data-horizon="night">
+    <header className="hz-header" data-horizon="auto">
       <HStack className="hz-wrap" justify="space-between">
         {/* Лого и навигация */}
         <Link className="hz-brand" href="/">{t('home')}</Link>
@@ -76,7 +76,7 @@ export function Header() {
           <CookieSettingsButton />
           <LanguageSwitcher />
           <HighContrastToggle />
-          <ColorModeButton aria-label={t('toggleTheme')} title={t('toggleTheme')} />
+          <ThemeOptions compact />
           <UserMenu
             session={session?.user ?? null}
             onSignIn={() => signInWithLetarAuth()}
@@ -99,7 +99,7 @@ export function Header() {
                 Контраст теперь — подписанный переключатель в меню */
         }
         <HStack gap={1} className="hz-header-mobile">
-          <ColorModeButton aria-label={t('toggleTheme')} />
+          <ThemeToggle />
           <MobileDrawer contactNotices={contactNotices} />
         </HStack>
       </HStack>

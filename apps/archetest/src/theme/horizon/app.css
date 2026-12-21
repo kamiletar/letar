@@ -2,7 +2,7 @@
 @import './panorama.css';
 
 /* Chakra объявляет переменные на :root. Обновляем их там, где меняется поверхность,
-   чтобы вложенная светлая глава и ночная обложка работали при обеих темах. */
+   чтобы глава и обложка следовали выбранной теме. */
 [data-horizon] {
   --chakra-fonts-body: var(--hz-body);
   --chakra-fonts-heading: var(--hz-book);
@@ -95,7 +95,8 @@ body:has(.hz-panorama) { overflow-x: clip; }
   content: '';
   width: 1.25em;
   height: 1.25em;
-  background: url('./identity/mark-night.svg') center / contain no-repeat;
+  background: var(--hz-action);
+  mask: url('./identity/mark-night.svg') center / contain no-repeat;
 }
 .hz-header .hz-nav {
   font-size: 0.875rem;

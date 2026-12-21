@@ -27,8 +27,10 @@
   --hz-ease: ease-out;
 }
 
-:where([data-horizon="night"], [data-horizon="auto"]) {
+:where([data-horizon="night"], [data-horizon="auto"], [data-horizon="chapter"]) {
   color-scheme: dark;
+  --hz-art-base: transparent;
+  --hz-art-blend: normal;
   --hz-page: #0a1224;
   --hz-panel: #15223b;
   --hz-ink: #fff7e9;
@@ -44,8 +46,10 @@
   --hz-error: #ffa7a8;
 }
 
-:where([data-horizon="paper"], .light [data-horizon="auto"]) {
-  color-scheme: light;
+:where([data-horizon="paper"], html.light :is([data-horizon="auto"], [data-horizon="chapter"])) {
+  color-scheme: only light;
+  --hz-art-base: color-mix(in srgb, var(--hz-page) 24%, black);
+  --hz-art-blend: screen;
   --hz-page: #faf5eb;
   --hz-panel: #f1eadf;
   --hz-ink: #211932;

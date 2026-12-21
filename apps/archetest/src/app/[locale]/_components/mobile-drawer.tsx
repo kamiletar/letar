@@ -20,7 +20,6 @@ import {
   Text,
   VStack,
 } from '@chakra-ui/react'
-import { ColorModeSelect } from '@letar/chakra-provider'
 import { createConsentConfig, MobileAuthSection, Pressable } from '@letar/ui'
 import { useTranslations } from 'next-intl'
 import { type ComponentType, type MouseEvent, type ReactNode, useState } from 'react'
@@ -34,6 +33,7 @@ import { signInWithLetarAuth, useSession } from '@/lib/auth-client'
 
 import { PUBLIC_ENTRY_LINKS, usePersonalEntryLinks } from '../_lib/entry-links'
 import { LanguageSwitcher } from './language-switcher'
+import { ThemeOptions } from './theme-options'
 
 /** Событие, которое открывает настройки cookie-баннера (в мобильной шапке отдельной кнопки нет) */
 const COOKIE_SETTINGS_EVENT = createConsentConfig('archetest').openSettingsEvent
@@ -184,11 +184,7 @@ export function MobileDrawer({ contactNotices = 0 }: { contactNotices?: number }
                   <Text fontSize="sm" color="fg.muted" mb={2}>
                     {t('theme')}
                   </Text>
-                  <ColorModeSelect
-                    fullWidth
-                    aria-label={t('theme')}
-                    labels={{ light: t('themeLight'), system: t('themeSystem'), dark: t('themeDark') }}
-                  />
+                  <ThemeOptions />
                 </Box>
                 <SettingRow label={t('language')}>
                   <LanguageSwitcher />

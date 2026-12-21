@@ -16,7 +16,6 @@ vi.mock('@/app/_actions/auth.actions', () => ({ logoutAction: vi.fn() }))
 vi.mock('@/app/_hooks/use-psychologist', () => ({ useIsPsychologist: () => ({ isPsychologist: state.specialist }) }))
 vi.mock('@/app/_hooks/use-high-contrast', () => ({ useHighContrast: () => ({ enabled: false, toggle: vi.fn() }) }))
 vi.mock('./language-switcher', () => ({ LanguageSwitcher: () => null }))
-vi.mock('@letar/chakra-provider', () => ({ ColorModeSelect: () => null }))
 vi.mock('@/i18n/navigation', () => ({
   Link: ({ href, prefetch, onClick, ...props }: ComponentProps<'a'> & { prefetch?: boolean }) => (
     <a

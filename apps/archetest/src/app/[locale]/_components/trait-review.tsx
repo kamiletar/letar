@@ -219,7 +219,7 @@ export function TraitReview(
     </div>
   )
   const practice = current && (
-    <section className="result-paper" data-horizon="paper">
+    <section className="result-paper" data-horizon="chapter">
       <div className="hz-wrap" id="result-practice" tabIndex={-1}>
         <p className="hz-kicker">{ru ? 'Глава II' : 'Chapter II'} &nbsp; / &nbsp; {ru ? 'Практика' : 'Practice'}</p>
         <h2 className="hz-chapter">{t('practice')}</h2>
@@ -244,7 +244,7 @@ export function TraitReview(
   if (layout) { return layout({ story, practice, guide, map, active: axis ?? current?.code, onAxis: chooseStoryAxis }) }
   return (
     <>
-      <section data-horizon="night" id="result-story" className="result-story" tabIndex={-1}>
+      <section data-horizon="auto" id="result-story" className="result-story" tabIndex={-1}>
         <div className="hz-wrap">
           <div className="hz-divider" aria-hidden>✧</div>
           <div className="hz-spread">{story}{map}</div>
