@@ -16,8 +16,8 @@ const workspaceRoot = findWorkspaceRoot()
 const declarations = collectServerDeclarations(workspaceRoot, listApps(workspaceRoot))
 
 describe('сверка production-сервера между командным файлом и каноном', () => {
-  it('монорепо вообще просканировался (защита от молчаливо зелёного теста)', () => {
-    expect(declarations.length).toBeGreaterThan(10)
+  it('сканирует серверные декларации публичных приложений и без приватных подмодулей', () => {
+    expect(declarations.map(({ app }) => app)).toEqual(expect.arrayContaining(['auth-hub', 'form-docs']))
   })
 
   it('`**Сервер:**` в .claude/skills/<app>/SKILL.md совпадает с SERVER_APPS', () => {

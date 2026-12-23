@@ -108,6 +108,11 @@ jobs:
       # Разовая ручная чистка lockfile (949b81c6) не держится: первый же локальный
       # `bun install` возвращает записи обратно — так и случилось в f8545c54.
       # Вместо frozen — шаг ниже: scripts/check-lock-subset.mjs разрешает установке только удалять записи lock.
+      - name: Install ripgrep
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes --no-install-recommends ripgrep
+
       - name: Install dependencies
         id: install
         run: bun install
