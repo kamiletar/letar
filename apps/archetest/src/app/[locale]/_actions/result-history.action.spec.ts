@@ -46,7 +46,7 @@ it('не читает данные после смены пользовател�
   expect(mocks.sessions).not.toHaveBeenCalled()
 })
 
-it('сопоставляет соседние порции в один день по id, отдаёт только сводку', async () => {
+it('сопоставляет соседние порции по id и не повторяет уже доступный предварительный инсайт', async () => {
   const result = await getQuizChangesAction(input)
   expect(mocks.sessions).toHaveBeenCalledWith(
     expect.objectContaining({ where: { userId: 'owner', completedAt: { not: null } } }),
@@ -54,12 +54,23 @@ it('сопоставляет соседние порции в один день 
   expect(result).toMatchObject({
     kind: 'compared',
     growth: { code: 'ALX', before: 13, after: 17 },
-    insight: { id: 'pause' },
+    insight: null,
     chapter: null,
   })
   expect(result).not.toHaveProperty('snapshots')
   expect(result).not.toHaveProperty('answers')
   expect(result).not.toHaveProperty('portions')
+})
+
+it('возвращает инсайт, когда сочетание шкал впервые появляется после новой порции', async () => {
+  const previous = snapshot(0, 13)
+  previous.profile.normalized.ALX = 40
+  mocks.snapshots.mockReturnValue([previous, snapshot(1, 17)])
+
+  expect(await getQuizChangesAction(input)).toMatchObject({
+    kind: 'compared',
+    insight: { id: 'pause', tentative: false },
+  })
 })
 
 it('не обещает новую главу или балл при одном лишь росте числа ответов', async () => {
