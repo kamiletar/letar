@@ -100,6 +100,8 @@ export async function checkUpgrade({ workspace, archive, artifacts, dist, env, d
   const rootPackage = json('package.json')
   rootPackage.devDependencies[plugin] = `file:.letar/packages/letar-nx-${baseline}.tgz`
   rootPackage.config = { customTool: 'keep this setting' }
+  rootPackage.packageManager = 'bun@1.4.4'
+  rootPackage.engines.bun = '1.4.4 || 1.4.5'
   save('package.json', rootPackage)
   const appPackagePath = 'apps/game-library/package.json'
   const appPackage = json(appPackagePath)
@@ -156,6 +158,7 @@ export async function checkUpgrade({ workspace, archive, artifacts, dist, env, d
         'refresh-project-skill-guidance',
         'update-forms-pin',
         'install-development-skills',
+        'update-bun-runtime',
       ],
     )
     await run(['install', '--registry', registry + '/'])
@@ -166,6 +169,12 @@ export async function checkUpgrade({ workspace, archive, artifacts, dist, env, d
     nxReject([...finalize, '--checks-passed'], /Выполни миграции Nx/)
     nx(...runMigrations)
     assert.deepEqual(json(appPackagePath), appPackage)
+    assert.deepEqual(json('package.json'), {
+      ...rootPackage,
+      packageManager: 'bun@1.5.0',
+      engines: { ...rootPackage.engines, bun: '1.4.4 || 1.4.5 || 1.5.0' },
+      devDependencies: { ...rootPackage.devDependencies, [plugin]: targetVersion },
+    })
     await run(['install', '--registry', registry + '/'])
     await run(['install', '--frozen-lockfile', '--registry', registry + '/'])
     const requireApp = createRequire(join(workspace, appPackagePath))
