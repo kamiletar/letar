@@ -1,7 +1,27 @@
 import Link from 'next/link'
 
 import { planningPath } from '../_codex-planning'
+import { baseSkills, installOptionalSkill, optionalSkills, starterVersion } from '../_content'
 import { CodeBlock } from './code-block'
+
+function SkillList({ groups }: { groups: typeof baseSkills }) {
+  return (
+    <ul>
+      {groups.map(({ label, names }) => (
+        <li key={label}>
+          {label}
+          {' — '}
+          {names.map((name, index) => (
+            <span key={name}>
+              {index > 0 && ', '}
+              <code>{name}</code>
+            </span>
+          ))}
+        </li>
+      ))}
+    </ul>
+  )
+}
 
 export function AgentsGuide() {
   return (
@@ -18,6 +38,20 @@ export function AgentsGuide() {
         для проверки diff, подведения итогов и фиксации Git SHA. При настроенном учёте времени навык остановит таймер
         текущей сессии.
       </p>
+      <h2 id="base-skills">Базовые навыки</h2>
+      <p>
+        Starter {starterVersion} добавляет эти навыки при создании workspace и при обновлении с поддерживаемой версии.
+      </p>
+      <SkillList groups={baseSkills} />
+      <h2 id="optional-skills">Подключаемые навыки</h2>
+      <p>Выберите навык по задаче. Например, команда добавит инструкции по тестам Playwright для обоих агентов.</p>
+      <CodeBlock label="Подключение из корня workspace" code={installOptionalSkill} />
+      <p>
+        Подставьте нужное имя после{' '}
+        <code>--skill=</code>. Команда сохраняет локальные файлы. Зависимости приложения, например Playwright,
+        устанавливаются отдельно.
+      </p>
+      <SkillList groups={optionalSkills} />
       <h2>Создайте приложение и общую библиотеку</h2>
       <p>
         Из корня монорепозитория используйте навыки <code>new-app</code> и <code>new-lib</code>{' '}

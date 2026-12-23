@@ -321,6 +321,12 @@ function Updates() {
         <code>.letar/starter.json</code> и сравните изменения в Git. Навык <code>update-starter</code>{' '}
         появится в Codex и Claude Code.
       </p>
+      <p>
+        Посмотрите{' '}
+        <Link href="/docs/agents#base-skills">базовые навыки</Link>, которые добавит обновление. На той же странице есть
+        {' '}
+        <Link href="/docs/agents#optional-skills">дополнительные навыки и команда подключения</Link>.
+      </p>
       <h2>Подключите вход к существующему приложению</h2>
       <p>Подставьте имя своего Next.js-проекта. Сначала просмотрите список изменений.</p>
       <CodeBlock

@@ -5,16 +5,19 @@ import { expect, test } from 'vitest'
 import { codexLessons, codexLessonsMarkdownPath, lessonModes, lessonPrompt } from './_codex-lessons'
 import { planningMarkdownPath, planningPrompt, planningSteps } from './_codex-planning'
 import {
+  baseSkills,
   createGames,
   createStableApp,
   docs,
   getNextGuide,
   guideGroups,
+  installOptionalSkill,
+  optionalSkills,
   quickstartMarkdownPath,
   runCommand,
   setupGames,
   siteOrigin,
-  starterReleases,
+  starterVersion,
   updateStarter,
   updateStarterFallback,
 } from './_content'
@@ -25,13 +28,24 @@ import { GET as getQuickstart } from './docs/quickstart.md/route'
 import { GET as getIndex } from './llms.txt/route'
 
 test('быстрый старт использует точную версию стабильного выпуска из npm', () => {
-  expect(starterReleases.latest.version).toBe('0.5.5')
+  expect(starterVersion).toBe('0.5.8')
   expect(codexPrompt).not.toMatch(/--doctor|--plugin-tarball|\.tgz/)
-  expect(createStableApp).toBe(`npx --yes create-letar@${starterReleases.latest.version} my-app`)
+  expect(createStableApp).toBe(`npx --yes create-letar@${starterVersion} my-app`)
   expect(manualQuickstart[0].command).toBe(createStableApp)
   expect(codexPrompt).toContain(createStableApp)
   const readme = readFileSync(new URL('../../README.md', import.meta.url), 'utf8')
   expect(readme).toContain(createStableApp)
+})
+
+test('каталог 0.5.8 отделяет навыки пресета от подключаемых', () => {
+  const base = baseSkills.flatMap(({ names }) => [...names])
+  const optional = optionalSkills.flatMap(({ names }) => [...names])
+  expect(base).toHaveLength(17)
+  expect(optional).toHaveLength(15)
+  expect(new Set([...base, ...optional]).size).toBe(32)
+  expect(base).toContain('test-coverage-analyzer')
+  expect(optional).toContain('e2e-test-writer')
+  expect(installOptionalSkill).toBe('bun run nx g @letar/nx:skills --skill=e2e-test-writer --no-interactive')
 })
 
 test('промпт совпадает с заданием в Markdown и доводит до проверяемого превью', async () => {
@@ -94,7 +108,7 @@ test('в Markdown доступны оба режима всех заданий �
 })
 
 test('игровой профиль выбирается явно и готовит БД перед запуском', () => {
-  expect(createGames).toBe(`npx --yes create-letar@${starterReleases.latest.version} my-games --example games`)
+  expect(createGames).toBe(`npx --yes create-letar@${starterVersion} my-games --example games`)
   expect(setupGames.split('\n')).toEqual(['cd my-games', 'bun run setup:games', runCommand])
 })
 
@@ -103,7 +117,7 @@ test('адреса руководств уникальны', () => {
 })
 
 test('обе команды обновления используют версию стабильного выпуска', () => {
-  const version = starterReleases.latest.version
+  const version = starterVersion
   expect(updateStarter).toBe(`bun run update-starter ${version}`)
   expect(updateStarterFallback).toBe(`bun x --package @letar/nx@${version} letar-update-starter ${version}`)
 })

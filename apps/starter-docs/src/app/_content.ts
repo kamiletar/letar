@@ -1,8 +1,4 @@
-export const starterReleases = {
-  latest: { version: '0.5.5' },
-  next: { version: '0.5.5' },
-} as const
-export const starterVersion = starterReleases.latest.version
+export const starterVersion = '0.5.8'
 
 export const updateStarter = `bun run update-starter ${starterVersion}`
 export const updateStarterFallback =
@@ -10,8 +6,34 @@ export const updateStarterFallback =
 export const runCommand = 'bun run dev'
 export const setupGames = 'cd my-games\nbun run setup:games\nbun run dev'
 
-export const createStableApp = `npx --yes create-letar@${starterReleases.latest.version} my-app`
-export const createGames = `npx --yes create-letar@${starterReleases.latest.version} my-games --example games`
+export const createStableApp = `npx --yes create-letar@${starterVersion} my-app`
+export const createGames = `npx --yes create-letar@${starterVersion} my-games --example games`
+export const installOptionalSkill = 'bun run nx g @letar/nx:skills --skill=e2e-test-writer --no-interactive'
+
+export const baseSkills = [
+  { label: 'Планирование и работа с репозиторием', names: ['idea-to-roadmap', 'repo', 'task-handoff', 'end-session'] },
+  { label: 'Приложения и библиотеки', names: ['new-app', 'new-lib', 'project-skill'] },
+  {
+    label: 'Стек приложения',
+    names: ['nextjs-expert', 'nx-monorepo', 'chakra-theming', 'zenstack', 'better-auth', 'forms'],
+  },
+  { label: 'Покрытие тестами', names: ['test-coverage-analyzer'] },
+  { label: 'Обновления', names: ['update-deps', 'update-starter'] },
+  { label: 'Локальная расшифровка записей', names: ['transcribe-call'] },
+]
+
+export const optionalSkills = [
+  { label: 'Тестирование и безопасность', names: ['e2e-test-writer', 'auth-policy-validator', 'security-auditor'] },
+  {
+    label: 'Возможности приложения',
+    names: ['tanstack-query', 'i18n-multilingual', 'image-optimization', 'pwa-offline', 'ecommerce-patterns'],
+  },
+  {
+    label: 'Лендинги и интерфейсы',
+    names: ['marketing-copy', 'offer-strategy', 'art-direction', 'landing-page-design', 'mobile-ui', 'ui-ux-audit'],
+  },
+  { label: 'Индексация', names: ['search-indexing-check'] },
+]
 
 export const siteOrigin = 'https://starter.letar.best'
 export const quickstartPath = '/docs/quickstart'
@@ -45,7 +67,7 @@ export const docs = [
   {
     slug: 'agents',
     label: 'Навыки и командная работа',
-    description: 'Создавайте приложения и библиотеки и работайте над общим проектом из разных монорепозиториев.',
+    description: 'Посмотрите список базовых навыков, подключите дополнительные и настройте навыки проектов.',
   },
   {
     slug: 'vps',
