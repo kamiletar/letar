@@ -8,6 +8,7 @@ name: npm packages
 on:
   pull_request:
     paths:
+      - 'bun.lock'
       - 'libs/forms-core/**'
       - 'libs/forms-react/**'
       - 'libs/forms/**'
@@ -31,6 +32,7 @@ on:
   push:
     branches: [main]
     paths:
+      - 'bun.lock'
       - 'libs/forms-core/**'
       - 'libs/forms-react/**'
       - 'libs/forms/**'
