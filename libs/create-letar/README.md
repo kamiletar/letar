@@ -1,7 +1,7 @@
 # create-letar
 
 CLI для самостоятельного workspace Nx и Bun. Версия 0.5.6. Требуются Node.js 24 от 24.22.1,
-Bun 1.4.4 или 1.4.5 и доступ к npm registry и plugins.dprint.dev. Глобальный Nx не требуется.
+Bun 1.5.0 (также поддерживаются 1.4.4 и 1.4.5) и доступ к npm registry и plugins.dprint.dev. Глобальный Nx не требуется.
 
 Вопросы по установке и работе со стартером можно задать в [чате Letar Family в Telegram](https://t.me/letar_family).
 

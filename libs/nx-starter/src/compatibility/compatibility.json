@@ -1,11 +1,11 @@
 {
   "schemaVersion": 1,
-  "pluginVersion": "0.5.8",
+  "pluginVersion": "0.5.9",
   "status": "workspace",
   "runtime": {
     "node": "24.22.1",
-    "bun": "1.4.4",
-    "bunCompatible": ["1.4.4", "1.4.5"]
+    "bun": "1.5.0",
+    "bunCompatible": ["1.4.4", "1.4.5", "1.5.0"]
   },
   "dependencies": {
     "nx": "24.0.6",

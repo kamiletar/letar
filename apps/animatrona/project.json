@@ -161,14 +161,14 @@
       }
     },
     "typecheck:tsgo": {
-      "command": "tsgo --project apps/animatrona/tsconfig.json --noEmit",
+      "command": "bun check --no-script --project apps/animatrona/tsconfig.json",
       "dependsOn": [
         "zenstack:generate",
         "typecheck:main"
       ]
     },
     "typecheck:main": {
-      "command": "tsgo --project apps/animatrona/main/tsconfig.json --noEmit",
+      "command": "bun check --no-script --project apps/animatrona/main/tsconfig.json",
       "dependsOn": [
         "zenstack:generate"
       ]

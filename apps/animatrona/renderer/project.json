@@ -70,7 +70,7 @@
     "typecheck:tsgo": {
       "executor": "nx:run-commands",
       "options": {
-        "command": "tsgo --noEmit -p apps/animatrona/renderer/tsconfig.json"
+        "command": "bun check --no-script -p apps/animatrona/renderer/tsconfig.json"
       }
     }
   }

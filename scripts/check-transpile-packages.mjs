@@ -41,7 +41,7 @@
 import { readFileSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
-import ts from 'typescript'
+import { API } from 'typescript7/sync'
 import { walk } from './lib/fs-walk.mjs'
 
 const scriptDir = path.dirname(fileURLToPath(import.meta.url))
@@ -73,14 +73,14 @@ function extractTranspilePackages(configPath) {
 
 // --- 2. Базовые имена @letar/* пакетов из tsconfig.json приложения ---
 
-function readTsconfigLetarBases(tsconfigPath) {
+function readTsconfigLetarBases(api, tsconfigPath) {
   let text
   try {
     text = readFileSync(tsconfigPath, 'utf8')
   } catch {
     return null
   }
-  const result = ts.parseConfigFileTextToJson(tsconfigPath, text)
+  const result = api.parseConfigFileTextToJson(tsconfigPath, text)
   if (result.error || !result.config) { return null }
   const paths = result.config.compilerOptions?.paths ?? result.config.paths
   if (!paths || typeof paths !== 'object') { return new Set() }
@@ -118,6 +118,7 @@ function collectImportedBases(srcDir) {
 // --- 4. Сверяем ---
 
 function main() {
+  using api = new API()
   const appsDir = path.join(repoRoot, 'apps')
   const configs = findNextConfigs(appsDir)
 
@@ -128,7 +129,7 @@ function main() {
   for (const configPath of configs) {
     const appDir = path.dirname(configPath)
     const tsconfigPath = path.join(appDir, 'tsconfig.json')
-    const tsconfigBases = readTsconfigLetarBases(tsconfigPath)
+    const tsconfigBases = readTsconfigLetarBases(api, tsconfigPath)
     if (!tsconfigBases || tsconfigBases.size === 0) { continue } // нет tsconfig.json или в нём нет @letar/*-алиасов
 
     const srcDir = path.join(appDir, 'src')
@@ -165,7 +166,7 @@ function main() {
     console.log(
       `next.config.* приложений с внешними @letar/*-импортами: проверено ${checkedApps} из ${configs.length} найденных.`,
     )
-    process.exit(0)
+    return 0
   }
 
   if (criticalFindings.length > 0) {
@@ -213,7 +214,7 @@ function main() {
   console.log(
     `Итого: ${criticalFindings.length} критичн(ая/ых) + ${findings.length} неполн(ая/ых) из ${checkedApps} проверенных.`,
   )
-  process.exit(1)
+  return 1
 }
 
-main()
+process.exitCode = main()

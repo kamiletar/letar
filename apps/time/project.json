@@ -56,34 +56,13 @@
         "{projectRoot}/tsconfig.json"
       ],
       "metadata": {
-        "description": "Type-check TypeScript files with tsgo (38x faster)",
-        "technologies": [
-          "typescript",
-          "tsgo"
-        ]
-      },
-      "options": {
-        "command": "tsgo --noEmit",
-        "cwd": "apps/time"
-      }
-    },
-    "typecheck:ts7": {
-      "executor": "nx:run-commands",
-      "cache": true,
-      "inputs": [
-        "default",
-        "{workspaceRoot}/tsconfig.base.json",
-        "{workspaceRoot}/tsconfig.next-app.json",
-        "{projectRoot}/tsconfig.json"
-      ],
-      "metadata": {
-        "description": "🆕 Пилот TS7 GA (typescript@7.0.2 через bunx, изолированно от workspace tsc/tsgo)",
+        "description": "Check TypeScript with Bun",
         "technologies": [
           "typescript"
         ]
       },
       "options": {
-        "command": "bunx --bun typescript@7.0.2 --noEmit",
+        "command": "bun check --no-script",
         "cwd": "apps/time"
       }
     },

@@ -98,14 +98,14 @@
       "executor": "nx:run-commands",
       "options": {
         "commands": [
-          "tsgo --project apps/label-printer-desktop/tsconfig.json --noEmit",
-          "tsgo --project apps/label-printer-desktop/renderer/tsconfig.json --noEmit"
+          "bun check --no-script --project apps/label-printer-desktop/tsconfig.json",
+          "bun check --no-script --project apps/label-printer-desktop/renderer/tsconfig.json"
         ],
         "parallel": false
       }
     },
     "typecheck:main": {
-      "command": "tsgo --project apps/label-printer-desktop/main/tsconfig.json --noEmit"
+      "command": "bun check --no-script --project apps/label-printer-desktop/main/tsconfig.json"
     },
     "format": {
       "executor": "nx:run-commands",

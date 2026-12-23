@@ -1,6 +1,6 @@
 import { createRequire } from 'node:module'
 import vm from 'node:vm'
-import ts from 'typescript'
+import { API, ModuleKind, ScriptTarget } from 'typescript7/sync'
 import { describe, expect, it } from 'vitest'
 import { generateModelCode } from './model-generator.js'
 import type { ModelFieldInfo, ModelInfo } from './types.js'
@@ -19,8 +19,9 @@ function field(overrides: Partial<ModelFieldInfo> & Pick<ModelFieldInfo, 'name' 
 
 /** Выполнить сгенерированный файл модели и вернуть его экспорты. */
 function evalGenerated(code: string): Record<string, unknown> {
-  const { outputText } = ts.transpileModule(code, {
-    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
+  using api = new API()
+  const { outputText } = api.transpileModule(code, {
+    compilerOptions: { module: ModuleKind.CommonJS, target: ScriptTarget.ES2022 },
   })
   const module_ = { exports: {} as Record<string, unknown> }
   vm.runInNewContext(`(function (module, exports, require) {${outputText}\n})`)(

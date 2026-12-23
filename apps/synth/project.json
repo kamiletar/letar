@@ -195,14 +195,13 @@
         "{projectRoot}/tsconfig.json"
       ],
       "metadata": {
-        "description": "Type-check with tsgo (38x faster)",
+        "description": "Check TypeScript with Bun",
         "technologies": [
-          "typescript",
-          "tsgo"
+          "typescript"
         ]
       },
       "options": {
-        "command": "tsgo --noEmit",
+        "command": "bun check --no-script",
         "cwd": "apps/synth"
       }
     },

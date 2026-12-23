@@ -79,8 +79,8 @@
       "executor": "nx:run-commands",
       "options": {
         "commands": [
-          "tsgo --noEmit -p apps/kami-key-the/tsconfig.json",
-          "tsgo --noEmit -p apps/kami-key-the/renderer/tsconfig.json"
+          "bun check --no-script -p apps/kami-key-the/tsconfig.json",
+          "bun check --no-script -p apps/kami-key-the/renderer/tsconfig.json"
         ],
         "cwd": ".",
         "parallel": false

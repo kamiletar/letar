@@ -112,13 +112,13 @@
     "typecheck:tsgo": {
       "executor": "nx:run-commands",
       "options": {
-        "command": "tsgo --noEmit",
+        "command": "bun check --no-script",
         "cwd": "apps/kami-key-the-landing"
       },
       "cache": true,
       "inputs": ["default", "^production", "{workspaceRoot}/tsconfig.base.json", "{projectRoot}/tsconfig.json"],
       "metadata": {
-        "description": "Type-check with tsgo (38x faster)",
+        "description": "Check TypeScript with Bun",
         "technologies": ["typescript", "tsgo"]
       }
     }

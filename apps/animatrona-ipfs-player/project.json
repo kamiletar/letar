@@ -49,8 +49,8 @@
       "executor": "nx:run-commands",
       "options": {
         "commands": [
-          "tsgo --project apps/animatrona-ipfs-player/tsconfig.json --noEmit",
-          "tsgo --project apps/animatrona-ipfs-player/renderer/tsconfig.json --noEmit"
+          "bun check --no-script --project apps/animatrona-ipfs-player/tsconfig.json",
+          "bun check --no-script --project apps/animatrona-ipfs-player/renderer/tsconfig.json"
         ],
         "parallel": false
       }

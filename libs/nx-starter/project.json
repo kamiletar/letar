@@ -34,7 +34,7 @@
     "typecheck:tsgo": {
       "executor": "nx:run-commands",
       "options": {
-        "command": "tsgo --project tsconfig.build.json --noEmit",
+        "command": "bun check --no-script --project tsconfig.build.json",
         "cwd": "libs/nx-starter"
       },
       "dependsOn": [
@@ -48,10 +48,9 @@
       ],
       "outputs": [],
       "metadata": {
-        "description": "Type-check library with tsgo (faster)",
+        "description": "Type-check library and emit declarations with TypeScript 7.1",
         "technologies": [
-          "typescript",
-          "tsgo"
+          "typescript"
         ]
       }
     },

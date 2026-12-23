@@ -41,7 +41,7 @@
     "typecheck:tsgo": {
       "executor": "nx:run-commands",
       "options": {
-        "command": "tsgo --build tsconfig.lib.json --emitDeclarationOnly",
+        "command": "bunx --package typescript@7.1.2 tsc --build tsconfig.lib.json --emitDeclarationOnly --checkers 1",
         "cwd": "libs/email-auth"
       },
       "dependsOn": [
@@ -61,10 +61,9 @@
         "{projectRoot}/dist/tsconfig.lib.tsbuildinfo"
       ],
       "metadata": {
-        "description": "Type-check library with tsgo (faster)",
+        "description": "Type-check library and emit declarations with TypeScript 7.1",
         "technologies": [
-          "typescript",
-          "tsgo"
+          "typescript"
         ]
       }
     },
