@@ -8,6 +8,23 @@ import publishedSkills from './workspace-skills-0.4.3.json' with { type: 'json' 
 const workspaceSkills = new URL('./files-workspace/', import.meta.url)
 const optionalSkills = new URL('./files-optional/', import.meta.url)
 const projectTemplate = new URL('./files-project/SKILL.md', import.meta.url)
+const defaultDevelopmentSkills = [
+  'art-direction',
+  'auth-policy-validator',
+  'e2e-test-writer',
+  'ecommerce-patterns',
+  'i18n-multilingual',
+  'image-optimization',
+  'landing-page-design',
+  'marketing-copy',
+  'mobile-ui',
+  'offer-strategy',
+  'pwa-offline',
+  'search-indexing-check',
+  'security-auditor',
+  'tanstack-query',
+  'ui-ux-audit',
+]
 
 function addFile(tree: Tree, path: string, content: string | Buffer) {
   if (!tree.exists(path)) { tree.write(path, content) }
@@ -53,6 +70,10 @@ export function installWorkspaceSkills(tree: Tree, { migratePublished = false } 
       }
     }
     addSkill(tree, '', name, content)
+  }
+  // Сохраняем пути, на которые ссылаются инструкции, установленные в версии 0.5.8.
+  for (const name of defaultDevelopmentSkills) {
+    addSkill(tree, '', name, workspaceSkillEntry(name, optionalSkills))
   }
   installFormMcp(tree)
   if (tree.exists('AGENTS.md')) { addFile(tree, 'CLAUDE.md', '@AGENTS.md\n') }
@@ -106,12 +127,15 @@ export function skillsGenerator(tree: Tree, options: SkillOptions) {
     if (project !== undefined || check || link) {
       throw new Error('Используй --skill отдельно от --project, --check и --link.')
     }
-    const available = readdirSync(optionalSkills, { withFileTypes: true })
-      .filter((entry) => entry.isDirectory()).map((entry) => entry.name).sort()
-    if (!available.includes(skill)) {
-      throw new Error(`Неизвестный навык «${skill}». Доступны: ${available.join(', ')}.`)
+    const available = [workspaceSkills, optionalSkills].flatMap((directory) =>
+      readdirSync(directory, { withFileTypes: true })
+        .filter((entry) => entry.isDirectory()).map((entry) => ({ name: entry.name, directory }))
+    )
+    const selected = available.find(({ name }) => name === skill)
+    if (!selected) {
+      throw new Error(`Неизвестный навык «${skill}». Доступны: ${available.map(({ name }) => name).sort().join(', ')}.`)
     }
-    addSkill(tree, '', skill, workspaceSkillEntry(skill, optionalSkills))
+    addSkill(tree, '', skill, workspaceSkillEntry(skill, selected.directory))
     return
   }
   if (check && link) { throw new Error('Выбери один режим: --check или --link.') }

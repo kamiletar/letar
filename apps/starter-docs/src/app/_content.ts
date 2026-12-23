@@ -1,4 +1,4 @@
-export const starterVersion = '0.5.8'
+export const starterVersion = '0.5.9'
 
 export const updateStarter = `bun run update-starter ${starterVersion}`
 export const updateStarterFallback =
@@ -8,7 +8,7 @@ export const setupGames = 'cd my-games\nbun run setup:games\nbun run dev'
 
 export const createStableApp = `npx --yes create-letar@${starterVersion} my-app`
 export const createGames = `npx --yes create-letar@${starterVersion} my-games --example games`
-export const installOptionalSkill = 'bun run nx g @letar/nx:skills --skill=e2e-test-writer --no-interactive'
+export const restoreSkill = 'bun run nx g @letar/nx:skills --skill=e2e-test-writer --no-interactive'
 
 export const baseSkills = [
   { label: 'Планирование и работа с репозиторием', names: ['idea-to-roadmap', 'repo', 'task-handoff', 'end-session'] },
@@ -20,9 +20,6 @@ export const baseSkills = [
   { label: 'Покрытие тестами', names: ['test-coverage-analyzer'] },
   { label: 'Обновления', names: ['update-deps', 'update-starter'] },
   { label: 'Локальная расшифровка записей', names: ['transcribe-call'] },
-]
-
-export const optionalSkills = [
   { label: 'Тестирование и безопасность', names: ['e2e-test-writer', 'auth-policy-validator', 'security-auditor'] },
   {
     label: 'Возможности приложения',
@@ -67,7 +64,7 @@ export const docs = [
   {
     slug: 'agents',
     label: 'Навыки и командная работа',
-    description: 'Посмотрите список базовых навыков, подключите дополнительные и настройте навыки проектов.',
+    description: 'Посмотрите навыки, которые входят в стартер, и настройте инструкции проектов.',
   },
   {
     slug: 'vps',

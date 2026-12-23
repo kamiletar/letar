@@ -94,6 +94,11 @@
       "version": "0.5.9",
       "description": "Обновить стандартную версию Bun до 1.5.0",
       "factory": "./migrations/update-bun-runtime#updateBunRuntime"
+    },
+    "install-default-development-skills": {
+      "version": "0.5.9",
+      "description": "Добавить все навыки разработки в workspace и сохранить локальные инструкции",
+      "factory": "./migrations/install-workspace-skills#installSkillsOnUpgrade"
     }
   },
   "packageJsonUpdates": {
