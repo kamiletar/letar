@@ -11,9 +11,8 @@ import {
   docs,
   getNextGuide,
   guideGroups,
-  installOptionalSkill,
-  optionalSkills,
   quickstartMarkdownPath,
+  restoreSkill,
   runCommand,
   setupGames,
   siteOrigin,
@@ -28,7 +27,7 @@ import { GET as getQuickstart } from './docs/quickstart.md/route'
 import { GET as getIndex } from './llms.txt/route'
 
 test('быстрый старт использует точную версию стабильного выпуска из npm', () => {
-  expect(starterVersion).toBe('0.5.8')
+  expect(starterVersion).toBe('0.5.9')
   expect(codexPrompt).not.toMatch(/--doctor|--plugin-tarball|\.tgz/)
   expect(createStableApp).toBe(`npx --yes create-letar@${starterVersion} my-app`)
   expect(manualQuickstart[0].command).toBe(createStableApp)
@@ -37,15 +36,14 @@ test('быстрый старт использует точную версию �
   expect(readme).toContain(createStableApp)
 })
 
-test('каталог 0.5.8 отделяет навыки пресета от подключаемых', () => {
+test('каталог 0.5.9 содержит все навыки пресета', () => {
   const base = baseSkills.flatMap(({ names }) => [...names])
-  const optional = optionalSkills.flatMap(({ names }) => [...names])
-  expect(base).toHaveLength(17)
-  expect(optional).toHaveLength(15)
-  expect(new Set([...base, ...optional]).size).toBe(32)
+  expect(base).toHaveLength(32)
+  expect(new Set(base).size).toBe(32)
   expect(base).toContain('test-coverage-analyzer')
-  expect(optional).toContain('e2e-test-writer')
-  expect(installOptionalSkill).toBe('bun run nx g @letar/nx:skills --skill=e2e-test-writer --no-interactive')
+  expect(base).toContain('e2e-test-writer')
+  expect(base).toContain('art-direction')
+  expect(restoreSkill).toBe('bun run nx g @letar/nx:skills --skill=e2e-test-writer --no-interactive')
 })
 
 test('промпт совпадает с заданием в Markdown и доводит до проверяемого превью', async () => {

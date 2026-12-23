@@ -8,7 +8,7 @@
     "skill": {
       "type": "string",
       "minLength": 1,
-      "description": "Имя дополнительного навыка для Codex и Claude Code"
+      "description": "Имя навыка для установки отдельно в Codex и Claude Code"
     },
     "check": {
       "type": "boolean",

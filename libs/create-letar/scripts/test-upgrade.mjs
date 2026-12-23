@@ -113,8 +113,27 @@ export async function checkUpgrade({ workspace, archive, artifacts, dist, env, d
   write(agentsPath, previousAgents)
   save(manifestPath, previousManifest())
   const handoffSkills = ['.agents/skills/task-handoff/SKILL.md', '.claude/skills/task-handoff/SKILL.md']
-  const developmentSkills = ['nextjs-expert', 'nx-monorepo', 'chakra-theming', 'test-coverage-analyzer']
-    .flatMap((name) => ['.agents', '.claude'].map((client) => `${client}/skills/${name}/SKILL.md`))
+  const developmentSkills = [
+    'nextjs-expert',
+    'nx-monorepo',
+    'chakra-theming',
+    'test-coverage-analyzer',
+    'art-direction',
+    'auth-policy-validator',
+    'e2e-test-writer',
+    'ecommerce-patterns',
+    'i18n-multilingual',
+    'image-optimization',
+    'landing-page-design',
+    'marketing-copy',
+    'mobile-ui',
+    'offer-strategy',
+    'pwa-offline',
+    'search-indexing-check',
+    'security-auditor',
+    'tanstack-query',
+    'ui-ux-audit',
+  ].flatMap((name) => ['.agents', '.claude'].map((client) => `${client}/skills/${name}/SKILL.md`))
   const customSkill = developmentSkills[0]
   const customInstructions = '# Инструкции команды для Next.js\n'
   for (const skill of [...upgradeSkills, ...handoffSkills, ...developmentSkills.slice(1)]) {
@@ -159,6 +178,7 @@ export async function checkUpgrade({ workspace, archive, artifacts, dist, env, d
         'update-forms-pin',
         'install-development-skills',
         'update-bun-runtime',
+        'install-default-development-skills',
       ],
     )
     await run(['install', '--registry', registry + '/'])

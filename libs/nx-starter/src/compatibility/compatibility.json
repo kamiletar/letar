@@ -57,6 +57,7 @@
     "node": ">=24.22.1 <25",
     "nx": ">=24.0.6 <25",
     "from": [
+      { "version": "0.5.8", "status": "published" },
       { "version": "0.5.7", "status": "published" },
       { "version": "0.5.6", "status": "published" },
       { "version": "0.5.5", "status": "published" },

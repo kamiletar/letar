@@ -208,22 +208,26 @@ const endSessionCore = 'node_modules/@letar/nx/generators/skills/files-workspace
 assert.ok(read('.agents/skills/end-session/SKILL.md').includes(endSessionCore))
 assert.match(read(endSessionCore), /DRY, декомпозиция/)
 assert.equal(read('.claude/skills/idea-to-roadmap/SKILL.md'), planningSkill)
-for (const name of ['nextjs-expert', 'nx-monorepo', 'chakra-theming', 'test-coverage-analyzer']) {
-  const path = `skills/${name}/SKILL.md`
-  const core = `node_modules/@letar/nx/generators/skills/files-workspace/${name}/SKILL.md`
-  assert.ok(read(`.agents/${path}`).includes(core), name)
-  assert.equal(read(`.claude/${path}`), read(`.agents/${path}`))
-  assert.ok(read(core).includes(`name: ${name}\n`))
+const skillsRoot = 'node_modules/@letar/nx/generators/skills'
+let totalSkills = 0
+for (const directory of ['files-workspace', 'files-optional']) {
+  const entries = readdirSync(join(workspace, skillsRoot, directory), { withFileTypes: true })
+  for (const { name } of entries.filter((entry) => entry.isDirectory())) {
+    const path = `skills/${name}/SKILL.md`
+    const core = `${skillsRoot}/${directory}/${name}/SKILL.md`
+    assert.ok(read(`.agents/${path}`).includes(core), name)
+    assert.equal(read(`.claude/${path}`), read(`.agents/${path}`))
+    assert.ok(read(core).includes(`name: ${name}\n`))
+    totalSkills++
+  }
 }
-const optionalName = 'e2e-test-writer'
-const optionalPath = `skills/${optionalName}/SKILL.md`
-const optionalCore = `node_modules/@letar/nx/generators/skills/files-optional/${optionalName}/SKILL.md`
-assert.ok(!existsSync(join(workspace, `.agents/${optionalPath}`)))
-run('bun', ['run', 'nx', 'g', '@letar/nx:skills', `--skill=${optionalName}`, '--no-interactive'], workspace)
-assert.ok(read(`.agents/${optionalPath}`).includes(optionalCore))
-assert.equal(read(`.claude/${optionalPath}`), read(`.agents/${optionalPath}`))
-assert.ok(read(optionalCore).includes(`name: ${optionalName}\n`))
-assert.ok(!existsSync(join(workspace, '.agents/skills/auth-policy-validator/SKILL.md')))
+assert.equal(totalSkills, 32)
+const restoreName = 'e2e-test-writer'
+const restoredPath = `.agents/skills/${restoreName}/SKILL.md`
+const originalSkill = read(restoredPath)
+rmSync(join(workspace, restoredPath))
+run('bun', ['run', 'nx', 'g', '@letar/nx:skills', `--skill=${restoreName}`, '--no-interactive'], workspace)
+assert.equal(read(restoredPath), originalSkill)
 assert.ok(read('AGENTS.md').includes('AGENTS.local.md'))
 assert.ok(read('.gitignore').split(/\r?\n/).includes('AGENTS.local.md'))
 for (const path of ['AGENTS.md', 'AGENTS.local.md', 'README.md', 'docs/**']) {

@@ -27,7 +27,7 @@ const workspaceSkills = [
   'test-coverage-analyzer',
 ]
 const clients = ['.agents', '.claude']
-const optionalSkills = [
+const developmentSkills = [
   'e2e-test-writer',
   'auth-policy-validator',
   'security-auditor',
@@ -60,10 +60,7 @@ describe('навыки стартера', () => {
     expect(tree.read('tasks/README.md', 'utf8')).toContain('bun run tasks:check')
     expect(tree.read('CHANGELOG.md', 'utf8')).toContain('## [Unreleased]')
     for (const client of clients) {
-      for (const name of optionalSkills) {
-        expect(tree.exists(`${client}/skills/${name}/SKILL.md`)).toBe(false)
-      }
-      for (const name of workspaceSkills) {
+      for (const name of [...workspaceSkills, ...developmentSkills]) {
         expect(tree.read(`${client}/skills/${name}/SKILL.md`, 'utf8')).toContain(`name: ${name}\n`)
       }
       const app = example === 'games' ? 'game-library' : 'web'
@@ -96,7 +93,7 @@ describe('навыки стартера', () => {
 
   it('подключает выбранные навыки для двух клиентов и сохраняет инструкции команды', () => {
     const tree = createTreeWithEmptyWorkspace()
-    for (const skill of optionalSkills) {
+    for (const skill of developmentSkills) {
       skillsGenerator(tree, { skill })
       for (const client of clients) {
         expect(tree.read(`${client}/skills/${skill}/SKILL.md`, 'utf8')).toContain(
@@ -109,18 +106,39 @@ describe('навыки стартера', () => {
     skillsGenerator(tree, { skill: 'mobile-ui' })
     expect(tree.read(custom, 'utf8')).toBe('Правило команды')
     expect(tree.exists('.agents/skills/nextjs-expert/SKILL.md')).toBe(false)
+    skillsGenerator(tree, { skill: 'nextjs-expert' })
+    expect(tree.read('.agents/skills/nextjs-expert/SKILL.md', 'utf8')).toContain(
+      'files-workspace/nextjs-expert/SKILL.md',
+    )
     expect(() => skillsGenerator(tree, { skill: '../mobile-ui' })).toThrow(/доступны/i)
     expect(() => skillsGenerator(tree, { skill: 'mobile-ui', project: 'web' })).toThrow(/--skill/)
   })
 
-  it('принимает опубликованную версию перед миграцией базовых навыков', async () => {
+  it('добавляет навыки при обновлении с 0.5.8 и сохраняет локальные инструкции', async () => {
     const tree = createTreeWithEmptyWorkspace()
     await presetGenerator(tree, { workspaceName: 'outside' })
     const path = '.letar/starter.json'
-    const previousVersion = '0.5.7'
+    const previousVersion = '0.5.8'
     const manifest = JSON.parse(tree.read(path, 'utf8'))
     tree.write(path, JSON.stringify({ ...manifest, starterVersion: previousVersion, pluginVersion: previousVersion }))
     expect(readStarter(tree).starterVersion).toBe(previousVersion)
+    const artDirection = '.agents/skills/art-direction/SKILL.md'
+    const claudeArtDirection = '.claude/skills/art-direction/SKILL.md'
+    const local = 'Локальные правила арт-дирекшена'
+    for (const client of clients) {
+      for (const skill of developmentSkills) {
+        tree.delete(`${client}/skills/${skill}/SKILL.md`)
+      }
+    }
+    tree.write(artDirection, local)
+    installWorkspaceSkills(tree)
+    expect(tree.read(artDirection, 'utf8')).toBe(local)
+    expect(tree.read(claudeArtDirection, 'utf8')).toBe(local)
+    for (const skill of developmentSkills.filter((name) => name !== 'art-direction')) {
+      const codex = tree.read(`.agents/skills/${skill}/SKILL.md`, 'utf8')
+      expect(codex).toContain(`name: ${skill}\n`)
+      expect(tree.read(`.claude/skills/${skill}/SKILL.md`, 'utf8')).toBe(codex)
+    }
   })
 
   it('добавляет проверку к командам и сохраняет ченджлог и очередь команды', () => {
