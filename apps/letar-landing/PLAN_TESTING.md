@@ -15,6 +15,9 @@ SEO-файлы и metadata, JSON-LD, PNG-карточки для соцсете�
 Актуальность каталога отдельно закреплена ссылками на Studio Letar, Kami, «Свои Чужие» и
 DomWellbes, а также отсутствием закрытых Premium Rosstil и Integrelle.
 
+При проверке Letar Starter раскройте «Инфраструктура» и сверьте ссылку с футером и `/llms.txt`.
+Все три ссылки должны вести на `https://starter.letar.best`.
+
 Параллелизм ограничен четырьмя workers, чтобы первый webpack compile и генерация вариантов
 `next/image` не конкурировали за 30-секундный timeout навигации.
 

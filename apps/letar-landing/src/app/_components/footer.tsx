@@ -1,3 +1,4 @@
+import { starterProject } from '@/lib/projects-data'
 import { Box, Container, Flex, Grid, HStack, Text } from '@chakra-ui/react'
 import { BuildVersion, CookieSettingsButton, StudioCredit, TouchLink } from '@letar/ui'
 import { ArrowUpRight } from 'lucide-react'
@@ -32,6 +33,7 @@ export function Footer() {
             <Flex gap={{ base: 8, md: 14 }} justify={{ base: 'start', md: 'end' }} flexWrap="wrap">
               <FooterLink href="https://studio.letar.best" label="Studio Letar" />
               <FooterLink href="https://kami.letar.best" label="Kami" />
+              <FooterLink href={starterProject.url} label={starterProject.name} />
               <FooterLink href="https://t.me/letar_family" label="Чат в Telegram" />
               <FooterLink href="#catalog" label="Каталог" external={false} />
             </Flex>

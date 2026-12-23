@@ -28,6 +28,14 @@ export interface ProjectCategory {
   defaultCollapsed?: boolean
 }
 
+export const starterProject = {
+  name: 'Letar Starter',
+  description: 'Открытый стартер для Next.js и Nx с генераторами и навыками для Codex и Claude Code.',
+  url: 'https://starter.letar.best',
+  emoji: '🚀',
+  tech: ['Next.js', 'Nx', 'Bun'],
+} satisfies Project
+
 /** Большое превью одного из ключевых входов или продуктов экосистемы */
 export interface ShowcaseProject {
   name: string
@@ -218,6 +226,7 @@ export const projectCategories: ProjectCategory[] = [
     title: 'Инфраструктура',
     defaultCollapsed: true,
     projects: [
+      starterProject,
       {
         name: 'Dashboard',
         description: 'Мониторинг серверов в реальном времени',

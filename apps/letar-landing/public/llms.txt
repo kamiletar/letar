@@ -19,6 +19,7 @@
   инфраструктура)
 - [Studio Letar](https://studio.letar.best): сайт студии — услуги, кейсы, обращение к студии
 - [Kami](https://kami.letar.best): личный сайт автора экосистемы
+- [Letar Starter](https://starter.letar.best) — открытый стартер Next.js и Nx с генераторами и навыками для Codex и Claude Code
 
 ## Юридические документы
 
