@@ -26,7 +26,7 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
-import ts from 'typescript'
+import { API } from 'typescript7/sync'
 import { walk } from './lib/fs-walk.mjs'
 
 const scriptDir = path.dirname(fileURLToPath(import.meta.url))
@@ -96,9 +96,9 @@ function ownerLibDir(libsDir, tsconfigPath) {
 
 // tsconfig.json могут содержать JSONC-комментарии (см. apps/aboi-e2e/tsconfig.json) —
 // парсим тем же способом, что и сам tsc, а не голым JSON.parse.
-function readTsconfigPaths(tsconfigPath) {
+function readTsconfigPaths(api, tsconfigPath) {
   const text = readFileSync(tsconfigPath, 'utf8')
-  const result = ts.parseConfigFileTextToJson(tsconfigPath, text)
+  const result = api.parseConfigFileTextToJson(tsconfigPath, text)
   if (result.error || !result.config) { return null }
   const paths = result.config.compilerOptions?.paths ?? result.config.paths
   if (!paths || typeof paths !== 'object') { return null }
@@ -108,6 +108,7 @@ function readTsconfigPaths(tsconfigPath) {
 // --- 3. Сверяем ---
 
 function main() {
+  using api = new API()
   const libs = collectLibSubpaths()
   const appsDir = path.join(repoRoot, 'apps')
   const libsDir = path.join(repoRoot, 'libs')
@@ -119,7 +120,7 @@ function main() {
   let checkedConsumers = 0
 
   for (const tsconfigPath of tsconfigFiles) {
-    const paths = readTsconfigPaths(tsconfigPath)
+    const paths = readTsconfigPaths(api, tsconfigPath)
     if (!paths) { continue }
 
     const pathKeys = new Set(Object.keys(paths))
@@ -147,7 +148,7 @@ function main() {
     console.log(`Библиотек с subpath-экспортами: ${libs.size}`)
     console.log(`Проверено tsconfig.json: ${tsconfigFiles.length}`)
     console.log(`Потребителей (tsconfig × библиотека), у которых есть хоть один path: ${checkedConsumers}`)
-    process.exit(0)
+    return 0
   }
 
   console.log(`❌ Найдены неполные наборы paths — ${findings.length} потребител(ь/я/ей):\n`)
@@ -168,7 +169,7 @@ function main() {
   console.log(
     `или .claude/rules/libs.md § «Потребителю нужны paths и на транзитивные @letar/*, и на все их подпути».`,
   )
-  process.exit(1)
+  return 1
 }
 
-main()
+process.exitCode = main()
