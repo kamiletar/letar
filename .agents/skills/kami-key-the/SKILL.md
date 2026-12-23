@@ -16,21 +16,15 @@ disable-model-invocation: true
 
 ## Регистрация в Agent Mail
 
-Фиксированное имя агента: `kami-key-the-dev`. Общий шаблон вызова `macro_start_session` —
-см. `.claude/rules/app-workflow.md`.
+Пройди [регистрацию в Agent Mail](/.claude/docs/project-session.md#agent-mail) под именем `kami-key-the-dev`.
 
 ## Учёт времени
 
-Сразу стартуй таймер `time_start({ app: "kami-key-the", ... })` — общий шаблон и правила
-переключения/остановки см. `.claude/rules/app-workflow.md` и `.claude/rules/time-tracking.md`.
+Сразу запусти [таймер](/.claude/docs/project-session.md#старт) проекта `kami-key-the`.
 
 ## Действия
 
-После изучения документации:
-
-- Выбери задачу из «можно брать», `start KK-NNN --owner kami-key-the-dev`
-- План работы запиши в раздел «План» файла задачи и предложи его
-- Находку вне задачи заводи через `tasks new kami-key-the …`, не абзацем в плане
+Для `KK-NNN` используй [порядок работы с карточкой](/.claude/docs/project-session.md#карточка).
 
 ## После завершения задачи
 

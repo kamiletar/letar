@@ -26,47 +26,23 @@ disable-model-invocation: true
 
 1. Прочитай `.claude/rules/forms.md` для правил работы с формами
 2. Прочитай `libs/forms/README.md` для API библиотеки
-3. Зарегистрируйся в agent-mail под фиксированным именем `forms-dev`
-   (токен — в памяти `agent_fixed_names_tokens.md`, таблица «Приложение → agent_name → registration_token»):
-
-   ```
-   macro_start_session(
-     human_key: "C:/web/letar",
-     program: "claude-code",
-     model: "claude-opus-5",
-     agent_name: "forms-dev",
-     registration_token: "<токен из agent_fixed_names_tokens.md>",
-     task_description: "Разработка @letar/forms",
-     file_reservation_paths: [
-       "libs/forms/**",
-       "libs/forms-core/**",      // Фаза 7: dependency-free ядро
-       "libs/forms-shadcn/**",    // Фаза 7: shadcn-скин
-       "libs/forms-vue/**",       // Фаза 7: Vue-пруф-адаптер (7.8)
-       "libs/zenstack-form-plugin/**",
-     ],
-     file_reservation_reason: "form-components development"
-   )
-   ```
-
+3. Пройди [регистрацию в Agent Mail](/.claude/docs/project-session.md#agent-mail) под именем `forms-dev`. Область резервов охватывает
+   `libs/forms/**`, `libs/forms-core/**`, `libs/forms-shadcn/**`, `libs/forms-vue/**` и `libs/zenstack-form-plugin/**`.
    ⚠️ **Фаза 7 разбивает библиотеку на несколько пакетов** — резервируй владение ими заранее (даже если
    папки ещё не созданы), чтобы параллельные сессии не разъехались по core/скинам.
 
-4. **Сохрани серверную политику контактов.** Default — `open`; повторный
-   `set_contact_policy` при старте не нужен (см. `.claude/rules/agent-mail.md`).
-
-5. **Стартуй таймер** `time_start({ app: "forms", ... })` — общий шаблон и правила переключения/
-   остановки см. `.claude/rules/app-workflow.md` и `.claude/rules/time-tracking.md`.
-6. **Проверь входящие запросы и задачи координатора:**
+4. Сразу запусти [таймер](/.claude/docs/project-session.md#старт) проекта `forms`.
+5. **Проверь входящие запросы и задачи координатора:**
    ```
    fetch_inbox(topic: "form-feature-request", include_bodies: true)
    fetch_inbox(topic: "forms-task", include_bodies: true)
    ```
-7. **Очередь задач — `libs/forms/tasks/`.** `Read libs/forms/tasks/README.md` (компас), затем
+6. **Очередь задач — `libs/forms/tasks/`.** `Read libs/forms/tasks/README.md` (компас), затем
    `bun scripts/tasks.mjs next forms`. Вызвали с id (`/forms-dev FM-004`) — сразу
    `bun scripts/tasks.mjs show FM-004`. `PLAN.md` (1 МБ) и `PLAN_COMPLETED.md` заморожены и целиком
    не читаются: секцию из `source` задачи открывай через `grep -n` и `Read` с `offset`.
-8. Прочитай `apps/form-develop-app/PLAN.md` для текущего состояния задач песочницы.
-9. **Приоритизация:** задачи от координатора и входящие запросы > очередь (`next forms`). Новый
+7. Прочитай `apps/form-develop-app/PLAN.md` для текущего состояния задач песочницы.
+8. **Приоритизация:** задачи от координатора и входящие запросы > очередь (`next forms`). Новый
    запрос агента, которого нет в очереди, — сразу `bun scripts/tasks.mjs new forms "<заголовок>" --source "<тред>"`.
 
 ## Координация (Forms Coordinator)
@@ -88,7 +64,7 @@ disable-model-invocation: true
 - Предложи план действий
 
 При исправлении подписей, идентификаторов или связанных сообщений составного Chakra-поля
-прочитай [проверки доступности составных полей](references/chakra-compound-field-a11y.md).
+прочитай [проверки доступности составных полей](/.claude/docs/chakra-compound-field-a11y.md).
 
 ## После завершения задачи
 

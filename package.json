@@ -1,6 +1,6 @@
 {
   "name": "@letar/source",
-  "version": "0.0.32",
+  "version": "0.0.33",
   "license": "MIT",
   "scripts": {},
   "private": true,
@@ -315,6 +315,7 @@
     "@eslint/compat": "^2.1.1",
     "@eslint/eslintrc": "^3.3.7",
     "@eslint/js": "^10.0.1",
+    "@letar/tasks-cli": "workspace:*",
     "@marsidev/react-turnstile": "^1.7.0",
     "@next/bundle-analyzer": "^16.5.3",
     "@next/eslint-plugin-next": "^16.5.3",
@@ -434,7 +435,8 @@
   "workspaces": [
     "apps/*",
     "libs/shared/*",
-    "libs/*"
+    "libs/*",
+    "tools/*"
   ],
   "patchedDependencies": {
     "babel-plugin-module-resolver@5.0.3": "patches/babel-plugin-module-resolver@5.0.3.patch"

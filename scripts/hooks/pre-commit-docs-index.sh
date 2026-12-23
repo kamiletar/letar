@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # pre-commit-docs-index.sh — проверяет единый индекс документации
-# (AGENTS.md ↔ .claude/docs/INDEX.md), но ТОЛЬКО когда коммит его вправду задевает.
+# и ссылки в AGENTS.md и INDEX.md только когда коммит его вправду задевает.
 #
 # Зачем на коммит-пути, а не только в CI: gate `docs-index-integrity` до этого хука
 # жил только в `bun scripts/check-all.mjs --ci`. 2026-09-23 в main уехали пять доков

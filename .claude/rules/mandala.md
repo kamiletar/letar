@@ -1,5 +1,6 @@
 ---
-paths: 'apps/mandala/**/*'
+paths:
+  - "apps/mandala/**/*"
 ---
 
 # Mandala — Галерея мандал

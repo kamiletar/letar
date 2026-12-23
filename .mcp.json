@@ -6,10 +6,9 @@
       "args": [
         "/c",
         "bunx",
-        "nx-mcp@0.25.0",
+        "nx-mcp@0.25.5",
         "C:/web/letar",
-        "--minimal",
-        "false"
+        "--no-minimal"
       ]
     },
     "letar": {

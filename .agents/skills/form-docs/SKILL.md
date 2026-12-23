@@ -17,31 +17,25 @@ disable-model-invocation: true
 
 ## Регистрация в Agent Mail
 
-Фиксированное имя агента: `form-docs-dev`. Общий шаблон вызова `macro_start_session` —
-см. `.claude/rules/app-workflow.md`.
+Пройди [регистрацию в Agent Mail](/.claude/docs/project-session.md#agent-mail) под именем `form-docs-dev`.
 
 ## Учёт времени
 
-Сразу стартуй таймер `time_start({ app: "form-docs", ... })` — общий шаблон и правила
-переключения/остановки см. `.claude/rules/app-workflow.md` и `.claude/rules/time-tracking.md`.
+Сразу запусти [таймер](/.claude/docs/project-session.md#старт) проекта `form-docs`.
 
 ## Координация (Forms Coordinator)
 
 **Проверяй inbox** на задачи от координатора (topic: `forms-task`):
 
 ```
-fetch_inbox(project_key: "c-web-letar", agent_name: "form-docs-dev", registration_token: "<токен из agent_fixed_names_tokens.md>", topic: "forms-task", include_bodies: true)
+fetch_inbox(project_key: "c-web-letar", agent_name: "form-docs-dev",topic: "forms-task", include_bodies: true)
 ```
 
 После завершения — **отвечай через reply_message**.
 
 ## Действия
 
-После изучения документации:
-
-- Выбери задачу из «можно брать», `start FD-NNN --owner form-docs-dev`
-- План работы запиши в раздел «План» файла задачи и предложи его
-- Находку вне задачи заводи через `tasks new form-docs …`, не абзацем в плане
+Для `FD-NNN` используй [порядок работы с карточкой](/.claude/docs/project-session.md#карточка).
 
 ## Примеры из песочниц
 
@@ -53,7 +47,7 @@ fetch_inbox(project_key: "c-web-letar", agent_name: "form-docs-dev", registratio
 
 ## Деплой
 
-Запрещено деплоить самостоятельно — см. `.claude/rules/app-workflow.md`.
+Самостоятельный деплой запрещён. См. [порядок передачи](/.claude/docs/project-session.md#деплой).
 
 ## Проект
 

@@ -17,21 +17,15 @@ disable-model-invocation: true
 
 ## Регистрация в Agent Mail
 
-Фиксированное имя агента: `kami-key-the-landing-dev`. Общий шаблон вызова `macro_start_session` —
-см. `.claude/rules/app-workflow.md`.
+Пройди [регистрацию в Agent Mail](/.claude/docs/project-session.md#agent-mail) под именем `kami-key-the-landing-dev`.
 
 ## Учёт времени
 
-Сразу стартуй таймер `time_start({ app: "kami-key-the-landing", ... })` — общий шаблон и правила
-переключения/остановки см. `.claude/rules/app-workflow.md` и `.claude/rules/time-tracking.md`.
+Сразу запусти [таймер](/.claude/docs/project-session.md#старт) проекта `kami-key-the-landing`.
 
 ## Действия
 
-После изучения документации:
-
-- Выбери задачу из «можно брать», `start KL-NNN --owner kami-key-the-landing-dev`
-- План работы запиши в раздел «План» файла задачи и предложи его
-- Находку вне задачи заводи через `tasks new kami-key-the-landing …`, не абзацем в плане
+Для `KL-NNN` используй [порядок работы с карточкой](/.claude/docs/project-session.md#карточка).
 
 ## После завершения задачи
 
@@ -39,11 +33,11 @@ disable-model-invocation: true
 
 ## Деплой
 
-Запрещено деплоить самостоятельно — см. `.claude/rules/app-workflow.md`.
+Самостоятельный деплой запрещён. См. [порядок передачи](/.claude/docs/project-session.md#деплой).
 
 ## Проект
 
 **Приложение:** kami-key-the-landing
 **Порт:** 3011
-**Сервер:** s2 (185.28.85.195) — production; s1 сейчас staging/сборочный контур (с 2026-09-19, [deployment.md](/.claude/docs/deployment.md)), старый s1 выведен 2026-06-20
+**Сервер:** production на s2. Сверь [режим деплоя](/.claude/docs/deployment.md). К прежнему s1 не подключайся.
 **Описание:** Лендинг утилиты Kami Key The (типографские символы через AltGr)

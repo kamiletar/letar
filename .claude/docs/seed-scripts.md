@@ -26,7 +26,7 @@ const db = new ZenStackClient(schema, {
 здесь не участвуют.
 
 > Если скрипту нужен именно голый `PrismaClient` (класс, не ZenStack-обёртка) — это отдельный
-> случай, см. [database.md § `PrismaClient` в server-only скриптах](database.md#критично---prismaclient-в-server-only-скриптах-seed-миграции)
+> случай, см. [database.md § `PrismaClient` в server-only скриптах](database.md#-критично---prismaclient-в-server-only-скриптах-seed-миграции)
 > про `browser`-экспорт и Prisma 7 driver adapter (`grandslamcup` использует именно этот путь).
 
 ## 2. Идемпотентность — правило выбора стратегии

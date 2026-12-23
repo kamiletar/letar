@@ -11,8 +11,7 @@ otp, files, phone и address. Неизвестный ключ должен ис�
 
 ## Рекомендуемый порядок диагностики
 
-Сначала открой полный вывод Nx по пути после `full log:`. При `strict mode violation` выпиши
-тест, браузер, локатор и доступные имена всех совпадений. В FX-012 в Chromium и Firefox упал
+Выполни [диагностику Playwright](/.claude/docs/browser-verification.md#запуск-playwright). В FX-012 в Chromium и Firefox упал
 `apps/form-example-e2e/src/multi-step.spec.ts:15`. Шаблон `/next|далее/i` выбрал Next и
 Open Next.js Dev Tools. Это объяснило два сбоя навигации из 96 тестов в dev.
 Для FX-013 проверяй выбор по полному имени кнопки на обоих языках. Это предложение до повторного
@@ -46,7 +45,6 @@ node node_modules/@playwright/test/cli.js test -c apps/form-example-e2e/playwrig
 ```
 
 Проверь код завершения, `production.log`, массив `errors` и `stats` в `results.json`.
-Вложенные `suites → specs → tests` сгруппируй по `projectName` и `status`.
-Отдельно сообщи пропуски, нестабильные и неожиданные результаты. Останови свой сервер через Ctrl+C.
+Сверь результаты по браузерам по общему порядку выше.
 В FX-012 прошли 32 теста в каждом из Chromium, Firefox и WebKit, всего 96 без пропусков и повторных
 успехов после сбоя. Для новой версии сравнивай с её набором тестов.

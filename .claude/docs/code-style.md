@@ -99,7 +99,7 @@ const MyComponent = ({ user }: { user: User }) => {
 Для автоматического форматирования используй команду:
 
 ```bash
-nx dprint <app-name>
+nx run-many -t format --projects=<app-name>
 ```
 
 ## Проверка стиля

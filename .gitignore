@@ -261,8 +261,13 @@ apps/animatrona-tv/screen-*.png
 # .socraticodecontextartifacts.json — конфиг проекта, коммитится (не кэш)
 .nx/migrate-runs
 
-# Codex CLI local data
+# Локальные данные Codex. В корне публикуем только обёртки проектных ролей.
 .codex/
+!/.codex/
+/.codex/*
+!/.codex/agents/
+/.codex/agents/*
+!/.codex/agents/*.toml
 
 # §25 PLAN-INFRA.md — локальный кэш последнего запуска scripts/deps-scan.ts
 .claude/state/

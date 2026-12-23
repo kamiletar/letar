@@ -1,0 +1,192 @@
+{
+  "files": {
+    "libs/demo/src/widget.ts": "export type WidgetProps = { text: string }\nexport function Widget({ text }: WidgetProps) { return text }\n",
+    "libs/demo/src/index.ts": "export { Widget as DemoWidget, type WidgetProps } from './widget'\nexport * from './cycle'\n",
+    "libs/demo/src/cycle.ts": "export * from './index'\nexport const hint = () => 'публичная подсказка'\n",
+    "libs/other/src/widget.ts": "export function Widget() { return \"другой пакет\" }\n",
+    "apps/panel/src/view.tsx": "import { DemoWidget as LocalWidget } from '@letar/demo'\nimport type { WidgetProps } from '@letar/demo'\nexport function Panel(props: WidgetProps) {\n  return <LocalWidget {...props} />\n}\nexport function shadowed(LocalWidget: () => string) {\n  return LocalWidget()\n}\nexport const sample = \"LocalWidget()\"\n// LocalWidget()\nexport const load = (name: string) => import(name)\n",
+    "libs/demo/src/widget.spec.ts": "import { Widget } from './widget'\nexport const checkWidget = () => Widget({ text: 'тест' })\n",
+    "apps/panel/src/view.test.tsx": "import { Panel } from './view'\nexport const checkPanel = () => Panel({ text: 'тест' })\n",
+    "apps/panel/src/private.ts": "export { internal } from '../../private-module/src/index'\n",
+    "libs/demo/package.json": "{\"name\":\"@letar/demo\",\"exports\":{\".\":\"./src/index.ts\"}}\n",
+    "libs/other/package.json": "{\"name\":\"@letar/other\",\"exports\":\"./src/widget.ts\"}\n"
+  },
+  "required": [
+    {
+      "kind": "jsx",
+      "from": {
+        "path": "apps/panel/src/view.tsx",
+        "name": "Panel",
+        "line": 4
+      },
+      "to": {
+        "path": "libs/demo/src/widget.ts",
+        "name": "Widget",
+        "line": 2
+      }
+    },
+    {
+      "kind": "call",
+      "from": {
+        "path": "libs/demo/src/widget.spec.ts",
+        "name": "checkWidget",
+        "line": 2
+      },
+      "to": {
+        "path": "libs/demo/src/widget.ts",
+        "name": "Widget",
+        "line": 2
+      }
+    },
+    {
+      "kind": "call",
+      "from": {
+        "path": "apps/panel/src/view.test.tsx",
+        "name": "checkPanel",
+        "line": 2
+      },
+      "to": {
+        "path": "apps/panel/src/view.tsx",
+        "name": "Panel",
+        "line": 3
+      }
+    },
+    {
+      "kind": "import",
+      "from": {
+        "path": "apps/panel/src/view.tsx",
+        "name": "LocalWidget",
+        "line": 1
+      },
+      "to": {
+        "path": "libs/demo/src/widget.ts",
+        "name": "Widget",
+        "line": 2
+      }
+    },
+    {
+      "kind": "type",
+      "from": {
+        "path": "apps/panel/src/view.tsx",
+        "name": "WidgetProps",
+        "line": 2
+      },
+      "to": {
+        "path": "libs/demo/src/widget.ts",
+        "name": "WidgetProps",
+        "line": 1
+      }
+    },
+    {
+      "kind": "reexport",
+      "from": {
+        "path": "libs/demo/src/index.ts",
+        "name": "DemoWidget",
+        "line": 1
+      },
+      "to": {
+        "path": "libs/demo/src/widget.ts",
+        "name": "Widget",
+        "line": 2
+      }
+    }
+  ],
+  "forbidden": [
+    {
+      "kind": "jsx",
+      "from": {
+        "path": "apps/panel/src/view.tsx",
+        "name": "Panel",
+        "line": 4
+      },
+      "to": {
+        "path": "libs/other/src/widget.ts",
+        "name": "Widget",
+        "line": 1
+      }
+    },
+    {
+      "kind": "call",
+      "from": {
+        "path": "apps/panel/src/view.tsx",
+        "name": "shadowed",
+        "line": 7
+      },
+      "to": {
+        "path": "libs/demo/src/widget.ts",
+        "name": "Widget",
+        "line": 2
+      }
+    },
+    {
+      "kind": "call",
+      "from": {
+        "path": "apps/panel/src/view.tsx",
+        "name": "sample",
+        "line": 9
+      },
+      "to": {
+        "path": "libs/demo/src/widget.ts",
+        "name": "Widget",
+        "line": 2
+      }
+    },
+    {
+      "kind": "call",
+      "from": {
+        "path": "apps/panel/src/view.tsx",
+        "name": "sample",
+        "line": 10
+      },
+      "to": {
+        "path": "libs/demo/src/widget.ts",
+        "name": "Widget",
+        "line": 2
+      }
+    },
+    {
+      "kind": "call",
+      "from": {
+        "path": "apps/panel/src/view.tsx",
+        "name": "WidgetProps",
+        "line": 2
+      },
+      "to": {
+        "path": "libs/demo/src/widget.ts",
+        "name": "WidgetProps",
+        "line": 1
+      }
+    },
+    {
+      "kind": "reexport",
+      "from": {
+        "path": "apps/panel/src/private.ts",
+        "name": "internal",
+        "line": 1
+      },
+      "to": {
+        "path": "apps/private-module/src/index.ts",
+        "name": "internal",
+        "line": 1
+      }
+    }
+  ],
+  "unresolved": [
+    {
+      "at": {
+        "path": "apps/panel/src/view.tsx",
+        "name": "load",
+        "line": 11
+      },
+      "reason": "dynamic"
+    },
+    {
+      "at": {
+        "path": "apps/panel/src/private.ts",
+        "name": "internal",
+        "line": 1
+      },
+      "reason": "outside-manifest"
+    }
+  ]
+}

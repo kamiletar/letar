@@ -16,21 +16,15 @@ disable-model-invocation: true
 
 ## Регистрация в Agent Mail
 
-Фиксированное имя агента: `umami-dev`. Общий шаблон вызова `macro_start_session` —
-см. `.claude/rules/app-workflow.md`.
+Пройди [регистрацию в Agent Mail](/.claude/docs/project-session.md#agent-mail) под именем `umami-dev`.
 
 ## Учёт времени
 
-Сразу стартуй таймер `time_start({ app: "umami", ... })` — общий шаблон и правила
-переключения/остановки см. `.claude/rules/app-workflow.md` и `.claude/rules/time-tracking.md`.
+Сразу запусти [таймер](/.claude/docs/project-session.md#старт) проекта `umami`.
 
 ## Действия
 
-После изучения документации:
-
-- Выбери задачу из «можно брать», `start UM-NNN --owner umami-dev`
-- План работы запиши в раздел «План» файла задачи и предложи его
-- Находку вне задачи заводи через `tasks new umami …`, не абзацем в плане
+Для `UM-NNN` используй [порядок работы с карточкой](/.claude/docs/project-session.md#карточка).
 
 ## После завершения задачи
 
@@ -38,12 +32,12 @@ disable-model-invocation: true
 
 ## Деплой
 
-Запрещено деплоить самостоятельно — см. `.claude/rules/app-workflow.md`.
+Самостоятельный деплой запрещён. См. [порядок передачи](/.claude/docs/project-session.md#деплой).
 
 ## Проект
 
 **Приложение:** umami
 **Порт (внутри контейнера):** 3000 (Traefik форвардит `umami-app:3000`)
-**Сервер:** s2 (185.28.85.195) — production; s1 сейчас staging/сборочный контур (с 2026-09-19, [deployment.md](/.claude/docs/deployment.md)), старый s1 выведен 2026-06-20
+**Сервер:** production на s2. Сверь [режим деплоя](/.claude/docs/deployment.md). К прежнему s1 не подключайся.
 **Описание:** Self-hosted аналитика для всех проектов Letar
 **Особенности:** Docker-based (вендорский образ, без своего dev-порта), stats.letar.best

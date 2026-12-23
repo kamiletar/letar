@@ -1,12 +1,11 @@
 ---
-paths: apps/**/_components/**, libs/ui/**
+paths:
+  - "apps/**/_components/**"
+  - "libs/ui/**"
+  - "apps/**/components/**"
+  - "apps/**/page.tsx"
+  - "apps/**/layout.tsx"
 ---
-
-> ⚠️ **`paths:`-правила Claude Code инжектит только при чтении подходящего файла и НЕ инжектит
-> при `Write`** ([claude-code#23478](https://github.com/anthropics/claude-code/issues/23478)) —
-> то есть ровно в момент создания нового компонента правило недоступно. Проверяемые пункты
-> отсюда — кандидаты на semgrep-правило (`.semgrep/letar-rules.yml`), остальное работает как
-> справочник при повторном чтении файла.
 
 # Правила для UI компонентов
 
@@ -77,9 +76,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
 
 ## ⛔ ЗАПРЕТ: проп `as=` в Chakra UI v3
 
-Сам запрет с примерами замены вынесен в правило без `paths:`
-[chakra-as-prop.md](/.claude/rules/chakra-as-prop.md): отсюда он не доходил до агента при
-`Write`. Здесь осталась только ловушка, специфичная для `as="label"`.
+[Общее правило и примеры замены](chakra-as-prop.md).
 
 ### ⚠️ Антипаттерн: `<input>` вложен в `<label>` после замены `as="label"`
 

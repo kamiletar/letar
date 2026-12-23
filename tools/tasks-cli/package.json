@@ -1,0 +1,8 @@
+{
+  "name": "@letar/tasks-cli",
+  "version": "0.1.0",
+  "private": true,
+  "bin": {
+    "tasks": "index.mjs"
+  }
+}

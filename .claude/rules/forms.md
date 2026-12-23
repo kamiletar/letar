@@ -1,5 +1,12 @@
 ---
-paths: apps/**/*-form.tsx, apps/**/*Form.tsx, apps/**/_schemas/*.ts, libs/forms/**/*
+paths:
+  - "apps/**/*-form.tsx"
+  - "apps/**/*Form.tsx"
+  - "apps/**/_schemas/*.ts"
+  - "libs/forms/**/*"
+  - "apps/**/form.tsx"
+  - "apps/**/forms/**"
+  - "libs/forms-*/**"
 ---
 
 # Правила для форм
@@ -18,7 +25,18 @@ paths: apps/**/*-form.tsx, apps/**/*Form.tsx, apps/**/_schemas/*.ts, libs/forms/
 4. **createForm инстанс** — используй app-specific инстанс (см. секцию ниже)
 5. **Skill `form-pipeline`** — при создании формы с нуля
 
-⚠️ **Если поля или директивы нет** — НЕ пиши кастомную реализацию! Делегируй через agent-mail (см. `.claude/rules/form-delegation.md`).
+⚠️ **Если поля или директивы нет** — НЕ пиши кастомную реализацию! Делегируй через agent-mail по [правилу делегирования](form-delegation.md).
+
+## Импорты
+
+```typescript
+// Формы — @letar/forms (ЕДИНСТВЕННЫЙ рекомендуемый подход)
+import { ChakraFormField, FormGroup, useAppForm } from '@letar/forms'
+// Валидация — Zod v4
+import { z } from 'zod/v4'
+// Генерируемые файлы — src/generated/
+import { GenderFormSchema } from '@/generated/form-schemas/enums/Gender.form'
+```
 
 ## createForm — app-specific инстанс
 
@@ -144,32 +162,10 @@ formSchema, options?)` из `@letar/forms-query/zenstack` (≥ 0.4.0): сигн�
 - Проверяй `get_directives` (form-mcp) перед добавлением директив
 - Если нужной директивы нет → делегация через agent-mail
 
-## Основной паттерн (legacy API)
+## Существующие формы
 
-```typescript
-import { ChakraFormField, FormGroup, useAppForm } from '@letar/forms'
-import { z } from 'zod/v4'
-
-const schema = z.object({
-  name: z.string().min(1, 'Обязательное поле'),
-  email: z.email('Некорректный email'),
-}).strip() // ⚠️ Всегда используй .strip() для Zod v4
-
-function MyForm() {
-  const form = useAppForm({ schema, defaultValues: { name: '', email: '' } })
-
-  return (
-    <FormGroup form={form} name="root">
-      <ChakraFormField name="name" label="Имя">
-        <Input />
-      </ChakraFormField>
-      <ChakraFormField name="email" label="Email">
-        <Input type="email" />
-      </ChakraFormField>
-    </FormGroup>
-  )
-}
-```
+Для поддержки императивного API см. [справочник форм](/.claude/docs/forms.md).
+Для новых форм используй декларативный API инстанса приложения.
 
 ## Правила
 

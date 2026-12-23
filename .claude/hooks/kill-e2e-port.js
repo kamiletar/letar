@@ -1,69 +1,43 @@
 #!/usr/bin/env node
-/**
- * PreToolUse хук для убийства порта перед запуском E2E тестов.
- *
- * Проблема: dev сервер часто залипает после прерванных тестов.
- * Решение: автоматически убиваем порт перед запуском nx e2e.
- *
- * Exit codes:
- * - 0: продолжить выполнение
- */
+// Имя файла сохранено для установленных хуков. Перед E2E только предупреждаем о слушателе.
+// Карта отражает локальные порты по умолчанию. BASE_URL может указывать на другой сервер.
+const { createConnection } = require('node:net')
+const ports = new Map([
+  ['driving-school', 3003],
+  ['dashboard', 3002],
+  ['mandala', 3004],
+  ['kami', 3005],
+])
 
-const { spawnSync } = require('child_process')
-
-// Маппинг проектов E2E на порты
-const PORT_MAP = {
-  'driving-school': 3003,
-  dashboard: 3002,
-  mandala: 3004,
-  kami: 3005,
-}
-
-// Читаем JSON из stdin
 let input = ''
 process.stdin.setEncoding('utf8')
-
 process.stdin.on('data', (chunk) => {
   input += chunk
 })
-
 process.stdin.on('end', () => {
   try {
-    const data = JSON.parse(input)
-    const command = data.tool_input?.command || ''
+    const command = JSON.parse(input).tool_input?.command
+    if (typeof command !== 'string') { return }
+    const match = command.match(/(?:^|&&|\|\||;|\n)\s*nx\s+e2e\s+([\w-]+)(?=\s|$|[;&|])/i)
+    if (!match) { return }
+    const port = ports.get(match[1].replace(/-e2e$/, ''))
+    if (!port) { return }
 
-    // Проверяем что это E2E тест
-    const e2eMatch = command.match(/nx\s+e2e\s+(\S+)/i)
-    if (!e2eMatch) {
-      process.exit(0)
-    }
-
-    const projectName = e2eMatch[1]
-
-    // Извлекаем базовое имя проекта (убираем -e2e суффикс)
-    const baseName = projectName.replace(/-e2e$/, '')
-
-    // Находим порт
-    const port = PORT_MAP[baseName]
-    if (!port) {
-      process.exit(0)
-    }
-
-    // Убиваем процесс на порту через npx kill-port
-    // На Windows нужен shell: true для корректной работы с .cmd файлами
-    // Порт из PORT_MAP (hardcoded integer), shell injection невозможен
-    const result = spawnSync('npx', ['kill-port', String(port)], {
-      stdio: 'pipe',
-      shell: true,
-      encoding: 'utf8',
+    const socket = createConnection({ host: '127.0.0.1', port })
+    socket.setTimeout(500)
+    socket.once('timeout', () => socket.destroy())
+    socket.once('error', () => socket.destroy())
+    socket.once('connect', () => {
+      socket.destroy()
+      console.log(JSON.stringify({
+        hookSpecificOutput: {
+          hookEventName: 'PreToolUse',
+          additionalContext:
+            `На 127.0.0.1:${port} уже есть слушатель. Сверь адрес E2E, проект и владельца процесса. Не останавливай чужой сервер.`,
+        },
+      }))
     })
-    if (result.status === 0 && result.stdout?.includes('killed')) {
-      console.error(`\n🔪 Killed process on port ${port} before E2E tests\n`)
-    }
-
-    process.exit(0)
   } catch {
-    // При ошибке парсинга разрешаем (fail open)
-    process.exit(0)
+    // Сбой необязательной диагностики не мешает запуску тестов.
   }
 })

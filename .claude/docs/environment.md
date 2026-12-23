@@ -1,8 +1,6 @@
 # Окружение и стек
 
-## ⚠️ Claude Code CLI (Текущее окружение)
-
-**КРИТИЧНО: Вы работаете в Claude Code CLI на нативном Windows (без WSL).**
+## Рабочая среда Windows
 
 - **Рабочая директория:** `C:\web\letar` (Windows путь)
 - **IDE:** WebStorm (нативный Windows)
@@ -21,7 +19,7 @@
 - **SSH команды:** Только `/c/Windows/System32/OpenSSH/ssh.exe -i ~/.ssh/id_rsa`
 - **git push/pull:** Используют Git Bash SSH, но `~/.bashrc` управляет ОДНИМ ssh-agent (через PID-check)
 - **Хук `validate-bash.js`:** Блокирует bare `ssh` команды и подсказывает правильную
-- **Мониторинг:** Если в Task Manager >5 `ssh-agent.exe` — `taskkill /F /IM ssh-agent.exe`
+- **Мониторинг:** при накоплении `ssh-agent.exe` проверь родительские PID и принадлежность процессов сессии. Не завершай все агенты по имени.
 
 ```bash
 # ✅ Правильно — Windows SSH
@@ -37,7 +35,7 @@ ssh deploy@s2.letar.best "command"
 # ✅ Правильно - запуск напрямую в директории проекта
 nx lint driving-school
 nx build driving-school
-git add . && git commit -m "message"
+git status --short
 
 # ❌ Неправильно - не нужны абсолютные пути
 cd C:\web\letar && nx lint driving-school
@@ -45,41 +43,19 @@ cd C:\web\letar && nx lint driving-school
 
 ## Технологический стек
 
-### Основной фреймворк
+Диапазоны версий смотри в [корневом манифесте](/package.json) и `package.json` проекта,
+разрешённые версии — в [bun.lock](/bun.lock). Для проверки расхождений используй
+[сверку зависимостей](dependency-verification.md).
 
-- **Монорепо:** Nx 22.3.3
-- **Фреймворк:** Next.js 16.1.1 (App Router)
-- **React:** 19.2.3
-- **TypeScript:** 6.0.2
-- **Пакетный менеджер:** Bun
-
-### UI и стилизация
-
-- **UI библиотека:** Chakra UI v3.30.0
-- **Стилизация:** Emotion (используется Chakra UI)
-- **Анимации:** Framer Motion 12.23.26
-- **Иконки:** react-icons 5.5.0
-- **Шрифты:** Next.js Google Fonts (Cormorant_Garamond, Tenor_Sans)
-
-### Бэкенд и база данных
-
-- **База данных:** PostgreSQL
-- **ORM:** Prisma 7.6.0
-- **Авторизация:** ZenStack v3.5.3 (ORM с политиками доступа)
-- **Аутентификация:** Better Auth с Google, Yandex, VK, Telegram
-
-### Формы и валидация
-
-- **Формы:** @letar/forms 0.51.0 (TanStack Form)
-- **Legacy формы:** Conform 1.15.0 (для устаревших форм)
-- **Валидация:** Zod v4.2.1 (`zod/v4`)
-- **Zod схемы:** Автогенерируются из ZenStack в `src/generated/zod/`
-- **Оффлайн-формы:** `@letar/forms/offline` (useOfflineForm, FormOfflineIndicator)
+- Веб-приложения используют Next.js App Router, React, Chakra UI и TypeScript.
+- [База данных](database.md) — PostgreSQL, Prisma и ZenStack. [Авторизация](auth.md) — Better Auth.
+- [Формы](forms.md) — `@letar/forms`, `zod/v4`, схемы из `src/generated/form-schemas/`.
+  См. также [офлайн-режим](pwa-offline.md).
 
 ### Дополнительные библиотеки
 
 - **Drag & Drop:** dnd-kit (core, sortable, utilities)
-- **Лайтбокс:** yet-another-react-lightbox 3.28.0
+- **Лайтбокс:** yet-another-react-lightbox
 - **Обрезка изображений:** react-easy-crop (для загрузки аватаров)
 - **DaData:** Автодополнение адресов для российских адресов. Публичный ключ **один на все
   приложения**: `NEXT_PUBLIC_DADATA_TOKEN` (у `driving-school` исторически `NEXT_PUBLIC_DADATA_API_KEY`
@@ -89,28 +65,12 @@ cd C:\web\letar && nx lint driving-school
   В форме — `<AppForm.Field.Address name="…" token={process.env.NEXT_PUBLIC_DADATA_TOKEN} valueOnly />`:
   `valueOnly` отдаёт строку, поэтому поле ложится в обычную `String?`-колонку; без него значение —
   объект `{ value, data }`.
-- **Виртуализация:** @tanstack/react-virtual 3.13.18 (эффективный рендеринг больших списков)
+- **Виртуализация:** @tanstack/react-virtual (эффективный рендеринг больших списков)
 
 ### Тестирование и качество
 
-- **Unit/Integration тесты:** Vitest 4.1.2 (заменил Jest)
-- **E2E тесты:** Playwright 1.59.1
-- **Линтинг:** ESLint 9.39.4 с TypeScript ESLint 8.50.1
-- **Проверка типов:** `nx typecheck:tsgo` (tsgo — в 9-38x быстрее tsc)
-
-**Конфигурация Vitest:**
-
-- Каждый проект с тестами имеет `vitest.config.ts` и `vitest.setup.ts`
-- Используем `@testing-library/jest-dom/vitest` для матчеров
-- Для React компонентов: `environment: 'jsdom'`, `@vitejs/plugin-react`
-- Для Node.js утилит: `environment: 'node'`
-
-**Пример запуска тестов:**
-
-```bash
-nx test driving-school       # Запустить тесты проекта
-nx run-many -t test           # Запустить все тесты
-```
+[Vitest](unit-testing.md), [Playwright](e2e-testing.md), [dprint и линтинг](code-style.md).
+Команды приведены [ниже](#основные-команды).
 
 ### Аналитика
 
@@ -118,22 +78,8 @@ nx run-many -t test           # Запустить все тесты
 
 ## MCP серверы
 
-**ВАЖНО:** Всегда используй MCP серверы для актуальной документации вместо предположений о знаниях.
-
-Полный и актуальный список — [mcp-servers.md](/.claude/docs/mcp-servers.md). Здесь список не
-дублируется намеренно: прошлая версия (короткий список из 6 серверов) успела устареть и указывать
-на `inkeepMcp`, снятый с ротации 2026-08-10 (см. ревизию в CLAUDE.md) — дубли одного и того же
-факта в двух файлах расходятся молча.
-
-**Воркфлоу Context7 (`resolve-library-id` → `get-library-docs`)** — см.
-[mcp-servers.md § Воркфлоу работы с Context7](/.claude/docs/mcp-servers.md).
-
-## Окружение пользователя
-
-- **ОС:** Windows (нативный, без WSL)
-- **IDE:** WebStorm (нативный Windows)
-- **Nx:** Установлен глобально (используй `nx` напрямую, не `npx nx`)
-- **Dev сервер:** Скорее всего запущен (попроси пользователя остановить перед билдами)
+[MCP-серверы и Context7](mcp-servers.md). Перед сборкой проверь, не занят ли каталог
+работающим dev-сервером. Не останавливай чужие процессы.
 
 ## Android SDK, JDK и ADB
 
@@ -212,6 +158,12 @@ netstat -ano | findstr :3003 | findstr LISTENING
 
 ## Основные команды
 
+Используй глобальные `bun` и `nx` из корня. Для списка проектов и портов используй
+`nx_workspace`, настройки запуска см. в [разделе о портах](#dev-порты-приложений).
+Аргументы Playwright передавай после `--`, например `nx e2e <app>-e2e -- --project=chromium`.
+При ошибке `could not find bin metadata file` проверь [парный файл .bunx](bun-bin-shim-missing-bunx.md).
+Не выполняй `bun install --force` в общей рабочей копии.
+
 ### Разработка
 
 ```bash
@@ -222,17 +174,20 @@ nx start driving-school      # Запустить продакшн сервер
 
 ### База данных и Prisma
 
+Соблюдай [порядок миграций](/.claude/rules/database.md). Для структурных изменений
+добавь миграцию в тот же коммит. `db:push` допустим только для разработки и не создаёт файл миграции.
+
 ```bash
 nx zenstack:generate driving-school  # Генерация Prisma + Zod схем
 nx db:push driving-school            # Отправить схему в БД (dev)
-nx db:migrate driving-school         # Создать миграцию (prod)
+nx db:migrate driving-school -- --name <описание>  # Создать миграцию локально
 nx db:studio driving-school          # Открыть Prisma Studio
 ```
 
 ### Форматирование, линтинг и тесты
 
 ```bash
-nx dprint driving-school         # Форматирование кода (dprint)
+nx run-many -t format --projects=driving-school         # Форматирование кода (dprint)
 nx lint driving-school           # Запустить линтинг
 nx typecheck:tsgo driving-school # Проверка типов (быстро!)
 nx test driving-school           # Запустить тесты
@@ -366,47 +321,8 @@ page data для серверных роутов, которым нужен ре
 
 ### Создание новой библиотеки
 
-При создании shared библиотеки в `libs/` необходимо:
-
-1. **Создать структуру папок:**
-
-   ```
-   libs/my-lib/
-   ├── src/
-   │   ├── index.ts          # Главный экспорт
-   │   └── lib/
-   │       ├── feature.ts    # Реализация
-   │       └── feature.spec.ts
-   ├── package.json
-   ├── project.json
-   ├── tsconfig.json
-   ├── tsconfig.lib.json
-   └── tsconfig.spec.json
-   ```
-
-2. **package.json библиотеки:**
-
-   ```json
-   {
-     "name": "@letar/my-lib",
-     "version": "0.1.0",
-     "main": "./src/index.ts",
-     "types": "./src/index.ts"
-   }
-   ```
-
-3. **tsconfig.json библиотеки** — должен иметь `composite: true`:
-   ```json
-   {
-     "extends": "../../tsconfig.base.json",
-     "compilerOptions": {
-       "composite": true,
-       "declaration": true,
-       "declarationMap": true,
-       "outDir": "./dist"
-     }
-   }
-   ```
+Из корня выполни `nx g @letar/generators:new-lib <name>`. Проверь созданные
+`package.json`, конфигурацию TypeScript и [публичные экспорты](lib-entry-points.md).
 
 ### Подключение библиотеки к приложению
 
@@ -543,38 +459,9 @@ svoichuzhie, archetest, grandslamcup, studio, form-docs, aprel8008, aboi — з�
 
 ### Существующие shared библиотеки
 
-| Библиотека                | Описание                                          |
-| ------------------------- | ------------------------------------------------- |
-| `@letar/forms`            | UI-библиотека форм (TanStack Form) + оффлайн      |
-| `@letar/chakra-provider`  | Провайдер Chakra UI с темой                       |
-| `@letar/yandex-metrika`   | Интеграция Яндекс Метрики                         |
-| `@letar/format-utils`     | Утилиты форматирования (дата, телефоны)           |
-| `@letar/ui`               | Shared UI компоненты (TopLoader)                  |
-| `@letar/validation-utils` | Централизованные схемы валидации (Zod v4)         |
-| `@letar/hooks`            | Shared хуки (useDebounce, useOnlineStatus и др.)  |
-| `@letar/query-provider`   | TanStack Query провайдеры с пресетами + IndexedDB |
+Ищи библиотеку в `libs/` и проверь её `package.json` перед импортом.
 
-## Браузерная автоматизация (Claude in Chrome)
+## Браузерная автоматизация
 
-Помимо Playwright, есть доступ к браузеру через расширение `claude-in-chrome`. Это удобнее для интерактивной работы:
-
-- ✅ Навигация по сайтам, чтение страниц, клики, ввод текста
-- ✅ Работает в реальном браузере пользователя (Chrome/Brave)
-- ✅ Видит то же, что видит пользователь (авторизация, куки)
-- ✅ Не требует запуска headless браузера
-
-```typescript
-// Проверить доступные вкладки
-mcp__claude-in-chrome__tabs_context_mcp
-
-// Перейти на сайт
-mcp__claude-in-chrome__navigate({ url: "https://habr.com", tabId: 123 })
-
-// Прочитать страницу
-mcp__claude-in-chrome__read_page({ tabId: 123, depth: 3 })
-
-// Кликнуть по элементу
-mcp__claude-in-chrome__computer({ action: "left_click", ref: "ref_42", tabId: 123 })
-```
-
-> **Используй `claude-in-chrome` для интерактивной работы** — это быстрее и удобнее, чем Playwright. Playwright оставь для E2E тестов.
+Для интерактивной проверки используй доступный в сессии браузер.
+[Сценарии и фиксация результатов](browser-verification.md), [автотесты](e2e-testing.md).

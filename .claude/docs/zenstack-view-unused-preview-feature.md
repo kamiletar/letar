@@ -42,7 +42,7 @@ migration не попадает. Ответственность на разра�
 access-policy на уровне ZenStack, а не голым SQL в обход ORM-слоя (см. запрет на сырой SQL —
 [security.md](/.claude/rules/security.md)).
 
-Не путать с соседней preview-фичей ZenStack v3 — [custom procedures](/.claude/skills/zenstack-helper/reference/custom-procedures.md):
+Не путать с соседней preview-фичей ZenStack v3 — [custom procedures](/.agents/skills/zenstack-helper/reference/custom-procedures.md):
 `view` — это read-only проекция данных (SELECT), `custom-proc` — произвольная TS-логика
 (включая мутации), вызываемая как процедура. Для агрегации без записи — `view`; для кастомной
 бизнес-операции — `custom-proc`.

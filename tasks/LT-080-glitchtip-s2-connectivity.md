@@ -11,7 +11,7 @@ owner: ""
 stage: ""
 source: Деплой Studio 0.85.13/0.85.14, Agent Mail 2776/2781
 created: 2026-10-24
-updated: 2026-12-16
+updated: 2026-12-23
 ---
 
 ## Что и зачем
@@ -38,5 +38,6 @@ https://errors.s3.letar.best/ (connect timeout). В браузере отпра�
 
 - 2026-12-14: 14 декабря 2026 года при выкладке form-docs 0.6.49 и form-example 0.1.39 на 34b78f892 с s2 оба раза истёк таймаут загрузки sourcemaps. Приложения healthy. Отчёты deploy-agent 3221 и 3227. Причина таймаута не установлена.
 - 2026-12-16: При выпуске Studio 0.186.43 с s2 (Letar 1c86b9bc6, Studio e15cac948) загрузка карт вновь достигла таймаута 120 с. Деплой и HTTP-проверки прошли. Ответ Deploy Agent №3358, лог /home/deploy/deploy-studio-3352-1c86b9bc.log. Учесть при проверке доступности с s2 после восстановления s3.
+- 2026-12-23: При выкладках starter-docs 0.1.18 и letar-landing 0.5.12 на s2 отправка карт снова достигла таймаута. Обе выкладки завершились успешно, публичный HTTPS и healthcheck прошли. Ответы Deploy Agent в тредах deploy-starter-docs (№154) и deploy-letar-landing (№163). Причина и доставка событий не подтверждены.
 
 ## Итог

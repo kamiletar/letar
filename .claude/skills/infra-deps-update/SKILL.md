@@ -44,7 +44,7 @@ bun scripts/check-lock-workspace-versions.mjs --ref=HEAD
 те же данные в коммите. При расхождении прерви коммит и исправь подготовленный lock-файл.
 При сообщении «неполное покрытие» укажи непроверенные workspace в отчёте, даже при коде 0.
 Если Bun подтянул локальные версии сабмодулей или отличаются карты зависимостей, прочитай
-[сверку lock-файла](references/verification.md#lock-файл-и-записанные-sha-сабмодулей).
+[сверку lock-файла](/.claude/docs/dependency-verification.md#lock-файл-и-записанные-sha-сабмодулей).
 
 ### Пины
 
@@ -70,7 +70,7 @@ bun scripts/check-lock-workspace-versions.mjs --ref=HEAD
 После изменения: `bun scripts/check-all.mjs --only=patched-deps`.
 Для нового патча добавь upstream-маркер в `scripts/check-patched-deps.mjs`.
 Успешный install не доказывает применение патча: Bun уже молча терял его при расхождении версий.
-При таком обновлении прочитай [references/verification.md](references/verification.md#патчи).
+При таком обновлении прочитай [/.claude/docs/dependency-verification.md](/.claude/docs/dependency-verification.md#патчи).
 
 ## Поведение и безопасная сборка
 
@@ -78,7 +78,7 @@ bun scripts/check-lock-workspace-versions.mjs --ref=HEAD
 и неизменность строки после отказа. Типизация и обычный CRUD не доказывают сохранение прав.
 При обходе доступа останови продвижение кандидата, сравни версии на одинаковом
 изолированном сценарии и верни безопасную версию с условием снятия пина.
-Для этого шага прочитай [references/verification.md](references/verification.md#права-orm).
+Для этого шага прочитай [/.claude/docs/dependency-verification.md](/.claude/docs/dependency-verification.md#права-orm).
 
 Запусти typecheck, lint и тесты через Nx в объёме изменения. Перед широким build получи граф:
 
@@ -107,14 +107,14 @@ nx run-many -t build --graph=.claude/artifacts/deps-build-graph.json
 недостаточном доказательстве успеха. Своди результаты по уникальным target IDs,
 не складывай счётчики перекрывающихся прогонов.
 Для продолжения и диагностики среды прочитай
-[references/verification.md](references/verification.md#повторы-и-среда).
+[/.claude/docs/dependency-verification.md](/.claude/docs/dependency-verification.md#повторы-и-среда).
 
 ### Сбой после обновления
 
 Если происхождение сбоя неизвестно, повтори один и тот же target до и после обновления
 в отдельных checkout с записанными lock-файлами и SHA сабмодулей. Для DB-тестов подготовь
 пустую БД со схемой для каждой пары «проект и ревизия». Сверь, что тест использует URL этой БД
-и выполнился без пропуска. См. [контрольный прогон](references/verification.md#контрольный-прогон-до-и-после-обновления).
+и выполнился без пропуска. См. [контрольный прогон](/.claude/docs/dependency-verification.md#контрольный-прогон-до-и-после-обновления).
 
 ## Типичные ошибки и подводные камни
 
@@ -132,7 +132,7 @@ nx run-many -t build --graph=.claude/artifacts/deps-build-graph.json
 - Успешный отдельный повтор flaky-теста не превращает общий gate в зелёный.
 - Проверяй конкретный отсутствующий бинарник Electron; не разрешай все lifecycle scripts подряд.
 - При `npx: EINVALIDTAGNAME` на scoped override Bun проверь вызов локального CLI через Nx.
-  См. [локальные инструменты сборки](references/verification.md#локальные-инструменты-сборки-и-electron).
+  См. [локальные инструменты сборки](/.claude/docs/dependency-verification.md#локальные-инструменты-сборки-и-electron).
 
 ## Завершение
 

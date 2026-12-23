@@ -1,5 +1,8 @@
 # `run_e2e` / `deploy_cancel` на s1: три ловушки цикла «починил → прогнал»
 
+> В [режиме только s2](deployment.md#временный-режим-только-s2-с-13-декабря-2026)
+> описания s1 и s3 относятся к прежней инфраструктуре. К прежним адресам не подключайся.
+
 > Найдено 2026-09-23 на `domwellbes` при доводке полного прогона до зелёного перед продом.
 
 ## 1. ⚠️ `run_e2e` не делает `git pull` — прогон идёт по старым спекам
@@ -13,7 +16,7 @@
 Лечение — подтянуть checkout на s1 вручную перед прогоном:
 
 ```bash
-ssh deploy@s1.letar.best 'cd /home/deploy/letar && git pull --ff-only origin main \
+ssh deploy@"${VERIFIED_RUNNER_HOST:?}" 'cd /home/deploy/letar && git pull --ff-only origin main \
   && git submodule update --init --recursive apps/<app>-e2e apps/<app>'
 ```
 

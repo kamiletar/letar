@@ -1,16 +1,19 @@
 ---
-paths: 'apps/**/_hooks/**, apps/**/use*.ts, apps/**/use*.tsx'
+paths:
+  - "apps/**/_hooks/**"
+  - "apps/**/use*.ts"
+  - "apps/**/use*.tsx"
+  - "apps/**/hooks/**"
+  - "libs/hooks/**"
 ---
 
 # Правила Data Fetching
 
 ## Приоритет инструментов
 
-- **ОБЯЗАТЕЛЬНО** используй ZenStack хуки (`useFindMany*`, `useCreate*`, `useUpdate*`, `useDelete*`) для всех CRUD операций
-- **ОБЯЗАТЕЛЬНО** вызови Skill `tanstack-query` при настройке нового QueryClient или паттернов кэширования
-- **ОБЯЗАТЕЛЬНО** проверяй `src/generated/hooks/` на наличие нужного хука перед написанием кастомного
-- **ЗАПРЕЩЕНО** использовать `fetch`/`axios` для CRUD — только ZenStack сгенерированные хуки
-- При отсутствии хука — проверь `schema.zmodel` и сгенерируй через `nx zenstack:generate <app>`
+Для клиентского CRUD используй запросы ZenStack, если они доступны. Сначала проверь
+обёртки приложения в `@/lib/hooks` и `useClientQueries(schema)`. При настройке
+QueryClient и кэширования используй навык `tanstack-query`.
 
 ## Гибридный подход
 
@@ -21,70 +24,18 @@ paths: 'apps/**/_hooks/**, apps/**/use*.ts, apps/**/use*.tsx'
 | Реалтайм данные          | TanStack Query + `refetchInterval`         |
 | Оптимистичные обновления | TanStack Query `useMutation`               |
 
-## TanStack Query + ZenStack
+## Запросы и формы
 
-ZenStack автоматически генерирует хуки в `src/generated/hooks/`:
+[Создание клиента и хуки ZenStack](/.claude/docs/data-fetching.md#хуки-через-useclientqueriesschema).
+Для форм используй [правила форм](forms.md) и [контракт серверного действия](server-actions.md).
 
-```typescript
-// Сгенерированные хуки
-import { useCreateProduct, useFindManyProduct } from '@/generated/hooks'
+## Кэширование
 
-// Использование
-const { data: products, isLoading } = useFindManyProduct({
-  where: { isActive: true },
-  include: { category: true },
-})
-```
-
-## React 19 для форм
-
-```typescript
-// _actions/product.action.ts
-'use server'
-export async function createProduct(formData: FormData) {
-  // ...
-}
-
-// Компонент
-import { useActionState } from 'react'
-
-function ProductForm() {
-  const [state, action, isPending] = useActionState(createProduct, null)
-  return <form action={action}>...</form>
-}
-```
-
-## Паттерны кэширования
-
-```typescript
-// Инвалидация после мутации
-const queryClient = useQueryClient()
-const mutation = useCreateProduct({
-  onSuccess: () => {
-    queryClient.invalidateQueries({ queryKey: ['findManyProduct'] })
-  },
-})
-```
-
-## Оптимистичные обновления
-
-```typescript
-const mutation = useUpdateProduct({
-  onMutate: async (newData) => {
-    await queryClient.cancelQueries({ queryKey: ['findUniqueProduct', id] })
-    const previous = queryClient.getQueryData(['findUniqueProduct', id])
-    queryClient.setQueryData(['findUniqueProduct', id], newData)
-    return { previous }
-  },
-  onError: (err, _, context) => {
-    queryClient.setQueryData(['findUniqueProduct', id], context?.previous)
-  },
-})
-```
+Для оптимистичных обновлений используй ключ и параметры конкретного запроса.
+Сверь [примеры отката и инвалидации](/.claude/docs/data-fetching.md#паттерн-3-оптимистичные-обновления-с-автоинвалидацией).
 
 ## Правила
 
-- **MUST** использовать ZenStack хуки для CRUD операций
 - **NEVER** вызывать Prisma напрямую из клиента
 - **NEVER** использовать fetch/axios для CRUD когда ZenStack хуки доступны
 - **SHOULD** использовать `select` для оптимизации запросов

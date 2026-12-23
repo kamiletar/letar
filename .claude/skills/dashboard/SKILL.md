@@ -16,21 +16,15 @@ disable-model-invocation: true
 
 ## Регистрация в Agent Mail
 
-Фиксированное имя агента: `dashboard-dev`. Общий шаблон вызова `macro_start_session` —
-см. `.claude/rules/app-workflow.md`.
+Пройди [регистрацию в Agent Mail](/.claude/docs/project-session.md#agent-mail) под именем `dashboard-dev`.
 
 ## Учёт времени
 
-Сразу стартуй таймер `time_start({ app: "dashboard", ... })` — общий шаблон и правила
-переключения/остановки см. `.claude/rules/app-workflow.md` и `.claude/rules/time-tracking.md`.
+Сразу запусти [таймер](/.claude/docs/project-session.md#старт) проекта `dashboard`.
 
 ## Действия
 
-После изучения документации:
-
-- Выбери задачу из «можно брать», `start DB-NNN --owner dashboard-dev`
-- План работы запиши в раздел «План» файла задачи и предложи его
-- Находку вне задачи заводи через `tasks new dashboard …`, не абзацем в плане
+Для `DB-NNN` используй [порядок работы с карточкой](/.claude/docs/project-session.md#карточка).
 
 ## После завершения задачи
 
@@ -38,7 +32,7 @@ disable-model-invocation: true
 
 ## Деплой
 
-Запрещено деплоить самостоятельно — см. `.claude/rules/app-workflow.md`.
+Самостоятельный деплой запрещён. См. [порядок передачи](/.claude/docs/project-session.md#деплой).
 
 ## Проект
 

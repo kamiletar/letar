@@ -298,3 +298,27 @@ HTML-атрибуты и обработчики переезжают на нат
 Реальные диффы четырёх сессий — `git show 80ac608c`, `git show d50a078c`, `git show 087521ce`,
 `git show 19f055a5`. Остаток по репозиторию — `PLAN-JOURNAL-2.md` §61 (~1406 срабатываний в `apps/*` на
 момент замера).
+
+## Примеры замены в разметке
+
+`as="…"` и `as={Component}` на любом компоненте с большой буквы **не писать**. Вместо этого
+`asChild` + ровно один нативный элемент (или компонент ссылки) внутри:
+
+```tsx
+<Heading as="h1" size="xl">…</Heading>   →  <Heading asChild size="xl"><h1>…</h1></Heading>
+<Box as="button" onClick={f} w={8} />     →  <Box asChild w={8}><button type="button" onClick={f} /></Box>
+<Link as={NextLink} href="/x">…</Link>   →  <Link asChild><NextLink href="/x">…</NextLink></Link>
+<Icon as={LuX} boxSize={4} />           →  <LuX size={16} />
+```
+
+- Стили — на Chakra-компоненте, HTML-атрибуты и обработчики — на нативном теге.
+- У `asChild` ровно один ребёнок, остальные молча пропадают
+  ([разбор](/.claude/docs/chakra-aschild-multiple-children-silent-drop.md)).
+- `as="label"` → `<label htmlFor>` и `<input id>` соседями, не вложенными
+  ([components.md](/.claude/rules/components.md), раздел про антипаттерн с `<label>`).
+- Старый `as=` в соседнем коде — долг, а не образец.
+
+**Барьеры:** PostToolUse-хук `.claude/hooks/chakra-as-prop-check.js` сразу после Write/Edit
+возвращает замечание на каждое **новое** вхождение (старые не трогает); semgrep
+`letar-chakra-as-prop-forbidden` — при коммите, пока WARNING. Рецепт чистки старого и кодмод
+для `Icon as=` — [chakra-icon-as-prop-cleanup-pattern](/.claude/docs/chakra-icon-as-prop-cleanup-pattern.md).

@@ -225,7 +225,7 @@ import { GenderSchema } from '@/generated/zod/enums/Gender.schema' // Устар
 > лишь в приложении, где само приложение реально его инстанцирует (не через `ZenStackClient`,
 > см. `getEnhancedPrisma()` — большинство приложений так и делает, поэтому проблема почти нигде
 > не всплывает). В **server-only скриптах** (`prisma/seed.ts`, `infra/migrations/*.ts`) — см.
-> отдельный раздел [«`PrismaClient` в server-only скриптах»](#критично---prismaclient-в-server-only-скриптах-seed-миграции) ниже, там этот же импорт ломается.
+> отдельный раздел [«`PrismaClient` в server-only скриптах»](#-критично---prismaclient-в-server-only-скриптах-seed-миграции) ниже, там этот же импорт ломается.
 
 ### Структура директории generated
 
@@ -741,7 +741,7 @@ model Project {
 ```
 
 > **Эталон:** `apps/driving-school/schema.zmodel`
-> **Подробнее:** `.claude/skills/zenstack-helper/reference/zenstack-better-auth.md`
+> **Подробнее:** `.agents/skills/zenstack-helper/reference/zenstack-better-auth.md`
 
 ## Field-level Access Control (v3.2.0+)
 
@@ -778,7 +778,7 @@ model Payment {
 - Если модель разрешает чтение, но поле запрещает — поле будет `null`
 
 > **Эталон:** `apps/driving-school/schema.zmodel` (User, Payment, PersonalDataChange, InstructorProfile)
-> **Подробнее:** `.claude/skills/zenstack-helper/reference/access-policies.md`
+> **Подробнее:** `.agents/skills/zenstack-helper/reference/access-policies.md`
 
 ## Custom Procedures (v3.2.0+)
 
@@ -878,8 +878,8 @@ const { mutate } = useInitiateTransfer()
 | Тестирование | Изолированные функции | Требует моки Next.js |
 | Авторизация  | Встроенная (auth())   | Ручная проверка      |
 
-> **Эталон:** `apps/driving-school/src/lib/db-procedures.ts`
-> **Подробнее:** `.claude/skills/zenstack-helper/reference/custom-procedures.md`
+> Файл `db-procedures.ts` выше показан для примера.
+> **Подробнее:** `.agents/skills/zenstack-helper/reference/custom-procedures.md`
 
 ## Новые возможности v3.3.0
 
@@ -1346,7 +1346,7 @@ npx zen studio --introspect
 - Разработка: `nx db:push <app-name>`
 - Продакшн: `nx db:migrate <app-name>` затем `nx db:migrate:deploy <app-name>`
 
-**Ошибка "Параметр задан неверно. (os error 87)" на Windows с Nx Cloud**
+### Ошибка "Параметр задан неверно. (os error 87)" на Windows с Nx Cloud
 
 Эта ошибка возникает при попытке Nx Cloud закэшировать результаты команд генерации Prisma/ZenStack на Windows, особенно после введения `prisma.config.ts`.
 
@@ -1539,7 +1539,7 @@ const lesson = {
 ### Паттерн: `$transaction` (v3.8+ — вернулся, была устаревшая рекомендация)
 
 ⚠️ Раньше здесь было написано «`$transaction` не работает, используй последовательные операции
-без атомарности». Это относилось к ранним v3 (≤3.3) — в текущей 3.9.3 метод снова есть, в двух
+без атомарности». Это относилось к ранним v3 (≤3.3) — начиная с проверенной 3.9.3 метод снова есть, в двух
 формах, синтаксис идентичен Prisma:
 
 ```typescript
@@ -1557,7 +1557,7 @@ await db.$transaction([
 ```
 
 Подробнее, включая Kysely escape hatch (`$qb`/`$expr`) и обработку `ORMError` —
-[zenstack-v3-orm.md](/.claude/skills/zenstack-helper/reference/zenstack-v3-orm.md).
+[zenstack-v3-orm.md](/.agents/skills/zenstack-helper/reference/zenstack-v3-orm.md).
 
 ### Чеклист для ZenStack v3
 

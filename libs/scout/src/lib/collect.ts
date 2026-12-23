@@ -69,7 +69,7 @@ const SERVICE_COMMANDS = new Set([
  * Почему скил не советуем: у приложения (`apps/<имя>`) своя статическая справка, служебные скилы
  * запускает человек, а `disable-model-invocation: true` модель вызвать не может вообще.
  */
-function skillScope(root: string, name: string, data: Record<string, string>): Card['scope'] {
+export function skillScope(root: string, name: string, data: Record<string, string>): Card['scope'] {
   if (existsSync(join(root, 'apps', name))) {
     return 'app'
   }

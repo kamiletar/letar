@@ -25,23 +25,18 @@ disable-model-invocation: true
 
 ## Регистрация в Agent Mail
 
-Фиксированное имя агента: `aboi-dev`. Общий шаблон вызова `macro_start_session` — см.
-`.claude/rules/app-workflow.md`. Модель — `claude-opus-5` (не дефолтная `claude-sonnet-5`).
+Пройди [регистрацию в Agent Mail](/.claude/docs/project-session.md#agent-mail) под именем `aboi-dev`.
 
 При изменениях в `libs/**` — резервируй конкретные пути и уведомляй владельцев через `send_message`.
 
 ## Учёт времени
 
-Сразу стартуй таймер `time_start({ app: "aboi", ... })` — общий шаблон и правила
-переключения/остановки см. `.claude/rules/app-workflow.md` и `.claude/rules/time-tracking.md`.
+Сразу запусти [таймер](/.claude/docs/project-session.md#старт) проекта `aboi`.
 
 ## Действия
 
-После изучения документации:
+Для `AB-NNN` используй [порядок работы с карточкой](/.claude/docs/project-session.md#карточка). В план включи критерии приёмки.
 
-- Выбери задачу из «можно брать», `start AB-NNN --owner aboi-dev`
-- План с acceptance-критериями запиши в раздел «План» файла задачи и предложи его
-- Находку вне задачи заводи через `tasks new aboi …`, не абзацем в плане
 - Перед массивными правками — согласуй scope с пользователем
 
 ## Юридические запреты
@@ -62,26 +57,19 @@ disable-model-invocation: true
 
 ## 152-ФЗ
 
-⚠️ Интернет-магазин с реальными заказами — собирает имя, телефон, адрес доставки. **Любая форма,
-собирающая персональные данные (оформление заказа, обратная связь), ОБЯЗАНА:**
-
-- Записывать `ConsentLog` через `recordConsent()` из `@letar/consent`
-- Содержать **не предотмеченный** чекбокс согласия со ссылкой на `/privacy`
-- Cookie-баннер с opt-in
-
-Перед публичным запуском — чеклист `.claude/docs/personal-data.md`. Оператор ПДн и реквизиты — в
-`.claude/private/COMPLIANCE.md` (см. «Проект» ниже).
+Для заказа и обратной связи проверь имя, телефон, адрес доставки, `@letar/consent` и `/privacy`
+по [чек-листу согласий](/.claude/docs/personal-data.md). Реквизиты оператора — в `.claude/private/COMPLIANCE.md`.
 
 ## Деплой
 
-Запрещено деплоить самостоятельно — см. `.claude/rules/app-workflow.md`.
+Самостоятельный деплой запрещён. См. [порядок передачи](/.claude/docs/project-session.md#деплой).
 
 ## Проект
 
 **Приложение:** aboi
 **Порт:** 3018
 **Домен (production):** <домен aboi> (условия включения — `apps/aboi/AGENTS.md`)
-**Сервер:** s2 (185.28.85.195) — production; s1 сейчас staging/сборочный контур (с 2026-09-19, [deployment.md](/.claude/docs/deployment.md)), старый s1 выведен 2026-06-20
+**Сервер:** production на s2. Сверь [режим деплоя](/.claude/docs/deployment.md). К прежнему s1 не подключайся.
 **Заказчик:** владелец приложения (реквизиты — в приватных доках)
 **Описание:** см. `apps/aboi/AGENTS.md`
 

@@ -1,5 +1,8 @@
 ---
-paths: 'apps/**/page.tsx, apps/**/layout.tsx, apps/**/_components/**'
+paths:
+  - "apps/**/page.tsx"
+  - "apps/**/layout.tsx"
+  - "apps/**/_components/**"
 ---
 
 # Правила производительности

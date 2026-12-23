@@ -11,8 +11,10 @@
 //   export-studio <проект> — JSON для ручного импорта в Studio
 //   start <ID> --owner <имя> | set <ID> ключ=значение… | block <ID> "<кто: что>" | unblock <ID>
 //   note <ID> "<текст>" | done <ID> [--summary "<текст>"] [--dropped]
-//   waiting [проект] [--on <кто>] | check [--staged | --focus --links] | doctor --all [--today ГГГГ-ММ-ДД]
+//   waiting [проект] [--on <кто>] | check [проект] [--focus] [--links] | check --staged
+//   doctor --all [--today ГГГГ-ММ-ДД]
 // Корень монорепо: --root <dir> или TASKS_ROOT; иначе superproject текущего репозитория.
+// check --links без имени выбирает очередь текущего приложения или библиотеки.
 
 import { execFileSync } from 'node:child_process'
 import { existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
@@ -591,31 +593,42 @@ function checkLinks(root, file, text, missing, errors) {
   }
 }
 
-function checkWorktree(root, { focus, links }) {
+function projectAtCwd(root, projects) {
+  const cwd = process.cwd()
+  return projects.find(({ dir }) => {
+    if (relative(root, dir) === '') { return false }
+    const path = relative(dir, cwd)
+    return !isAbsolute(path) && path !== '..' && !path.startsWith('..' + sep)
+  })
+}
+
+function checkWorktree(root, { focus, links }, projectName) {
   const errors = []
   const warnings = []
+  const discovered = discoverProjects(root)
+  const selected = projectName === undefined
+    ? links && projectAtCwd(root, discovered)
+    : findProject(discovered, projectName)
+  const projects = selected ? [selected] : discovered
   const missing = links ? missingModules(root) : []
   for (const dir of missing) { warnings.push('Неполное покрытие — пропущен подмодуль ' + dir) }
-  const projects = discoverProjects(root)
   errors.push(...checkProjectsUnique(projects))
   for (const project of projects) {
     const ids = new Map()
     for (const relPath of walkTaskFiles(project)) {
-      const res = validateTask({ relPath, text: readFileSync(join(project.tasksDir, relPath), 'utf8'), project })
+      const abs = join(project.tasksDir, relPath)
+      const text = readFileSync(abs, 'utf8')
+      const res = validateTask({ relPath, text, project })
       errors.push(...res.errors)
       warnings.push(...res.warnings)
       const id = res.meta?.id
       if (id) {
         if (ids.has(id)) { errors.push(`${project.name}: id ${id} повторяется (${ids.get(id).relPath} и ${relPath})`) }
         ids.set(id, { relPath, meta: res.meta })
+        if (links) { checkLinks(root, abs, text, missing, errors) }
       }
     }
     const readme = join(project.tasksDir, 'README.md')
-    if (links) {
-      for (const { abs } of loadTasks(project)) {
-        checkLinks(root, abs, readFileSync(abs, 'utf8'), missing, errors)
-      }
-    }
     if (existsSync(readme)) {
       const text = readFileSync(readme, 'utf8')
       if (links) { checkLinks(root, readme, text, missing, errors) }
@@ -742,7 +755,7 @@ function run(argv) {
   const [cmd, ...args] = pos
   if (!cmd || cmd === 'help' || cmd === '--help') {
     console.log(
-      readFileSync(new URL(import.meta.url), 'utf8').split('\n').slice(1, 14).map((l) => l.replace(/^\/\/ ?/, '')).join(
+      readFileSync(new URL(import.meta.url), 'utf8').split('\n').slice(1, 17).map((l) => l.replace(/^\/\/ ?/, '')).join(
         '\n',
       ),
     )
@@ -751,10 +764,14 @@ function run(argv) {
   if (cmd === 'check' && flags.staged) {
     if (flags.links) { throw new Error('--links проверяет рабочее дерево и несовместим с --staged') }
     if (flags.focus) { throw new Error('--focus проверяет рабочее дерево и несовместим с --staged') }
+    if (args.length) { throw new Error('выбор проекта несовместим с --staged') }
     return report(checkStaged())
   }
   const root = resolveRoot(flags.root)
-  if (cmd === 'check') { return report(checkWorktree(root, flags)) }
+  if (cmd === 'check') {
+    if (args.length > 1) { throw new Error('check принимает не более одного проекта') }
+    return report(checkWorktree(root, flags, args[0]))
+  }
   const all = loadAll(root)
 
   switch (cmd) {
@@ -958,7 +975,7 @@ function report({ errors, warnings, count }) {
   return 0
 }
 
-if (import.meta.main) {
+export function runTasksCli() {
   try {
     process.exit(run(process.argv.slice(2)))
   } catch (e) {
@@ -966,3 +983,5 @@ if (import.meta.main) {
     process.exit(1)
   }
 }
+
+if (import.meta.main) { runTasksCli() }

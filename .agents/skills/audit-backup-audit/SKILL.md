@@ -9,9 +9,8 @@ disable-model-invocation: true
 
 Проведи аудит системы бэкапов: проверь что все бэкапы свежие, cron работает, репликация идёт, все приложения зарегистрированы.
 
-⚠️ **Все production-приложения на s2.** Прежний s1 выведен 2026-06-20; с 2026-09-19 `s1` — новый
-staging-сервер со своим staging-инстансом dashboard-agent и бэкапом секретов Traefik
-(`traefik-backup-s1`), production там не запускается ([deployment.md](/.claude/docs/deployment.md)). Подробнее —
+Проверяй только действующие задания на s2. К прежнему s1 не подключайся.
+Сверь [режим деплоя](/.claude/docs/deployment.md) и
 [backup-architecture.md](/.claude/docs/backup-architecture.md).
 
 ## Когда использовать
@@ -52,14 +51,12 @@ $SSH $S2 'cat /home/deploy/letar/cron-jobs.json'
 
 Бэкапные задачи из `apps/dashboard-agent/src/lib/cron-default-jobs.ts` (актуальный список — в файле, там же десятки небэкапных задач):
 
-| Job ID                          | Расписание | Сервер | Описание                   |
-| ------------------------------- | ---------- | ------ | -------------------------- |
-| s2-database-backup              | 04:00 UTC  | s2     | pg_dump всех БД            |
-| acme-dns-backup-s2              | 03:30 UTC  | s2     | бэкап acme-dns             |
-| traefik-backup-s1               | 03:45 UTC  | s1     | секреты Traefik на staging |
-| maddy-backup-freshness-check    | каждые 6 ч | s2     | свежесть бэкапа Maddy      |
-| acme-dns-backup-freshness-check | каждые 6 ч | s2     | свежесть бэкапа acme-dns   |
-| traefik-backup-freshness-check  | каждые 6 ч | s1     | свежесть бэкапа Traefik    |
+| Job ID                          | Расписание | Сервер | Описание                 |
+| ------------------------------- | ---------- | ------ | ------------------------ |
+| s2-database-backup              | 04:00 UTC  | s2     | pg_dump всех БД          |
+| acme-dns-backup-s2              | 03:30 UTC  | s2     | бэкап acme-dns           |
+| maddy-backup-freshness-check    | каждые 6 ч | s2     | свежесть бэкапа Maddy    |
+| acme-dns-backup-freshness-check | каждые 6 ч | s2     | свежесть бэкапа acme-dns |
 
 - Задачи присутствуют и `enabled: true`
 - Расписание соответствует таблице (сверяй с `cron-default-jobs.ts`, реальное значение можно сдвинуть через UI)

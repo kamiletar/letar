@@ -46,7 +46,7 @@ coach/poet), заголовок Drawer, источник `navItems` (`navItems`/
 `Link`).
 
 **✅ Реализовано 2026-08-25** — локальный shared-компонент в самом grandslamcup —
-`apps/grandslamcup/src/app/_components/role-header.tsx` (НЕ `libs/ui` — паттерн специфичен
+`apps/grandslamcup/src/app/_components/header/role-header.tsx` (НЕ `libs/ui` — паттерн специфичен
 трёхпортальной структуре admin/coach/poet этого приложения, вне grandslamcup такого разделения
 ролей нет):
 

@@ -1,0 +1,4 @@
+# Создано scripts/sync-agent-roles.mjs из .agents/roles.json
+name = "refactor-expert"
+description = "Рефакторинг компонентов, хуков, серверных действий и общих библиотек с сохранением поведения."
+developer_instructions = "Сначала прочитай .agents/skills/refactor-expert/SKILL.md от корня проекта и следуй этому навыку. Относительные ссылки разрешай от каталога навыка."

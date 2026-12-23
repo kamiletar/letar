@@ -1,5 +1,6 @@
 ---
-paths: apps/driving-school/**/*
+paths:
+  - "apps/driving-school/**/*"
 ---
 
 # Правила для Driving School
@@ -13,25 +14,11 @@ paths: apps/driving-school/**/*
 - Финансовый учёт (оплаты, долги)
 - Отчётность и статистика
 
-## Эталонная документация
+## Документация
 
-**Driving School — эталон для документации других приложений!**
-
-Структура документации:
-
-```
-apps/driving-school/
-├── README.md           # Главная страница
-├── PLAN.md             # Техническое задание
-├── PLAN_COMPLETED.md   # Выполненные задачи
-├── PLAN_TESTING.md     # План тестирования
-├── CHANGELOG.md        # История изменений
-└── docs/
-    ├── README.md       # Оглавление документации
-    ├── DATABASE.md     # Схема БД
-    ├── API.md          # API документация
-    └── testing/        # Детальные планы тестов
-```
+Используй `bun scripts/tasks.mjs next driving-school`. Старые планы оставь архивом.
+Детали приложения храни в его подмодуле. Для общих требований см.
+[правила документации](/.claude/docs/documentation-guidelines.md).
 
 ## Структура приложения
 

@@ -173,7 +173,7 @@ docker logs -f maddy
 ### Конфигурация
 
 Конфиг находится в `/opt/maddy/data/maddy.conf` (не `config/maddy.conf` — тот файл устарел и не
-подключён к контейнеру, см. `.claude/skills/email-maddy/reference/maddy-config.md`)
+подключён к контейнеру, см. `.agents/skills/email-maddy/reference/maddy-config.md`)
 
 ```bash
 # После изменений

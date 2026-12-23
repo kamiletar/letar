@@ -1,8 +1,18 @@
 ---
-paths: apps/**/schema.zmodel, apps/**/prisma/**, apps/**/generated/**
+paths:
+  - "apps/**/prisma/**"
+  - "apps/**/generated/**"
+  - "libs/**/*.zmodel"
+  - "apps/**/*.zmodel"
+  - "libs/**/prisma/**"
 ---
 
 # Правила для базы данных
+
+## Клиент приложения
+
+Для запросов с политиками доступа импортируй `getEnhancedPrisma` из `@/lib/db`.
+Эталон мультитенантности — `driving-school`, см. [Better Auth Organizations и политики ZenStack](/.agents/skills/zenstack-helper/reference/zenstack-better-auth.md).
 
 ## ZenStack воркфлоу
 
@@ -141,7 +151,7 @@ model Product {
 ## Генерируемые файлы
 
 **driving-school**: генерируемые файлы в `libs/driving-school-db/src/generated/` (библиотека `@letar/driving-school-db`).
-**Остальные приложения**: генерируемые файлы в `src/generated/`.
+Для веб-приложений обычный путь — `src/generated/`. Проверяй output в схеме. У Animatrona он находится в `renderer/src/generated/`.
 
 ```typescript
 // driving-school — импорт из библиотеки

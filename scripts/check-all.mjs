@@ -460,6 +460,71 @@ const CHECKS = [
     doc: '.claude/docs/agent-skills-mirror.md',
   },
   {
+    id: 'agent-instructions',
+    group: 'docs',
+    title: 'пары AGENTS.md и CLAUDE.md в рабочих каталогах',
+    run: ['bun', ['scripts/check-instructions.mjs']],
+    severity: 'gate',
+    ci: 'partial',
+    ciNote: 'без приватных подмодулей проверяются только доступные файлы',
+    doc: '.claude/docs/ai-agent-practices.md',
+  },
+  {
+    id: 'codex-evals',
+    group: 'docs',
+    title: 'офлайн-тесты стенда Codex без запросов к модели',
+    run: ['bun', ['test', 'scripts/codex-evals']],
+    severity: 'gate',
+    ci: 'full',
+    doc: '.claude/docs/ai-agent-practices.md',
+  },
+  {
+    id: 'skill-evals',
+    group: 'docs',
+    title: 'структура сценариев навыков и входные файлы',
+    run: ['bun', ['scripts/check-skill-evals.mjs']],
+    severity: 'gate',
+    ci: 'partial',
+    ciNote: 'без приватных подмодулей проверяются только доступные файлы',
+    doc: '.claude/docs/ai-agent-practices.md',
+  },
+  {
+    id: 'agent-roles',
+    group: 'docs',
+    title: 'роли Claude Code и Codex соответствуют общему каталогу и навыкам',
+    run: ['bun', ['scripts/sync-agent-roles.mjs', '--check']],
+    severity: 'gate',
+    ci: 'full',
+    doc: '.claude/docs/agent-skills-mirror.md',
+  },
+  {
+    id: 'skill-references',
+    group: 'docs',
+    title: 'локальные ссылки и команды в навыках',
+    run: ['bun', ['scripts/check-skill-references.mjs']],
+    severity: 'warn',
+    ci: 'full',
+    doc: '.claude/docs/agent-skills-mirror.md',
+  },
+  {
+    id: 'skill-inline',
+    group: 'docs',
+    title: 'подстановки команд при загрузке навыков',
+    run: ['bun', ['scripts/check-skill-inline.mjs']],
+    severity: 'warn',
+    ci: 'full',
+    doc: '.claude/docs/agent-skills-mirror.md',
+  },
+  {
+    id: 'skill-policy',
+    group: 'docs',
+    title: 'режим вызова навыков совпадает в Codex и Claude Code',
+    run: ['bun', ['scripts/check-skill-policy.mjs']],
+    severity: 'gate',
+    ci: 'full',
+    doc: '.claude/docs/agent-skills-mirror.md',
+  },
+  {
     id: 'docs-index-integrity',
     group: 'docs',
     title: 'единый индекс документации содержит все ссылки и живые файлы',
@@ -586,7 +651,9 @@ for (const c of selected) {
     results.push({ c, ok: false, ms, launchFailed: true })
     continue
   }
-  results.push({ c, ok: res.status === 0, ms, launchFailed: false })
+  // У проверок навыков код 2 означает, что сканирование не состоялось.
+  const incomplete = c.id.startsWith('skill-') && res.status === 2
+  results.push({ c, ok: res.status === 0, ms, launchFailed: incomplete })
 }
 
 // ─── Сводка ──────────────────────────────────────────────────────────────────

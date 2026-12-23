@@ -195,7 +195,7 @@ async function mountAssist(devClient: Client | undefined, prodClient: Client | u
 
 // ─── Динамический импорт части: файл может отсутствовать (приватный submodule) или падать ───
 
-async function tryImport(absPath: string): Promise<Record<string, unknown> | undefined> {
+export async function tryImport(absPath: string): Promise<Record<string, unknown> | undefined> {
   if (!existsSync(absPath)) {
     return undefined
   }
@@ -210,7 +210,7 @@ async function tryImport(absPath: string): Promise<Record<string, unknown> | und
 // ─── Сборка всех частей ───
 
 async function buildParts(): Promise<void> {
-  // Пять фабрик без опций — config.ts каждой сам читает process.env/apps/*/.env.local
+  // Фабрики сами читают локальную конфигурацию из корневой рабочей копии.
   // лениво через process.cwd() (совпадает с cwd stdio-процесса — корень репозитория).
   const plain: Array<{ id: string; path: string; factory: string; rename?: Record<string, string> }> = [
     { id: 'studio-time', path: 'libs/studio-time-mcp/src/server.ts', factory: 'createStudioTimeMcpServer' },
@@ -218,6 +218,7 @@ async function buildParts(): Promise<void> {
     { id: 'umami', path: 'libs/umami-mcp/src/server.ts', factory: 'createUmamiMcpServer' },
     { id: 'glitchtip', path: 'libs/glitchtip-mcp/src/server.ts', factory: 'createGlitchtipMcpServer' },
     { id: 'pages', path: '.claude/mcp/pages-part.ts', factory: 'createPagesMcpServer' },
+    { id: 'letar-assistant', path: '.claude/mcp/assistant-part.ts', factory: 'createAssistantMcpServer' },
     {
       id: 'deploy',
       path: 'libs/deploy-mcp/src/server.ts',
@@ -397,4 +398,4 @@ async function main(): Promise<void> {
   )
 }
 
-void main()
+if (import.meta.main) { void main() }

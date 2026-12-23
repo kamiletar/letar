@@ -1,67 +1,16 @@
 ---
-paths: '**/middleware.ts, **/proxy.ts'
+paths:
+  - "**/middleware.ts"
+  - "**/proxy.ts"
 ---
 
-# ⚠️ Next.js 16: middleware.ts → proxy.ts
+# Next.js 16 и proxy.ts
 
-## КРИТИЧНО: Миграция обязательна!
+Для нового кода используй `proxy.ts`. При миграции сохрани маршрутизацию, локали,
+исключения для статики и API, правила редиректов и `config.matcher`.
+Используй именованный `proxy(request: NextRequest)` и `NextResponse` из `next/server`.
+Сверь [пример приложения](/apps/archetest/src/proxy.ts) и
+[исключения для метаданных](/.claude/docs/nextjs-intl-matcher-metadata-routes.md).
 
-В Next.js 16 файл `middleware.ts` **ЗАМЕНЁН** на `proxy.ts`.
-
-**NEVER** создавай новый `middleware.ts` — используй `proxy.ts`.
-
-## Если видишь `middleware.ts`
-
-1. Это legacy код, требует миграции
-2. Создай `proxy.ts` с новым API
-3. Удали старый `middleware.ts`
-
-## Основные изменения API
-
-| middleware.ts (старый)    | proxy.ts (новый)       |
-| ------------------------- | ---------------------- |
-| `NextRequest`             | `ProxyRequest`         |
-| `NextResponse.next()`     | `return request`       |
-| `NextResponse.redirect()` | `redirect()`           |
-| `NextResponse.rewrite()`  | `rewrite()`            |
-| matcher в config          | route patterns в файле |
-
-## Пример proxy.ts
-
-```typescript
-// apps/<app>/proxy.ts
-import { auth } from '@/lib/auth'
-
-export default auth((request) => {
-  // Защита роутов
-  const { pathname } = request.nextUrl
-
-  if (pathname.startsWith('/admin')) {
-    // Проверка роли выполняется в auth()
-  }
-})
-
-export const config = {
-  matcher: ['/admin/:path*', '/api/:path*'],
-}
-```
-
-## Интеграция с Better Auth
-
-```typescript
-// apps/<app>/proxy.ts
-import { auth } from '@/lib/auth'
-
-// auth() автоматически проверяет сессию
-export default auth((request) => {
-  // request.auth содержит сессию если пользователь авторизован
-  if (!request.auth && request.nextUrl.pathname.startsWith('/admin')) {
-    return Response.redirect(new URL('/login', request.url))
-  }
-})
-```
-
-## Документация
-
-→ Используй `next-devtools` MCP → `nextjs_docs` для актуальной документации
-→ Skill: `better-auth` для паттернов аутентификации
+Проверка маршрута не заменяет авторизацию в обработчиках. Для Better Auth сверь
+[правила доступа](auth.md). Протестируй гостя, авторизованного пользователя и отсутствие роли.

@@ -1,12 +1,9 @@
 ---
-paths: apps/**/_actions/**
+paths:
+  - "apps/**/_actions/**"
+  - "apps/**/*.action.ts"
+  - "apps/**/actions.ts"
 ---
-
-> ⚠️ **`paths:`-правила Claude Code инжектит только при чтении подходящего файла и НЕ инжектит
-> при `Write`** ([claude-code#23478](https://github.com/anthropics/claude-code/issues/23478)) —
-> то есть ровно в момент создания нового server action правило недоступно. Проверяемые пункты
-> отсюда (валидация Zod + `.strip()`, access control) — кандидаты на semgrep-правило
-> (`.semgrep/letar-rules.yml`), остальное работает как справочник при повторном чтении файла.
 
 # Правила для Server Actions
 
@@ -37,9 +34,11 @@ string }`), а не голый `{ data } / { error }` ниже. Причина: 
 // app/_actions/product.actions.ts
 'use server'
 
-import { getDb } from '@/lib/db'
+import { auth } from '@/lib/auth'
+import { getEnhancedPrisma } from '@/lib/db'
 import { type ActionFailure, actionFailure, catchActionFailure, UserFacingError } from '@letar/forms/server-errors'
 import { revalidatePath } from 'next/cache'
+import { headers } from 'next/headers'
 import { z } from 'zod/v4'
 
 const CreateProductSchema = z
@@ -67,7 +66,11 @@ export async function createProductAction(input: unknown): Promise<{ id: string 
   if ('success' in data) { return data }
 
   return catchActionFailure(async () => {
-    const db = await getDb()
+    const session = await auth.api.getSession({ headers: await headers() })
+    if (!session) {
+      return actionFailure('Войдите в аккаунт')
+    }
+    const db = getEnhancedPrisma(session.user)
     const existing = await db.product.findFirst({ where: { name: data.name } })
     if (existing) {
       throw new UserFacingError('Товар с таким названием уже есть')
@@ -141,7 +144,7 @@ return { error: 'Сообщение' }
 
 - `'use server'` в начале файла
 - Валидация через Zod с `.strip()`, разбор — через `actionFailure`/`parseActionInput`, не руками
-- ZenStack `getDb()`/enhanced-клиент для access control
+- Проверяй сессию и используй клиент с политиками ZenStack
 - `revalidatePath()` после мутаций
 - Не используй `<form action>` — вызывай напрямую
 - Отказ — значением (`ActionFailure`/`throw UserFacingError` под `catchActionFailure`), не голым

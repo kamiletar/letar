@@ -1,7 +1,7 @@
 # ZenStack v3 — Документация
 
 > Источник: https://zenstack.dev/docs/welcome + внутренние skills letar\
-> **Версия:** 3.x (3.3.0+, актуально на январь 2026)
+> **Версия:** 3.x (3.3.0+, снимок января 2026, действующие правила Letar см. в [database.md](../database.md))
 
 ## Что такое ZenStack
 
@@ -144,27 +144,10 @@ export async function getMyPosts() {
 }
 ```
 
-## ZenStack v3 vs Prisma — ключевые отличия
+## Операции ORM
 
-```typescript
-// 1. Enum возвращается как строка
-user.roles // ["ADMIN", "USER"] — не UserRole enum объект
-
-// 2. Нет _count в include
-// ❌ НЕ РАБОТАЕТ
-db.user.findUnique({ include: { _count: { select: { posts: true } } } })
-// ✅ РАБОТАЕТ
-const user = await db.user.findUnique({ include: { posts: true } })
-const count = user?.posts.length
-
-// 3. Нет $transaction в enhanced client
-// Используй последовательные операции или raw Prisma для транзакций
-
-// 4. exists() — новый метод (v3.2.0+)
-const exists = await db.post.exists({ where: { published: true } })
-
-// 5. Вложенные upsert могут не работать — разбивай на операции
-```
+Для текущего клиента Letar см. [запросы и транзакции](../database.md)
+и [коды ошибок](../zenstack-v3-orm-error-codes.md).
 
 ## Плагины в schema.zmodel
 
@@ -196,39 +179,10 @@ plugin formSchema {
 }
 ```
 
-## @form.\* директивы (letar-specific)
+## Метаданные форм Letar
 
-```zmodel
-model Product {
-  id    String @id @default(cuid())
-
-  /// @form.title("Название продукта")
-  /// @form.placeholder("Введите название")
-  title String
-
-  /// @form.title("Цена")
-  /// @form.fieldType("currency")
-  /// @form.props({ min: 0, currency: "RUB" })
-  price Int
-
-  /// @form.title("Рейтинг")
-  /// @form.fieldType("rating")
-  rating Float @default(0)
-
-  /// @form.exclude
-  internalNotes String?
-}
-```
-
-| Директива                  | Описание                                              |
-| -------------------------- | ----------------------------------------------------- |
-| `@form.title("...")`       | Label поля                                            |
-| `@form.placeholder("...")` | Placeholder                                           |
-| `@form.description("...")` | Helper text                                           |
-| `@form.fieldType("...")`   | Тип UI компонента (currency, rating, switch, tags...) |
-| `@form.props({...})`       | UI props + Zod constraints (min, max, pattern...)     |
-| `@form.relation({...})`    | Настройки relation поля                               |
-| `@form.exclude`            | Исключить из формы                                    |
+Используй `@meta("form.title", "Название")`. Примеры остальных полей см. в
+[README генератора](/libs/zenstack-form-plugin/README.md) и [разборе ловушек](../zenstack-form-meta-directive-pitfalls.md).
 
 ## Команды (letar)
 
@@ -259,4 +213,4 @@ nx db:studio <app-name>
 - Modeling: https://zenstack.dev/docs/modeling
 - Blog: https://zenstack.dev/blog
 - GitHub: https://github.com/zenstackhq/zenstack
-- Внутренние skills: `.claude/skills/zenstack-helper/reference/`
+- Внутренние skills: `.agents/skills/zenstack-helper/reference/`

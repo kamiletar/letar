@@ -69,7 +69,7 @@ const alias = Object.fromEntries(
 )
 ```
 
-Образец в репозитории — [libs/forms/vitest.config.ts](/libs/forms/vitest.config.ts)
+Образец в репозитории — [libs/forms/vitest.config.mts](/libs/forms/vitest.config.mts)
 (генерирует alias для `@letar/forms-core` из его `package.json`).
 
 ## Ручные alias — тот же принцип, без генерации
@@ -89,7 +89,7 @@ resolve: {
 ```
 
 Проверено по всему монорепо (2026-08-09): все ручные alias-блоки для библиотек с
-подпутями (`image-upload`) уже соблюдают этот порядок. Только `libs/forms/vitest.config.ts`
+подпутями (`image-upload`) уже соблюдают этот порядок. Только `libs/forms/vitest.config.mts`
 строит alias программно из `exports` — единственное место, где явная сортировка
 обязательна, потому что порядок ключей не контролируется руками.
 

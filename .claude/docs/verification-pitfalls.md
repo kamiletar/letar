@@ -540,5 +540,4 @@ grep -n "^DATABASE_URL\|^MCP_LOCAL_URL" apps/<app>/.env.local
 - [chakra-css-memo-prop-order-hydration.md](/.claude/docs/chakra-css-memo-prop-order-hydration.md) —
   прецедент «состояние живёт в процессе»: холодный `next start` не показывает баг, потому что
   кеш заполняет сама проверяемая страница
-- [mcp-postgres-setup skill](/.claude/skills/mcp-postgres-setup/SKILL.md#справочник-текущие-mcp-серверы) —
-  справочник по серверам `postgres-<app>`, отмечен разъехавшийся `postgres-kami`
+- [Подключения letar-db](/.agents/skills/mcp-postgres-setup/SKILL.md#справочник-текущие-базы) — сверка реестра баз и настроек подключения.

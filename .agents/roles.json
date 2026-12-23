@@ -1,0 +1,41 @@
+[
+  {
+    "name": "auth-policy-validator",
+    "description": "Независимое ревью политик доступа ZenStack, изоляции организаций и прав на поля по тексту схемы.",
+    "model": "sonnet",
+    "tools": ["Read", "Grep", "Glob"],
+    "readOnly": true
+  },
+  {
+    "name": "e2e-test-writer",
+    "description": "Подготовка и правка Playwright-тестов для заданного пользовательского сценария.",
+    "model": "sonnet",
+    "tools": ["Read", "Write", "Edit", "Glob", "Grep"]
+  },
+  {
+    "name": "middle-dev",
+    "description": "Реализация по готовому файлу задания с уже принятыми архитектурными решениями и критериями проверки.",
+    "model": "sonnet",
+    "effort": "medium"
+  },
+  {
+    "name": "refactor-expert",
+    "description": "Рефакторинг компонентов, хуков, серверных действий и общих библиотек с сохранением поведения.",
+    "model": "sonnet",
+    "tools": ["Read", "Write", "Edit", "Glob", "Grep", "Bash"]
+  },
+  {
+    "name": "security-auditor",
+    "description": "Независимый аудит кода перед выпуском, при изменениях авторизации или обработки пользовательских данных.",
+    "model": "opus",
+    "tools": ["Read", "Grep", "Glob", "Bash"],
+    "readOnly": true
+  },
+  {
+    "name": "test-coverage-analyzer",
+    "description": "Анализ покрытия, поиск непроверенных исходов и выбор приоритетных тестов.",
+    "model": "haiku",
+    "tools": ["Read", "Bash", "Grep", "Glob"],
+    "readOnly": true
+  }
+]

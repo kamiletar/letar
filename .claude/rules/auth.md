@@ -1,5 +1,11 @@
 ---
-paths: '**/auth/**, **/proxy.ts, **/lib/auth.ts, **/_actions/**auth**.ts'
+paths:
+  - "**/auth/**"
+  - "**/proxy.ts"
+  - "**/lib/auth.ts"
+  - "**/_actions/*auth*.ts"
+  - "apps/auth-hub/src/**"
+  - "libs/auth/**"
 ---
 
 # Правила аутентификации (Better Auth)
@@ -53,42 +59,11 @@ export async function deleteUser(id: string) {
 }
 ```
 
-### proxy.ts (НЕ middleware.ts!)
+### proxy.ts
 
-```typescript
-// proxy.ts
-import { auth } from '@/lib/auth'
-
-export default auth((request) => {
-  if (!request.auth && request.nextUrl.pathname.startsWith('/admin')) {
-    return Response.redirect(new URL('/login', request.url))
-  }
-})
-```
-
-## OAuth провайдеры
-
-```typescript
-// lib/auth.ts
-import { betterAuth } from 'better-auth'
-
-export const auth = betterAuth({
-  // ...
-  socialProviders: {
-    google: { clientId, clientSecret },
-    yandex: { clientId, clientSecret }, // genericOAuth
-  },
-})
-```
-
-## Environment переменные
-
-```env
-BETTER_AUTH_SECRET=...     # MUST быть установлен
-BETTER_AUTH_URL=...        # URL приложения
-GOOGLE_CLIENT_ID=...
-GOOGLE_CLIENT_SECRET=...
-```
+Следуй [правилам proxy](proxy-migration.md). Проверяй права и в серверном обработчике.
+Для входа через Ключницу сверяй [конфигурацию клиента и callback](/.claude/docs/auth.md).
+Не копируй настройки OAuth-провайдеров из хаба в клиентское приложение.
 
 ## Документация
 

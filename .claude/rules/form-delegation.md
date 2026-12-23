@@ -1,15 +1,20 @@
 ---
-paths: apps/**/*form*, apps/**/*Form*, libs/forms/**, libs/zenstack-form-plugin/**
+paths:
+  - "apps/**/*form*"
+  - "apps/**/*Form*"
+  - "libs/forms/**"
+  - "libs/zenstack-form-plugin/**"
+  - "libs/forms-*/**"
 ---
 
 # Делегация задач для form-components и zenstack-form-plugin
 
 ## Когда делегировать
 
-Ты **ОБЯЗАН** делегировать задачу агенту `/forms-dev` если:
+Ты **ОБЯЗАН** делегировать задачу координатору `forms-coordinator-dev` если:
 
 1. **Нет нужного поля** — проверил `form-mcp` → `list_fields` и поля нет
-2. **Нет нужной @form.\* директивы** — проверил `form-mcp` → `get_directives` и директивы нет
+2. **Нет нужной `@meta("form.*", value)` директивы** — проверил `form-mcp` → `get_directives` и директивы нет
 3. **Нужна новая фича** в form-components (новый паттерн, offline feature, валидация, и т.д.)
 4. **Баг в библиотеке** — компонент работает не так, как описано в документации
 
@@ -29,7 +34,9 @@ form-mcp → get_field_props    # Может, поле есть но с друг
 
 ```typescript
 send_message({
-  project_key: 'C:/web/letar',
+  project_key: 'c-web-letar',
+  sender_token: '<актуальный токен Rust>',
+  thread_id: 'form-<ID задачи>',
   sender_name: '<твоё имя агента>',
   to: ['forms-coordinator-dev'], // координатор форм, бывш. forms-coordinator (НЕ broadcast!)
   topic: 'form-feature-request',
@@ -59,34 +66,24 @@ send_message({
 })
 ```
 
-### 3. Запиши в PLAN.md
+### 3. Проверь очередь форм
 
-Добавь запись в `libs/forms/PLAN.md` → секция `## Backlog (запросы от агентов)`:
-
-```markdown
-### [<дата>] <Что нужно> (от <приложение>)
-
-- **Запросил:** <имя агента>
-- **Приоритет:** high
-- **Описание:** <кратко>
-- **Статус:** ожидание
-```
+Проверь `bun scripts/tasks.mjs next forms`. Найди существующую карточку или создай
+`bun scripts/tasks.mjs new forms "<заголовок>"`. Свяжи её с запросом и исходной задачей.
 
 ### 4. Жди ответ
 
 ```typescript
 // Каждые ~30 секунд проверяй inbox
 fetch_inbox({
-  project_key: 'C:/web/letar',
+  project_key: 'c-web-letar',
   agent_name: '<твоё имя>',
   topic: 'form-feature-request',
   include_bodies: true,
 })
 ```
 
-**Timeout:** 10 минут. Если ответа нет — спроси пользователя:
-
-> "Отправил запрос на добавление <фичи> в form-components. Ответа пока нет. Хотите подождать или реализовать временный workaround?"
+Через 10 минут без ответа зафиксируй зависимость в карточке и продолжи независимые шаги. Не дублируй функциональность библиотеки в приложении.
 
 ## Что включает ответ от forms-dev
 

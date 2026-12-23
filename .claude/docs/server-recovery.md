@@ -1,7 +1,10 @@
 # Восстановление сервера после компрометации
 
+> В [режиме только s2](deployment.md#временный-режим-только-s2-с-13-декабря-2026)
+> описания s1 и s3 относятся к прежней инфраструктуре. К прежним адресам не подключайся.
+
 Инструкция применима к Ubuntu 24.04 + Docker окружению. Одновременно служит чеклистом
-текущего восстановления и шаблоном для будущих инцидентов.
+восстановления в феврале 2026 года и шаблоном для будущих инцидентов.
 
 ---
 
@@ -113,7 +116,7 @@ cd /home/deploy/letar/infra/nginx-proxy-manager
 tar -czf ~/npm-backup-$(date +%Y%m%d).tar.gz data/
 
 # На локальной машине — скачать архив
-scp deploy@s1.letar.best:~/npm-backup-*.tar.gz C:\BackupSync\lena\s1\
+scp deploy@<проверенный-хост>:~/npm-backup-*.tar.gz C:\BackupSync\lena\s1\
 ```
 
 ### Бэкап PostgreSQL
@@ -125,7 +128,7 @@ for port in 5432 5433 5434 5437; do
 done
 
 # Скачать на локальную машину
-scp deploy@s1.letar.best:~/db-backup-*.sql C:\BackupSync\lena\s1\backups\
+scp deploy@<проверенный-хост>:~/db-backup-*.sql C:\BackupSync\lena\s1\backups\
 ```
 
 ### Проверка локальных бэкапов (Resilio Sync)
@@ -152,51 +155,17 @@ C:\BackupSync\lena\s1\
 
 ### Обновить known_hosts на локальной машине
 
-После переустановки ОС меняется SSH fingerprint:
-
-```bash
-# Удалить старый fingerprint
-ssh-keygen -R s1.letar.best
-
-# При первом подключении — принять новый fingerprint
-ssh root@s1.letar.best
-```
-
-### Добавить SSH ключ (если sshpass недоступен)
-
-Если на локальной машине нет `sshpass`, использовать Python с paramiko:
-
-```python
-# add-ssh-key.py
-import paramiko
-
-client = paramiko.SSHClient()
-client.set_missing_host_key_policy(paramiko.AutoAddPolicy())
-client.connect('s1.letar.best', username='root', password='<пароль-из-панели>')
-
-# Прочитать публичный ключ
-with open('C:/Users/Kami/.ssh/id_ed25519.pub') as f:
-    pub_key = f.read().strip()
-
-# Добавить ключ
-client.exec_command(f'mkdir -p ~/.ssh && echo "{pub_key}" >> ~/.ssh/authorized_keys && chmod 600 ~/.ssh/authorized_keys')
-client.close()
-print("SSH ключ добавлен")
-```
-
-```bash
-pip install paramiko
-python add-ssh-key.py
-```
-
----
+После переустановки сверь адрес и отпечаток ключа хоста через консоль провайдера.
+До подтверждения причины расхождения не меняй known_hosts и не передавай данные на сервер.
+Публичный ключ администратора добавь через доверенную консоль.
+В примерах ниже `VERIFIED_HOST` обозначает проверенный адрес восстановленного сервера.
 
 ## Часть 4: Базовая настройка сервера
 
 ### Подключиться по SSH
 
 ```bash
-ssh root@s1.letar.best
+ssh root@"${VERIFIED_HOST:?}"
 ```
 
 ### Отключить вход по паролю
@@ -272,7 +241,7 @@ docker compose version
 
 ```bash
 su - deploy
-# или подключиться заново: ssh deploy@s1.letar.best
+# или подключиться заново: ssh deploy@"${VERIFIED_RUNNER_HOST:?}"
 ```
 
 ### Установить Resilio Sync
@@ -288,7 +257,7 @@ sudo systemctl enable resilio-sync@deploy
 sudo systemctl start resilio-sync@deploy
 ```
 
-После установки открыть веб-интерфейс `http://s1.letar.best:8888` и добавить папки синхронизации
+После установки открыть веб-интерфейс на порту 8888 проверенного хоста и добавить папки синхронизации
 из существующих ключей Resilio (ключи хранятся в панели на другом устройстве).
 
 ### Клонировать репозиторий
@@ -311,7 +280,7 @@ bun install
 
 ```bash
 # На локальной машине — отправить файлы на сервер
-scp C:\BackupSync\lena\s1\.env.docker deploy@s1.letar.best:/home/deploy/letar/
+scp C:\BackupSync\lena\s1\.env.docker deploy@<проверенный-хост>:/home/deploy/letar/
 
 # Или подождать автосинхронизации Resilio, затем скопировать вручную
 cp ~/sync/lena-s1/.env.docker /home/deploy/letar/
@@ -346,7 +315,7 @@ docker compose up -d
 Если бэкап хранится локально — сначала загрузить на сервер:
 
 ```bash
-scp C:\BackupSync\lena\s1\npm-backup-20260224.tar.gz deploy@s1.letar.best:~/
+scp C:\BackupSync\lena\s1\npm-backup-20260224.tar.gz deploy@<проверенный-хост>:~/
 ```
 
 ### Задеплоить приложения s1
@@ -369,7 +338,7 @@ cd /home/deploy/letar
 
 ```bash
 # Скопировать дампы на сервер
-scp C:\BackupSync\lena\s1\backups\db-backup-5432-*.sql deploy@s1.letar.best:~/
+scp C:\BackupSync\lena\s1\backups\db-backup-5432-*.sql deploy@<проверенный-хост>:~/
 
 # Восстановить (пример для приложения на порту 5432)
 docker exec -i <app-name>-db psql -U postgres postgres < ~/db-backup-5432-20260221.sql

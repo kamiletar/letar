@@ -17,16 +17,11 @@ disable-model-invocation: true
 
 ## Регистрация в Agent Mail
 
-Фиксированное имя агента: `svoichuzhie-dev`. Общий шаблон вызова `macro_start_session` —
-см. `.claude/rules/app-workflow.md`.
+Пройди [регистрацию в Agent Mail](/.claude/docs/project-session.md#agent-mail) под именем `svoichuzhie-dev`.
 
 ## Действия
 
-После изучения документации:
-
-- Выбери задачу из «можно брать», `start SV-NNN --owner svoichuzhie-dev`
-- План работы запиши в раздел «План» файла задачи и предложи его
-- Находку вне задачи заводи через `tasks new svoichuzhie …`, не абзацем в плане
+Для `SV-NNN` используй [порядок работы с карточкой](/.claude/docs/project-session.md#карточка).
 
 ## После завершения задачи
 
@@ -34,51 +29,19 @@ disable-model-invocation: true
 
 ## Работа с submodule
 
-Приложение — **приватный git submodule**. Перед редактированием:
-
-```bash
-cd apps/svoichuzhie && git checkout main && git pull origin main
-# ... правки ...
-git add <файлы> && git commit -m "feat(svoichuzhie): описание" -- <файлы>
-git push origin main   # только с одобрения пользователя; сначала submodule, потом letar
-cd ../.. && git commit -m "chore: bump svoichuzhie submodule" -- apps/svoichuzhie
-```
-
-⚠️ Без `git checkout main` правки уйдут в detached HEAD и потеряются. Подробности:
-`.claude/rules/git.md` § «Работа с приватными submodule».
+Для `apps/svoichuzhie` (ветка `main`) соблюдай [порядок работы с подмодулем](/.claude/docs/project-session.md#подмодули).
 
 ## 152-ФЗ
 
-⚠️ Приложение собирает персональные данные (подробности — `apps/svoichuzhie/AGENTS.md`). **Любая форма, собирающая персональные данные, ОБЯЗАНА:**
-
-- Записывать `ConsentLog` через `recordConsent()` из `@letar/consent`
-- Содержать **не предотмеченный** чекбокс согласия со ссылкой на `/privacy`
-- Cookie-баннер с opt-in
-
-Перед публичным запуском — чеклист `.claude/docs/personal-data.md`.
+Сверь `apps/svoichuzhie/AGENTS.md`, подключение `@letar/consent`, `/privacy` и [чек-лист согласий](/.claude/docs/personal-data.md).
 
 ## Деплой
 
-Запрещено деплоить самостоятельно — см. `.claude/rules/app-workflow.md`.
+Самостоятельный деплой запрещён. См. [порядок передачи](/.claude/docs/project-session.md#деплой).
 
 ## Учёт времени
 
-Проект ведётся для клиента студии по **почасовой оплате**. Инструменты `time_*` (сервер `letar`) — таймер
-стартуется **сразу при начале работы**:
-
-```
-time_start({ app: "svoichuzhie", description: "<что делаешь, языком клиента>" })
-```
-
-⚠️ В `description` — только предмет работы по этому проекту. Никаких других клиентов, чужих
-проектов и внутренней кухни: описание видит заказчик. При смене вида деятельности —
-`time_switch`, в конце сессии — `time_stop`.
-
-Если работа — отдельная именованная задача (не разовая мелочь), передавай её в параметр `stage`
-у `time_start`/`time_switch` — Studio сама заведёт/переиспользует `ProjectStage` и привяжет к
-нему запись, карточка «Этапы» на `/owner/projects/<id>` заполнится без ручного добавления. Как
-называть этап, когда закрывать (`time_stage_close`) — `.claude/rules/app-workflow.md` §«Этапы
-(ProjectStage)».
+Почасовой проект `svoichuzhie`. Сразу запусти таймер и веди этапы по [общим правилам](/.claude/docs/project-session.md#старт).
 
 ## Проект
 

@@ -1,5 +1,9 @@
 ---
-paths: '**/api/images/**, **/uploads/**, **/*Image*.tsx, **/*image*.ts'
+paths:
+  - "**/api/images/**"
+  - "**/uploads/**"
+  - "**/*Image*.tsx"
+  - "**/*image*.ts"
 ---
 
 # Правила работы с изображениями
@@ -83,6 +87,9 @@ import Image from 'next/image'
 ```
 
 ## Валидация
+
+Лимит и форматы ниже приведены для примера. На сервере проверяй содержимое файла
+и путь хранения по [правилам безопасности](security.md). Клиентского MIME недостаточно.
 
 ```typescript
 const MAX_SIZE = 5 * 1024 * 1024 // 5MB

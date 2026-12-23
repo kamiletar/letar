@@ -4,43 +4,14 @@
 
 Основной репо `kamiletar/letar` — **публичный**. Несколько приложений и их зависимости вынесены в **приватные submodules**.
 
-```
-letar/ (public)
-├── apps/
-│   ├── aboi/                          → submodule (private: letar-private-aboi)
-│   ├── aboi-e2e/                      → submodule (private: letar-private-aboi-e2e)
-│   ├── aprel8008/                     → submodule (private)
-│   ├── domwellbes/                    → submodule (private)
-│   ├── domwellbes-e2e/                → submodule (private)
-│   ├── driving-school/                → submodule (private: letar-private-driving-school)
-│   ├── driving-school-e2e/            → submodule (private)
-│   ├── dsperevod/                     → submodule (private)
-│   ├── kami/                          → submodule (private: letar-private-kami)
-│   ├── kami-e2e/                      → submodule (private: letar-private-kami-e2e)
-│   ├── poster-microtext-desktop/      → submodule (private)
-│   ├── studio/                        → submodule (private)
-│   ├── studio-e2e/                    → submodule (private)
-│   ├── svoichuzhie/                   → submodule (private)
-│   └── (остальные публичные: animatrona, dashboard и т.д.)
-├── libs/
-│   ├── driving-school-db/             → submodule (private: letar-private-driving-school-db)
-│   └── (остальные публичные: forms, ui, auth, и т.д.)
-└── .claude/
-    └── private/                       → submodule (private: letar-private-docs)
-```
-
-Приватных submodule — по одному на каждый Nx-проект (Вариант A: 1 submodule = 1 Nx project),
-за исключением `.claude/private` (доки, не Nx-проект).
-
-⚠️ **Список выше — снимок на 2026-09-16 (14 submodule).** Единственный достоверный источник —
+Точный список путей для текущей ревизии хранится в [.gitmodules](/.gitmodules).
 
 ```bash
 git config -f .gitmodules --get-regexp path
+git submodule status --recursive
 ```
 
-не память и не этот файл: список уже расходился с реальностью (устаревшая версия называла 10
-модулей и включала удалённые `premium-rosstil`/`imot`, не бывшие submodule вовсе). Не
-дублировать здесь число без сверки командой.
+Проверяй приложение, его e2e и библиотеки по отдельности. Приватные инструкции остаются внутри подмодуля.
 
 ## Клонирование
 
@@ -63,23 +34,45 @@ git clone git@github.com:kamiletar/letar.git
 git submodule update --init --recursive
 ```
 
+## Создание проектов
+
+Перед созданием приложения проверь [выбор приватности](/.agents/skills/create-new-app/SKILL.md#шаг-0--выбрать-приватность-репозитория).
+Если Ками уже указал, где хранить код, используй этот вариант. Для приложений и библиотек
+используй [генераторы Letar](/libs/generators/README.md) из корня репозитория.
+
+```bash
+nx g @letar/generators:new-app <name>
+nx g @letar/generators:new-lib <name>
+```
+
+## Git-хуки и проверки целостности
+
+После клонирования установи хуки командой `bash scripts/hooks/install.sh`.
+[Установщик](/scripts/hooks/install.sh) перечисляет проверки и условия их запуска.
+Для подмодулей и устаревших копий см. [проверку установки](precommit-hook-install-staleness.md).
+
+- Перед коммитом проверяются состав изменений, синтаксис TS/TSX, Semgrep и dprint.
+  Для манифестов и lock-файла запускается проверка зависимостей, для документации — проверка индекса.
+  Хук SOPS при наличии sops и age-ключа шифрует `.env.docker`.
+- Перед push проверь, что версии в `bun.lock` соответствуют отправляемым манифестам и что
+  SHA подмодулей доступны на их origin. Неопубликованный SHA блокирует обновление всего репозитория.
+  См. [сверку Git](git-audit.md) и [дрейф lock-файла](bun-lock-drift-unpushed-commits-blocks-all-deploys.md).
+  Для ручной проверки используй `bash scripts/check-submodule-push-state.sh`.
+
+`bun scripts/check-all.mjs` запускает проверки целостности. Состав и уровни смотри через
+`--list`, для группы используй `--group=deps`, для одной проверки — `--only=<id>`.
+В [CI](/.github/workflows/ci.yml) используется `--ci`. Только уровень `gate` блокирует прогон.
+При отсутствии приватных подмодулей перепроверь [покрытие локально](verification-pitfalls.md),
+в частности для `electron-drift` и `lib-subpath-paths`.
+
 ## Работа с submodule
 
 ### Изменение кода в submodule
 
-```bash
-cd apps/driving-school          # внутри submodule
-git checkout main               # submodule по умолчанию в detached HEAD
-git pull origin main            # получить последние изменения
-# ... меняешь код ...
-git add . && git commit -m "..."
-git push origin main            # пуш в приватный репо
-
-cd ../..                        # назад в letar root
-git add apps/driving-school     # фиксируем новый SHA submodule
-git commit -m "chore: bump driving-school submodule"
-git push                        # пуш в публичный letar
-```
+Проверь ветку, HEAD и локальные изменения в обоих репозиториях.
+Коммить только свои пути внутри подмодуля. Перед отправкой указателя из Letar
+убедись, что SHA опубликован на origin подмодуля. Для push нужно согласование владельца.
+Сверку диапазона и gitlink выполняй по [инструкции Git](git-audit.md).
 
 ### У каждого submodule свой `.gitignore`
 
@@ -89,13 +82,8 @@ initial commit уедут `node_modules/`, `.next/`, `dist/`. Генератор
 сам. Образец и список того, что должно быть в файле, — [git.md § Работа с приватными submodule](/.claude/rules/git.md); разбор инцидента, из-за которого это записано, — в
 [git-multi-agent-incidents](/.claude/docs/git-multi-agent-incidents.md).
 
-### Обновить все submodules до последних версий
-
-```bash
-git submodule update --remote --recursive
-git add .
-git commit -m "chore: bump all submodules"
-```
+Для воспроизведения ревизии используй записанные SHA. Обновление до вершин удалённых
+веток меняет состав сборки и требует отдельной сверки каждого пути.
 
 ## infra/ — инфраструктурные каталоги и ручные скрипты
 
@@ -148,21 +136,14 @@ Submodule в Git — это **gitlink** (SHA-указатель), не дире�
 
 ### CI/CD
 
-GitHub Actions workflow'ы в публичном letar:
+Публичный [CI](/.github/workflows/ci.yml) работает без приватных подмодулей.
+Сверяй [покрытие проверок](verification-pitfalls.md) перед выводами о приватных приложениях.
 
-- Для публичных libs (`@letar/forms`, `@letar/form-mcp`, `@letar/zenstack-form-plugin`) — `publish-npm.yml` (триггер на тег) **не подтягивает приватные submodules** (им они не нужны).
-- Для приложений, использующих приватные submodules — `actions/checkout@v4` с `submodules: recursive` и `token: ${{ secrets.PRIVATE_SUBMODULES_PAT }}`.
+## Релиз npm-пакетов
 
-## Релиз-флоу (nx release)
-
-**Локально:**
-
-```bash
-nx release          # bump, changelog, commit, tag, GitHub release
-git push --follow-tags
-```
-
-CI триггерится на тег и публикует на npm. Подробности в `.claude/docs/deployment.md`.
+[Порядок версий, тегов и публикации](npm-publish-from-monorepo.md).
+Порядок пакетов задан в [реестре](/scripts/data/npm-published-packages.json),
+выпуск по тегу выполняет [publish-npm.yml](/.github/workflows/publish-npm.yml).
 
 ## Миграция со старой структуры
 
@@ -181,3 +162,35 @@ Android-приложения (`animatrona-mobile`, `animatrona-tv`) и нати�
 - Старые установки на устройствах будут видны как «другое приложение» (по applicationId).
 - Пользователи должны переустановить приложение; локальное состояние (Settings, IndexedDB, скачанное видео) **не мигрирует автоматически**.
 - В Google Play (если выкладывались) — нужен новый листинг под новый applicationId.
+
+## Куда девать вместо этого
+
+- **Запись про одно приватное приложение** → в карточку проекта, его действующий план или
+  `apps/<app>/docs/plans/PLAN_COMPLETED.md` этого приложения (внутри submodule).
+- **Сквозная запись** (затрагивает несколько приложений сразу, включая публичные) →
+  в `.claude/private/PLAN-JOURNAL.md`.
+- **Реквизиты 152-ФЗ, РКН, ИП, домены** → в `.claude/private/COMPLIANCE.md`.
+- **В публичном файле** на месте вынесенного — короткая нейтральная строка-указатель без
+  коммерческих деталей, например: «Журнал — в приватных доках
+  (`.claude/private/PLAN-JOURNAL.md`)».
+
+## Технический барьер
+
+Домены коммерческих приложений и ИНН в публичных файлах ловит gate `public-domains`
+(`scripts/check-public-domains.mjs`): на коммите (хук `pre-commit-public-domains.sh`, проверяет
+индекс) и в CI (`bun scripts/check-all.mjs --ci`). Запрещённые домены хранятся там хешами в
+`scripts/data/private-domains.sha256`, чтобы список сам не стал утечкой. Появился новый
+коммерческий домен — `node scripts/check-public-domains.mjs --add <домен>`. Обход для
+осознанного случая — `GIT_SKIP_PUBLIC_DOMAINS=1 git commit`. Гейт смотрит все tracked текстовые файлы, не только `*.md`. Домены, нужные функционально
+(маршрутизация Traefik/nginx, redirect URI, служебные e2e-фикстуры), перечислены с причиной в
+`scripts/data/public-domains-allowlist.txt` — для `*.md` allowlist не действует. Новый домен в
+коде: сперва env или нейтральное значение (`example.com`), в allowlist — только если домен
+действительно нужен файлу. ⚠️ Установленные копии хука (`.git/hooks`) — снимок на момент
+`install.sh`: после этой правки переустанови (`bash scripts/hooks/install.sh`), иначе хук по-прежнему
+пропускает не-md.
+
+## Почему это отдельное правило
+
+Дисциплина не масштабируется на десятки агентов сама по себе — без явного правила утечки
+коммерческих деталей в публичный репо возвращаются в течение недель. См. замер в `PLAN-JOURNAL-1.md` §27
+(277 упоминаний приватных приложений на момент аудита 2026-07-28).

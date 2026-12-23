@@ -37,7 +37,8 @@ disable-model-invocation: true
   Для проверки ярлыка в production-сборке включи офлайн на `/reader`, дождись готовности и видимого текста.
   Проверь `start_url` из манифеста и главную онлайн. Закрой вкладку, отключи сеть и открой стартовый адрес
   в новой вкладке того же профиля. Для `/` ожидается переход на `/reader` и открытие сохранённого текста.
-  Проверь и отказ загрузки приватного редактора. См. `src/app/sw.ts` и `apps/mugcup-e2e/src/offline-launch.spec.ts`.
+  Проверь и отказ загрузки приватного редактора. См. `src/app/sw.ts` и сценарии из `rg -n "offline|setOffline" apps/mugcup-e2e/src`.
+  Если запуска без сети среди них нет, проверь его отдельно после первой загрузки и активации SW.
   В MC-049 отдельно отметь запуск с установленного ярлыка после обновления. Пока он проверен только в браузерном сценарии.
 - **Подписи вкладок сбились.** В MC-254 одинаковая ширина кнопок оставляла разный запас вокруг слов.
   В `src/app/my/pieces/_components/piece-editor.tsx` проверь `Tabs.Trigger`: на телефоне `flex: 1 0 auto`,
@@ -61,15 +62,12 @@ disable-model-invocation: true
 
 ## Регистрация в Agent Mail
 
-Фиксированное имя агента — `mugcup-dev`. Шаблон вызова `macro_start_session` есть в
-`.claude/rules/app-workflow.md`. При параллельной сессии того же приложения следуй
-`.claude/rules/agent-mail.md`.
+Пройди [регистрацию в Agent Mail](/.claude/docs/project-session.md#agent-mail) под именем `mugcup-dev`.
 
 ## Учёт времени
 
 Проект внутренний (в studio помечен некоммерческим): время учитывается небиллируемым само.
-Сразу стартуй таймер `time_start({ app: "mugcup", sessionRef: "<CODEX_THREAD_ID>", ... })` — правила переключения и остановки
-см. `.claude/rules/app-workflow.md` и `.claude/rules/time-tracking.md`.
+Сразу запусти таймер `mugcup` по [общим правилам](/.claude/docs/project-session.md#старт).
 
 ## Что важно помнить
 
@@ -85,7 +83,7 @@ disable-model-invocation: true
 
 ## Деплой
 
-Запрещено деплоить самостоятельно — см. `.claude/rules/app-workflow.md`.
+Самостоятельный деплой запрещён. См. [порядок передачи](/.claude/docs/project-session.md#деплой).
 
 ## Проект
 

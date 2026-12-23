@@ -17,21 +17,15 @@ disable-model-invocation: true
 
 ## Регистрация в Agent Mail
 
-Фиксированное имя агента: `dsperevod-dev`. Общий шаблон вызова `macro_start_session` —
-см. `.claude/rules/app-workflow.md`.
+Пройди [регистрацию в Agent Mail](/.claude/docs/project-session.md#agent-mail) под именем `dsperevod-dev`.
 
 ## Учёт времени
 
-Сразу стартуй таймер `time_start({ app: "dsperevod", ... })` — общий шаблон и правила
-переключения/остановки см. `.claude/rules/app-workflow.md` и `.claude/rules/time-tracking.md`.
+Сразу запусти [таймер](/.claude/docs/project-session.md#старт) проекта `dsperevod`.
 
 ## Действия
 
-После изучения документации:
-
-- Выбери задачу из «можно брать», `start DP-NNN --owner dsperevod-dev`
-- План работы запиши в раздел «План» файла задачи и предложи его
-- Находку вне задачи заводи через `tasks new dsperevod …`, не абзацем в плане
+Для `DP-NNN` используй [порядок работы с карточкой](/.claude/docs/project-session.md#карточка).
 
 ## После завершения задачи
 
@@ -39,17 +33,12 @@ disable-model-invocation: true
 
 ## Деплой
 
-Запрещено деплоить самостоятельно — см. `.claude/rules/app-workflow.md`.
+Самостоятельный деплой запрещён. См. [порядок передачи](/.claude/docs/project-session.md#деплой).
 
 ## 152-ФЗ
 
-⚠️ **Любая форма, собирающая персональные данные, ОБЯЗАНА:**
-
-- Записывать `ConsentLog` (IP, user-agent, timestamp, тип согласия)
-- Содержать чекбокс согласия с ссылкой на `/privacy/`
-- Использовать `recordConsent()` из `src/lib/consent.ts`
-
-Нарушение требований 152-ФЗ недопустимо.
+Для форм с персональными данными проверь `recordConsent()` из `src/lib/consent.ts` и `/privacy/`
+по [чек-листу согласий](/.claude/docs/personal-data.md).
 
 ## Проект
 

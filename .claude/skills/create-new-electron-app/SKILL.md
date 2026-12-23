@@ -76,69 +76,10 @@ Chromium блокирует и Worker, и `fetch` к соседним файла
 Третий вариант (Next standalone-сервер внутри приложения, как в `animatrona`) нужен только когда
 renderer'у требуются серверные возможности Next.js: API-роуты, server actions, ORM в рантайме.
 
-## Шаг 3 — Открытие файлов: ассоциации + single instance lock
+## Шаг 3 — Открытие файлов
 
-Нужно, если приложение открывает файлы (плеер, просмотрщик, редактор). Главный вход в такое
-приложение — **двойной щелчок по файлу**, а не иконка, поэтому это не «потом», а часть первой
-версии.
-
-**1. Ассоциации в `electron-builder.yml`:**
-
-```yaml
-fileAssociations:
-  - ext: [mkv, mp4]
-    name: Video
-    description: Видеофайл
-    role: Viewer # macOS
-    icon: resources/icon.ico
-```
-
-**2. Приём пути к файлу в main-процессе — три разных канала:**
-
-```typescript
-// Windows/Linux: путь приходит в argv при холодном старте.
-// В dev первый аргумент — путь к скрипту, поэтому срезаем его через process.defaultApp
-function fileFromArgv(argv: string[]): string | undefined {
-  const args = process.defaultApp ? argv.slice(2) : argv.slice(1)
-  return args.find((arg) => !arg.startsWith('--'))
-}
-
-// macOS: только событие, argv пустой. Вешать ДО whenReady — иначе событие потеряется
-app.on('open-file', (event, filePath) => {
-  event.preventDefault()
-  openFile(filePath)
-})
-
-// Приложение уже запущено — второй экземпляр не нужен, путь передаём первому
-const gotTheLock = app.requestSingleInstanceLock()
-if (!gotTheLock) {
-  app.quit()
-} else {
-  app.on('second-instance', (_event, argv) => {
-    const filePath = fileFromArgv(argv)
-    if (filePath) {
-      openFile(filePath)
-    }
-    // Развернуть и сфокусировать окно — иначе клик по файлу выглядит как «ничего не произошло»
-    const win = BrowserWindow.getAllWindows()[0]
-    if (win) {
-      if (win.isMinimized()) {
-        win.restore()
-      }
-      win.show()
-      win.focus()
-    }
-  })
-}
-```
-
-⚠️ **Путь может прийти раньше, чем renderer готов его принять.** Складывай его в переменную
-(`pendingFile`) и отдавай renderer'у, когда тот сам запросит через IPC — иначе первый файл при
-холодном старте молча теряется. Рабочий образец этого паттерна (для deep links, но логика та же) —
-`apps/animatrona/main/services/deep-link.ts`: `pendingAction` + отдача по запросу renderer'а.
-
-Если нужен ещё и свой URL-протокол (`myapp://...`) — `app.setAsDefaultProtocolClient` из того же
-файла, там же различие dev/prod.
+Если приложение открывает файлы, реализуй [ассоциации и single instance lock](references/file-associations.md)
+уже в первой версии и проверь двойной щелчок при запущенном приложении.
 
 ## Шаг 4 — Грабли, на которых спотыкались все три приложения
 
@@ -158,48 +99,15 @@ if (!gotTheLock) {
 - **Вывод сторонних CLI парси с оглядкой на локаль** — на русской Windows проценты приходят как
   `0,00%`, регулярка на `\d+\.\d+%` молча не совпадает.
 
-## Шаг 5 — Как проверять то, что нельзя проверить в песочнице
+## Шаг 5 — Проверка
 
-**GUI-уровень (клики, диалоги, drag&drop) в песочнице Claude Code не проверяется** — Chromium
-network service падает даже с `--no-sandbox`. Не считай «собралось и алгоритм проверен» равным
-«протестировано»: настоящие GUI-баги вылезают на первом живом запуске.
-
-**Main-процесс проверяется headless, окно создавать не нужно:**
-
-```bash
-bun build main/services/<сервис>.ts --target=node --format=cjs \
-  --external electron --outfile scripts/.bundle.cjs
-npx electron scripts/verify-<что-проверяем>.cjs <аргументы>
-```
-
-Скрипт доходит до `app.whenReady()` и гоняет любые сервисы main-процесса — Chromium при этом не
-поднимается, падать нечему. Так проверен весь пайплайн `poster-microtext-desktop` на реальной
-картинке, без единого клика.
-
-**Для GUI — e2e через Playwright + `electron.launch()`** (образец: `apps/animatrona-e2e`,
-`helpers/electron.helpers.ts` — изолированный `--user-data-dir`, стабы `dialog.showOpenDialog`,
-ожидание main-окна после splash). Заводится генератором:
-
-```bash
-nx g @letar/generators:e2e-suite <name>
-```
-
-⚠️ **E2E-тест, который «проходит», может ничего не проверять.** Прецедент в `animatrona-e2e`: все
-тесты плеера искали `getByRole('link', { name: /плеер/i })`, а пункты сайдбара — `Box as="button"`.
-Локатор не находился, тесты уходили в `test.skip()` и репорт был зелёным. Правила, чтобы не
-повторить:
-
-- скипать только по одной причине — отсутствие production-билда; всё остальное — провал теста;
-- не использовать `isVisible()` для ожидания (возвращает результат немедленно) — только
-  `expect(...).toBeVisible()` / `waitFor`;
-- новый тест сначала прогнать на **старом** билде и убедиться, что он **падает** — иначе он не
-  доказывает ничего.
+Перед сдачей выполни [проверки с GUI и без него](references/verification.md) и укажи недоступные сценарии.
 
 ## Шаг 6 — Дальнейшие шаги
 
 - [ ] Иконка: заменить `resources/icon.svg` → `node scripts/generate-icons.mjs`
 - [ ] `PLAN.md` приложения: занести реальные фазы вместо шаблонных
-- [ ] `.agents/skills/<name>/SKILL.md` — общий навык воркфлоу (шаблон в `/create-new-app`)
+- [ ] `.agents/skills/<name>/SKILL.md` — общий навык воркфлоу по [правилам вызова и синхронизации](/.claude/docs/agent-skills-mirror.md)
 - [ ] Приватное приложение → git submodule `kamiletar/letar-private-<name>` (пошагово — в
       `/create-new-app` § «Приватные приложения»; `.gitignore` положить **до** первого `git add`)
 - [ ] Обновить `paths:` в [.claude/rules/electron.md](/.claude/rules/electron.md) — добавить

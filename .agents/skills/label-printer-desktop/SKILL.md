@@ -17,21 +17,15 @@ disable-model-invocation: true
 
 ## Регистрация в Agent Mail
 
-Фиксированное имя агента: `label-printer-desktop-dev`. Общий шаблон вызова `macro_start_session` —
-см. `.claude/rules/app-workflow.md`.
+Пройди [регистрацию в Agent Mail](/.claude/docs/project-session.md#agent-mail) под именем `label-printer-desktop-dev`.
 
 ## Учёт времени
 
-Сразу стартуй таймер `time_start({ app: "label-printer-desktop", ... })` — общий шаблон и правила
-переключения/остановки см. `.claude/rules/app-workflow.md` и `.claude/rules/time-tracking.md`.
+Сразу запусти [таймер](/.claude/docs/project-session.md#старт) проекта `label-printer-desktop`.
 
 ## Действия
 
-После изучения документации:
-
-- Выбери задачу из «можно брать», `start LP-NNN --owner label-printer-desktop-dev`
-- План работы запиши в раздел «План» файла задачи и предложи его
-- Находку вне задачи заводи через `tasks new label-printer-desktop …`, не абзацем в плане
+Для `LP-NNN` используй [порядок работы с карточкой](/.claude/docs/project-session.md#карточка).
 
 ## После завершения задачи
 

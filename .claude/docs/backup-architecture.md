@@ -1,5 +1,8 @@
 # Архитектура бэкапов
 
+> В [режиме только s2](deployment.md#временный-режим-только-s2-с-13-декабря-2026)
+> описания s1 и s3 относятся к прежней инфраструктуре. К прежним адресам не подключайся.
+
 > Последнее обновление: 2026-03-02
 
 ## Обзор
@@ -422,7 +425,7 @@ identity шары привязанной к секрету, а не к ката�
 
 ```bash
 # На s1:
-ssh root@s1.letar.best "cat > /home/deploy/letar/.sync/IgnoreList" << 'EOF'
+ssh root@"${VERIFIED_HOST:?}" "cat > /home/deploy/letar/.sync/IgnoreList" << 'EOF'
 # Build artifacts
 node_modules
 .next

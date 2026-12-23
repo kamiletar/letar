@@ -8,7 +8,7 @@
 
 ## Механизм
 
-`scripts/deploy-infra.sh` (в отличие от `scripts/deploy-affected.sh`, который используется
+`scripts/deploy-infra.sh` (в отличие от `deploy-affected.sh`, который используется
 `deploy_app` и явно делает `git pull`/`git fetch` + submodule update перед сборкой) **не
 трогает git вообще** — он только:
 

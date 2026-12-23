@@ -15,8 +15,8 @@
 #                                   bun.lock сверяются по ИНДЕКСУ и записанным SHA submodule
 #                                   (`check-lock-workspace-versions.mjs --index`), а не по рабочему дереву
 #   - pre-commit-public-domains.sh — домены и ИНН коммерческих приложений в публичных файлах
-#   - pre-commit-docs-index.sh   — индекс документации (каждый .claude/docs/*.md упомянут и в
-#                                   AGENTS.md, и в INDEX.md; ссылки живы), запускается ТОЛЬКО
+#   - pre-commit-docs-index.sh   — полнота INDEX.md и ссылки в INDEX.md и AGENTS.md,
+#                                   запускается ТОЛЬКО
 #                                   если в коммите есть .claude/docs/*.md или AGENTS.md;
 #                                   проверяется ИНДЕКС (только в корне letar)
 #   - pre-commit-tasks-check.sh  — очередь задач «одна задача — один файл» и заморозка старых

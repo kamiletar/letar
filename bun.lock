@@ -231,6 +231,7 @@
         "@eslint/compat": "^2.1.1",
         "@eslint/eslintrc": "^3.3.7",
         "@eslint/js": "^10.0.1",
+        "@letar/tasks-cli": "workspace:*",
         "@marsidev/react-turnstile": "^1.7.0",
         "@next/bundle-analyzer": "^16.5.3",
         "@next/eslint-plugin-next": "^16.5.3",
@@ -1258,6 +1259,20 @@
       "name": "@letar/api-server",
       "version": "0.2.0",
     },
+    "libs/assistant-mcp": {
+      "name": "@letar/assistant-mcp",
+      "version": "0.25.0",
+      "dependencies": {
+        "@letar/mcp-server-kit": "workspace:*",
+        "@letar/scout": "workspace:*",
+        "@modelcontextprotocol/server": "2.3.1",
+        "typescript": "6.0.3",
+        "zod": "4.6.7",
+      },
+      "devDependencies": {
+        "@letar/mcp-test-kit": "workspace:*",
+      },
+    },
     "libs/auth": {
       "name": "@letar/auth",
       "version": "0.18.2",
@@ -1855,7 +1870,7 @@
     },
     "libs/scout": {
       "name": "@letar/scout",
-      "version": "0.2.0",
+      "version": "0.2.1",
     },
     "libs/seed-utils": {
       "name": "@letar/seed-utils",
@@ -2015,6 +2030,13 @@
     "libs/zenstack-fragments": {
       "name": "@letar/zenstack-fragments",
       "version": "0.2.0",
+    },
+    "tools/tasks-cli": {
+      "name": "@letar/tasks-cli",
+      "version": "0.1.0",
+      "bin": {
+        "tasks": "index.mjs",
+      },
     },
   },
   "patchedDependencies": {
@@ -3030,6 +3052,8 @@
 
     "@letar/archetest-e2e": ["@letar/archetest-e2e@workspace:apps/archetest-e2e"],
 
+    "@letar/assistant-mcp": ["@letar/assistant-mcp@workspace:libs/assistant-mcp"],
+
     "@letar/auth": ["@letar/auth@workspace:libs/auth"],
 
     "@letar/auth-hub-e2e": ["@letar/auth-hub-e2e@workspace:apps/auth-hub-e2e"],
@@ -3225,6 +3249,8 @@
     "@letar/synth": ["@letar/synth@workspace:apps/synth"],
 
     "@letar/tailwind-utils": ["@letar/tailwind-utils@workspace:libs/tailwind-utils"],
+
+    "@letar/tasks-cli": ["@letar/tasks-cli@workspace:tools/tasks-cli"],
 
     "@letar/theme-check": ["@letar/theme-check@workspace:libs/theme-check"],
 

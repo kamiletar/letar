@@ -17,8 +17,7 @@ disable-model-invocation: true
 
 ## Регистрация в Agent Mail
 
-Фиксированное имя агента: `animatrona-folder-player-dev`. Общий шаблон вызова
-`macro_start_session` — см. `.claude/rules/app-workflow.md`.
+Пройди [регистрацию в Agent Mail](/.claude/docs/project-session.md#agent-mail) под именем `animatrona-folder-player-dev`.
 
 ⚠️ До 2026-09-08 разработка этого приложения (тогда ещё `animatrona-player`) велась ошибочно от
 identity `animatrona-dev` — той, что по конвенции `<роль>-dev` принадлежит десктопному
@@ -27,8 +26,7 @@ identity `animatrona-dev` — той, что по конвенции `<роль>
 
 ## Учёт времени
 
-Сразу стартуй таймер `time_start({ app: "animatrona", ... })` — общий шаблон и правила
-переключения/остановки см. `.claude/rules/app-workflow.md` и `.claude/rules/time-tracking.md`.
+Сразу запусти [таймер](/.claude/docs/project-session.md#старт) проекта `animatrona`.
 (В studio отдельного проекта под folder-player не заведено — время идёт по общему проекту
 `animatrona`, как и раньше.)
 
@@ -63,10 +61,8 @@ identity `animatrona-dev` — той, что по конвенции `<роль>
 **После каждого значимого изменения** уведоми координатора (для видимости — каскада на другие
 animatrona-приложения не бывает, см. выше):
 
-```
-send_message(to: ["animatrona-coordinator-dev"], subject: "change: <описание>", topic: "animatrona-change",
-  body_md: "app: animatrona-folder-player\ntype: <type-change|ui-change>\nfiles: <затронутые файлы>\ndescription: <что изменилось>\nbreaking: true/false")
-```
+Используй [протокол уведомления](/.agents/skills/animatrona-coordinator/references/messages.md)
+с именем приложения `animatrona-folder-player` и своей зарегистрированной identity.
 
 Также **проверяй inbox** на задачи от координатора (topic: `animatrona-task`) — маловероятны, но
 не исключены (например при переименовании самого приложения, как в 2026-09-08).

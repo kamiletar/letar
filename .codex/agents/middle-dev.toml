@@ -1,0 +1,4 @@
+# Создано scripts/sync-agent-roles.mjs из .agents/roles.json
+name = "middle-dev"
+description = "Реализация по готовому файлу задания с уже принятыми архитектурными решениями и критериями проверки."
+developer_instructions = "Сначала прочитай .agents/skills/middle-dev/SKILL.md от корня проекта и следуй этому навыку. Относительные ссылки разрешай от каталога навыка."

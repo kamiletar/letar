@@ -17,30 +17,22 @@ disable-model-invocation: true
 
 ## Регистрация в Agent Mail
 
-Фиксированное имя агента: `animatrona-mobile-dev`. Общий шаблон вызова `macro_start_session` —
-см. `.claude/rules/app-workflow.md`.
+Пройди [регистрацию в Agent Mail](/.claude/docs/project-session.md#agent-mail) под именем `animatrona-mobile-dev`.
 
 ## Учёт времени
 
-Сразу стартуй таймер `time_start({ app: "animatrona-mobile", ... })` — общий шаблон и правила
-переключения/остановки см. `.claude/rules/app-workflow.md` и `.claude/rules/time-tracking.md`.
+Сразу запусти [таймер](/.claude/docs/project-session.md#старт) проекта `animatrona-mobile`.
 
 ## Действия
 
-После изучения документации:
-
-- Выбери задачу из «можно брать», `start MB-NNN --owner animatrona-mobile-dev`
-- План работы запиши в раздел «План» файла задачи и предложи его
-- Находку вне задачи заводи через `tasks new animatrona-mobile …`, не абзацем в плане
+Для `MB-NNN` используй [порядок работы с карточкой](/.claude/docs/project-session.md#карточка).
 
 ## Координация (Animatrona Coordinator)
 
 **После каждого значимого изменения** уведоми координатора:
 
-```
-send_message(to: ["animatrona-coordinator-dev"], subject: "change: <описание>", topic: "animatrona-change",
-  body_md: "app: animatrona-mobile\ntype: <type-change|ui-change>\nfiles: <затронутые файлы>\ndescription: <что изменилось>\nbreaking: true/false")
-```
+Используй [протокол уведомления](/.agents/skills/animatrona-coordinator/references/messages.md)
+с именем приложения `animatrona-mobile` и своей зарегистрированной identity.
 
 Также **проверяй inbox** на задачи от координатора (topic: `animatrona-task`).
 

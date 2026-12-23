@@ -42,33 +42,14 @@ import {
 
 ---
 
-## Декларативный Form API (v0.2.0+)
+## Декларативный Form API
 
-Новый compound component API для создания форм с минимальным boilerplate.
+Compound component API для создания форм с минимальным boilerplate.
 
-### Доступные поля (v0.51.0)
+### Доступные поля
 
-| Компонент                   | Описание                       | Пример использования                                         |
-| --------------------------- | ------------------------------ | ------------------------------------------------------------ |
-| `Form.Field.String`         | Текстовое поле                 | `<Form.Field.String name="title" />`                         |
-| `Form.Field.Number`         | Числовое поле                  | `<Form.Field.Number name="age" min={0} max={150} />`         |
-| `Form.Field.Textarea`       | Многострочный текст            | `<Form.Field.Textarea name="bio" rows={4} />`                |
-| `Form.Field.Date`           | Дата                           | `<Form.Field.Date name="birthDate" />`                       |
-| `Form.Field.Time`           | Время                          | `<Form.Field.Time name="startTime" />`                       |
-| `Form.Field.Password`       | Пароль с toggle                | `<Form.Field.Password name="password" />`                    |
-| `Form.Field.Select`         | Chakra-стилизованный select    | `<Form.Field.Select name="type" options={opts} />`           |
-| `Form.Field.NativeSelect`   | Нативный select                | `<Form.Field.NativeSelect name="type" options={opts} />`     |
-| `Form.Field.Combobox`       | Searchable select с группами   | `<Form.Field.Combobox name="country" options={opts} />`      |
-| `Form.Field.Listbox`        | Listbox single/multi selection | `<Form.Field.Listbox name="role" options={opts} />`          |
-| `Form.Field.RadioGroup`     | Группа radio-кнопок            | `<Form.Field.RadioGroup name="size" options={opts} />`       |
-| `Form.Field.RadioCard`      | Card-based radio selection     | `<Form.Field.RadioCard name="plan" options={opts} />`        |
-| `Form.Field.SegmentedGroup` | Segmented control              | `<Form.Field.SegmentedGroup name="billing" options={opts}>`  |
-| `Form.Field.Checkbox`       | Чекбокс                        | `<Form.Field.Checkbox name="agree" />`                       |
-| `Form.Field.CheckboxCard`   | Card-based multi selection     | `<Form.Field.CheckboxCard name="features" options={opts} />` |
-| `Form.Field.Switch`         | Переключатель                  | `<Form.Field.Switch name="darkMode" />`                      |
-| `Form.Field.ColorPicker`    | Выбор цвета                    | `<Form.Field.ColorPicker name="brandColor" />`               |
-| `Form.Field.Editable`       | Inline редактирование          | `<Form.Field.Editable name="title" showControls />`          |
-| `Form.Field.Schedule`       | Редактор недельного расписания | `<Form.Field.Schedule name="workingHours" />`                |
+Актуальный набор и примеры см. в [разделе Field компоненты](/libs/forms/README.md#field-компоненты).
+Перед выбором поля проверь конфигурацию `createForm()` приложения и подключённые `extraFields`.
 
 ### Zod Schema с UI метаданными (v0.3.0+)
 
@@ -517,38 +498,13 @@ const item = useFormGroupListItem() // { index, remove, moveUp, moveDown, ... }
 
 ### Оффлайн-формы
 
-Для PWA с оффлайн-поддержкой используй `useOfflineForm` из `@letar/forms/offline`:
-
-```typescript
-import { useAppForm } from '@letar/forms'
-import { FormOfflineIndicator, FormSyncStatus, useOfflineForm } from '@letar/forms/offline'
-
-const { submit, isOffline, pendingCount, isProcessing } = useOfflineForm<ProfileFormData>({
-  actionType: 'UPDATE_INSTRUCTOR_PROFILE',
-  onlineSubmit: async (value) => {
-    const result = await updateProfileAction(value)
-    return result?.success ? { success: true } : { success: false, error: result?.error?.formErrors?.[0] }
-  },
-  onSuccess: () => toaster.success({ title: 'Профиль обновлён' }),
-  onQueued: () => toaster.info({ title: 'Сохранено локально' }),
-  onError: (error) => toaster.error({ title: 'Ошибка', description: error }),
-})
-
-const form = useAppForm({
-  defaultValues: initialData,
-  onSubmit: async ({ value }) => {
-    await submit(value)
-  },
-})
-```
+Для `@letar/forms/offline` см. [пример useOfflineForm, очередь и обработку ошибок](pwa-offline.md#оффлайн-формы-с-tanstack-form-и-useofflineform).
+Различай постановку в локальную очередь и успешное сохранение на сервере.
 
 ### Расширение библиотеки
 
-Если встретил кейс, которого нет в библиотеке — **добавь компонент в `libs/forms`**:
-
-1. Создай компонент в `libs/forms/src/lib/`
-2. Экспортируй из `libs/forms/src/index.ts`
-3. Обнови документацию библиотеки
+Проверь [доступные поля](/libs/forms/README.md) и [подключаемые компоненты](forms-pluggable-fields-optional-peers.md).
+Если функциональности не хватает, следуй [правилам делегирования](/.claude/rules/form-delegation.md).
 
 **Связанные документы:**
 

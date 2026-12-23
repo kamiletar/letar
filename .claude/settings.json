@@ -53,7 +53,7 @@
           },
           {
             "type": "command",
-            "command": "node .claude/hooks/kill-e2e-port.js"
+            "command": "node -e \"const p=require('path'),f=require('fs'),n=process.argv[1];let d=process.cwd();for(;;){const s=p.join(d,'.claude','hooks',n);if(f.existsSync(s)){require(s);break}const u=p.dirname(d);if(u===d)break;d=u}\" kill-e2e-port.js"
           }
         ]
       }

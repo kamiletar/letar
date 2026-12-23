@@ -8,7 +8,7 @@ export {
 } from './lib/assoc'
 export { Bm25, type Bm25Options, buildIndex, type Hit } from './lib/bm25'
 export { BRIEF_HEADER, type BriefItem, type BriefOptions, briefOrder, formatBrief, formatOneLine } from './lib/brief'
-export { collectCards, parsePatternRegistry, PATTERN_HINTS } from './lib/collect'
+export { collectCards, parsePatternRegistry, PATTERN_HINTS, skillScope } from './lib/collect'
 export {
   cardEmbedText,
   cardRerankText,

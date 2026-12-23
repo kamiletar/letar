@@ -42,46 +42,7 @@ with reroute", подробности в `reference/maddy-config.md`).
 | 587  | Submission | Отправка авторизованными пользователями (STARTTLS) + проверка `authorize_sender`                         |
 | 993  | IMAPS      | Чтение почты из `storage.imapsql` (реальные почтовые ящики, не только очередь исходящих)                 |
 
-## Быстрые команды
-
-### Проверка статуса
-
-```bash
-# Статус контейнера
-ssh root@mail.letar.best "docker ps | grep maddy"
-
-# Логи
-ssh root@mail.letar.best "docker logs maddy --tail 50"
-
-# Список пользователей
-ssh root@mail.letar.best "docker exec maddy maddy creds list"
-```
-
-### Управление паролями
-
-```bash
-# Изменить пароль пользователя
-ssh root@mail.letar.best "docker exec -it maddy maddy creds password noreply@letar.best"
-
-# Создать нового пользователя
-ssh root@mail.letar.best "docker exec -it maddy maddy creds create user@letar.best"
-```
-
-⚠️ **`creds create` сам по себе не даёт адресу принимать почту** — это только SMTP/IMAP-логин.
-Отдельная команда `maddy imap-acct create user@letar.best` заводит хранилище, без которого
-доставка на этот адрес падает `501 5.1.1 User does not exist` при формально существующем
-`creds list`. Разбор и рецепт проверки round-trip —
-[maddy-creds-create-missing-imap-acct.md](/.claude/docs/maddy-creds-create-missing-imap-acct.md).
-
-### Доставка изменённых SMTP-настроек
-
-⛔ `./scripts/sync-env-docker.sh` устарел. Правь зашифрованный файл и коммить — на сервер он
-попадёт расшифровкой при деплое:
-
-```bash
-sops apps/<app>/.env.docker.enc
-git add apps/<app>/.env.docker.enc && git commit -m "chore(<app>): обновить SMTP"
-```
+Для диагностики почты см. [команды проверки сервиса](reference/commands.md).
 
 ## Workflow: Добавить email в приложение
 
@@ -134,65 +95,7 @@ git add apps/<app>/.env.docker.enc && git commit -m "chore(<app>): обнови�
    git add apps/<app>/.env.docker.enc && git commit -m "chore(<app>): SMTP"
    ```
 
-## Workflow: Добавить новый домен
-
-1. **Обновить конфиг Maddy** — реальный файл в `data/`, не `config/` (тот устарел, см.
-   `reference/maddy-config.md`):
-
-   ```bash
-   ssh root@mail.letar.best "nano /opt/maddy/data/maddy.conf"
-   ```
-
-   Добавить домен в `$(local_domains)` — отдельный DKIM-ключ заводить не нужно, единая директива
-   `modify { dkim $(primary_domain) $(local_domains) default }` подпишет письма автоматически.
-   Если приложению нужны алиасы/ролевые адреса — сразу добавить записи в `/data/aliases` и
-   `/data/sender_map.txt` (паттерн описан в `reference/maddy-config.md`).
-
-2. **Перезапустить Maddy**
-
-   ```bash
-   ssh root@mail.letar.best "docker restart maddy"
-   ```
-
-3. **Добавить DNS записи**
-   - SPF: `v=spf1 a:mail.letar.best ~all`
-   - DKIM: `default._domainkey` → публичный ключ
-   - DMARC: `v=DMARC1; p=quarantine; rua=mailto:admin@letar.best`
-
-4. **Получить DKIM ключ** (генерируется лениво при первой отправке с нового домена):
-
-   ```bash
-   ssh root@mail.letar.best "docker exec maddy cat /data/dkim_keys/<domain>_default.dns"
-   ```
-
-5. **Проверить через mail-tester.com**
-
-## Workflow: Изменить SMTP пароль
-
-1. **Обновить на Maddy**
-
-   ```bash
-   ssh root@mail.letar.best "docker exec -it maddy maddy creds password noreply@letar.best"
-   ```
-
-2. **Обновить локальные .env.docker**
-   - `apps/mandala/.env.docker`
-   - `apps/dashboard/.env.docker`
-   - `apps/kami/.env.docker`
-   - и другие...
-
-3. **Доставить на production** — перешифровать каждый затронутый файл и закоммитить:
-
-   ```bash
-   sops apps/<app>/.env.docker.enc
-   git add apps/*/.env.docker.enc && git commit -m "chore: обновить SMTP-пароль"
-   ```
-
-4. **Запросить деплой затронутых приложений** — deploy-request к `deploy-agent-dev`
-   (см. [deploy-coordination](/.claude/rules/deploy-coordination.md)).
-
-   ⛔ Не деплой сам по SSH: `deploy-affected.sh` руками запрещён, а расшифровка `.enc`
-   и перезапуск контейнеров происходят внутри штатного прогона.
+При подключении домена или ротации SMTP-пароля открой [порядок настройки и проверки](reference/domain-and-password.md).
 
 ## Reference
 

@@ -33,18 +33,52 @@ domwellbes-assist ×2) слиты в один процесс `letar`; 8 Postgres
 | **agent-mail** | HTTP, `http://127.0.0.1:8765/mcp`                               | Координация нескольких Claude Code сессий (см. ниже)                                       |
 
 В Codex подключение задаётся в локальном `.codex/config.toml` секцией `[mcp_servers.letar-db]`.
+
+### Локальный помощник Letar
+
+Используй существующее подключение `letar` в Codex и Claude Code. По умолчанию из модуля
+доступен `assistant_status`. [Маршрут помощника](/.claude/docs/letar-assistant.md) описывает
+выбор режима, список инструментов и откат. Кеш графа привязан к рабочей копии.
+Для ручной сборки выполни `bun scripts/assistant/graph.ts build` из корня.
+
+После обновления фабрики переподключи `letar` через `/mcp` в Claude Code или открой новую сессию Codex.
+В той же рабочей копии проверь `bun .claude/mcp/smoke.ts letar` и
+`bun .claude/mcp/smoke-call.ts letar assistant_status`. Настройки и секреты клиентов держи локально.
 Укажи `command = "bun"` (или абсолютный путь к Bun), `args = [".claude/mcp/letar-db.ts"]`
 и `cwd` с абсолютным путём к корню Letar. Удали секции `postgres-*`, которые запускают удалённый
 `pg-wrapper.mjs`. Доступ к базам определяется реестром `databases.json`. После перезапуска Codex
 проверь, что сервер отдаёт инструменты `dbs`, `sql` и `schema`.
 
 Документация любых внешних библиотек (React, TanStack и т.п.) — desktop-расширение Context7
-(`mcp__Context7__resolve-library-id` + `get-library-docs`), не отдельный проектный сервер.
+(в Codex — `resolve_library_id`, затем `query_docs`), не отдельный проектный сервер.
 
-⚠️ **`nx-mcp` запускается с `--minimal false`.** По умолчанию флаг равен `true`, и сервер отдаёт
-только `nx_docs` и три `ci_*` — `nx_workspace`, `nx_project_details`, `nx_generators` при этом
-отсутствуют в списке инструментов, хотя инструкции их требуют. Версия закреплена в `.mcp.json`
-(не `@latest`) — см. «Гонка распаковки bunx» ниже.
+### Nx MCP в Claude Code и Codex
+
+Единая команда для Letar на Windows — `cmd /c bunx nx-mcp@0.25.5 C:/web/letar --no-minimal`.
+В Claude Code её задаёт `.mcp.json`. Для Codex в локальном `.codex/config.toml`
+используй такую же команду. Файл настроек Codex исключён из Git.
+
+```toml
+[mcp_servers.nx-mcp]
+command = "cmd"
+args = ["/c", "bunx", "nx-mcp@0.25.5", "C:/web/letar", "--no-minimal"]
+```
+
+При обновлении меняй оба запуска и пример ниже. Перезапусти подключение MCP и сверь
+`tools/list`. У версии 0.25.5 в Letar [полный режим](https://nx.dev/docs/reference/nx-mcp)
+даёт `nx_docs`, `nx_workspace`, `nx_workspace_path`, `nx_project_details`, `nx_available_plugins`,
+`nx_generators` и `nx_generator_schema`. Набор инструментов CI зависит от окружения.
+Проверь `nx_workspace_path` и `nx_project_details` для `@letar/forms`. Если доступен
+только `nx_docs`, проверь флаг и активный процесс. В Nx 24.1.1 команда `nx mcp` запускает
+`nx-mcp@latest` (см. [гонку распаковки](#bunx-race)).
+
+**HTTP 500 в `nx_docs`, 21 декабря 2026.** Поиск отправляет текст запроса на
+`https://nx.dev/api/query-ai-embeddings`. При прямом POST с нейтральным вопросом
+и без локальных ключей сервис дважды вернул 500 с сообщением об отклонённом API-ключе.
+Не публикуй тело ошибки. Локальные инструменты графа работают независимо от этого запроса.
+При повторении сбоя используй [официальную документацию Nx](https://nx.dev/docs)
+и локальные `nx show projects`, `nx show project <имя> --json`. Для проверки восстановления
+повтори `nx_docs` с общим вопросом без приватных данных.
 
 ## letar — объединённый сервер наших TS-инструментов {#letar}
 
@@ -225,6 +259,9 @@ dev-сервера, как можно было бы предположить. `n
 
 ## Context Mode {#context-mode}
 
+В Claude Code с активным хуком `pretooluse.mjs` прямой `WebFetch` блокируется.
+Для загрузки внешнего URL используй `fetch_and_index(url, source)` и затем `search(queries)` из context-mode.
+
 Плагин `context-mode` автоматически перехватывает вывод MCP-инструментов и сжимает его до попадания в контекст (315 KB → 5.4 KB, 98% сжатие). Работает прозрачно через хук.
 
 ```bash
@@ -291,6 +328,9 @@ ID встречался у разных писем, поэтому автома�
 ---
 
 ## Deploy (@letar/deploy-mcp) {#deploy-mcp}
+
+> В [режиме только s2](deployment.md#временный-режим-только-s2-с-13-декабря-2026)
+> описания s1 и s3 относятся к прежней инфраструктуре. К прежним адресам не подключайся.
 
 Структурированный слой над REST API `dashboard-agent` для управления деплоем — деплой
 через типизированные инструменты вместо сырого SSH + парсинга stdout. Полная документация:
@@ -440,7 +480,7 @@ MCP для AI-ассистентов, работающих с @letar/forms и @l
 ```json
 {
   "mcpServers": {
-    "nx-mcp": { "command": "cmd", "args": ["/c", "bunx", "nx-mcp@0.25.0", "C:/web/letar", "--minimal", "false"] },
+    "nx-mcp": { "command": "cmd", "args": ["/c", "bunx", "nx-mcp@0.25.5", "C:/web/letar", "--no-minimal"] },
     "letar": { "command": "bun", "args": [".claude/mcp/letar.ts"] },
     "letar-db": { "command": "bun", "args": [".claude/mcp/letar-db.ts"] },
     "agent-mail": { "type": "http", "url": "http://127.0.0.1:8765/mcp" }

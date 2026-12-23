@@ -12,20 +12,7 @@ allowed-tools: Bash(nx run-many -t format:*), Bash(nx lint:*), Bash(nx typecheck
 
 ## Инициализация
 
-1. Зарегистрируйся в координации агентов под фиксированным именем `letar-dev`
-   (токен — в памяти `agent_fixed_names_tokens.md`, таблица «Приложение → agent_name → registration_token»):
-
-   ```
-   macro_start_session(
-     human_key: "C:/web/letar",
-     program: "claude-code",
-     model: "claude-sonnet-5",
-     agent_name: "letar-dev",
-     registration_token: "<токен из agent_fixed_names_tokens.md>",
-     task_description: "Монорепо-задача: <что делаешь>"
-   )
-   ```
-
+1. Пройди [регистрацию в Agent Mail](/.claude/docs/project-session.md#agent-mail) под именем `letar-dev`.
 2. Прочитай `AGENTS.md` в корне — главные инструкции и стек.
 3. Вызови MCP `nx_workspace` — получи актуальную карту проектов, портов и графа зависимостей.
 4. При необходимости загляни в `.claude/docs/repo-structure.md` ⭐ (публичный репо + приватные submodules).
@@ -33,7 +20,7 @@ allowed-tools: Bash(nx run-many -t format:*), Bash(nx lint:*), Bash(nx typecheck
 ## Действия
 
 При обслуживании Agent Mail, повторных отказах смены политики контактов или потере настроек
-после перезапуска прочитай [references/agent-mail-maintenance.md](references/agent-mail-maintenance.md).
+после перезапуска прочитай [/.claude/docs/agent-mail-maintenance.md](/.claude/docs/agent-mail-maintenance.md).
 Там — проверенный порядок диагностики, различие между default и миграцией существующих
 агентов, команды проверки и типичные ошибки. Для остальных задач этот справочник не нужен.
 
@@ -49,22 +36,7 @@ allowed-tools: Bash(nx run-many -t format:*), Bash(nx lint:*), Bash(nx typecheck
 
 ## Качество (перед коммитом)
 
-```
-nx run-many -t format --projects=<затронутые проекты> → nx lint → nx typecheck:tsgo
-```
-
-⚠️ **Никогда не запускай голую `nx format`/`nx format:write`** — это встроенная команда Nx,
-жёстко зашитая на Prettier, конфликтующий с dprint (единственным форматтером репозитория, см.
-корневой `AGENTS.md`). Всегда `nx run-many -t format --projects=<...>` — кастомный таргет,
-вызывающий `dprint fmt`.
-
-Для сквозных изменений запускай по затронутым проектам:
-
-```
-nx affected -t lint typecheck:tsgo test
-```
-
-⚠️ `nx` и `bun` — глобальные (❌ НЕ `bunx nx` / `npx nx`).
+Выполни [проверки для затронутых проектов](/.claude/docs/project-session.md#проверки-и-коммит).
 
 ## После завершения задачи
 
@@ -74,15 +46,9 @@ nx affected -t lint typecheck:tsgo test
 4. Для изменений в `libs/**` — обнови README библиотеки и затронутые `.claude/docs/`.
 5. Закоммить логически связанные изменения (см. `.claude/rules/git.md`).
 
-⚠️ В монорепо одновременно работают несколько агентов — добавляй **только свои файлы**
-(перечисляй конкретные файлы: `git add <файлы>` и `git commit -- <файлы>`, не каталоги), без `git add .` и без `git reset`.
-
 ## Приватные submodules
 
-Приватные приложения и их e2e/db-пакеты — git submodules (актуальный список:
-`git config -f .gitmodules --get-regexp path`).
-Изменения: коммит/пуш **внутри submodule** → `git add <path> && git commit` в `letar`
-для фиксации SHA. Подробнее: `.claude/rules/git.md`, `.claude/docs/repo-structure.md`.
+Выполни [проверку подмодулей](/.claude/docs/project-session.md#подмодули) и [сверку gitlink](/.claude/docs/git-audit.md#сверка-gitlink-при-переносе-в-letar).
 
 ## Релиз npm-пакетов
 
@@ -91,7 +57,7 @@ nx affected -t lint typecheck:tsgo test
 
 ## Деплой
 
-Запрещено деплоить самостоятельно — см. `.claude/rules/app-workflow.md`.
+Самостоятельный деплой запрещён. См. [порядок передачи](/.claude/docs/project-session.md#деплой).
 
 ## Репозиторий
 

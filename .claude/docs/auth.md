@@ -25,59 +25,24 @@
 
 #### 1. Зарегистрировать клиент
 
-⚠️ **Раздел ниже описывает несуществующий путь — проверено 2026-08-12, не исправлено.**
-`trustedClients` в примере — не реальная опция текущего кода. `apps/auth-hub/src/lib/auth.ts`
-больше не настраивает `oidcProvider` напрямую («oidcProvider и nextCookies добавляются фабрикой
-автоматически») — фактическая точка конфигурации теперь
-`libs/auth/src/server/create-auth/index.ts`, и вызов `oidcProviderPlugin({...})` там **не
-принимает** `trustedClients` вообще (только `loginPage`/`consentPage`/`requirePKCE`/
-`allowDynamicClientRegistration`/`accessTokenExpiresIn`/`refreshTokenExpiresIn`/`scopes`) — грепом
-по `libs/auth/src` и `apps/auth-hub/src` `trustedClients` не встречается ни разу как код, только
-как текст в комментариях и в helper-тексте админки.
+В админке Ключницы открой `/admin/clients`. Укажи уникальный client ID и точные
+[адреса возврата](#callback-url-формат). Для выхода используются отдельный список
+`postLogoutRedirectUris` и флаг `enableEndSession`.
 
-**Реально работающий путь на сегодня — через админку или прямую запись в `"oauthApplication"`
-(см. «Создать клиент прямой записью в БД» ниже; обе дают одну и ту же запись)** (`apps/auth-hub/src/app/admin/clients/`):
-создаётся запись `OauthApplication` в БД. Чекбокс «Пропустить экран consent» в форме
-(`client-form.tsx`) при этом честно предупреждает пользователя, что поле не действует — то есть
-`skipConsent` для этого пути **гарантированно не работает**, и экран согласия покажется всегда,
-независимо от значения чекбокса.
-
-Формулировка «работает только через `trustedClients`, не через БД» технически верна как
-диагноз, но вводит в заблуждение как инструкция: `trustedClients` не «альтернативный», а
-**недоступный** путь — реализации, куда его можно было бы передать, в коде просто нет. Причина
-привязана к «Better Auth v1.6.11» — фактически используемая версия сейчас `1.6.26` (`bun.lock`),
-проверить, снята ли эта конкретная ограниченность в новых версиях, в этой сессии не успели.
-
-**Что делать, если нужен реально бесшовный вход (без экрана согласия) для нового клиента:**
-решение владельца — либо реализовать `trustedClients` в `libs/auth/src/server/create-auth/index.ts`
-(передать опцию в `oidcProviderPlugin`), либо перепроверить актуальность ограничения на
-`better-auth@1.6.26`. Не решено, не сделано.
+[Обработчик регистрации](/apps/auth-hub/src/app/admin/clients/_actions/client.action.ts)
+сохраняет `redirectUris`, совместимое поле `redirectUrls`, значение `skipConsent`
+и хеш секрета. Исходный секрет показывается при создании. Сохрани его в защищённом
+окружении клиента. Прямая вставка через SQL обходит нормализацию и хеширование.
+При `invalid_code` см. [диагностику расхождения секретов](oidc-client-secret-drift-invalid-code.md).
 
 #### 2. Настроить клиентское приложение (genericOAuth)
 
-```typescript
-// apps/<my-app>/src/lib/auth.ts
-import { betterAuth } from 'better-auth'
-import { genericOAuth } from 'better-auth/plugins'
-
-export const auth = betterAuth({
-  // ...
-  plugins: [
-    genericOAuth({
-      config: [
-        {
-          providerId: 'letar-auth',
-          discoveryUrl: process.env.OIDC_DISCOVERY_URL!, // см. пункт 4: путь с /api/auth
-          clientId: process.env.OIDC_CLIENT_ID!,
-          clientSecret: process.env.OIDC_CLIENT_SECRET!,
-          scopes: ['openid', 'profile', 'email'],
-          pkce: true,
-        },
-      ],
-    }),
-  ],
-})
-```
+[Фабрика авторизации](/libs/auth/src/server/create-auth/index.ts) подключает
+`genericOAuth` при наличии ID и секрета. Для `letar-auth` включён PKCE,
+используются `openid`, `profile`, `email` и `offline_access`.
+В режиме `hub-provider` фабрика подключает `@better-auth/oauth-provider`
+и сопоставляет `oauthClient` с `oauthApplication`.
+См. [миграцию провайдера](better-auth-1.7-oidc-provider-removed.md).
 
 #### 3. Кнопка входа
 
@@ -98,31 +63,7 @@ OIDC_DISCOVERY_URL=https://auth.letar.best/api/auth/.well-known/openid-configura
 просто не работает, в логе одна строка `Provider "letar-auth": discovery left no usable
 authorization endpoint`. Искать её в логе приложения при «не работает вход через Ключницу».
 
-`clientId`/`clientSecret` берутся из записи `OauthApplication`, не из `trustedClients` (его в коде
-нет, см. пункт 1). Секрет показывается один раз при создании — сразу в `.env.docker.enc`
-([env-files.md](/.claude/rules/env-files.md)).
-
-#### Создать клиент прямой записью в БД Ключницы
-
-Альтернатива админке — вставка в таблицу `"oauthApplication"` (контейнер `auth-hub-db` на s2).
-Подключение: `/c/Windows/System32/OpenSSH/ssh.exe s2.letar.best`, дальше
-`docker exec -it auth-hub-db psql -U $POSTGRES_USER -d $POSTGRES_DB` (переменные — внутри
-контейнера).
-
-| Поле                      | Значение                                                                                                                                       |
-| ------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
-| `id`                      | уникальный, например cuid                                                                                                                      |
-| `clientId`                | `<app>-prod`                                                                                                                                   |
-| `clientSecret`            | **SHA-256(секрет) в base64url без padding** — как `hashOauthClientSecret` в `apps/auth-hub/src/lib/oauth-client-secret.ts`. Не открытый секрет |
-| `name`                    | человекочитаемое имя                                                                                                                           |
-| `redirectUrls`            | CSV из redirect URI                                                                                                                            |
-| `redirectUris`            | `text[]` с теми же URI (заполняются оба поля)                                                                                                  |
-| `tokenEndpointAuthMethod` | `client_secret_post`                                                                                                                           |
-| `type`                    | `web`                                                                                                                                          |
-| `enableEndSession`        | `true`                                                                                                                                         |
-
-Секрет: `randomBytes(32).toString('hex')` (Node) — показывается один раз, в БД попадает только хеш.
-Хеш считать функцией из репо, а не вручную, иначе вход упадёт с `invalid_client`.
+Хранение и доставка настроек описаны в [правилах env](/.claude/rules/env-files.md).
 
 ### Callback URL формат
 
@@ -142,17 +83,11 @@ ${baseURL}/api/auth/callback/${providerId}
 
 ### Consent endpoint (POST /api/auth/oauth2/consent)
 
-Для нетруsted клиентов (без `skipConsent`):
-
-```json
-// Запрос (JSON)
-{ "accept": true, "consent_code": "<код из URL>" }
-
-// Ответ
-{ "redirectURI": "https://client.example.com/callback?code=AUTH_CODE&state=STATE" }
-```
-
-> Ответ содержит `redirectURI` (не `redirectTo`!) — клиент должен выполнить `window.location.href = data.redirectURI`.
+[Экран согласия](/apps/auth-hub/src/app/oauth/consent/_components/account-chooser.tsx)
+передаёт `accept`, `scope` и `oauth_query`. Последнее поле содержит всю подписанную строку
+параметров страницы (`searchParams.toString()`). Выбор отдельных ключей нарушает проверку.
+При ответе `{ redirect: true, url }` клиент переходит на `data.url`.
+См. [изменения контракта и схемы](better-auth-oauth-provider-schema-drift.md).
 
 ### Синхронизация вкладок OIDC-клиента
 
@@ -178,6 +113,8 @@ Notebook хранит сессии в PostgreSQL, поэтому использ�
 
 ### Подключённые приложения
 
+Примеры идентификаторов. Регистрацию конкретного клиента проверяй в админке.
+
 | Приложение | clientId         | Домен                                         |
 | ---------- | ---------------- | --------------------------------------------- |
 | archetest  | `archetest-prod` | archetest.letar.best                          |
@@ -190,14 +127,14 @@ Notebook хранит сессии в PostgreSQL, поэтому использ�
 
 ### Ключевые файлы
 
-| Файл                                    | Назначение                                                                                                                                                                                        |
-| --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `apps/auth-hub/src/lib/auth.ts`         | Точка входа `createAuth({ mode: 'hub-provider' })` — сама конфигурация `oidcProvider` в `libs/auth/src/server/create-auth/index.ts` (`trustedClients` там не реализован, см. предупреждение выше) |
-| `apps/auth-hub/schema.zmodel`           | Модели: User, Account, Session, OauthApplication, ProjectProfile                                                                                                                                  |
-| `apps/auth-hub/src/app/oauth/consent/`  | Экран согласия OAuth (для нетруsted клиентов)                                                                                                                                                     |
-| `apps/auth-hub/src/app/(auth)/sign-in/` | Страница входа                                                                                                                                                                                    |
-| `apps/auth-hub/src/app/admin/`          | Админка: клиенты, пользователи                                                                                                                                                                    |
-| `apps/auth-hub/src/app/profile/`        | Профиль, привязка аккаунтов, смена пароля                                                                                                                                                         |
+| Файл                                    | Назначение                                                       |
+| --------------------------------------- | ---------------------------------------------------------------- |
+| `apps/auth-hub/src/lib/auth.ts`         | Вход в фабрику `createAuth` в режиме `hub-provider`              |
+| `apps/auth-hub/schema.zmodel`           | Модели: User, Account, Session, OauthApplication, ProjectProfile |
+| `apps/auth-hub/src/app/oauth/consent/`  | Экран согласия OAuth (для нетруsted клиентов)                    |
+| `apps/auth-hub/src/app/(auth)/sign-in/` | Страница входа                                                   |
+| `apps/auth-hub/src/app/admin/`          | Админка: клиенты, пользователи                                   |
+| `apps/auth-hub/src/app/profile/`        | Профиль, привязка аккаунтов, смена пароля                        |
 
 ---
 
@@ -1517,8 +1454,8 @@ export async function updateProject(projectId: string, data: ProjectData) {
 }
 ```
 
-> **Подробнее:** `.claude/skills/zenstack-helper/reference/zenstack-better-auth.md`
-> **Organizations plugin:** `.claude/skills/better-auth/reference/organization-plugin.md`
+> **Подробнее:** `.agents/skills/zenstack-helper/reference/zenstack-better-auth.md`
+> **Organizations plugin:** `.agents/skills/better-auth/reference/organization-plugin.md`
 
 ---
 

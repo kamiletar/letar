@@ -1,5 +1,9 @@
 ---
-paths: 'apps/**/app/**/page.tsx, apps/**/app/**/layout.tsx, apps/**/app/**/route.ts, apps/**/next.config.*'
+paths:
+  - "apps/**/app/**/page.tsx"
+  - "apps/**/app/**/layout.tsx"
+  - "apps/**/app/**/route.ts"
+  - "apps/**/next.config.*"
 ---
 
 # Правила для Next.js приложений

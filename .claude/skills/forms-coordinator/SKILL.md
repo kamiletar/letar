@@ -1,5 +1,6 @@
 ---
 name: forms-coordinator
+disable-model-invocation: true
 description: Используй этот скилл, когда нужно разобрать запросы по формам, согласовать общий компонент, провести аудит очередей FM, FD и FX, передать серию forms-dev или проверить, хватит ли задач на руководства и примеры после одобрения идей. Подходит для запросов «не забудь документацию и демо», «с чего продолжать улучшения форм», «можно ли принять серию», а также для проверки выпуска пакетов форм @letar, E404 в Actions, latest и выкладки form-docs и form-example.
 ---
 
@@ -7,7 +8,7 @@ description: Используй этот скилл, когда нужно ра�
 
 ## Обязательные шаги
 
-1. В Codex передай в time_start приложение forms и sessionRef из CODEX_THREAD_ID. В Agent Mail вызови macro_start_session с human_key `C:/web/letar`, фактическими program и model, agent_name `forms-coordinator-dev` и registration_token из локального agent_fixed_names_tokens.md. Проверь возвращённое имя. Токен не выводи. Для retired используй unretire_agent с тем же именем и токеном. При завершении освободи свои резервы, сохрани фиксированную identity.
+1. Пройди [регистрацию в Agent Mail](/.claude/docs/project-session.md#agent-mail) под именем `forms-coordinator-dev`. Сразу запусти [таймер](/.claude/docs/project-session.md#старт) проекта `forms`.
 2. Прочти `libs/forms/README.md`, `libs/forms/tasks/README.md`, правила forms, form-delegation и agent-mail в `.claude/rules/`. Проверь `bun scripts/tasks.mjs next forms`, владельца карточки и резервы. Резервируй только нужные файлы. Учитывай отдельные очереди form-docs (FD) и form-example (FX).
 3. Запроси fetch_inbox с project_key `c-web-letar`, своим именем, токеном и include_bodies. Просмотри также ответы без topic и отчёты о деплое. Для старых запросов ищи form-feature-request через search_messages и проверь summarize_thread. Сохрани thread_id или задай `form-<app>-<feature>`. Отмечай прочитанным после разбора, подтверждай ack_required. При разовом запросе верни состояние и следующий шаг. В режиме дежурства проверяй почту каждые 30 секунд и продлевай свои активные резервы раз в час на 7200 секунд.
 4. Перед отправкой сообщений и передачей работы проверь полномочия. Согласование идей позволяет оформить очередь. Запуск реализации, рассылка и выпуск требуют соответствующего поручения.

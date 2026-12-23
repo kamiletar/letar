@@ -147,7 +147,7 @@ export function resolveFiscalProvider(channel: FiscalChannel): FiscalProvider {
 через штатный резолвер, который отдаёт всегда-успешную заглушку.
 
 **Что делать — вторая fake-реализация с задаваемым результатом.** Готовый образец в том же
-приложении: [`scanner-fake.ts`](/apps/domwellbes/src/lib/private-files/scanner-fake.ts) отдаёт две
+приложении: [`scanner-fake.ts`](/libs/file-scan/src/lib/scanner-fake.ts) отдаёт две
 штуки — `FakeCleanScanner` (для разработки) и `FakeFixedResultScanner`, принимающий нужный исход
 конструктором. `upload.spec.ts` гоняет через него `INFECTED` и `SCAN_FAILED`, и путь отказа
 оказывается настоящим исполняемым кодом.
@@ -189,7 +189,7 @@ grep -rn "new Fake" src/app/ src/lib/ --include=*.ts --include=*.tsx | grep -v s
 
 **Как чинится, чтобы не повторилось:** резолвер обязан иметь третий исход, кроме «настоящий» и
 «заглушка» — **«не настроен»**. Реализация в
-[`scanner-resolver.ts`](/apps/domwellbes/src/lib/private-files/scanner-resolver.ts):
+[`scanner-resolver.ts`](/libs/file-scan/src/lib/scanner-resolver.ts):
 
 | Условие                              | Что возвращается                            |
 | ------------------------------------ | ------------------------------------------- |

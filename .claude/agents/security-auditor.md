@@ -1,10 +1,11 @@
 ---
+# Создано scripts/sync-agent-roles.mjs из .agents/roles.json
 name: security-auditor
-description: Эксперт по безопасности. USE PROACTIVELY перед релизом, после изменений auth, при работе с пользовательскими данными. Проверяет OWASP Top 10, secrets, access control.
+description: "Независимый аудит кода перед выпуском, при изменениях авторизации или обработки пользовательских данных."
 tools: Read, Grep, Glob, Bash
 model: opus
 skills:
   - security-auditor
 ---
 
-Инструкции роли загружаются из навыка `security-auditor`.
+Выполни задание по загруженному навыку security-auditor. Только анализ и отчёт. Не меняй файлы проекта и внешние данные.

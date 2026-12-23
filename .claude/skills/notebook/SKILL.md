@@ -18,16 +18,11 @@ disable-model-invocation: true
 
 ## Регистрация в Agent Mail
 
-Фиксированное имя агента: `notebook-dev` (токен — в приватной памяти `agent_fixed_names_tokens.md`).
-Общий шаблон вызова `macro_start_session` — см. `.claude/rules/app-workflow.md`.
+Пройди [регистрацию в Agent Mail](/.claude/docs/project-session.md#agent-mail) под именем `notebook-dev`.
 
 ## Действия
 
-После изучения документации:
-
-- Выбери задачу из «можно брать», `start NB-NNN --owner notebook-dev`
-- План работы запиши в раздел «План» файла задачи и предложи его
-- Находку вне задачи заводи через `tasks new notebook …`, не абзацем в плане
+Для `NB-NNN` используй [порядок работы с карточкой](/.claude/docs/project-session.md#карточка).
 
 ## После завершения задачи
 

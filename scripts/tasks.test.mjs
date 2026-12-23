@@ -253,6 +253,52 @@ describe('check', () => {
 })
 
 describe('check --links', () => {
+  test('определяет очередь по текущей папке, а из корня проверяет все очереди', () => {
+    project(tmp, 'letar', 'LT')
+    const app = join(tmp, 'apps', 'demo')
+    const nested = join(app, 'src', 'feature')
+    const sibling = join(tmp, 'apps', 'demo-other')
+    project(app, 'demo-queue', 'DM')
+    mkdirSync(nested, { recursive: true })
+    mkdirSync(sibling, { recursive: true })
+    writeFileSync(join(tmp, 'tasks', 'README.md'), '[битая](missing-root.md)')
+    writeFileSync(join(app, 'tasks', 'README.md'), '[корневая очередь](/tasks/README.md)')
+
+    for (const cwd of [app, nested]) {
+      const scoped = cli(['check', '--links'], { cwd })
+      expect(scoped.code).toBe(0)
+      expect(scoped.out).toContain('проектов: 1')
+    }
+    expect(cli(['check', '--links']).err).toContain('missing-root.md')
+    expect(cli(['check', '--links'], { cwd: sibling }).err).toContain('missing-root.md')
+    expect(cli(['check', 'LT', '--links'], { cwd: nested }).err).toContain('missing-root.md')
+  })
+
+  test('проверяет только выбранную очередь и разрешает ссылки между проектами', () => {
+    project(tmp, 'letar', 'LT')
+    const app = join(tmp, 'apps', 'demo')
+    project(app, 'demo', 'DM')
+    writeFileSync(join(tmp, 'tasks', 'README.md'), '[битая](missing-root.md)')
+    writeFileSync(join(app, 'tasks', 'README.md'), '[корневая очередь](/tasks/README.md)')
+
+    const scoped = cli(['check', 'demo', '--links'])
+    expect(scoped.code).toBe(0)
+    expect(scoped.out).toContain('проектов: 1')
+    expect(cli(['check', '--links']).err).toContain('missing-root.md')
+
+    writeFileSync(join(app, 'tasks', 'README.md'), '[битая](/tasks/missing-demo.md)')
+    const byPrefix = cli(['check', 'DM', '--links'])
+    expect(byPrefix.code).toBe(1)
+    expect(byPrefix.err).toContain('missing-demo.md')
+    expect(byPrefix.err).not.toContain('missing-root.md')
+  })
+
+  test('отклоняет неизвестный проект и выбор проекта в режиме индекса', () => {
+    project(tmp, 'letar', 'LT')
+    expect(cli(['check', 'unknown', '--links']).err).toContain('проект «unknown» не найден')
+    expect(cli(['check', 'letar', '--staged']).err).toContain('несовместим с --staged')
+  })
+
   test('после done находит обе стороны переноса и ничего не исправляет', () => {
     project(tmp, 'letar', 'LT')
     const app = join(tmp, 'apps', 'demo')

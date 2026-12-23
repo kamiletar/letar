@@ -1,5 +1,6 @@
 ---
-paths: 'apps/studio/**/*'
+paths:
+  - "apps/studio/**/*"
 ---
 
 # studio — не забывай про бизнес-контекст

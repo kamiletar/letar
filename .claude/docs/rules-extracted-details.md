@@ -1,6 +1,6 @@
 # Детали правил, вынесенные из постоянного контекста
 
-Правила без `paths:` грузятся в каждую сессию (`.claude/rules/`). Здесь лежат подробности, которые нужны не всем и не всегда: императив остаётся в правиле, процедура и разбор — тут. Замер до/после — в задаче LT-060.
+[Claude Code и Codex](documentation-guidelines.md#правила-claude-code-и-codex) используют общие правила из `.claude/rules/` разными способами. Здесь лежат подробности, которые нужны не всем и не всегда: императив остаётся в правиле, процедура и разбор — тут. Замер до/после — в задаче LT-060.
 
 ## Deploy Agent: как деплоит сам deploy-agent-dev
 
@@ -19,7 +19,7 @@ deploy_app({ app: "<app>", target: "production" })   # → deployId
 deploy_status({ server: "s2", deployId, sinceLine: 0 })  # поллинг (sinceLine = totalLines из прошлого ответа)
 ```
 
-- `target: "staging"` резолвится на s1 (образ `<app>:staging`; до 2026-09-19 — на старом s3).
+- Для staging проверь [действующий режим](deployment.md). В режиме только s2 запуск на s1 недоступен.
 - `seed: true` → добавляет `--seed` (`nx run <app>:db:seed` после успешного деплоя) — теперь не требует SSH-резерва.
 - `deploy_agent_health({ server })` — при проблемах: различает недоступность сервера и неверный токен.
 - Подробности: [mcp-servers.md § Deploy](/.claude/docs/mcp-servers.md#deploy-mcp), [libs/deploy-mcp/README.md](/libs/deploy-mcp/README.md).
@@ -70,6 +70,13 @@ time_log({ app: "<проект>", kind: "MEETING", description: "Созвон: <
 сессии `letar-dev` одновременно правили один `server.ts`, и резервация не подняла тревогу
 ([разбор](/.claude/docs/git-multi-agent-incidents.md), 2026-09-22).
 
+На Rust сначала выполни [проверку профиля и резервов](/.claude/rules/agent-mail.md#старт-сессии).
+Созданный оператором профиль может иметь свежую отметку без активной сессии.
+Для занятого имени создай временный профиль через `create_agent_identity`.
+Не используй `macro_start_session` для существующего имени на Rust.
+
+### Прежний сервер Python
+
 **Перед** `macro_start_session` под фиксированным именем — одна дешёвая проверка (`whois` ничего
 не обновляет, `last_active_ts` — в UTC):
 
@@ -92,7 +99,7 @@ register_agent(project_key: "c-web-letar", program: "claude-code", model: "<мо
 `<задача>` — 1–3 слова kebab-case латиницей, **не** оканчивается на `agent`, `bot`, `helper`,
 `manager`, `coordinator`, `worker`, `fixer` и прочие роли из
 [agent-mail-server-quirks](/.claude/docs/agent-mail-server-quirks.md) — такие имена `send_message`
-отвергает в `to`. Задачу выдал сеньор чипом — имя уже стоит в его задании, бери его. Дальше
+отвергает в `to`. Задачу выдал сеньор чипом — имя уже стоит в его задании, бери его.
 Резервации — под новым именем, токен сохранять в память не нужно. Политика новых агентов —
 серверный default `open`; `set_contact_policy` при старте не вызывай.
 Старше ~30 минут — фиксированное имя свободно, регистрация штатная. Эвристика неточная:

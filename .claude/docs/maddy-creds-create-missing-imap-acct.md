@@ -74,6 +74,6 @@ exist`. Найдено и исправлено сразу тем же спосо
 ## Связанные доки
 
 - [email.md](/.claude/docs/email.md) — общая архитектура почты монорепо
-- [email-maddy skill](/.claude/skills/email-maddy/SKILL.md) — быстрые команды
-- [email-maddy/reference/maddy-config.md](/.claude/skills/email-maddy/reference/maddy-config.md) —
+- [email-maddy skill](/.agents/skills/email-maddy/SKILL.md) — быстрые команды
+- [email-maddy/reference/maddy-config.md](/.agents/skills/email-maddy/reference/maddy-config.md) —
   полный конфиг, `storage.imapsql`/`auth.pass_table`

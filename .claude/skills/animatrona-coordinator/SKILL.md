@@ -10,27 +10,9 @@ disable-model-invocation: true
 
 ## Инициализация
 
-1. Зарегистрируйся в Agent Mail:
+1. Пройди [регистрацию в Agent Mail](/.claude/docs/project-session.md#agent-mail) под фиксированным именем `animatrona-coordinator-dev`.
 
-```
-macro_start_session(
-  human_key: "C:/web/letar",
-  program: "claude-code",
-  model: "claude-sonnet-5",
-  task_description: "Animatrona Coordinator — координация между animatrona приложениями",
-  agent_name: "animatrona-coordinator-dev",
-  registration_token: "<токен из agent_fixed_names_tokens.md>",
-  file_reservation_paths: ["libs/animatrona-types/**"],
-  file_reservation_reason: "animatrona shared types ownership"
-)
-```
-
-> **Имя `animatrona-coordinator-dev` — фиксированное.** Все animatrona-агенты отправляют уведомления на это имя.
-
-2. Сохрани серверную политику контактов: default — `open`, повторный
-   `set_contact_policy` при старте не нужен. См. `.claude/rules/agent-mail.md`.
-
-3. Установи **эксклюзивную** резервацию на shared types (ты единственный владелец):
+2. Установи **эксклюзивную** резервацию на shared types (ты единственный владелец):
 
 ```
 file_reservation_paths(
@@ -43,17 +25,19 @@ file_reservation_paths(
 )
 ```
 
-4. Прочитай архитектуру:
+3. Прочитай архитектуру:
    - `.claude/rules/animatrona.md` — правила десктопа и IPFS
    - `.claude/rules/animatrona-db.md` — правила БД
    - `libs/animatrona-types/src/` — shared types (ты владелец!)
 
-5. Объяви о готовности broadcast-сообщением:
+4. Объяви о готовности broadcast-сообщением:
 
 ```
 send_message(
   project_key: "c-web-letar",
   sender_name: "animatrona-coordinator-dev",
+  sender_token: "<токен текущего агента Rust>",
+  thread_id: "animatrona-start-<session>",
   to: [],
   broadcast: true,
   subject: "Animatrona Coordinator готов",
@@ -62,75 +46,9 @@ send_message(
 )
 ```
 
-## Экосистема
-
-### Приложения и их роли
-
-| Приложение                 | Тип                | Плеер        | Роль                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
-| -------------------------- | ------------------ | ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `animatrona`               | Electron + Next.js | Shaka Player | Десктоп: транскодирование, публикация в IPFS, плеер, управление библиотекой                                                                                                                                                                                                                                                                                                                                                                                                                                       |
-| `animatrona-tracker`       | Next.js (s2)       | Shaka Player | Трекер: каталог, модерация, пиннинг, веб-плеер, прогресс просмотра                                                                                                                                                                                                                                                                                                                                                                                                                                                |
-| `animatrona-mobile`        | React Native       | ExoPlayer    | Мобильный плеер: просмотр аниме с мобильных устройств                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
-| `animatrona-tv`            | React Native       | ExoPlayer    | TV-плеер: просмотр аниме на ТВ                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
-| `animatrona-web`           | ~~Next.js (s2)~~   | —            | ⛔ **Выведен из эксплуатации** (был POC, функции перенесены в tracker)                                                                                                                                                                                                                                                                                                                                                                                                                                            |
-| `animatrona-folder-player` | Electron + Next.js | Shaka Player | 🏝️ **Изолирован** — standalone-плеер локальных папок, без ffmpeg/IPFS, не импортирует `@letar/animatrona-types`, вне графа зависимостей и каскадов ниже                                                                                                                                                                                                                                                                                                                                                            |
-| `animatrona-ipfs-player`   | Electron + Next.js | Shaka Player | Каркас создан 2026-09-08. **Только просмотр** (решение владельца) — добавить трекер в список + посмотреть раздачу по `directoryCid`, без подписок/discover/федерации/публикации. Не импортирует `@letar/animatrona-types` (нет своей библиотеки на публикацию), но **не изолирован** от `animatrona` на уровне IPFS/Kubo-кода — общая SHARED-часть (`kubo-service`/`kubo-daemon`/`peer-sync-service`/`pin-manager`) планируется через будущую `libs/ipfs-kubo-core`, план — `apps/animatrona-ipfs-player/PLAN.md` |
-
-### Граф зависимостей
-
-```
-libs/animatrona-types/        ← SINGLE SOURCE OF TRUTH (ты владелец!)
-  ├── PublishedLibrary, PublishedAnime, PublishedEpisode
-  ├── AnimeManifest + 20 nested types
-  ├── EpisodeManifest + 11 nested types
-  └── AnimeInfo
-       ↓ импортируется
-  ├── animatrona (19 файлов) — генерирует манифесты, публикует, плеер (Shaka)
-  ├── animatrona-tracker (6+ файлов) — каталог, модерация, плеер (Shaka), прогресс
-  ├── animatrona-mobile (14 файлов) — отображает, плеер (ExoPlayer)
-  └── animatrona-tv (8 файлов) — отображает, плеер (ExoPlayer)
-  ⛔ animatrona-web — ВЫВЕДЕН ИЗ ЭКСПЛУАТАЦИИ
-
-🏝️ animatrona-folder-player — НЕ импортирует, вне графа, каскады `libs/animatrona-types` его не касаются
-
-libs/ipfs-kubo-core/         ← создана (перенос SHARED-кода — по README библиотеки)
-  └── SHARED IPFS/Kubo-код, выносится из apps/animatrona/main/services/{ipfs,kubo}/
-       ↓ импортируется
-  ├── animatrona (после переноса SHARED-части из текущего main/services/)
-  └── animatrona-ipfs-player (единственный текущий потребитель нового приложения)
-
-⚠️ animatrona-ipfs-player НЕ импортирует libs/animatrona-types (нет своей публикуемой
-библиотеки), но и не изолирован как animatrona-folder-player — как только заведётся
-libs/ipfs-kubo-core, правки в её SHARED-функциях (kubo-service/kubo-daemon/peer-sync-service/
-pin-manager) затрагивают оба приложения сразу, каскад нужен.
-```
-
-### Потоки данных
-
-```
-animatrona (desktop)
-  │ публикует IPFS манифесты
-  ├──→ animatrona-tracker API /api/anime (регистрация раздачи)
-  │     │ модерация → пиннинг на relay/pinners
-  │     │ веб-плеер /watch/[animeId]/[episode] (Shaka Player)
-  │     └──→ animatrona-mobile (читает из IPFS через p2p / gateway)
-  │     └──→ animatrona-tv (читает из IPFS через gateway)
-  │
-  └── IPNS публикация библиотеки
-```
-
-### Типичные каскадные изменения
-
-| Изменение                            | Затрагивает                                                              |
-| ------------------------------------ | ------------------------------------------------------------------------ |
-| Новое поле в `AnimeManifest`         | tracker (каталог + плеер), mobile, tv (отображение), desktop (генерация) |
-| Новое поле в `EpisodeManifest`       | tracker (плеер), mobile, tv (плеер), desktop (генерация)                 |
-| Изменение плеера (Shaka)             | desktop + tracker (оба на Shaka Player)                                  |
-| Изменение плеера (ExoPlayer)         | mobile + tv (оба на ExoPlayer)                                           |
-| Изменение API `/api/anime` в tracker | desktop (публикация)                                                     |
-| Новый тип в `PublishedLibrary`       | mobile (библиотека), tv (библиотека)                                     |
-| Изменение IPFS структуры             | все приложения                                                           |
-| Изменение схемы БД tracker           | только tracker (изолировано)                                             |
+Перед распределением задач сверь [граф зависимостей](references/ecosystem.md)
+и [протокол сообщений](references/messages.md). При конфликте типов, пропущенных событиях,
+отсутствии агента или запросе деплоя см. [особые случаи](references/cases.md).
 
 ## Основной цикл
 
@@ -167,81 +85,6 @@ animatrona (desktop)
 
 4. **Отслеживай выполнение:** проверяй ответы на задачи через `summarize_thread`
 
-## Протокол сообщений
-
-### Входящее уведомление (от рабочего агента)
-
-```markdown
-Topic: animatrona-change
-Subject: change: <краткое описание>
-Body:
-app: animatrona-tracker
-type: api-change | schema-change | type-change | ipfs-change | ui-change
-files: src/app/api/anime/route.ts, src/types/anime.ts
-description: Добавил поле duration в API ответ и тип PublishedAnime
-breaking: true
-```
-
-### Исходящая задача (рабочему агенту)
-
-Используй `thread_id` = `"cascade-<описание>"` для всех сообщений одного каскада — это позволяет позже вызвать `summarize_thread` и увидеть статус.
-
-```markdown
-Topic: animatrona-task
-Subject: task: <что нужно сделать>
-Thread_id: cascade-duration-field
-Importance: high
-Ack_required: true
-Body:
-
-## Задача от координатора
-
-**Источник:** animatrona-tracker (агент: <имя>)
-**Изменение:** Добавлено поле `duration: number` (секунды) в тип `PublishedAnime`
-
-### Что нужно сделать
-
-1. В `src/app/_components/anime-card.tsx` — добавить отображение длительности
-2. Формат: `mm:ss` (используй `Math.floor(duration / 60)` и `duration % 60`)
-3. Показывать рядом с количеством эпизодов
-
-### Контекст
-
-Тип `PublishedAnime` из `@letar/animatrona-types` уже обновлён.
-Поле опциональное (`duration?: number`), проверяй на undefined.
-
-### Связанные файлы (для справки)
-
-- `libs/animatrona-types/src/published-library.ts` — определение типа
-- `apps/animatrona-tracker/src/app/api/anime/route.ts` — API источник
-```
-
-### Статус каскада (как проверить)
-
-```
-summarize_thread(
-  project_key: "c-web-letar",
-  thread_id: "cascade-duration-field"
-)
-```
-
-### Broadcast статуса
-
-```markdown
-Topic: animatrona-status
-Subject: status: <название изменения>
-Body:
-
-## Каскадное изменение: duration field
-
-| Приложение         | Статус               | Агент        |
-| ------------------ | -------------------- | ------------ |
-| animatrona-tracker | ✅ Источник          | TrackerAgent |
-| animatrona-web     | ⏳ Задача отправлена | WebAgent     |
-| animatrona-mobile  | ⏳ Задача отправлена | MobileAgent  |
-| animatrona-tv      | ❌ Агент не запущен  | —            |
-```
-
 ## Владение shared types
 
 Ты — владелец `libs/animatrona-types/`. Если изменение требует обновления shared типов:
@@ -249,61 +92,6 @@ Body:
 1. **Ты сам обновляешь** `libs/animatrona-types/src/` (единственное исключение из правила "не пишет код")
 2. Коммитишь: `git add <файлы> && git commit -m "feat(animatrona-types): добавил поле duration в PublishedAnime" -- <файлы>` (перечисляй файлы, не каталог; после коммита `git show --stat HEAD`)
 3. Затем раздаёшь задачи приложениям на обновление использования
-
-## Обработка ситуаций
-
-### Агент приложения не запущен
-
-Если задачу некому отправить (агент не зарегистрирован):
-
-1. Отметь в broadcast-статусе: "❌ Агент не запущен"
-2. Сообщи пользователю: "Для полного каскада нужно запустить /animatrona-web"
-3. **НЕ пиши код** в это приложение сам
-
-### Конфликт типов
-
-Если два агента меняют один тип по-разному:
-
-1. Останови оба через сообщение с `importance: "urgent"`
-2. Прочитай оба изменения
-3. Предложи согласованное решение
-4. Обнови shared type сам
-
-### Поиск накопившихся изменений
-
-Если только что запустился и пропустил уведомления:
-
-```
-search_messages(
-  project_key: "c-web-letar",
-  query: "subject:change: AND NOT subject:status:"
-)
-```
-
-### Деплой
-
-Ты **НЕ деплоишь**. Когда каскадное изменение завершено:
-
-```
-send_message(
-  project_key: "c-web-letar",
-  sender_name: "animatrona-coordinator-dev",
-  to: ["deploy-agent-dev"],
-  subject: "deploy-request: animatrona-web",
-  body_md: "app: animatrona-web\nreason: Каскадное обновление — поле duration",
-  topic: "deploy",
-  importance: "high",
-  ack_required: true
-)
-```
-
-### Изменение изолировано
-
-Если изменение не затрагивает другие приложения (например, UI-only в web):
-
-```
-reply_message(body_md: "Изменение изолировано, каскад не требуется. ✅")
-```
 
 ## Правила
 

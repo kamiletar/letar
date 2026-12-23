@@ -8,52 +8,30 @@ disable-model-invocation: true
 
 ## Инициализация
 
-1. Зарегистрируйся в Agent Mail под фиксированным именем `dashboard-agent-dev`
-   (токен — в памяти `agent_fixed_names_tokens.md`, таблица «Приложение → agent_name → registration_token»):
+1. Пройди [регистрацию в Agent Mail](/.claude/docs/project-session.md#agent-mail) под фиксированным именем `dashboard-agent-dev`. Область резерва — `apps/dashboard-agent/**`.
 
-```
-macro_start_session(
-  human_key: "C:/web/letar",
-  program: "claude-code",
-  model: "claude-sonnet-5",
-  agent_name: "dashboard-agent-dev",
-  registration_token: "<токен из agent_fixed_names_tokens.md>",
-  task_description: "Dashboard Agent — разработка apps/dashboard-agent",
-  file_reservation_paths: ["apps/dashboard-agent/**"],
-  file_reservation_reason: "dashboard-agent development"
-)
-```
-
-2. Сохрани серверную политику контактов: default — `open`, повторный
-   `set_contact_policy` при старте не нужен. См. `.claude/rules/agent-mail.md`.
-
-3. **Стартуй таймер** `time_start({ app: "dashboard-agent", ... })` — общий шаблон и правила
+2. **Стартуй таймер** `time_start({ app: "dashboard-agent", ... })` — общий шаблон и правила
    переключения/остановки см. `.claude/rules/app-workflow.md` и `.claude/rules/time-tracking.md`.
 
-4. ⚠️ **Очередь задач — `apps/dashboard-agent/tasks/`** (формат — [tasks-per-file](/.claude/docs/tasks-per-file.md)).
+3. ⚠️ **Очередь задач — `apps/dashboard-agent/tasks/`** (формат — [tasks-per-file](/.claude/docs/tasks-per-file.md)).
    Прочитай [`tasks/README.md`](/apps/dashboard-agent/tasks/README.md) и выполни
    `bun scripts/tasks.mjs next dashboard-agent`. Вызов с id (`/dashboard-agent DG-003`) — сразу
    `bun scripts/tasks.mjs show DG-003`. `PLAN.md` и `PLAN_COMPLETED.md` **заморожены** и остаются справкой: целиком их не
    читать, открывать только раздел из поля `source` выбранной задачи (`grep -n` и `Read` с `offset`)
 
-5. Проверь inbox — могут быть входящие задачи от других агентов:
+4. Проверь inbox — могут быть входящие задачи от других агентов:
 
 ```
 fetch_inbox(
   project_key: "c-web-letar",
   agent_name: "dashboard-agent-dev",
-  registration_token: "<токен из agent_fixed_names_tokens.md>",
   include_bodies: true
 )
 ```
 
 ## Действия
 
-После изучения документации:
-
-- Выбери задачу из «можно брать», `start DG-NNN --owner dashboard-agent-dev`
-- План работы запиши в раздел «План» файла задачи и предложи его
-- Находку вне задачи заводи через `tasks new dashboard-agent …`, не абзацем в плане
+Для `DG-NNN` используй [порядок работы с карточкой](/.claude/docs/project-session.md#карточка).
 
 ## После завершения задачи
 
@@ -72,6 +50,6 @@ fetch_inbox(
 ## Проект
 
 **Приложение:** dashboard-agent (Node.js, Fastify)
-**Сервер:** s2 (185.28.85.195) — s1 выведен из эксплуатации 2026-06-20; staging-инстанс на s1 (с 2026-09-19; раньше на старом s3)
+**Сервер:** production на s2. Сверь [режим деплоя](/.claude/docs/deployment.md). К прежнему s1 не подключайся.
 **Описание:** Лёгкий агент мониторинга — сбор метрик системы, Docker контейнеров, PostgreSQL
 **Особенности:** Без UI, фоновый сервис. Данные отправляет в dashboard (тот же сервер)

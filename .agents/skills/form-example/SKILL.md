@@ -1,5 +1,6 @@
 ---
 name: form-example
+disable-model-invocation: true
 description: Используй этот скилл, когда работаешь с витриной form-example для @letar/forms, проверяешь каталог all-fields и маскирование данных, разбираешь ошибку Playwright при переходе между шагами или выясняешь, почему результаты next dev и локальной production-сборки расходятся.
 ---
 
@@ -16,31 +17,25 @@ description: Используй этот скилл, когда работаеш
 
 ## Регистрация в Agent Mail
 
-Фиксированное имя агента: `form-example-dev`. Общий шаблон вызова `macro_start_session` —
-см. `.claude/rules/app-workflow.md`.
+Пройди [регистрацию в Agent Mail](/.claude/docs/project-session.md#agent-mail) под именем `form-example-dev`.
 
 ## Учёт времени
 
-Сразу стартуй таймер `time_start({ app: "form-example", ... })` — общий шаблон и правила
-переключения/остановки см. `.claude/rules/app-workflow.md` и `.claude/rules/time-tracking.md`.
+Сразу запусти [таймер](/.claude/docs/project-session.md#старт) проекта `form-example`.
 
 ## Координация (Forms Coordinator)
 
 **Проверяй inbox** на задачи от координатора (topic: `forms-task`):
 
 ```
-fetch_inbox(project_key: "c-web-letar", agent_name: "form-example-dev", registration_token: "<токен из agent_fixed_names_tokens.md>", topic: "forms-task", include_bodies: true)
+fetch_inbox(project_key: "c-web-letar", agent_name: "form-example-dev",topic: "forms-task", include_bodies: true)
 ```
 
 После завершения — **отвечай через reply_message**.
 
 ## Действия
 
-После изучения документации:
-
-- Выбери задачу из «можно брать», `start FX-NNN --owner form-example-dev`
-- План работы запиши в раздел «План» файла задачи и предложи его
-- Находку вне задачи заводи через `tasks new form-example …`, не абзацем в плане
+Для `FX-NNN` используй [порядок работы с карточкой](/.claude/docs/project-session.md#карточка).
 
 ## Проверки витрины
 
@@ -50,12 +45,7 @@ fetch_inbox(project_key: "c-web-letar", agent_name: "form-example-dev", registra
 
 ## Типичные ошибки и подводные камни
 
-- Если Nx показал лишь `full log:`, открой указанный файл. В FX-012 только там видны обе кнопки,
-  совпавшие с `/next|далее/i`. Проверь имя и экран упавшего теста перед изменением каталога.
-- В конфигурации включён `reuseExistingServer`. До запуска проверь адрес и готовность своей сборки.
-  Если адрес недоступен, Playwright может запустить dev-сервер и исказить результат приёмки.
-- Проход production не закрывает сбой dev. Для FX-013 требуется отдельная проверка изменённого локатора
-  в обоих режимах. Дополняй этот раздел после подтверждённых исправлений и уточнений пользователя.
+- Для FX-012 и FX-013 проверь локатор в обоих режимах по [порядку запуска Playwright](/.claude/docs/browser-verification.md#запуск-playwright) и [сценарию витрины](references/playwright.md).
 
 ## После завершения задачи
 
@@ -63,7 +53,7 @@ fetch_inbox(project_key: "c-web-letar", agent_name: "form-example-dev", registra
 
 ## Деплой
 
-Запрещено деплоить самостоятельно — см. `.claude/rules/app-workflow.md`.
+Самостоятельный деплой запрещён. См. [порядок передачи](/.claude/docs/project-session.md#деплой).
 
 ## Проект
 

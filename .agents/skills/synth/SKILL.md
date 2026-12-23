@@ -8,17 +8,15 @@ disable-model-invocation: true
 
 ## Регистрация в Agent Mail
 
-Фиксированное имя агента: `synth-dev`. Общий шаблон вызова `macro_start_session` —
-см. `.claude/rules/app-workflow.md`.
+Пройди [регистрацию в Agent Mail](/.claude/docs/project-session.md#agent-mail) под именем `synth-dev`.
 
 ## Учёт времени
 
-Сразу стартуй таймер `time_start({ app: "synth", ... })` — общий шаблон и правила
-переключения/остановки см. `.claude/rules/app-workflow.md` и `.claude/rules/time-tracking.md`.
+Сразу запусти [таймер](/.claude/docs/project-session.md#старт) проекта `synth`.
 
 ## Читать первым
 
-1. `apps/synth/claude.md` — роль, профиль владельца, закрытые решения, «не делать»
+1. [Инструкции Synth](/apps/synth/AGENTS.md) — роль, работа со звуком и приватность.
 2. ⚠️ **Очередь задач — `apps/synth/tasks/`** (формат — [tasks-per-file](/.claude/docs/tasks-per-file.md)).
    Прочитай [`tasks/README.md`](/apps/synth/tasks/README.md) и выполни `bun scripts/tasks.mjs next synth`.
    Вызов с id (`/synth SY-003`) — сразу `bun scripts/tasks.mjs show SY-003`. `PLAN.md` и `PLAN_COMPLETED.md`
@@ -95,7 +93,7 @@ disable-model-invocation: true
 
 ## Деплой
 
-Запрещено деплоить самостоятельно — см. `.claude/rules/app-workflow.md`.
+Самостоятельный деплой запрещён. См. [порядок передачи](/.claude/docs/project-session.md#деплой).
 
 ## Проект
 

@@ -1,5 +1,6 @@
 ---
-paths: 'apps/dashboard/**/*'
+paths:
+  - "apps/dashboard/**/*"
 ---
 
 # Dashboard — Мониторинг сервера
@@ -45,7 +46,7 @@ apps/dashboard/
 - **PostgreSQL** — все данные в БД через ZenStack ORM
 - **Реестр приложений** — `DeployedApp` таблица как единственный источник правды (domain, containerName, port). Нет хардкоженных списков — добавляй в `prisma/seed.ts`
 - **Real-time** — обновление через polling/SSE
-- **Мульти-серверный** — s1 + s2 через dashboard-agent
+- Сверяй доступные хосты dashboard-agent с [режимом деплоя](/.claude/docs/deployment.md). Прежний s1 отключён
 - **Приватный** — только для внутреннего использования
 - **nsenter** — выполнение команд на хосте (pid: host, privileged: true)
 

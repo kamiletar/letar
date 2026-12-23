@@ -29,13 +29,11 @@ disable-model-invocation: true
 
 ## Регистрация в Agent Mail
 
-Фиксированное имя агента: `studio-dev`. Общий шаблон вызова `macro_start_session` —
-см. `.claude/rules/app-workflow.md`.
+Пройди [регистрацию в Agent Mail](/.claude/docs/project-session.md#agent-mail) под именем `studio-dev`.
 
 ## Учёт времени
 
-Сразу стартуй таймер `time_start({ app: "studio", ... })` — общий шаблон и правила
-переключения/остановки см. `.claude/rules/app-workflow.md` и `.claude/rules/time-tracking.md`.
+Сразу запусти [таймер](/.claude/docs/project-session.md#старт) проекта `studio`.
 
 ## Действия
 
@@ -50,15 +48,9 @@ disable-model-invocation: true
 
 ## Типичные ошибки и подводные камни
 
-- `next` выводит до десяти доступных карточек. В `list --status ready` попадают
-  и ожидающие зависимостей. Проверяй `blocked_by` и порядок программы.
-- При 149 строках в `tasks/README.md` проверка отклонила очередь. Лимит — 120.
-  Оставь там маршрут и ссылку, подробности программы держи в `apps/studio/docs/full-cycle.md`.
-- Ранний POST формы калькулятора мог прийти до запуска обработчика. Для двух вкладок
-  проверяй заголовок `next-action`, разные значения в теле и итоговую версию в БД.
-  Один HTTP 200 результат публикации не определяет.
-- Если в Lighthouse отсутствует числовой LCP, проверь, не вернул ли пакет Shim Audit.
-  Флаг seen пропускает загрузчик даже при пустом кеше. Подтверди повторный вход по сетевым данным.
+- Выбирай задачи по [порядку серии](/.claude/docs/tasks-per-file.md#выбор-карточки-в-серии). Подробности программы храни в `apps/studio/docs/full-cycle.md`.
+- Для калькулятора в двух вкладках проверь [отправку Server Action](/.claude/docs/browser-verification.md#прямой-вход-и-отправка).
+- Для LCP и повторного входа см. [проверку Lighthouse](/.claude/docs/browser-verification.md#lighthouse).
 
 ## После завершения задачи
 
@@ -66,17 +58,12 @@ disable-model-invocation: true
 
 ## Деплой
 
-Запрещено деплоить самостоятельно — см. `.claude/rules/app-workflow.md`.
+Самостоятельный деплой запрещён. См. [порядок передачи](/.claude/docs/project-session.md#деплой).
 
 ## 152-ФЗ
 
-⚠️ **Любая форма, собирающая персональные данные, ОБЯЗАНА:**
-
-- Записывать `ConsentLog` (IP, user-agent, timestamp, тип согласия)
-- Содержать чекбокс согласия с ссылкой на `/privacy/`
-- Использовать `recordConsent()` из `src/lib/consent.ts`
-
-Нарушение требований 152-ФЗ недопустимо.
+Для форм с персональными данными проверь `recordConsent()` из `src/lib/consent.ts` и `/privacy/`
+по [чек-листу согласий](/.claude/docs/personal-data.md).
 
 ## Особенности проекта
 

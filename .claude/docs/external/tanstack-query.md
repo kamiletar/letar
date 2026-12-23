@@ -338,4 +338,4 @@ const { data: products } = useFindManyProduct({ where: { isActive: true } })
 
 - Docs: https://tanstack.com/query/latest/docs/framework/react/overview
 - GitHub: https://github.com/TanStack/query
-- Внутренний skill: `.claude/skills/tanstack-query/`
+- Внутренний skill: `.agents/skills/tanstack-query/`

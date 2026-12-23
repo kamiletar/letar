@@ -86,21 +86,7 @@ bun run nx g @letar/nx:skills --project=web --check --no-interactive
 
 ## Сверка gitlink при переносе в Letar
 
-Сверь SHA приватного приложения и gitlink в выбранном коммите Letar. Для SHA,
-который может отставать от вершины приватного `main`, проверь, что он доступен
-в свежем клоне и входит в историю `origin/main`.
-
-```bash
-git ls-tree <letar-sha> apps/domain-auction
-git clone --no-checkout <git-url> exdn-verify
-git -C exdn-verify merge-base --is-ancestor <sha> origin/main
-git -C exdn-verify show <sha>:package.json
-```
-
-`git ls-tree` должен показать режим `160000` и проверяемый SHA. Стандартная
-сверка версий Letar выполняется командой `node scripts/check-lock-workspace-versions.mjs --index`
-после добавления gitlink и `bun.lock` в индекс в рабочем дереве с инициализированным
-сабмодулем. Зафиксируй, если проверка пропустила другие сабмодули.
+Перед переносом выполни [сверку gitlink и версий](/.claude/docs/git-audit.md#сверка-gitlink-при-переносе-в-letar).
 
 ## Типичные ошибки и подводные камни
 
@@ -116,17 +102,9 @@ git -C exdn-verify show <sha>:package.json
   gitlink и конфликт `bun.lock`, хотя в origin/main привязка уже была. Сверь деревья
   обеих веток и запиши блокер при конфликте.
 
-- Пин `workspace:*` работает только там, где библиотека есть в workspace. Подключи
-  точную версию из npm в манифесте приложения и проверь её установку в стартере.
-  Ручная подмена зависимости локальным архивом проверяет установку архива.
-- При изолированной установке Bun точка входа пакета разрешается из каталога
-  потребителя. В `apps/domain-auction` выполни
-  `node -p "require.resolve('@letar/email-auth/server')"` и прочитай
-  `package.json` рядом с найденной точкой входа.
-- В связанном worktree pre-push сообщал, что не нашёл SHA EXDN локально, хотя
-  `git submodule update --init -- apps/domain-auction` скачал этот SHA. Итог
-  хука с нулём проверенных сабмодулей оставляет доступность коммитов непроверенной.
-  В этом случае сверь дерево Letar и примени проверку свежим клоном из origin.
+- В `apps/domain-auction` проверь `@letar/email-auth/server` по [порядку проверки у потребителя](/.claude/docs/dependency-verification.md#проверка-пакета-у-потребителя).
+- В связанном worktree pre-push пропустил SHA EXDN после инициализации. Если проверено ноль
+  подмодулей, повтори [сверку в свежем клоне](/.claude/docs/git-audit.md#сверка-gitlink-при-переносе-в-letar).
 - Для EXDN 0.3.1 на `6023692` проверены установка `@letar/email-auth@0.1.0`
   из публичного npm, lint, typecheck, шесть тестов и production-сборка в стартере
   0.4.4. Браузерный прогон с этим способом установки вынесен в приёмку DA-011.

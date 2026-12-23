@@ -12,51 +12,15 @@ consumer-приложений (~20 потребителей), проверять
 
 ## Инициализация
 
-1. Зарегистрируйся в Agent Mail:
+1. Пройди [регистрацию в Agent Mail](/.claude/docs/project-session.md#agent-mail) под фиксированным именем `ui-coordinator-dev`. Зарезервируй `libs/ui/**`.
 
-```
-macro_start_session(
-  human_key: "C:/web/letar",
-  program: "claude-code",
-  model: "claude-opus-5",
-  agent_name: "ui-coordinator-dev",
-  registration_token: "<токен из agent_fixed_names_tokens.md>",
-  task_description: "UI Coordinator — координация экосистемы libs/ui",
-  file_reservation_paths: ["libs/ui/**"],
-  file_reservation_reason: "libs/ui ownership"
-)
-```
-
-> **Имя `ui-coordinator-dev` — фиксированное**, заведено 2026-09-04 по той же схеме, что
-> `forms-coordinator-dev`/`animatrona-coordinator-dev` (координатор, а не собственная разработка
-> внутри `apps/`). До этой даты отдельной identity для `libs/ui` не было — правки шли напрямую,
-> без координации через Agent Mail. Токен — в `agent_fixed_names_tokens.md` (память), **не
-> хардкодь его в этом файле** — прецедент утечки токена `forms-coordinator-dev` в открытом виде
-> в публичном репозитории (2026-09-04, см. запись про ротацию в той же памяти).
->
-> **Всегда передавай `registration_token` вместе с `agent_name`** — без токена
-> `macro_start_session`/`register_agent` либо форкнет новую случайную identity, либо откажет с
-> «requires registration_token». Проверяй поле `name` в ответе: должно вернуться
-> `ui-coordinator-dev`, без форка.
->
-> ⚠️ **По завершении сессии `/end-session` эту identity НЕ ретайрит** (фиксированные identity
-> исключены из `retire_agent`). Если встретишь «is retired and no longer accepts new messages»
-> (сервер сам ретирит по простою) — вызови `unretire_agent(project_key: "c-web-letar",
-> agent_name: "ui-coordinator-dev", registration_token: "<токен из agent_fixed_names_tokens.md>")`,
-> потом `macro_start_session`. Если и `unretire_agent` с известным токеном откажет
-> («Invalid registration_token») — процедура восстановления через
-> `resource://agents/{project_key}` описана в `.claude/rules/agent-mail.md`.
-
-2. Сохрани серверную политику контактов: default — `open`, повторный
-   `set_contact_policy` при старте не нужен. См. `.claude/rules/agent-mail.md`.
-
-3. Изучи текущее состояние:
+2. Изучи текущее состояние:
    - `libs/ui/README.md` — API компонентов
    - `libs/ui/CHANGELOG.md` — история версий
    - `.claude/rules/components.md` — правила Chakra UI v3, запрет `as=`, compound-компоненты
    - `.claude/docs/ui-components.md` — паттерны и известные ловушки
 
-4. Объяви о готовности:
+3. Объяви о готовности:
 
 ```
 send_message(
@@ -65,6 +29,7 @@ send_message(
   sender_token: "<токен из agent_fixed_names_tokens.md>",
   to: [],
   broadcast: true,
+  thread_id: "ui-start-<session>",
   subject: "UI Coordinator готов",
   body_md: "Координатор libs/ui запущен. Отправляйте запросы с topic='ui-feature-request'.",
   topic: "ui-feature-request"

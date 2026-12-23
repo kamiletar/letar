@@ -7,7 +7,7 @@ description: Используй этот скилл, когда нужно пр�
 
 ## Продолжение работы
 
-- Из корня Letar выполни `bun scripts/tasks.mjs next rkn-fill`. По запросу с номером открой `bun scripts/tasks.mjs show <ID>`. Если готовых задач нет, проверь `bun scripts/tasks.mjs waiting rkn-fill` и открой подходящую карточку. Финальный прогон текущего уведомления описан в `RF-007`.
+- Из корня Letar выполни `bun scripts/tasks.mjs next rkn-fill`. Для назначенного ID используй [порядок работы с карточкой](/.claude/docs/project-session.md#карточка). Если готовых задач нет, проверь `bun scripts/tasks.mjs waiting rkn-fill` и открой подходящую карточку. Финальный прогон текущего уведомления описан в `RF-007`.
 - `apps/rkn-fill` — приватный сабмодуль. Инструкция по запуску и полям профиля находится в `apps/rkn-fill/README.md`. Редактор использует `parseProfile` и `buildScript` из `apps/rkn-fill/src/lib/profile.ts`, действия на портале находятся в `apps/rkn-fill/src/lib/fill-script-body.ts`.
 - Загружай рабочий JSON в редактор или собирай скрипт через те же `parseProfile` и `buildScript`. Реальные профили, выгруженные скрипты и HTML кабинета храни вне Git. Перед заполнением обязательных полей бери фактические значения из профиля или подтверждения оператора. Скрипт заполняет форму до этапа отправки.
 

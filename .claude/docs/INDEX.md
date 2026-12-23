@@ -1,24 +1,40 @@
 # Индекс документации
 
-Единая карта `.claude/docs/`: ссылка, условие «когда нужен» и краткая аннотация.
-Корневой [AGENTS.md](/AGENTS.md) ссылается на этот индекс вместо копирования списка
-в каждую сессию агента.
-
+Перед работой в незнакомой области найди тему или симптом в этом индексе.
 ⭐ — читать до начала работы в теме, ⚠️ — ловушка, которая выглядит как успех.
 
 ## Как вести этот файл
 
-Новый док в `.claude/docs/` → одна запись в подходящем тематическом разделе здесь.
-Укажи, когда открывать документ и какую проблему он помогает решить.
+Добавляй новые документы в подходящий раздел с кратким пояснением, когда их открывать.
+При изменениях обновляй существующую запись. Ссылки на документы веди только здесь.
+См. [порядок проверки](documentation-guidelines.md#индекс-документации-монорепо).
 
 ## Репозиторий и среда
 
+- [Ревизия Claude Code и Codex, декабрь 2026](/.claude/docs/ai-agents-audit-2026-12.md) — исходные показатели, решения и границы проверок для сравнения практик.
+- [Проверка инструкций и навыков двух клиентов](/.claude/docs/ai-agent-practices.md) — загрузка вложенных правил, стенд Codex и конкуренция навыков, права ролей и передача работы.
+
+- [Работа вне основного потока](/.claude/docs/main-thread-work.md) — критерии и выбор исполнителя для Node.js, браузера и Electron.
+
+- [Справка по формам](/.claude/docs/external/letar-forms.md), [ZenStack](/.claude/docs/external/zenstack.md), [TanStack Query](/.claude/docs/external/tanstack-query.md), [Better Auth](/.claude/docs/external/better-auth.md).
+- Личный сайт Kami (`apps/kami`) — приватный submodule: его доки и справка навыка лежат внутри (`apps/kami/docs/`, `apps/kami/.claude-skill/`).
+
+- [Проверка обновлений зависимостей, патчей и окружения](/.claude/docs/dependency-verification.md)
+- [Проверка давности обновлений и границы публичного отчёта](/.claude/docs/repo-report.md)
+- [Изолированная синхронизация навыков при параллельных правках](/.claude/docs/agent-skills-sync.md)
+- [Проверка происхождения расхождений в зеркале навыков](/.claude/docs/agent-skills-audit.md)
+- [Поиск крупных локальных сборок и безопасная очистка Windows](/.claude/docs/local-disk-cleanup.md)
+- [Архивация рабочего дерева с проверкой восстановления](/.claude/docs/worktree-archive.md)
+- [Проверка переноса коммитов, подмодулей и версий перед push](/.claude/docs/git-audit.md)
+- [Пробное объединение очередей и проверка конфликтов](/.claude/docs/repo-rehearsal.md)
+- [Сверка веток, статусов и очередей Letar](/.claude/docs/repo-audit.md)
+- [Работа над приложением от старта сессии до коммита в подмодуле](/.claude/docs/project-session.md)
 - [Архитектура стартера Letar](/.claude/docs/starter-architecture.md) — пакеты, публичные зависимости, игровой домен, права и обновления без замены пользовательского кода.
 
 - [Сверка архивного main от 17 декабря](/.claude/docs/letar-main-reconciliation-2026-12-17.md) — перед проверкой уже разобранных архивных коммитов.
-- [repo-structure](/.claude/docs/repo-structure.md) ⭐ публичный монорепо + приватные submodules
-- [environment](/.claude/docs/environment.md) приложения, dev-порты, команды
-- [architecture](/.claude/docs/architecture.md)
+- [repo-structure](/.claude/docs/repo-structure.md) ⭐ создание проектов, приватные подмодули, Git-хуки и проверки целостности
+- [environment](/.claude/docs/environment.md) — стек, dev-порты, команды Nx, сборка и проверки
+- [architecture](/.claude/docs/architecture.md) — маршруты, компоненты, конфигурация и границы приложений
 - [code-style](/.claude/docs/code-style.md)
 - [documentation-guidelines](/.claude/docs/documentation-guidelines.md)
 - [plan-decomposition-pattern](/.claude/docs/plan-decomposition-pattern.md) когда и как резать разросшийся `PLAN.md`/`ROADMAP.md` на части с точкой входа
@@ -27,12 +43,13 @@
 - [tsconfig-presets](/.claude/docs/tsconfig-presets.md) общий пресет Next.js-приложений, `${configDir}`
 - [agent-skills-mirror](/.claude/docs/agent-skills-mirror.md) общий источник `.agents/skills/` и копия для Claude
 - [qwen-training-data](/.claude/docs/qwen-training-data.md) отбор источников для обучения Qwen, проверка лицензий и старых выборок
+- [letar-assistant](/.claude/docs/letar-assistant.md) локальный помощник в Codex и Claude Code, режимы, классы задач, проверка результата и отключение
 - [qwen-night-lab](/.claude/docs/qwen-night-lab.md) ночные эксперименты с Qwen и GPT-OSS, результаты, воспроизведение и передача локального цикла
 - [local-scout](/.claude/docs/local-scout.md) локальный скаут: `UserPromptSubmit`-хук по первому сообщению сессии собирает справку «какие доки, какие ⚠️-ловушки, какой скил» из карточек индекса (`libs/scout`), по умолчанию в теневом режиме — только лог в `SCOUT_HOME`; доки и ловушки — гибрид BM25 + эмбеддинги Qwen3 + формулировки доков (RRF), без доков, названных в запросе, и без правил без `paths:`; на запрос про формы — полка компонентов `Form.Field.*` и паттерн `get_form_pattern` (полнота полей 80% против 59% у BM25 на слепом наборе); бенч `scripts/scout/bench.ts` с журналом и судьёй на локальной 9B, `ask.ts` — спросить руками; ⚠️ 67% эталонных доков названы в запросе по имени файла — R@5 мерит поиск по имени, честная метрика `нов. R@5` (37,7% dev / 47,8% test); реранкер 0.6B полноту по неупомянутым снижает — не в хуке; `setTimeout`-бюджет не прерывает синхронную работу, `--cache-ram 0` у llama-server (иначе +10 ГБ ОЗУ), новый вид карточек — поднять `INDEX_VERSION`, `b=0.9` против доков-хабов
 - [nextjs16-agent-guide-files](/.claude/docs/nextjs16-agent-guide-files.md) `next dev` сам пишет `apps/<app>/AGENTS.md`
 - [llms-txt-pattern](/.claude/docs/llms-txt-pattern.md) `llms.txt` (llmstxt.org) — кому нужен, статика `public/` vs роут (роут только при зависимости от БД/`BASE_URL`), курируемый список вместо дубля `sitemap.xml`, машинный контракт (JSON-LD + `window`-API) и ⚠️ юридические запреты формулировок действуют в нём так же, как на страницах сайта
 - [git-multi-agent-incidents](/.claude/docs/git-multi-agent-incidents.md) разборы гонок между агентами: почему правила git такие строгие; 2026-09-22 — две сессии под общей `letar-dev` (reservations не конфликтуют внутри одной identity) + `Write` + индекс `MM` → закоммичен `server.ts` с 11 ошибками парсера; `dprint-check` не поймал, потому что проверяет диск, а не индекс — добавлен `pre-commit-syntax-check`
-- [worktree-removal-junction-submodule](/.claude/docs/worktree-removal-junction-submodule.md) ⚠️ уборка worktree с submodule и junction `node_modules`: `git worktree remove` отказывает («cannot be moved or removed») → проверка неотправленных коммитов и `--force` → `git branch -d` → `prune`; рекурсивное удаление идёт по junction в настоящий `node_modules` — сначала `cmd /c rmdir` на ссылку, сверка числа пакетов до и после
+- [Уборка временного worktree](/.claude/docs/worktree-removal-junction-submodule.md) — план очистки своих сборок, junction и симлинков с сохранением целей, условия пропуска при параллельной работе.
 - [git-pathspec-commit-worktree-not-index](/.claude/docs/git-pathspec-commit-worktree-not-index.md) ⚠️ `git commit -- <pathspec>` берёт рабочее дерево, а не индекс: молча теряет `git rm --cached` на игнорируемом пути, забирает чужой WIP из каталога в pathspec и оставляет индекс рассинхронизированным (`MM` со staged-удалением того, что уже в `HEAD`)
 - [semgrep-per-submodule-rules-pattern](/.claude/docs/semgrep-per-submodule-rules-pattern.md) кастомные semgrep-правила для приватного submodule-приложения живут в его собственном `apps/<app>/.semgrep/letar-rules.yml`, не в корневом `.semgrep/letar-rules.yml` letar — по двум жёстким причинам: (1) submodule — отдельный git-репозиторий, `pre-commit-semgrep.sh` установлен в корне letar и настоящие коммиты по `apps/domwellbes/src/**` вообще не видит (сработал бы только на bump-коммите SHA submodule в letar-root, где диффа исходников уже нет) — правило в корневом файле с `paths: include: apps/domwellbes/**` никогда не сработало бы на реальных коммитах; (2) бизнес-логика приватного приложения (модели, роли, функции) в публичном файле нарушает `public-repo-hygiene.md`. Механика: скрипт резолвит `RULES="$(git rev-parse --show-toplevel)/.semgrep/letar-rules.yml"` — тот же самый скопированный скрипт, запущенный внутри submodule, резолвит `show-toplevel` в корень submodule, поэтому путь естественно ложится в `apps/<app>/.semgrep/letar-rules.yml`; имя файла и относительный путь совпадают с корневым намеренно (один и тот же относительный путь от разных git-корней, не дублирование), сам `pre-commit-semgrep.sh` менять не нужно — новый файл подхватывается автоматически при существовании
 - [semgrep-yaml-anchor-exclude-invalid](/.claude/docs/semgrep-yaml-anchor-exclude-invalid.md) ⚠️ три правила `.semgrep/letar-rules.yml` дословно повторяют один список из 7 путей в `paths.exclude`, и YAML-якорь (`&anchor`/`*alias`) кажется очевидным DRY — но `semgrep scan --validate` отвергает `exclude: *alias` (`Expected a list for exclude`, exit 2), хотя обычный `scan` без `--validate` тот же алиас молча отрабатывает; вариант «алиас + доп. элемент» (`[*alias, '/libs/ui/**']`) ломается хуже — вложенный список не разворачивается (`is not of type 'string'`), а merge-key `<<:` в YAML определён только для mapping; решение — оставить три литеральных списка и менять их руками все разом (проверено на `semgrep 1.177.0`, набор findings до и после идентичен)
@@ -76,11 +93,12 @@
 
 ## MCP-серверы
 
+- [Диагностика Agent Mail и проверка сохранения настроек](/.claude/docs/agent-mail-maintenance.md)
 - [mcp-servers](/.claude/docs/mcp-servers.md) состав и назначение
 - [mcp-server-pattern](/.claude/docs/mcp-server-pattern.md) тонкий локальный сервер по stdio
 - [mcp-sse-bridge](/.claude/docs/mcp-sse-bridge.md) мост stdio-процесс ↔ открытая страница
 - [mcp-tool-handler-testing-pattern](/.claude/docs/mcp-tool-handler-testing-pattern.md) тест инструментов через настоящий `Client` + `InMemoryTransport`, не рефлексию по приватным полям `McpServer` — невалидные аргументы дают `isError: true`, не `throw`
-- [agent-mail-server-quirks](/.claude/docs/agent-mail-server-quirks.md) баги координации: contact approval, kebab-case в `to`, обнулённая база
+- [agent-mail-server-quirks](/.claude/docs/agent-mail-server-quirks.md) архив Python-сервера, contact approval, kebab-case в `to`, обнулённая база
 
 ## База данных и ZenStack
 
@@ -108,13 +126,14 @@
 - [zenstack-append-only-terminal-event-pattern](/.claude/docs/zenstack-append-only-terminal-event-pattern.md) append-only лог событий без статусного поля — терминальность через общий unique `idempotencyKey` (TOCTOU-safe на `INSERT`, не на предварительном `SELECT`); ловушка — не защищает нетерминальные события того же лога, для них отдельный check-then-act
 - [zenstack-multifile-schema-circular-imports](/.claude/docs/zenstack-multifile-schema-circular-imports.md) декомпозиция `schema.zmodel` на файлы — циклические импорты между ними подтверждённо рабочие, единственная ловушка — `import` до `datasource`/`generator`/`plugin`
 - [zenstack-shared-fragments-across-apps](/.claude/docs/zenstack-shared-fragments-across-apps.md) переиспользование кусков схемы **между приложениями** (`libs/*.zmodel`): `type`-миксин несёт не только поля, но и `@@index`/`@@allow`/`enum` (вопреки прежней формулировке README `zenstack-fragments`), нельзя — relation на модель потребителя и переопределение поля миксина; альтернатива «остров» из целых связанных моделей. ⚠️ `@letar/zenstack-form-plugin` **молча терял все поля миксина** (exit 0, правдоподобный неполный `<Model>.form.ts`) — закрыто в v4.0.1 (2026-09-08), `collectAllFields` разворачивает `model.mixins`; связь фрагмент→приложение в графе Nx закрыта 2026-09-08 (`nx.implicitDependencies` у потребителя + путь к фрагменту в `inputs` у `zenstack:generate`) — осталась ⚠️ проектная гранулярность: правка ЛЮБОГО фрагмента метит affected всех потребителей, файловой точности нет; там же почему общую часть `zenstack:generate` нельзя вынести в `targetDefaults`
-- [zmodel-comment-directives-vs-ast](/.claude/docs/zmodel-comment-directives-vs-ast.md) `@meta` field-атрибут (AST) vs `///`-комментарий (regex) — два независимых парсера в `zenstack-form-plugin`, не один общий; почему объектный литерал ломает именно `@meta` (падает в upstream-генераторе TS-схемы, `ObjectExpr` не поддержан), а comment-директиву — нет; почему кодмод построчный, не AST-based
+- [Миграция комментариев в @meta](/.claude/docs/zmodel-comment-directives-vs-ast.md) — исторические парсеры v3, ограничения кодмода и проверка схем после удаления старого синтаксиса в v4.
 - [zenstack-field-level-allow-does-not-narrow](/.claude/docs/zenstack-field-level-allow-does-not-narrow.md) ⚠️ field-level `@allow` только добавляет разрешение поверх модельной `@@allow`, не сужает — сужение только через field-level `@deny`; найдено трижды подряд (`User.roles` privilege escalation, `Payment.settlementId`, `DeliveryDiscrepancy`)
 - [role-gate-vs-model-policy-drift](/.claude/docs/role-gate-vs-model-policy-drift.md) ⚠️ парный класс уровнем выше: список ролей в `requireRole` шире (или у́же) `@@allow` модели, в которую действие реально пишет — роль проходит гейт, видит кнопки и падает на записи необработанным отказом, а в обратную сторону функция просто не работает у тех, для кого задумана; typecheck и тесты с моком клиента БД слепы к этому по построению, ловушка второго порядка — хелпер, лениво создающий родительскую запись (версию/ревизию), требует прав на неё и даёт отказ, зависящий от данных
 - [precommit-hook-install-staleness](/.claude/docs/precommit-hook-install-staleness.md) ⚠️ установленный pre-commit-хук — копия на момент последнего `install.sh`, не симлинк: новый скрипт в `scripts/hooks/` (например `schema-migration-check`) не появляется в уже установленных submodule сам; коммит без миграции schema.zmodel прошёл в domwellbes чисто, потому что хуки там не переустанавливались 11 дней — на 2026-09-01 тот же дрейф ещё у `aboi`/`driving-school`/ `dsperevod`
 
 ## Формы, UI, компоненты
 
+- [Проверка доступности составных полей Chakra при SSR и гидратации](/.claude/docs/chakra-compound-field-a11y.md)
 - [authoring-save-and-media-ux](/.claude/docs/authoring-save-and-media-ux.md) — при создании редактора: продолжение после сохранения, аудитория, авторские переходы, общий Dropzone для обложки/аудио и сохранность текущих правок
 
 - [forms](/.claude/docs/forms.md) ⭐
@@ -183,7 +202,7 @@
 - [nextron-renderer-transpile-packages-required](/.claude/docs/nextron-renderer-transpile-packages-required.md) ⚠️ прежний claim «`transpilePackages` для `@letar/*` обязателен и в nextron-рендерере (`animatrona`)» опровергнут причинной проверкой 2026-09-03 — сборка зелёная и без ключа вовсе; существующий список трогать не нужно (безвреден), но обязательным не является
 - [electron-nextron-dual-tsconfig-paths-drift](/.claude/docs/electron-nextron-dual-tsconfig-paths-drift.md) ⚠️ у Nextron-приложения (`animatrona`, `label-printer-desktop`, `poster-microtext-desktop`) свой `renderer/tsconfig.json` с независимым набором `@letar/*`-путей — `typecheck:tsgo` читает верхнеуровневый `tsconfig.json`, `next build` читает `renderer/tsconfig.json`; новый алиас, добавленный только в один файл, даёт зелёный typecheck и красный `Module not found` на билде; ⚠️ вторая ловушка там же (2026-10-07): `renderer/tsconfig.json` со `strict: false` не сужает union по `if (x.ok)` — `next build` падает TS2339, typecheck зелёный; фикс — `strict: true` + второй прогон renderer в `typecheck:tsgo`, в шаблоне генератора уже так; label-printer-desktop и два animatrona-плеера переведены 2026-10-07
 - [nextron-npx-next-build-windows-project-dir](/.claude/docs/nextron-npx-next-build-windows-project-dir.md) ⚠️ ручная диагностика через `npx next build`/`next.exe` из `renderer/` (Nextron-приложение без своего `package.json`) на Windows резолвит project dir на уровень выше — TS6305 родительского `tsconfig.json`, реальных `nx build`/`nx build:win` (executor `nx:run-commands`, без `npx`) не касается; диагностировать через `node .../next/dist/bin/next build` напрямую
-- [nextjs-standalone-tracing](/.claude/docs/nextjs-standalone-tracing.md) ECONNREFUSED/ERR_DLOPEN_FAILED при зелёном билде
+- [nextjs-standalone-tracing](/.claude/docs/nextjs-standalone-tracing.md) ECONNREFUSED/ERR_DLOPEN_FAILED при зелёном билде, перенос сборки с Windows на Linux
 - [nextjs-stale-dotnext-types-tsgo-ts6305](/.claude/docs/nextjs-stale-dotnext-types-tsgo-ts6305.md) — проверка `TS6053` при одновременной сборке и проверке типов, диагностика `TS6305` при устаревших `.next/types` после обновления Next.js
 - [nextjs-server-worker-threads-webpack-publicpath](/.claude/docs/nextjs-server-worker-threads-webpack-publicpath.md) ⚠️ `worker_threads` в серверной webpack-сборке Next: (1) путь из `new URL()` на сервере неверен (`C:\_next\<id>.js`) — файл резолвить вручную по `webpackChunkName`; (2) воркер собирается по копии на слой, в слое `rsc` JSX-рантайм пуст — `(void 0) is not a function`, битая копия должна молчать по пробе `<div />`; (3) экспорты чужих модулей в воркере выкидываются — переключатель шаблонов держать в файле воркера. Найдено на пуле PDF domwellbes (2026-09-27)
 - [nextjs-dynamic-fs-path-tracing](/.claude/docs/nextjs-dynamic-fs-path-tracing.md) ⚠️ обратный случай того же класса — рантайм-путь в `fs`-вызове (`path.join(uploadsRoot, categoryFolder)` в `@letar/image-upload`) заставляет трейсер утащить в `.next/standalone` весь проект целиком (раздутый образ Docker, `aprel8008` — 3.47GB), фикс `/* turbopackIgnore: true */` работает только сразу после открывающей скобки вызова; статически ограниченный, но объёмный путь (`uploads/estates/<slug>/<file>`) предупреждения не даёт, но всё равно утаскивает всю директорию целиком
@@ -206,6 +225,7 @@
 - [archetest: ревью пакета INA/HYI](/apps/archetest/docs/question-review/adhd-review-2026-10-16.md) — 14 вопросов и 56 вариантов: 11 править, 3 заменить, исходные хеши и план новой редакции; в банк не включён
 - [archetest: восстановление теста](/apps/archetest/docs/quiz-progress-recovery.md) — когда нужна сохранность незавершённого квиза: исходная выборка и seed, запись до ухода со страницы, разделение черновика и завершённой очереди, изоляция аккаунтов, сброс киоска
 - [archetest: аудит интерфейса и механик](/apps/archetest/docs/ux-audit-2026-12-12.md) — гостевой путь, достоверность отображения, мобильная навигация и развитие профиля.
+- [archetest: аудит читаемости вопросов](/apps/archetest/docs/question-review/readability-audit-2026-12-11.md) — порядок вопроса и пояснения, длина заголовков и примеры для редактуры.
 - [archetest: литературный аудит банка](/apps/archetest/docs/question-review/literary-audit-2026-10-16.md) — вычитка вопроса со всеми ответами, журнал «было → стало → причина», покрытие банка и хеши неизменяемых данных
 - [inline-script-next-sibling-null](/.claude/docs/inline-script-next-sibling-null.md) ⚠️ inline-скрипт «спрятать элемент до отрисовки» через `document.currentScript.nextElementSibling` не работает — в момент выполнения следующий элемент ещё не разобран (`null`), `CookieBanner` 0.25.1 мигал при каждой перезагрузке; правильно — `<style>` в `<head>` по data-атрибуту элемента
 - [react19-svg-title-array-children-hydration](/.claude/docs/react19-svg-title-array-children-hydration.md) ⚠️ JSX `<title>{текст} {expr}...</title>` (в т.ч. внутри `<svg>`) даёт React `children`-массив — React требует одну строку у любого `<title>`, сервер обрезает до первого куска, гидратация рвётся, recoverable-пересборка поддерева ломает клики соседних Zag.js-компонентов (`Tabs`) — выглядит как баг самих вкладок, а не как ошибка гидратации
@@ -258,6 +278,7 @@
 
 ## Библиотеки и публикация
 
+- [Приёмка пакетов стартера на VPS и Windows](/.claude/docs/starter-acceptance.md)
 - [lib-entry-points](/.claude/docs/lib-entry-points.md) подпути `./server`/`./client`, границы, ESLint-ловушки
 - [electron-storage-shared-default-value-mutation](/.claude/docs/electron-storage-shared-default-value-mutation.md) ⚠️ `createJsonStore` на фолбэке (файла нет/не читается) без `mergeDefaults` отдавал саму ссылку на `defaultValue` — мутация результата на месте (`push`/`sort`/переприсваивание поля) портила дефолт на весь процесс; проявлялось только при повторном фолбэке после мутации, не сразу; починено — фолбэк всегда `structuredClone(defaultValue)`; реальные находки без обхода — `label-printer-desktop` profiles/database/export handlers
 - [fumadocs-core-staticsource-config-indexed-access-inference](/.claude/docs/fumadocs-core-staticsource-config-indexed-access-inference.md) ⚠️ `loader()` из `fumadocs-core/source` откатывает `page.data`/`meta.data` до базовых `PageData`/`MetaData` — `Config` в `StaticSource<Config>` достижим только через индексный доступ, `infer` его не восстанавливает; не версия-специфично, не tsgo-специфично; обход — явный `as unknown as LoaderOutput<...>` с типом `docs.docs[number]`
@@ -276,6 +297,7 @@
 
 ## Тесты и форматирование
 
+- [Приёмка в браузере, визуальная сверка и сравнение Lighthouse](/.claude/docs/browser-verification.md)
 - [e2e-testing](/.claude/docs/e2e-testing.md) — staging gate, fixtures и секреты; проверка BASE_URL в globalSetup без поломки общего графа Nx.
 - [e2e-testing § unscoped Playwright assertions + Zag.js Select scoping](/.claude/docs/e2e-testing.md#unscopedтривиальный-assertion--ловит-не-то-под-параллельной-нагрузкой) ⚠️ `getByText`/`getByRole('row')`/`.first()` без скоупа матчит чужой похожий виджет на странице под параллельной нагрузкой (`--workers=12`) — фикс через `aria-controls` триггера для Zag.js Select (Chakra UI v3), готовый хелпер `selectFirstChakraOption` в domwellbes-e2e
 - [persistent-e2e-user-resource-exhaustion](/.claude/docs/persistent-e2e-user-resource-exhaustion.md) ⚠️ фиксированная identity e2e-теста против персистентной staging-БД со временем исчерпывает любой конечный per-identity ресурс (не только вопросы квиза) — симптом неотличим от настоящей регрессии, лечится либо свежей identity на прогон, либо сбросом состояния через существующую self-service-функцию приложения
@@ -301,7 +323,10 @@
 
 ## Деплой и инфраструктура
 
-- [deployment](/.claude/docs/deployment.md)
+- [Первый выпуск приложения и диагностика production-образа](/.claude/docs/first-release.md) — приёмка canonical и домена всех URL в Sitemap после выкладки, проверка статусов поисковых кабинетов
+- [Проверка артефактов двухфазного релиза по уже собранным данным](/.claude/docs/s1-s2-release-evidence.md)
+- [Согласованный выпуск на s2 и восстановление после прерывания](/.claude/docs/direct-s2-and-recovery.md)
+- [deployment](/.claude/docs/deployment.md) — действующий режим s2 и архивная схема восстановления
 - [verification-pitfalls](/.claude/docs/verification-pitfalls.md) ⭐ проверки, которые врут в успокаивающую сторону
 - [prod-build-runtime-diagnosis-ladder](/.claude/docs/prod-build-runtime-diagnosis-ladder.md) dev → next start → standalone → контейнер: какая ступень что отсекает; ⚠️ проверка резолва не проверяет цепочку
 - [dev-session-screenshot-bypass](/.claude/docs/dev-session-screenshot-bypass.md) ⚠️ живая проверка страницы за admin-гейтом, когда Browser tool отказывается передать `DEV_SESSION_TOKEN` — Playwright-скрипт через Bash вместо navigate/UI-логина
@@ -343,10 +368,12 @@
 
 - [nginx-proxy-manager](/infra/nginx-proxy-manager/README.md) ⛔ снят и с s3 (2026-08-08), и с s2 (2026-08-31) — история, не текущее состояние
 - [acme-dns](/infra/acme-dns/README.md) ⭐ wildcard-TLS без API регистратора
-- [traefik](/infra/traefik/README.md) боевой на s1, s2 и s3
+- [traefik](/infra/traefik/README.md) конфигурация прокси, действующие хосты сверяй с [режимом деплоя](deployment.md)
 - [traefik-node-keepalive-502-race](/.claude/docs/traefik-node-keepalive-502-race.md) ⚠️ пачки 502 на чанках `/_next/static/chunks/*` и server actions при живом контейнере и пустом логе приложения: Traefik держит простаивающее соединение до 90 с (`idleConnTimeout`), Node закрывает его после 5 с (`keepAliveTimeout`) — запрос в закрытый сокет получает `EOF`, клиент видит `502`; выглядит как флакающий e2e («вкладки не переключаются», клик не навигирует), а не как ошибка прокси; фикс — сторона, закрывающая простой, должна делать это раньше другой
 
 ## Безопасность и право
+
+- [Проверки серверных обработчиков](/.claude/docs/server-security-checklist.md) — входные данные, политики, токены и загрузки.
 
 - [personal-data](/.claude/docs/personal-data.md) ⭐ 152-ФЗ, РКН, cookie
 - [upload-path-traversal](/.claude/docs/upload-path-traversal.md) почему `path.join`+`startsWith` не защищают
@@ -431,6 +458,13 @@
 - [paginated-web-source-reading](/.claude/docs/paginated-web-source-reading.md) чтение источника на десятки страниц
 
 ## Правила репозитория
+
+- [Как Claude Code и Codex находят правила](documentation-guidelines.md#правила-claude-code-и-codex) — общий вход, маски путей и проверка до создания файла.
+
+- [Формы](/.claude/rules/forms.md) — перед работой прочитай `libs/forms/README.md`. Здесь описаны импорты, генерация схем и `createForm()` приложения.
+- [База данных](/.claude/rules/database.md) — политики доступа, клиент ZenStack и обязательные миграции при изменении структуры.
+- [Получение данных](/.claude/rules/data-fetching.md) — выбор между хуками React и TanStack Query.
+- [Библиотеки](/.claude/rules/libs.md) — генератор и экспорт общих модулей.
 
 - [public-repo-hygiene](/.claude/rules/public-repo-hygiene.md) ⭐ что нельзя писать в публичные файлы
 - [time-tracking](/.claude/rules/time-tracking.md) ⚠️ когда стартовать и останавливать таймер studio
