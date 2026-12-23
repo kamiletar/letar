@@ -2,6 +2,7 @@ import { createTreeWithEmptyWorkspace } from '@nx/devkit/testing'
 import { readFileSync } from 'node:fs'
 import { parse } from 'smol-toml'
 import { describe, expect, it } from 'vitest'
+import { readStarter } from '../../upgrade/manifest.js'
 import { newAppGenerator } from '../new-app/generator.js'
 import { newLibGenerator } from '../new-lib/generator.js'
 import { presetGenerator } from '../preset/generator.js'
@@ -20,8 +21,29 @@ const workspaceSkills = [
   'zenstack',
   'better-auth',
   'forms',
+  'nextjs-expert',
+  'nx-monorepo',
+  'chakra-theming',
+  'test-coverage-analyzer',
 ]
 const clients = ['.agents', '.claude']
+const optionalSkills = [
+  'e2e-test-writer',
+  'auth-policy-validator',
+  'security-auditor',
+  'tanstack-query',
+  'i18n-multilingual',
+  'image-optimization',
+  'pwa-offline',
+  'ecommerce-patterns',
+  'marketing-copy',
+  'offer-strategy',
+  'art-direction',
+  'landing-page-design',
+  'mobile-ui',
+  'ui-ux-audit',
+  'search-indexing-check',
+]
 
 describe('навыки стартера', () => {
   it.each([undefined, 'games'] as const)('устанавливает навыки в пресет %s', async (example) => {
@@ -38,6 +60,9 @@ describe('навыки стартера', () => {
     expect(tree.read('tasks/README.md', 'utf8')).toContain('bun run tasks:check')
     expect(tree.read('CHANGELOG.md', 'utf8')).toContain('## [Unreleased]')
     for (const client of clients) {
+      for (const name of optionalSkills) {
+        expect(tree.exists(`${client}/skills/${name}/SKILL.md`)).toBe(false)
+      }
       for (const name of workspaceSkills) {
         expect(tree.read(`${client}/skills/${name}/SKILL.md`, 'utf8')).toContain(`name: ${name}\n`)
       }
@@ -67,6 +92,35 @@ describe('навыки стартера', () => {
       '«Продолжим»',
     )
     expect(tree.read('.claude/skills/idea-to-roadmap/SKILL.md', 'utf8')).toBe(skill)
+  })
+
+  it('подключает выбранные навыки для двух клиентов и сохраняет инструкции команды', () => {
+    const tree = createTreeWithEmptyWorkspace()
+    for (const skill of optionalSkills) {
+      skillsGenerator(tree, { skill })
+      for (const client of clients) {
+        expect(tree.read(`${client}/skills/${skill}/SKILL.md`, 'utf8')).toContain(
+          `node_modules/@letar/nx/generators/skills/files-optional/${skill}/SKILL.md`,
+        )
+      }
+    }
+    const custom = '.agents/skills/mobile-ui/SKILL.md'
+    tree.write(custom, 'Правило команды')
+    skillsGenerator(tree, { skill: 'mobile-ui' })
+    expect(tree.read(custom, 'utf8')).toBe('Правило команды')
+    expect(tree.exists('.agents/skills/nextjs-expert/SKILL.md')).toBe(false)
+    expect(() => skillsGenerator(tree, { skill: '../mobile-ui' })).toThrow(/доступны/i)
+    expect(() => skillsGenerator(tree, { skill: 'mobile-ui', project: 'web' })).toThrow(/--skill/)
+  })
+
+  it('принимает опубликованную версию перед миграцией базовых навыков', async () => {
+    const tree = createTreeWithEmptyWorkspace()
+    await presetGenerator(tree, { workspaceName: 'outside' })
+    const path = '.letar/starter.json'
+    const previousVersion = '0.5.7'
+    const manifest = JSON.parse(tree.read(path, 'utf8'))
+    tree.write(path, JSON.stringify({ ...manifest, starterVersion: previousVersion, pluginVersion: previousVersion }))
+    expect(readStarter(tree).starterVersion).toBe(previousVersion)
   })
 
   it('добавляет проверку к командам и сохраняет ченджлог и очередь команды', () => {

@@ -6,6 +6,7 @@ import { claudeProjectSkill, projectSkillName, workspaceProjectSkill } from './p
 import publishedSkills from './workspace-skills-0.4.3.json' with { type: 'json' }
 
 const workspaceSkills = new URL('./files-workspace/', import.meta.url)
+const optionalSkills = new URL('./files-optional/', import.meta.url)
 const projectTemplate = new URL('./files-project/SKILL.md', import.meta.url)
 
 function addFile(tree: Tree, path: string, content: string | Buffer) {
@@ -26,13 +27,14 @@ function skillPaths(root: string, name: string) {
   ] as const
 }
 
-function workspaceSkillEntry(name: string) {
-  const core = readFileSync(new URL(`${name}/SKILL.md`, workspaceSkills), 'utf8')
+function workspaceSkillEntry(name: string, directory: URL) {
+  const core = readFileSync(new URL(`${name}/SKILL.md`, directory), 'utf8')
   const frontmatter = core.replaceAll('\r\n', '\n').match(/^---\n[\s\S]+?\n---\n/)?.[0]
   if (!frontmatter) { throw new Error(`У навыка ${name} отсутствуют метаданные.`) }
+  const packagePath = directory === workspaceSkills ? 'files-workspace' : 'files-optional'
   return Buffer.from(
     frontmatter
-      + `\nОткрой базовые инструкции установленного Starter: \`node_modules/@letar/nx/generators/skills/files-workspace/${name}/SKILL.md\`.\n`
+      + `\nОткрой базовые инструкции установленного Starter: \`node_modules/@letar/nx/generators/skills/${packagePath}/${name}/SKILL.md\`.\n`
       + `Если в workspace есть \`docs/skills/${name}.md\`, прочитай и его. Применяй правила команды к этой задаче.\n`,
   )
 }
@@ -42,7 +44,7 @@ export function installWorkspaceSkills(tree: Tree, { migratePublished = false } 
   for (const entry of readdirSync(workspaceSkills, { withFileTypes: true })) {
     if (!entry.isDirectory()) { continue }
     const name = entry.name
-    const content = workspaceSkillEntry(name)
+    const content = workspaceSkillEntry(name, workspaceSkills)
     if (migratePublished && fingerprints[name]) {
       for (const path of skillPaths('', name)) {
         const current = tree.read(path, 'utf8')
@@ -57,6 +59,7 @@ export function installWorkspaceSkills(tree: Tree, { migratePublished = false } 
 }
 
 interface SkillOptions {
+  skill?: string
   project?: string
   check?: boolean
   link?: boolean
@@ -98,7 +101,19 @@ export function installProjectSkill(tree: Tree, root: string, project: string, o
 }
 
 export function skillsGenerator(tree: Tree, options: SkillOptions) {
-  const { project, check, link } = options
+  const { project, check, link, skill } = options
+  if (skill !== undefined) {
+    if (project !== undefined || check || link) {
+      throw new Error('Используй --skill отдельно от --project, --check и --link.')
+    }
+    const available = readdirSync(optionalSkills, { withFileTypes: true })
+      .filter((entry) => entry.isDirectory()).map((entry) => entry.name).sort()
+    if (!available.includes(skill)) {
+      throw new Error(`Неизвестный навык «${skill}». Доступны: ${available.join(', ')}.`)
+    }
+    addSkill(tree, '', skill, workspaceSkillEntry(skill, optionalSkills))
+    return
+  }
   if (check && link) { throw new Error('Выбери один режим: --check или --link.') }
   if (project === undefined) {
     if (check || link) { throw new Error('Укажи --project для проверки или переноса навыка.') }

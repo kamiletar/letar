@@ -5,6 +5,11 @@
   "type": "object",
   "additionalProperties": false,
   "properties": {
+    "skill": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Имя дополнительного навыка для Codex и Claude Code"
+    },
     "check": {
       "type": "boolean",
       "description": "Проверить общий навык проекта и ссылку Claude Code без записи"

@@ -111,7 +111,14 @@ export async function checkUpgrade({ workspace, archive, artifacts, dist, env, d
   write(agentsPath, previousAgents)
   save(manifestPath, previousManifest())
   const handoffSkills = ['.agents/skills/task-handoff/SKILL.md', '.claude/skills/task-handoff/SKILL.md']
-  for (const skill of [...upgradeSkills, ...handoffSkills]) { rmSync(join(workspace, skill)) }
+  const developmentSkills = ['nextjs-expert', 'nx-monorepo', 'chakra-theming', 'test-coverage-analyzer']
+    .flatMap((name) => ['.agents', '.claude'].map((client) => `${client}/skills/${name}/SKILL.md`))
+  const customSkill = developmentSkills[0]
+  const customInstructions = '# Инструкции команды для Next.js\n'
+  for (const skill of [...upgradeSkills, ...handoffSkills, ...developmentSkills.slice(1)]) {
+    rmSync(join(workspace, skill))
+  }
+  write(customSkill, customInstructions)
   bun(['install'])
   assert.equal(json('node_modules/@letar/nx/package.json').version, baseline)
   database?.('prepare')
@@ -148,6 +155,7 @@ export async function checkUpgrade({ workspace, archive, artifacts, dist, env, d
         'prepare-workspace-for-end-session',
         'refresh-project-skill-guidance',
         'update-forms-pin',
+        'install-development-skills',
       ],
     )
     await run(['install', '--registry', registry + '/'])
@@ -170,6 +178,12 @@ export async function checkUpgrade({ workspace, archive, artifacts, dist, env, d
   assert.equal(read(upgradeSkills[0]), read(upgradeSkills[1]))
   assert.match(read(handoffSkills[0]), /files-workspace\/task-handoff\/SKILL\.md/)
   assert.equal(read(handoffSkills[0]), read(handoffSkills[1]))
+  assert.equal(read(customSkill), customInstructions)
+  assert.equal(read(developmentSkills[1]), customInstructions)
+  for (const skill of developmentSkills.slice(2)) {
+    const name = skill.split('/')[2]
+    assert.ok(read(skill).includes(`name: ${name}\n`))
+  }
   assert.deepEqual(json(manifestPath).completedMigrations, steps)
   assert.equal(json(manifestPath).starterVersion, baseline)
   assert.ok(json('nx.json').namedInputs.shared.includes(packageInput))

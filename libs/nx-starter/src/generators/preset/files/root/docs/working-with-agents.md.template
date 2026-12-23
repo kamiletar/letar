@@ -7,8 +7,10 @@
 
 ## Навыки workspace и проекта
 
-В корне есть навыки `idea-to-roadmap`, `repo`, `update-deps`, `new-app`, `new-lib`, `project-skill`, `end-session`, `zenstack`,
-`better-auth`, `forms`, `transcribe-call` и `task-handoff`. Codex читает `.agents/skills/`, Claude Code — `.claude/skills/`.
+В корне есть навыки `idea-to-roadmap`, `repo`, `update-deps`, `update-starter`, `new-app`, `new-lib`,
+`project-skill`, `end-session`, `zenstack`, `better-auth`, `forms`, `transcribe-call`, `task-handoff`,
+`nextjs-expert`, `nx-monorepo`, `chakra-theming` и `test-coverage-analyzer`.
+Codex читает `.agents/skills/`, Claude Code — `.claude/skills/`.
 Навыки приложения и библиотеки находятся рядом с исходниками. Корневой навык `project-<имя>`
 из чата workspace открывает общие правила и затем инструкции выбранного проекта.
 Для общих задач, например обновления зависимостей, аудита и CI, используй `repo` и очередь репозитория.
@@ -31,6 +33,22 @@ bun install
 `new-app` и `new-lib` сразу создают навыки проекта. `skills --project` добавляет недостающие
 файлы существующего проекта. Команда `skills` без параметров восстанавливает отсутствующие
 навыки workspace. Существующие файлы остаются под управлением команды.
+
+Для отдельной задачи подключи нужный навык из корня workspace.
+
+```sh
+bun run nx g @letar/nx:skills --skill=e2e-test-writer --no-interactive
+```
+
+- Тесты и безопасность — `e2e-test-writer`, `auth-policy-validator`, `security-auditor`.
+- Возможности приложения — `tanstack-query`, `i18n-multilingual`, `image-optimization`,
+  `pwa-offline`, `ecommerce-patterns`.
+- Лендинги и интерфейсы — `marketing-copy`, `offer-strategy`, `art-direction`,
+  `landing-page-design`, `mobile-ui`, `ui-ux-audit`.
+- Индексация — `search-indexing-check`.
+
+Генератор добавляет инструкции для обоих клиентов и сохраняет файлы команды.
+Подключай зависимости, например Playwright, отдельно по требованиям проекта.
 
 С 0.5.2 редактируйте `.agents/skills/project-catalog/SKILL.md` в каталоге проекта.
 Claude Code открывает этот же файл по относительной ссылке. Справку в `references/` храните

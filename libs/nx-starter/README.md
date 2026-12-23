@@ -193,8 +193,10 @@ Vitest — optional peer: runtime остальных конфигов его н�
 
 ## Навыки команды и проекты
 
-Пресет добавляет `idea-to-roadmap`, `repo`, `update-deps`, `new-app`, `new-lib`, `project-skill`, `end-session`, `zenstack`,
-`better-auth` и `forms` в `.agents/skills/` для Codex и `.claude/skills/` для Claude Code.
+Пресет добавляет `idea-to-roadmap`, `repo`, `update-deps`, `update-starter`, `new-app`, `new-lib`,
+`project-skill`, `end-session`, `zenstack`, `better-auth`, `forms`, `transcribe-call`, `task-handoff`,
+`nextjs-expert`, `nx-monorepo`, `chakra-theming` и `test-coverage-analyzer` в `.agents/skills/`
+для Codex и `.claude/skills/` для Claude Code.
 Генераторы `new-app` и `new-lib` создают навык рядом с проектом и корневой навык `project-<имя>`.
 Открывайте любой из них согласно рабочему каталогу чата. Для задач уровня репозитория,
 например обновления общих зависимостей, аудита или CI, используйте `repo` и общую очередь.
@@ -206,10 +208,21 @@ Vitest — optional peer: runtime остальных конфигов его н�
 ```bash
 bun run nx g @letar/nx:skills --no-interactive
 bun run nx g @letar/nx:skills --project=catalog --no-interactive
+bun run nx g @letar/nx:skills --skill=e2e-test-writer --no-interactive
 ```
 
 Первая команда добавляет недостающие навыки workspace, вторая работает с существующим
-Nx-проектом. Команды без флагов сохраняют ранее созданные файлы.
+Nx-проектом. Третья подключает выбранный дополнительный навык для обоих клиентов.
+Генератор сохраняет локальные инструкции. Для дополнений команды можно создать `docs/skills/<имя>.md`.
+
+| Задача                 | Дополнительные навыки                                                                                  |
+| ---------------------- | ------------------------------------------------------------------------------------------------------ |
+| Тесты и безопасность   | `e2e-test-writer`, `auth-policy-validator`, `security-auditor`                                         |
+| Возможности приложения | `tanstack-query`, `i18n-multilingual`, `image-optimization`, `pwa-offline`, `ecommerce-patterns`       |
+| Лендинги и интерфейсы  | `marketing-copy`, `offer-strategy`, `art-direction`, `landing-page-design`, `mobile-ui`, `ui-ux-audit` |
+| Индексация             | `search-indexing-check`                                                                                |
+
+Подключение навыка добавляет инструкции. Зависимости приложения, например Playwright, устанавливаются отдельно по необходимости.
 
 С 0.5.2 редактируйте `.agents/skills/project-catalog/SKILL.md` в каталоге проекта.
 Claude Code открывает этот же файл по относительной ссылке. Справку в `references/` храните
