@@ -67,8 +67,8 @@
       "executor": "nx:run-commands",
       "options": {
         "commands": [
-          "tsgo --project apps/animatrona-folder-player/tsconfig.json --noEmit",
-          "tsgo --project apps/animatrona-folder-player/renderer/tsconfig.json --noEmit"
+          "bun check --no-script --project apps/animatrona-folder-player/tsconfig.json",
+          "bun check --no-script --project apps/animatrona-folder-player/renderer/tsconfig.json"
         ],
         "parallel": false
       }

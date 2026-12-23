@@ -147,7 +147,7 @@
       "dependsOn": ["zenstack:generate"],
       "executor": "nx:run-commands",
       "options": {
-        "command": "tsgo --noEmit",
+        "command": "bun check --no-script",
         "cwd": "apps/form-develop-app"
       },
       "cache": true,
@@ -159,7 +159,7 @@
         "{projectRoot}/tsconfig.json"
       ],
       "metadata": {
-        "description": "Type-check TypeScript files with tsgo (38x faster)",
+        "description": "Check TypeScript with Bun",
         "technologies": ["typescript", "tsgo"]
       }
     }

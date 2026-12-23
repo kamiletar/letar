@@ -87,7 +87,7 @@
       ],
       "cache": true,
       "options": {
-        "command": "tsgo --build tsconfig.lib.json --emitDeclarationOnly",
+        "command": "bunx --package typescript@7.1.2 tsc --build tsconfig.lib.json --emitDeclarationOnly --checkers 1",
         "cwd": "libs/generators"
       }
     }

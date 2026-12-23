@@ -81,7 +81,7 @@
         "{workspaceRoot}/tsconfig.base.json"
       ],
       "options": {
-        "command": "tsgo --noEmit",
+        "command": "bun check --no-script",
         "cwd": "apps/form-docs"
       }
     },

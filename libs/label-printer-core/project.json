@@ -52,7 +52,7 @@
       }
     },
     "typecheck:tsgo": {
-      "command": "tsgo --project libs/label-printer-core/tsconfig.lib.json --noEmit"
+      "command": "bun check --no-script --project libs/label-printer-core/tsconfig.lib.json"
     },
     "test": {
       "options": {

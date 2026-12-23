@@ -16,15 +16,14 @@
 // поднят до корня репо (иначе TS6059 на импортах из libs/*, см. комментарий в файле).
 //
 // Использование: bun scripts/check-mcp-typecheck.mjs (тоже самое, что руками —
-// tsgo --noEmit -p .claude/mcp/tsconfig.json из корня репозитория).
+// bun check --no-script -p .claude/mcp/tsconfig.json из корня репозитория).
 
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const repoRoot = join(dirname(fileURLToPath(import.meta.url)), '..')
-const tsgoBin = join(repoRoot, 'node_modules', '.bin', process.platform === 'win32' ? 'tsgo.exe' : 'tsgo')
 
-const result = Bun.spawnSync([tsgoBin, '--noEmit', '-p', '.claude/mcp/tsconfig.json'], {
+const result = Bun.spawnSync([process.execPath, 'check', '--no-script', '-p', '.claude/mcp/tsconfig.json'], {
   cwd: repoRoot,
   stdout: 'inherit',
   stderr: 'inherit',

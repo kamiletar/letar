@@ -46,11 +46,11 @@ jobs:
       matrix:
         include:
           - os: ubuntu-24.04
-            bun: '1.4.4'
+            bun: '1.5.0'
             coverage: PostgreSQL, Chromium and upgrade
             full: '1'
           - os: windows-2025
-            bun: '1.4.5'
+            bun: '1.5.0'
             coverage: tarball and HTTP smoke
             full: '0'
     env:
@@ -133,7 +133,7 @@ jobs:
           node-version: 24.22.1
       - uses: oven-sh/setup-bun@v2
         with:
-          bun-version: '1.4.4'
+          bun-version: '1.5.0'
       - run: bun install
       - run: node scripts/check-lock-subset.mjs
       - id: starter-nx

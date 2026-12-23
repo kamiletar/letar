@@ -86,7 +86,7 @@
       }
     },
     "typecheck:tsgo": {
-      "command": "tsgo --noEmit",
+      "command": "bun check --no-script",
       "options": {
         "cwd": "apps/animatrona-mobile"
       }

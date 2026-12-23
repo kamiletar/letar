@@ -58,7 +58,7 @@
         ]
       },
       "options": {
-        "command": "tsgo --project tsconfig.lib.json --noEmit",
+        "command": "bun check --no-script --project tsconfig.lib.json",
         "cwd": "libs/video-player-react"
       }
     },

@@ -17,7 +17,7 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, codex/lt-007-bun15-linux]
   pull_request:
     branches: [main]
   workflow_dispatch:
@@ -92,7 +92,7 @@ jobs:
         with:
           # Версию менять вместе с локальной версией bun и с bun-version в npm-packages.yml/publish-npm.yml:
           # другой bun пишет lock в другом формате, и check-lock-subset падает на «другой версией bun».
-          bun-version: 1.4.4
+          bun-version: 1.5.0
 
       - name: Setup Node.js
         uses: actions/setup-node@v5
@@ -119,7 +119,7 @@ jobs:
       - name: Lint
         run: bunx nx affected -t lint --parallel=3
 
-      # tsgo в 9–38x быстрее обычного typecheck (см. AGENTS.md § Перед коммитом).
+      # Цель typecheck:tsgo сохраняет имя для совместимости с существующими вызовами.
       #
       # `always()` здесь — чтобы падение lint не скрывало ошибки типов и тестов: за один
       # прогон видно весь список проблем. Но условие на install обязательно: без него
@@ -127,7 +127,15 @@ jobs:
       # «Could not find Nx modules» вместо настоящей причины.
       - name: Typecheck
         if: always() && steps.install.outcome == 'success'
-        run: bunx nx affected -t typecheck:tsgo --parallel=3
+        run: |
+          test "$(bun --version)" = "1.5.0"
+          test "$(node -p "require('typescript').version")" = "6.0.3"
+          test "$(bunx --package typescript@7.1.2 tsc --version)" = "Version 7.1.2"
+          if [ "$GITHUB_REF_NAME" = "codex/lt-007-bun15-linux" ]; then
+            bunx nx run-many -t typecheck:tsgo --parallel=2 --skip-nx-cache --output-style=static
+          else
+            bunx nx affected -t typecheck:tsgo --parallel=3
+          fi
 
       # Создаёт БД и накатывает схему для ПУБЛИЧНЫХ приложений, чьи unit-тесты бьют в настоящий
       # Postgres (см. комментарий у `services.postgres` выше). Имя БД должно совпадать с тем,

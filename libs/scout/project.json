@@ -60,16 +60,15 @@
         "{projectRoot}/dist/tsconfig.lib.tsbuildinfo"
       ],
       "metadata": {
-        "description": "Type-check library and scripts/scout (bun-types) with tsgo",
+        "description": "Emit declarations with TypeScript 7.1 and check scripts/scout with Bun",
         "technologies": [
-          "typescript",
-          "tsgo"
+          "typescript"
         ]
       },
       "options": {
         "commands": [
-          "tsgo --build tsconfig.lib.json --emitDeclarationOnly",
-          "tsgo -p ../../scripts/scout/tsconfig.json"
+          "bunx --package typescript@7.1.2 tsc --build tsconfig.lib.json --emitDeclarationOnly --checkers 1",
+          "bun check --no-script -p ../../scripts/scout/tsconfig.json"
         ],
         "parallel": false,
         "cwd": "libs/scout"

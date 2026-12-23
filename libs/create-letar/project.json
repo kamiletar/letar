@@ -40,7 +40,7 @@
     "typecheck:tsgo": {
       "executor": "nx:run-commands",
       "options": {
-        "command": "tsgo -p tsconfig.lib.json --noEmit",
+        "command": "bun check --no-script -p tsconfig.lib.json",
         "cwd": "libs/create-letar"
       }
     },
