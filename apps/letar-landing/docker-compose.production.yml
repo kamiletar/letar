@@ -1,8 +1,7 @@
 services:
   # Rollout-профиль (§18.6 Сессия J): нет container_name/ports (zero-downtime требует scale=2,
-  # который конфликтовал бы с обоими), network alias вместо голого имени сети (сохраняет NPM
-  # Forward Host "letar-landing-app" без изменений), healthcheck (стандарт grandslamcup), image
-  # через DEPLOY_TAG (rollback без пересборки).
+  # который конфликтовал бы с обоими), сетевой алиас, healthcheck и образ через DEPLOY_TAG
+  # для отката без пересборки.
   app:
     image: letar-landing:${DEPLOY_TAG:-latest}
     restart: unless-stopped
@@ -26,9 +25,8 @@ services:
     stop_grace_period: 30s
     labels:
       letar.rollout: 'true'
-      # §48 M3 шаг 5, пачка 2 — регистрация Traefik docker-provider роутера. Только регистрация,
-      # трафик НЕ переключён (NPM продолжает форвардить напрямую на letar-landing-app:3015), см.
-      # PLAN-INFRA-2.md §48 M3.
+      # На s2 HTTPS для letar.best обслуживает Traefik.
+      letar.proxy-kind: 'traefik'
       traefik.enable: 'true'
       traefik.docker.network: 'kami-network'
       traefik.http.routers.letar-landing.rule: 'Host(`letar.best`)'

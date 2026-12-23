@@ -8,6 +8,10 @@
 
 - Letar Starter появился в каталоге, в футере главной страницы и в `llms.txt`. Ссылки ведут на документацию.
 
+### Fixed
+
+- Production rollout явно использует Traefik для домена `letar.best`.
+
 ## [0.5.10] - 2026-10-01
 
 ### Changed
