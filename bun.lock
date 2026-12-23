@@ -649,7 +649,7 @@
     },
     "apps/domain-auction": {
       "name": "@letar/domain-auction",
-      "version": "0.3.117",
+      "version": "0.3.118",
       "dependencies": {
         "@chakra-ui/react": "3.38.0",
         "@dnsquery/dns-packet": "6.1.1",
