@@ -13,7 +13,7 @@
 grep -l '"build:npm"' libs/*/project.json apps/*/project.json
 ```
 
-<!-- doc-count: {"cmd": "grep -l '\"build:npm\"' libs/*/project.json apps/*/project.json | wc -l", "expect": 22} -->
+<!-- doc-count: {"cmd": "{ grep -l '\"build:npm\"' libs/*/project.json apps/*/project.json || [ \"$?\" -eq 1 ]; } | wc -l", "expect": 22} -->
 
 Отдельно: наличие `build:npm` ≠ пакет опубликован. Что реально уходит на npm, задаёт реестр
 [scripts/data/npm-published-packages.json](/scripts/data/npm-published-packages.json).

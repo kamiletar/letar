@@ -15,9 +15,8 @@
 //
 // Как это работает: рядом с числом в тексте дока ставится HTML-комментарий вида
 //   <!-- doc-count: {"cmd": "grep -rl 'theme:check' apps/*/project.json | wc -l", "expect": 4} -->
-// Команда выполняется тем же бинарником bash, которым уже пользуются
-// check-electron-drift.sh и check-submodule-push-state.sh в этом же раннере —
-// не через `git grep`, который не заходит в submodule
+// Команда выполняется в Bash с pipefail. На Windows используем Git Bash
+// из установленного Git. Для подсчёта учитываем содержимое подмодулей
 // (.claude/docs/verification-pitfalls.md § «grep по копиям репо» — обратный
 // случай той же ловушки, здесь про git grep, а не про worktree-копии).
 //
@@ -32,7 +31,7 @@
 // повод перечитать абзац и поправить число, а не сигнал сломанной сборки.
 
 import { spawnSync } from 'node:child_process'
-import { readdirSync, readFileSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -45,6 +44,16 @@ function lineNumberAt(text, index) {
   return text.slice(0, index).split('\n').length
 }
 
+function resolveBash() {
+  if (process.platform !== 'win32') return 'bash'
+  const git = spawnSync('git', ['--exec-path'], { cwd: repoRoot, encoding: 'utf8' })
+  if (git.status !== 0) return 'bash'
+
+  const gitBash = resolve(git.stdout.trim(), '../../..', 'bin', 'bash.exe')
+  return existsSync(gitBash) ? gitBash : 'bash'
+}
+
+const bash = resolveBash()
 const files = readdirSync(docsDir).filter((f) => f.endsWith('.md'))
 
 let checked = 0
@@ -69,13 +78,11 @@ for (const file of files) {
       continue
     }
     checked++
-    // Команда — строка из markdown-файла этого же репозитория (не внешний ввод),
-    // выполняется через bash -c ровно так же, как остальные .sh-проверки в
-    // check-all.mjs — им тоже нужен пайплайн (grep | wc -l), не голый бинарник.
-    const res = spawnSync('bash', ['-c', spec.cmd], { cwd: repoRoot, encoding: 'utf8' })
+    const res = spawnSync(bash, ['-o', 'pipefail', '-c', spec.cmd], { cwd: repoRoot, encoding: 'utf8' })
     if (res.error || res.status !== 0) {
       console.error(`❌ ${file}:${lineNumberAt(text, match.index)} — команда упала: ${spec.cmd}`)
-      console.error(`   ${res.error?.message ?? res.stderr}`)
+      const detail = res.error?.message ?? (res.stderr.trim() || `код выхода: ${res.status ?? res.signal}`)
+      console.error(`   ${detail}`)
       errors++
       continue
     }
@@ -94,7 +101,7 @@ for (const file of files) {
 
 console.log(`\nПроверено аннотаций: ${checked}`)
 if (mismatches > 0 || errors > 0) {
-  console.error(`Расхождений: ${mismatches}, ошибок разбора: ${errors}`)
+  console.error(`Расхождений: ${mismatches}, ошибок проверки: ${errors}`)
   process.exit(1)
 }
 console.log('Все счётные утверждения совпадают с фактическим состоянием репозитория')

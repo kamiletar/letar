@@ -37,12 +37,12 @@ tsconfig.base.json          — общие для ВСЕХ проектов (app
   узким (исходники библиотек попадают в программу напрямую через `paths`). Точечный
   `"rootDir": "../.."` продублировали в каждом из 16 `apps/*/tsconfig.json` — сработало, потому
   что все приложения на пресете лежат на одинаковой глубине (`apps/<app>/tsconfig.json`).
-  ⚠️ До 2026-09-03 здесь было «все 19 приложений»; на 2026-09-03 их 21
+  ⚠️ До 2026-09-03 здесь было «все 19 приложений»; на 2026-09-03 их было 21, на 2026-12-27 — 29
   (`grep -rl 'tsconfig.next-app.json' apps/*/tsconfig.json | wc -l` — рекурсивный `grep`, не
   `git grep`: часть приложений живёт в submodule). Существенно не число, а инвариант одинаковой
   глубины: заводишь приложение на пресете глубже/мельче `apps/<app>/` — `rootDir` из пресета для
   него неверен.
-  <!-- doc-count: {"cmd": "grep -rl 'tsconfig.next-app.json' apps/*/tsconfig.json | wc -l", "expect": 21} -->
+  <!-- doc-count: {"cmd": "{ grep -rl 'tsconfig.next-app.json' apps/*/tsconfig.json || [ \"$?\" -eq 1 ]; } | wc -l", "expect": 29} -->
   Теперь вынесено в сам пресет — см. ниже.
 - **`noUnusedLocals`/`noUnusedParameters`** — у части приложений (`driving-school`,
   `animatrona-tracker`, `mandala`, `form-develop-app`) стояли в `false`. Проверено эмпирически

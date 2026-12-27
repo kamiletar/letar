@@ -109,15 +109,15 @@ studio 222, svoichuzhie 235). А именно эту команду `CLAUDE.md` 
 ⚠️ **До 2026-09-03 в скобках стояло «так объявлены все 44 библиотеки и 44 приложения».** Цифры
 были верны на момент написания и с тех пор разъехались (2026-09-03 — 68 библиотек и 53 приложения
 с таргетом `format`), а слово «все» вдобавок неверно: таргет есть не у каждого проекта.
-Актуальный счёт:
+На 2026-12-27 таргет найден у 86 библиотек и 72 приложений. Команды подсчёта:
 
 ```bash
 grep -l '"format"' libs/*/project.json | wc -l
 grep -l '"format"' apps/*/project.json | wc -l
 ```
 
-<!-- doc-count: {"cmd": "grep -l '\"format\"' libs/*/project.json | wc -l", "expect": 78} -->
-<!-- doc-count: {"cmd": "grep -l '\"format\"' apps/*/project.json | wc -l", "expect": 56} -->
+<!-- doc-count: {"cmd": "{ grep -l '\"format\"' libs/*/project.json || [ \"$?\" -eq 1 ]; } | wc -l", "expect": 86} -->
+<!-- doc-count: {"cmd": "{ grep -l '\"format\"' apps/*/project.json || [ \"$?\" -eq 1 ]; } | wc -l", "expect": 72} -->
 
 ### Что с этим сделано (2026-08-06, решение владельца)
 

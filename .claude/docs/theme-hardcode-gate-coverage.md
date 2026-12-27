@@ -20,7 +20,7 @@
 grep -rl '"theme:check"' apps/*/project.json
 ```
 
-<!-- doc-count: {"cmd": "grep -rl 'theme:check' apps/*/project.json | wc -l", "expect": 11} -->
+<!-- doc-count: {"cmd": "{ grep -rl 'theme:check' apps/*/project.json || [ \"$?\" -eq 1 ]; } | wc -l", "expect": 11} -->
 
 **2026-12-14.** После подключения `form-docs` гейт есть у 11 приложений. В счёт также входят
 `flora` и `letar-landing`. В `form-docs`
@@ -308,13 +308,13 @@ generator по интерфейсу, наброшенному выше, но э�
 2026-08-19».** Это перестало быть верным через шесть дней: `libs/eager-jsx-check` и
 `libs/icon-generator` заведены 2026-08-25 по той же схеме (`main: "./src/index.mjs"`, ноль `.ts`
 в `src/`). Приём не уникален для `theme-check` — он общий для любой библиотеки, которую
-запускает голый `node`. Список считать командой:
+запускает голый `node`. На 2026-12-27 таких библиотек четыре. Список считать командой:
 
 ```bash
 for d in libs/*/; do [ -f "$d/package.json" ] && [ ! -f "$d/tsconfig.json" ] && echo "$d"; done
 ```
 
-<!-- doc-count: {"cmd": "for d in libs/*/; do [ -f \"$d/package.json\" ] && [ ! -f \"$d/tsconfig.json\" ] && echo \"$d\"; done | wc -l", "expect": 3} -->
+<!-- doc-count: {"cmd": "for d in libs/*/; do if [ -f \"$d/package.json\" ] && [ ! -f \"$d/tsconfig.json\" ]; then echo \"$d\"; fi; done | wc -l", "expect": 4} -->
 
 Проверено: `nx theme:check` всех трёх приложений даёт тот же результат (чисто), что и до
 рефакторинга; `nx typecheck:tsgo`/`lint` всех трёх, `nx test @letar/theme-check` (6 тестов) и

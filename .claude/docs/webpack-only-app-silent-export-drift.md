@@ -15,9 +15,9 @@
 grep -l 'next build --webpack' apps/*/project.json
 ```
 
-<!-- doc-count: {"cmd": "grep -l 'next build --webpack' apps/*/project.json | wc -l", "expect": 17} -->
+<!-- doc-count: {"cmd": "{ grep -l 'next build --webpack' apps/*/project.json || [ \"$?\" -eq 1 ]; } | wc -l", "expect": 20} -->
 
-На 2026-09-23 — 17: к списку выше добавились `domwellbes` и `form-example`.
+На 2026-09-23 — 17: к списку выше добавились `domwellbes` и `form-example`. На 2026-12-27 — 20.
 
 Практическое следствие ошибки: webpack-специфичный класс бага перестаёт выглядеть как «частный
 случай Ключницы» и становится половиной репозитория. Так и вышло — на webpack-пути упала сборка
