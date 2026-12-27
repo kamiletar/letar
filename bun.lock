@@ -803,7 +803,7 @@
     },
     "apps/dsperevod-e2e": {
       "name": "@letar/dsperevod-e2e",
-      "version": "0.0.2",
+      "version": "0.0.3",
       "dependencies": {
         "@letar/e2e-testing": "workspace:*",
         "@letar/env-load": "workspace:*",
