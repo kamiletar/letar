@@ -154,3 +154,105 @@ test('SessionStart берёт ID события, не сохраняет вво�
   expect(run([], 'parent', '{').code).toBe(0)
   expect(readdirSync(dir)).toEqual(files)
 })
+
+const steps = ['audit', 'handoff', 'git', 'cleanup', 'time', 'report']
+
+test('длинный аудит выводится страницами, проверка охватывает все поручения', () => {
+  for (let i = 1; i <= 13; i++) {
+    cli('request', 'r' + i, 'Поручение ' + i)
+    if (i < 13) { cli('outcome', 'r' + i, 'done', 'Проверено') }
+  }
+  expect(cli('review')).toContain('review 2')
+  expect(cli('review')).not.toContain('Поручение 13')
+  expect(cli('review', '2')).toContain('Поручение 13 → нет исхода')
+  expect(() => cli('checkpoint', 'audit', 'невозможно')).toThrow()
+  expect(() => cli('review', '0')).toThrow()
+})
+
+test('сводка не пишет на диск, каждое поручение требует исхода и подтверждения', () => {
+  expect(cli('review')).toContain('audit')
+  expect(readdirSync(dir)).toEqual([])
+  for (const status of ['done', 'partial', 'deferred', 'blocked', 'cancelled']) {
+    cli('request', status, 'Поручение ' + status)
+    expect(() => cli('checkpoint', 'audit', 'сверено')).toThrow()
+    cli('outcome', status, status, 'Подтверждение ' + status)
+  }
+  expect(() => cli('outcome', 'other', 'done', 'нет')).toThrow()
+  expect(() => cli('outcome', 'done', 'wrong', 'ошибка')).toThrow()
+  expect(() => cli('request', 'done', 'Иная задача')).toThrow()
+  cli('request', 'done', 'Поручение done')
+  cli('outcome', 'partial', 'done', 'Исправлено')
+  cli('checkpoint', 'audit', 'Сверено с сообщениями')
+  const report = cli('review')
+  expect(report).toContain('Исправлено')
+  expect(report).not.toContain('Подтверждение partial')
+  expect(report).toContain('Подтверждение cancelled')
+  expect(cli('show', 'request').split('\n')).toHaveLength(5)
+})
+
+test('возобновление идёт по порядку, повторный вызов не создаёт вторую отметку', () => {
+  cli('request', 'r1', 'Обсудить решение')
+  cli('outcome', 'r1', 'done', 'Ответ дан')
+  expect(() => cli('checkpoint', 'cleanup', 'рано')).toThrow()
+  for (const step of steps) {
+    expect(cli('review')).toContain('Далее ' + step)
+    cli('checkpoint', step, 'Сверено ' + step)
+    cli('checkpoint', step, 'Сверено ' + step)
+    expect(cli('start')).toContain(step)
+  }
+  expect(cli('show', 'checkpoint').split('\n')).toHaveLength(6)
+  expect(cli('review')).toContain('Завершение подтверждено')
+  cli('note', 'focus', 'Итоги перед паузой')
+  expect(cli('review')).toContain('Завершение подтверждено')
+  cli('reopen', 'git', 'Изменилась вершина')
+  expect(cli('review')).toContain('Далее git')
+  expect(() => cli('checkpoint', 'time', 'пропуск')).toThrow()
+  cli('note', 'correction', 'Уточнение задачи')
+  expect(cli('review')).toContain('Далее audit')
+  cli('checkpoint', 'audit', 'Повторная проверка')
+  cli('request', 'r2', 'Новый запрос')
+  expect(cli('review')).toContain('Далее audit')
+  expect(cli('show', 'checkpoint')).toContain('Сверено report')
+})
+
+test('нельзя забыть оценку и перенос открытой точки, старые записи по-прежнему читаются', () => {
+  cli('note', 'focus', 'Задача до появления реестра')
+  cli('request', 'r1', 'Проверить экспорт')
+  cli('outcome', 'r1', 'done', 'Экспорт проверен')
+  const id = cli('refactor', 'a.js', 'дубль', 'выделить', 'тест')
+  expect(() => cli('checkpoint', 'audit', 'проверено')).toThrow()
+  expect(() => cli('assess', id, 'app', 'huge', 'low', 'next', 'Упростит поддержку')).toThrow()
+  cli('assess', id, 'app', 'S', 'low', 'next', 'Упростит поддержку')
+  expect(cli('review')).toContain('Упростит поддержку')
+  cli('checkpoint', 'audit', 'Оценено')
+  cli('note', 'focus', 'Пауза перед передачей')
+  expect(cli('review')).toContain('Далее handoff')
+  expect(() => cli('checkpoint', 'handoff', 'пропуск')).toThrow()
+  cli('resolve', id, 'Уже есть LT-10')
+  cli('checkpoint', 'handoff', 'Сверено LT-10')
+  expect(cli('review')).toContain('Далее git')
+  expect(cli('show', 'refactor')).toContain('LT-10')
+  expect(cli('show', 'focus')).toContain('Задача до появления реестра')
+})
+
+test('повторения считают отдельные чаты и не раскрывают тексты и посторонние метки', () => {
+  /** @param {string[]} args */
+  function other(...args) {
+    expect(run(args, 'other').code).toBe(0)
+  }
+  other('note', 'lesson', 'Закрытые подробности')
+  other('tag', 'other-tag')
+  other('tag', 'stale-index')
+  cli('note', 'automation', 'Проверка индекса до коммита')
+  cli('tag', 'stale-index')
+  cli('tag', 'stale-index')
+  expect(() => cli('tag', '../x')).toThrow()
+  expect(() => cli('tag', 'имя клиента')).toThrow()
+  const report = cli('review')
+  expect(report).toContain('stale-index × 2')
+  expect(report).not.toContain('Закрытые подробности')
+  expect(report).not.toContain('other-tag')
+  const markers = readdirSync(join(dir, 'patterns'))
+  expect(markers).toHaveLength(3)
+  for (const file of markers) { expect(readFileSync(join(dir, 'patterns', file)).length).toBe(0) }
+})

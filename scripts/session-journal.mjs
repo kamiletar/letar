@@ -4,9 +4,18 @@ import { randomBytes } from 'node:crypto'
 import { appendFileSync, mkdirSync, readFileSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { isAbsolute, join } from 'node:path'
+import {
+  recordTag,
+  reviewKinds,
+  reviewMark,
+  reviewReport,
+  reviewState,
+  reviewUsage,
+  validMark,
+} from './session-review.mjs'
 
 /** @typedef {{ at: string, kind: 'refactor', id: string, path: string, issue: string, change: string, check: string, resolution?: string }} Point */
-/** @typedef {{ at: string, kind: string, text: string } | Point} Entry */
+/** @typedef {{ at: string, kind: string, text: string, key?: string } | Point} Entry */
 
 const topics = [
   'focus',
@@ -15,6 +24,8 @@ const topics = [
   'attempt',
   'finding',
   'skill',
+  'lesson',
+  'automation',
   'check',
   'question',
   'resource',
@@ -27,6 +38,7 @@ const usage = [
   '  note <' + topics.join('|') + '> "текст"',
   '  refactor "путь" "проблема" "изменение" "проверка"',
   '  resolve <id> "итог разбора"',
+  reviewUsage,
   '  [--from <id чата>] show [all|refactor|тема] [страница]',
 ].join('\n')
 
@@ -79,8 +91,12 @@ function readJournal(file) {
   for (const [i, line] of raw.split('\n').entries()) {
     if (!line.trim()) { continue }
     try {
-      const { at, kind, text, id, path, issue, change, check } = JSON.parse(line)
+      const { at, kind, text, id, path, issue, change, check, key } = JSON.parse(line)
       if (validText(at)) {
+        if (reviewKinds.includes(kind) && validText(text) && validMark(kind, key, text)) {
+          entries.push({ at, kind, key, text })
+          continue
+        }
         if (topics.includes(kind) && validText(text)) {
           entries.push({ at, kind, text })
           continue
@@ -117,6 +133,11 @@ function brief(entries) {
   const open = openPoints(entries)
   const lines = ['Записей ' + entries.length + '. Открытых точек рефакторинга ' + open.length + '.']
   if (entries.length) {
+    if (counts.has('request') || counts.has('checkpoint')) {
+      lines.push(
+        'Для /end-session. ' + reviewState(entries).summary + '. Подробности — bun scripts/session-journal.mjs review.',
+      )
+    }
     lines.push([...counts].map(([name, n]) => name + ' ' + n).join(', '))
     for (const topic of ['focus', 'correction', 'result']) {
       const last = entries.findLast((e) => e.kind === topic)
@@ -130,26 +151,31 @@ function brief(entries) {
   return lines.join('\n')
 }
 
+/** @param {string[]} rows @param {string} command */
+function paginate(rows, command, page = '1') {
+  if (!/^[1-9]\d*$/.test(page)) { throw Error(usage) }
+  const offset = (Number(page) - 1) * pageSize
+  if (offset && offset >= rows.length) { throw Error('Такой страницы нет.') }
+  const lines = rows.slice(offset, offset + pageSize)
+  if (offset + pageSize < rows.length) {
+    lines.push('Следующая страница — ' + command + ' ' + (Number(page) + 1))
+  }
+  return lines
+}
+
 /**
  * @param {Entry[]} entries
  * @param {string} prefix
  */
 function show(entries, prefix, topic = 'all', page = '1') {
-  if (!['all', 'refactor', ...topics].includes(topic) || !/^[1-9]\d*$/.test(page)) { throw Error(usage) }
-  const rows = entries.filter((e) => topic === 'all' || e.kind === topic)
-  const offset = (Number(page) - 1) * pageSize
-  if (!rows.length) { return 'Записей нет.' }
-  if (offset >= rows.length) { throw Error('Такой страницы нет.') }
-  const lines = rows.slice(offset, offset + pageSize).map((e) => {
+  if (!['all', 'refactor', ...topics, ...reviewKinds].includes(topic)) { throw Error(usage) }
+  const lines = entries.filter((e) => topic === 'all' || e.kind === topic).map((e) => {
     const line = 'id' in e
       ? [e.id, e.path, e.issue, e.change, e.check, e.resolution ?? 'Открыто'].join(' · ')
-      : e.text
+      : (e.key ? e.key + ' · ' : '') + e.text
     return e.at + ' ' + e.kind + ' · ' + line
   })
-  if (offset + pageSize < rows.length) {
-    lines.push('Следующая страница — ' + prefix + 'show ' + topic + ' ' + (Number(page) + 1))
-  }
-  return lines.join('\n')
+  return paginate(lines, prefix + 'show ' + topic, page).join('\n') || 'Записей нет.'
 }
 
 /** @param {string[]} args */
@@ -160,7 +186,16 @@ function main(args) {
   const [command, ...fields] = args.slice(from ? 2 : 0).map((s) => s.trim())
   if (from && command !== 'show') { throw Error('Другой журнал доступен только для чтения.') }
   if (command === 'start' && !fields.length) { return brief(readJournal(startJournal(session)).entries) }
-  const { entries, partial } = readJournal(journalPath(session, false))
+  const file = journalPath(session, false)
+  const { entries, partial } = readJournal(file)
+  if (command === 'review' && fields.length <= 1) {
+    const { header, lines } = reviewReport(entries, file)
+    return [...header, ...paginate(lines, 'review', fields[0])].join('\n')
+  }
+  if (command === 'tag' && fields.length === 1) {
+    recordTag(file, fields[0])
+    return 'Метка учтена.'
+  }
   if (command === 'show' && fields.length <= 2) {
     return show(
       entries,
@@ -170,7 +205,10 @@ function main(args) {
   }
   if (!fields.every(validText)) { throw Error('Каждое поле должно содержать от 1 до 1000 символов.') }
   let event
-  if (command === 'note' && fields.length === 2 && topics.includes(fields[0])) {
+  if (reviewKinds.includes(command)) {
+    event = reviewMark(entries, command, fields)
+    if (!event) { return 'Уже записано.' }
+  } else if (command === 'note' && fields.length === 2 && topics.includes(fields[0])) {
     event = { kind: fields[0], text: fields[1] }
   } else if (command === 'refactor' && fields.length === 4) {
     const [path, issue, change, check] = fields
@@ -190,7 +228,7 @@ function main(args) {
   }
   const line = JSON.stringify({ at: new Date().toISOString(), ...event })
   appendFileSync(journalPath(session, true), (partial ? '\n' : '') + line + '\n', { mode: 0o600 })
-  return event.id || 'Записано.'
+  return 'id' in event ? event.id : 'Записано.'
 }
 
 if (import.meta.main) {
