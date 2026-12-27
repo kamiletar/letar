@@ -88,7 +88,8 @@ export function ReportCharts({
 
   useEffect(() => {
     const followAnchor = () => {
-      const id = window.location.hash.slice(1)
+      const hash = window.location.hash.slice(1)
+      const id = hash.startsWith('axis-') ? RADAR : hash
       if (id !== RADAR && id !== TRIADS) { return }
       pendingAnchor.current = document.getElementById(id)?.hidden ? id : null
       setTriads(id === TRIADS)

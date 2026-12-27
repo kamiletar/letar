@@ -67,3 +67,54 @@ test('AT-259: гостевой портрет раскрывает десять 
   await page.getByRole('link', { name: 'Back to portrait', exact: true }).click()
   await expect(rows).toHaveCount(10)
 })
+
+test('AT-265: от десяти осей к главе, чтению и вниманию после F5', async ({ page, baseURL }) => {
+  test.skip(!isLocalReportUrl(baseURL), 'Только локальный гостевой профиль')
+  await page.setViewportSize({ width: 320, height: 720 })
+  await page.emulateMedia({ reducedMotion: 'reduce', colorScheme: 'dark' })
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Только необходимые', exact: true }).click()
+  await page.evaluate(() => {
+    sessionStorage.setItem(
+      'quiz_pending:guest',
+      JSON.stringify({
+        completed: true,
+        mode: 'full',
+        bankVersion: 4,
+        seed: 20261227,
+        locale: 'ru',
+        answers: Array.from({ length: 50 }, (_, i) => ({ questionId: 'portrait-example-' + i, selectedOption: 1 })),
+        previewScores: { SZD: 82, HIS: 74, INA: 62, PAR: 0, OBC: 95 },
+        previewRelevantCounts: { SZD: 25, HIS: 26, INA: 22, PAR: 15, OBC: 1 },
+      }),
+    )
+  })
+  await page.goto('/test#quiz-results')
+  const chart = page.getByRole('group', { name: 'Радар характера' })
+  await expect(chart.getByRole('button')).toHaveCount(10)
+  await expect(chart.getByRole('button', { name: /Страж.*0%/ })).toBeVisible()
+  await expect(chart.getByRole('button', { name: /Лань.*Нет данных/ })).toBeVisible()
+  await expect(page.locator('#character-preview')).toContainText('Отшельник и Солнце')
+  await page.evaluate(() => {
+    document.documentElement.style.fontSize = '200%'
+  })
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
+  await page.evaluate(() => {
+    document.documentElement.style.removeProperty('font-size')
+  })
+  await chart.getByRole('button', { name: /Солнце/ }).click()
+  await expect(page.locator('#character-preview')).toContainText('Выразительность')
+  await chart.getByRole('button', { name: /Отшельник/ }).press('Enter')
+  await page.getByRole('button', { name: 'Разобрать черту', exact: true }).click()
+  await expect(page.locator('#trait-SZD')).toBeVisible()
+  await page.reload({ waitUntil: 'domcontentloaded' })
+  await expect(page.getByRole('heading', { name: 'Что можно оставить как есть' })).toBeVisible()
+  await expect(page.getByRole('link', { name: /Гантрип/ })).toHaveAttribute('rel', /noreferrer/)
+  await page.getByRole('link', { name: 'Кроме характера', exact: true }).click()
+  await page.locator('#beyond-character summary').filter({ hasText: /внимание/ }).click()
+  await page.locator('#beyond-character a[href="#axis-INA"]').click()
+  await expect(page.locator('#result-scale')).toHaveValue('INA')
+  await page.goBack()
+  await expect(chart).toBeVisible()
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
+})
