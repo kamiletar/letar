@@ -12,7 +12,7 @@ releaseInfo:
     - Исправлено возобновление после паузы — очередь больше не зависает
     - Диалог обновления: отображаются release notes и кнопка установки
 # Версия совпадает с точной версией Electron в package.json.
-electronVersion: 44.12.2
+electronVersion: 45.8.2
 
 # Публикация на GitHub Releases
 # kamiletar/letar — публичный монорепо letar, релизы тегаются префиксом animatrona-v*
@@ -302,11 +302,11 @@ extraResources:
     filter:
       - '**/*'
   # SubtitlesOctopus — библиотека для рендеринга ASS субтитров (web export)
-  - from: node_modules/libass-wasm/dist/js/subtitles-octopus.js
+  - from: ../../node_modules/libass-wasm/dist/js/subtitles-octopus.js
     to: subtitles-octopus/subtitles-octopus.js
-  - from: node_modules/libass-wasm/dist/js/subtitles-octopus-worker.js
+  - from: ../../node_modules/libass-wasm/dist/js/subtitles-octopus-worker.js
     to: subtitles-octopus/subtitles-octopus-worker.js
-  - from: node_modules/libass-wasm/dist/js/subtitles-octopus-worker.wasm
+  - from: ../../node_modules/libass-wasm/dist/js/subtitles-octopus-worker.wasm
     to: subtitles-octopus/subtitles-octopus-worker.wasm
   # Apps директория из standalone (server.js и окружение — в extraResources на реальном ФС)
   - from: renderer/.next/standalone/apps

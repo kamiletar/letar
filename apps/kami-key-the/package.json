@@ -1,6 +1,6 @@
 {
   "name": "kami-key-the",
-  "version": "1.9.55",
+  "version": "1.9.56",
   "private": true,
   "description": "Системная утилита для ввода типографских символов через AltGr",
   "main": "app/background.js",
@@ -17,6 +17,6 @@
   },
   "devDependencies": {
     "@letar/electron-webpack": "workspace:*",
-    "electron": "44.12.2"
+    "electron": "45.8.2"
   }
 }

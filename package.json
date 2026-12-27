@@ -1,6 +1,6 @@
 {
   "name": "@letar/source",
-  "version": "0.0.41",
+  "version": "0.0.42",
   "license": "MIT",
   "scripts": {},
   "private": true,
@@ -201,7 +201,7 @@
     "dockerode": "^5.0.1",
     "domhandler": "^6.0.1",
     "dompurify": "^3.5.2",
-    "electron": "^44.12.2",
+    "electron": "^45.8.2",
     "electron-updater": "^6.8.12",
     "fastify": "^5.12.10",
     "fetch-blob": "^4.0.0",

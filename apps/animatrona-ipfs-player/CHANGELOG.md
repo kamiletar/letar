@@ -2,6 +2,10 @@
 
 Формат основан на [Keep a Changelog](https://keepachangelog.com/ru/1.0.0/).
 
+## 0.6.6 — 2026-12-27
+
+- Обновлён Electron до `45.8.2` (LT-526).
+
 ## 0.6.4 — 2026-12-27
 
 - Сборка использует Electron Builder `26.18.1` (LT-515).

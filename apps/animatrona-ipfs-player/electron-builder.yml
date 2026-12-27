@@ -1,7 +1,7 @@
 appId: com.letar.animatrona-ipfs-player
 productName: Animatrona IPFS Player
 copyright: Copyright © 2026
-electronVersion: 44.12.2
+electronVersion: 45.8.2
 
 directories:
   output: dist
