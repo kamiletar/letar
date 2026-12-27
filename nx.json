@@ -74,9 +74,12 @@
     },
     {
       "plugin": "@nx/playwright/plugin",
-      "exclude": ["apps/domain-auction/playwright.config.ts"],
+      "exclude": [
+        "apps/domain-auction/playwright.config.ts"
+      ],
       "options": {
-        "targetName": "e2e"
+        "targetName": "e2e",
+        "installBrowsers": false
       }
     },
     {
