@@ -94,6 +94,11 @@ jobs:
           # другой bun пишет lock в другом формате, и check-lock-subset падает на «другой версией bun».
           bun-version: 1.5.0
 
+      - name: Squawk для изменённых PostgreSQL-миграций
+        continue-on-error: true
+        timeout-minutes: 3
+        run: bun scripts/check-migration-sql.mjs --base "$NX_BASE" --head "$NX_HEAD"
+
       - name: Setup Node.js
         uses: actions/setup-node@v5
         with:
