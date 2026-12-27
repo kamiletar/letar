@@ -12,3 +12,4 @@
 - Статус и очередь монорепо — repo. Общая инфраструктура и Agent Mail — letar. Граф и задачи Nx — nx-monorepo. Шаблон create-letar — letar-starter. Восстановление документации — docs-fix.
 - Maddy, SPF, DKIM — email-maddy. Ошибки GlitchTip — infra-glitchtip-errors. Регистрация PostgreSQL в letar-db — mcp-postgres-setup. EXDN и его очередь — domain-auction. Редактор уведомлений РКН — rkn-fill. Расшифровка созвона и GigaAM — transcribe-call.
 - Передать задание — delegate-task. Исполнить готовое — middle-dev. Только явная просьба завершить сессию — end-session.
+- Сопровождение встречи в Телемосте, вопросы клиенту и задачи в ходе записи — live-call.
