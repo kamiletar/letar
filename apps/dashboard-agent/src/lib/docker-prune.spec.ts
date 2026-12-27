@@ -1,6 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-const pruneImages = vi.fn(async () => ({ ImagesDeleted: [], SpaceReclaimed: 0 }))
+const pruneImages = vi.fn(async (): Promise<{
+  ImagesDeleted: Array<{ Deleted?: string; Untagged?: string }>
+  SpaceReclaimed: number
+}> => ({ ImagesDeleted: [], SpaceReclaimed: 0 }))
 
 /**
  * Билдер-кэш чистится не через `docker.pruneBuilder()` (dockerode не умеет фильтры), а
@@ -66,12 +69,14 @@ describe('runDockerPrune', () => {
   it('чистит build cache фильтром until, а не целиком', async () => {
     await runDockerPrune()
 
-    const [opts] = dial.mock.calls[0] as [{ path: string; method: string }]
-    expect(opts.method).toBe('POST')
-    expect(opts.path).toContain('/build/prune?')
-
-    const filters = new URLSearchParams(opts.path.split('?')[1]).get('filters')
-    expect(JSON.parse(filters ?? '{}')).toEqual({ until: ['168h'] })
+    expect(dial).toHaveBeenCalledWith(
+      expect.objectContaining({
+        method: 'POST',
+        path: '/build/prune?',
+        options: { _query: { filters: { until: ['168h'] } }, _body: {} },
+      }),
+      expect.any(Function),
+    )
   })
 
   it('пустой ответ modem не роняет прогон', async () => {

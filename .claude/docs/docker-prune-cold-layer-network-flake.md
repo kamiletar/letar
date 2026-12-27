@@ -70,10 +70,20 @@ ENV TZ=Europe/Moscow
 напрямую:
 
 ```ts
-docker.modem.dial({ path: `/build/prune?filters=${...{ until: ['168h'] }}`, method: 'POST', ... })
+docker.modem.dial({
+  path: '/build/prune?',
+  method: 'POST',
+  options: { _query: { filters: { until: ['168h'] } }, _body: {} },
+  statusCodes: { 200: true },
+}, callback)
 ```
 
 Порог настраивается через `DOCKER_PRUNE_BUILDER_KEEP_HOURS` (по умолчанию 168 часов).
+
+В DG-010 исправили ещё один сбой: если заранее вклеить query в `path` и оставить `options`
+пустым, docker-modem отрежет последний символ. Docker отвечал HTTP 400, а история cron
+показывала успех по HTTP 200 внешнего ответа. Передача query в `options` сохраняет фильтр.
+Планировщик Dashboard Agent теперь записывает ошибку из `success: false` и отправляет уведомление.
 
 ⚠️ Компромисс: прунинг завели не от скуки — 2026-08-14 диск s2 доходил до 91 %. Держать
 неделю build cache при 76 GB на s3 может оказаться слишком щедро. Если диск снова начнёт
