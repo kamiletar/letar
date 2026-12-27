@@ -3,16 +3,16 @@
 import { useLocale, useTranslations } from 'next-intl'
 import { type ReactNode, useState } from 'react'
 import { LuArrowLeft, LuArrowRight, LuChevronRight } from 'react-icons/lu'
-import { getCharacterReading } from '../_data/character-readings'
 import { formatArchetypeName, getPersonalityType, type PersonalityTypeCode } from '../_data/personality-types'
 import { QUESTION_BANK_VERSION } from '../_data/question-bank-version'
 import { buildGuideProfile } from '../_lib/guide-profile'
 import { experiments } from '../_lib/profile-experiments'
 import { buildProfileInsights, type ProfileInsight, tentativeInsightNote } from '../_lib/profile-insights'
 import { CHARACTER_CODES, formatProfilePercent } from '../_lib/profile-sections'
-import { getScaleLevel, SCORING_VERSION } from '../_lib/scoring-core'
-import { getTraitReading, traitName } from '../_lib/synthesis-traits'
+import { SCORING_VERSION } from '../_lib/scoring-core'
+import { traitName } from '../_lib/synthesis-traits'
 import { makeGuideInput } from '../guide/guide-input'
+import { BeyondCharacter, CharacterPortrait } from './character-portrait'
 import { insightConversation } from './insight-conversation'
 import { contributions, insightCopy } from './profile-insights'
 import { ResultIntro } from './result-intro'
@@ -145,7 +145,6 @@ export function SynthesisProfile({ children, work, together, changes, cover, gue
   const insights = buildProfileInsights(basis)
   const first = insights[0]
   const leader = leaders[0]
-  const reading = leader && getCharacterReading(leader.code, locale)
   const labels = ru ? ['Портрет', 'Ситуации', 'Графики', 'Близким'] : ['Portrait', 'Situations', 'Charts', 'For others']
   const code = charts.scores && CHARACTER_CODES.find((key) => portraitId === 'trait-' + key)
   const scene = insights.find((item) => id === 'scene-' + item.id)
@@ -162,10 +161,7 @@ export function SynthesisProfile({ children, work, together, changes, cover, gue
   )
   const toPortrait = back('profile-summary', ru ? 'К портрету' : 'Back to portrait')
   const toSituations = back('situations', ru ? 'Все ситуации' : 'All situations')
-  const headline = first ? insightCopy[lang][first.id].story : leader && getScaleLevel(leader.score) === 'minimal'
-    ? getTraitReading(leader.code, leader.score, lang)?.parts?.[0]
-    : reading?.portrait
-  const target = first ? 'scene-' + first.id : leader ? 'trait-' + leader.code : 'quiz-result-radar'
+  const headline = first && insightCopy[lang][first.id].story
   return (
     <div className="synthesis" ref={root} onClick={click}>
       <div hidden={!portrait} data-reading-panel="" data-horizon="auto">
@@ -179,7 +175,10 @@ export function SynthesisProfile({ children, work, together, changes, cover, gue
           </div>
         )}
         <div className="hz-wrap synthesis-overview">
+          {charts.scores && <CharacterPortrait {...props} onTrait={openTrait} />}
+          {charts.scores && <SynthesisTraits {...props} onTrait={openTrait} />}
           <div>
+            {charts.scores && <BeyondCharacter {...props} />}
             {headline && <p className="synthesis-lead">{headline}</p>}
             {first?.tentative && (
               <p className="hz-note">
@@ -188,16 +187,17 @@ export function SynthesisProfile({ children, work, together, changes, cover, gue
                   : 'Tentative combination. Some scales have few answers.'}
               </p>
             )}
-            {!first && leader && leader.interval.n < 15 && <p className="hz-note">{t('portionSummary.few')}</p>}
             <div className="hz-row">
-              {leader || first
+              {first
                 ? (
-                  <a href={'#' + target} className="hz-link">
+                  <a href={'#scene-' + first.id} className="hz-link">
                     {ru ? 'Как это проявляется' : 'How this shows up'} <LuArrowRight aria-hidden />
                   </a>
                 )
                 : null}
-              <a href="#quiz-result-radar" className="hz-link">{ru ? 'К графикам' : 'View charts'}</a>
+              {!charts.scores && (
+                <a href="#quiz-result-radar" className="hz-link">{ru ? 'К графикам' : 'View charts'}</a>
+              )}
             </div>
             <ResultIntro
               key={guest ? 'guest' : 'owner:' + props.userId}
@@ -206,7 +206,6 @@ export function SynthesisProfile({ children, work, together, changes, cover, gue
               guest={guest}
             />
           </div>
-          {charts.scores && <SynthesisTraits {...props} onTrait={openTrait} />}
           <div className="synthesis-links">
             {changes && (
               <Row to="profile-changes" hint={ru ? 'После последнего прохождения' : 'Since your last round'}>

@@ -5,6 +5,7 @@ import { useId, useLayoutEffect, useRef, useState } from 'react'
 import { LuArrowDown, LuArrowUp, LuChevronRight, LuRadar } from 'react-icons/lu'
 import { getCharacterReading } from '../_data/character-readings'
 import { getScaleName, type PersonalityTypeCode } from '../_data/personality-types'
+import { getTraitChapter } from '../_data/trait-chapters'
 import {
   canInterpretProfileScale,
   canPreviewScale,
@@ -14,8 +15,10 @@ import {
   getProfileScale,
   isPreliminaryScale,
 } from '../_lib/profile-sections'
+import { getScaleLevel } from '../_lib/scoring-core'
 import { getTraitReading, traitName } from '../_lib/synthesis-traits'
 import { TraitExploration } from './character-journey'
+import { CopyChoice } from './copy-choice'
 import { PracticeBookmarkButton } from './practice-bookmark'
 import type { TraitReviewProps } from './trait-review'
 import './synthesis-traits.css'
@@ -126,7 +129,11 @@ export function SynthesisTraitChapter(props: ChapterProps) {
   const ru = locale === 'ru'
   const t = useTranslations('profileSections')
   const summary = useTranslations('quiz.portionSummary')
-  const { score, answered, label, radarLabel, preview, confidence } = describeScale(props, code, ru)
+  const { score, answered, label, radarLabel, preview, confidence, ready } = describeScale(props, code, ru)
+  const [showExample, setShowExample] = useState(false)
+  const level = score === null ? null : getScaleLevel(score)
+  const voluntary = !ready || level === 'minimal' || level === 'moderate'
+  const chapter = preview && (!voluntary || showExample) ? getTraitChapter(code, ru ? 'ru' : 'en') : undefined
   const provisional = isPreliminaryScale({ answered, confidence })
   const note = answered === null
     ? t('answerCountsUnavailable')
@@ -152,7 +159,60 @@ export function SynthesisTraitChapter(props: ChapterProps) {
       <button type="button" className="hz-chip" onClick={() => onRadar(code)}>
         <LuRadar aria-hidden /> {ru ? 'Показать на радаре' : 'Show on radar'}
       </button>
+      {preview && voluntary && (
+        <button
+          className="hz-link"
+          type="button"
+          aria-expanded={showExample}
+          onClick={() => setShowExample(!showExample)}
+        >
+          {ru ? 'Пример и книги об этой черте' : 'Example and books about this trait'}
+        </button>
+      )}
+      {chapter && (
+        <div className="chapter-example">
+          {voluntary && (
+            <p className="hz-note">
+              {ru
+                ? 'Это общий пример. По вашим ответам пока нельзя судить, насколько он вам подходит.'
+                : 'This is a general example. Your answers alone cannot tell us whether it fits you.'}
+            </p>
+          )}
+          <p className="hz-kicker">{ru ? 'Пример из жизни' : 'An everyday example'}</p>
+          <p className="hz-copy">{chapter.story}</p>
+          <h3 className="hz-title">{ru ? 'Что можно оставить как есть' : 'What you can keep'}</h3>
+          <p className="hz-copy">{chapter.keep}</p>
+          <h3 className="hz-title">{ru ? 'Как ещё это можно понять' : 'Another way to look at it'}</h3>
+          <p className="hz-copy">{chapter.alternative}</p>
+          <aside data-horizon="chapter">
+            <p className="hz-kicker">{ru ? 'Можно сказать так' : 'One way to say it'}</p>
+            <blockquote className="hz-quote">{chapter.phrase}</blockquote>
+            <CopyChoice value={chapter.phrase} />
+          </aside>
+        </div>
+      )}
       {preview && score !== null && <TraitReading key={code} {...props} score={score} />}
+      {chapter && (
+        <section className="chapter-reading">
+          <h3 className="hz-title">{ru ? 'Что почитать' : 'Further reading'}</h3>
+          <ul>
+            {chapter.reading.map(({ title, url, reason }) => (
+              <li key={url}>
+                <a href={url} target="_blank" rel="noopener noreferrer">
+                  {title} <span aria-hidden>↗</span>
+                </a>
+                <p className="hz-copy">{reason}</p>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+      <div className="hz-row">
+        <a className="hz-link" href="#beyond-character">
+          {ru ? 'Кроме характера' : 'Beyond character'} <LuChevronRight aria-hidden />
+        </a>
+        <a className="hz-link" href="#profile-summary" data-resume="">{ru ? 'Все черты' : 'All traits'}</a>
+      </div>
     </section>
   )
 }
