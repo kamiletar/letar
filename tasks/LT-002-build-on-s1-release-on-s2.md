@@ -34,7 +34,7 @@ updated: 2026-12-13
 
 - [LT-114](done/2026-12/LT-114-verify-s1-s2-release.md) — проверка снята после вывода s1.
 - [LT-115](done/2026-12/LT-115-verify-release-routing.md) — выбор сервера сборки по ревизии релиза.
-- [LT-116](LT-116-bundle-release-engine-s2.md) — автономный deploy-engine для s2.
+- [LT-116](done/2026-12/LT-116-bundle-release-engine-s2.md) — автономный deploy-engine для s2.
 - [LT-117](LT-117-verify-s2-build-cleanup.md) — ретеншн и остатки сборки на s2 после LT-116.
 
 ## Журнал
