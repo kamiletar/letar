@@ -5,6 +5,16 @@
 
 > Последнее обновление: 2026-03-02
 
+## Новый s3 с 27 декабря 2026 года
+
+- **S3 → s2 → Windows.** `letar-s3-backup.timer` ежедневно в 04:13 МСК сохраняет дамп PostgreSQL и том загрузок GlitchTip, конфигурацию сервисов s3 и ключи Traefik/ACME. Скрипт и units лежат в [infra/s3-backup](/infra/s3-backup). Дамп проверяется `pg_restore --list`. Архив шифруется `age` и хранится до 14 суток в `/var/backups/letar/s3`. Приватный ключ расшифровки хранится у владельца.
+- **Приём на s2.** Отдельный SSH-ключ с s3 запускает `rrsync -wo -no-del` только для `/home/deploy/letar/backups/s3`. Приём прекращается при остатке менее 8 ГиБ. `letar-s3-backup-retention.timer` ежедневно удаляет просроченные архивы этого формата. Resilio переносит их в `C:\BackupSync\letar\s2\backups\s3`.
+- **S2 → s3.** Resilio на s3 получает копию по RO-ключу в `/srv/letar-backup-replica/s2`. Пир задан на порту `55555` s2. Обнаружение пиров и ретрансляция Resilio включены для доставки от доступных участников. Лицензия и ключ находятся вне Git. Каталог отличается от рабочего checkout `/home/deploy/letar`.
+- **ACME на s2.** Исходные архивы доступны только root. [s2-acme-offsite.sh](/infra/s3-backup/s2-acme-offsite.sh) ежедневно в 04:30 UTC шифрует их для доставки Resilio в `backups/acme-dns-encrypted`.
+- **Медиа s3 → Windows.** Задача `Letar S3 Media Backup` запускает [windows-media-backup.ps1](/infra/s3-backup/windows-media-backup.ps1) ежечасно в сеансе владельца. WinSCP читает `/data` через SFTP-пользователя `letar-media-ro` в отдельном chroot с монтированием `ro`. Копия лежит в `C:\BackupSync\letar\s3-media`. Исчезнувшие на сервере файлы сохраняются в копии. При нехватке места задача сообщает об ошибке. Перед передачей она проверяет, что после копирования останется 20 ГиБ свободного пространства. Скрипт, ключ SFTP и `media-backup-status.txt` находятся в закрытом каталоге `%USERPROFILE%\.letar-s3-media`.
+
+Для проверки восстановления возьми архив с Windows, расшифруй его ключом `age` в защищённый временный каталог и извлеки `glitchtip.dump`. Восстанови дамп через `pg_restore --exit-on-error --no-owner --no-acl` в отдельную базу той же версии PostgreSQL. Сверь проекты и ключи. Файлы тома загрузок лежат в `_data/` архива. Файлы Traefik и окружения после расшифровки содержат секреты.
+
 ## Обзор
 
 Бэкапы управляются через **dashboard-agent** (Fastify сервер на порту 3100).
