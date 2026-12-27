@@ -1,3 +1,4 @@
+import type { Metadata } from 'next'
 import Link from 'next/link'
 
 import { codexLessonsPath } from './_codex-lessons'
@@ -6,6 +7,8 @@ import { CodexPrompt } from './_components/codex-prompt'
 import { GamePreview } from './_components/game-preview'
 import { GuideGroups } from './_components/guide-groups'
 import { quickstartPath } from './_content'
+
+export const metadata: Metadata = { alternates: { canonical: '/' } }
 
 export default function HomePage() {
   return (

@@ -2,7 +2,7 @@ import type { Metadata } from 'next'
 
 import { GuideGroups } from '../_components/guide-groups'
 
-export const metadata: Metadata = { title: 'Документация' }
+export const metadata: Metadata = { title: 'Документация', alternates: { canonical: '/docs' } }
 
 export default function DocsPage() {
   return (

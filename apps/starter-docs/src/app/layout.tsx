@@ -1,9 +1,12 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
 
+import { siteOrigin } from './_content'
+
 import './site.css'
 
 export const metadata: Metadata = {
+  metadataBase: new URL(siteOrigin),
   title: { default: 'Letar Starter', template: '%s | Letar Starter' },
   description: 'Letar Starter помогает создавать проекты и параллельно работать над ними с ИИ-агентами.',
 }

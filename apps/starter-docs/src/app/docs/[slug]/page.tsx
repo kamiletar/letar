@@ -362,7 +362,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   const { slug } = await params
   const doc = docs.find((item) => item.slug === slug)
   if (!doc) { notFound() }
-  return { title: doc.label, description: doc.description }
+  return { title: doc.label, description: doc.description, alternates: { canonical: `/docs/${doc.slug}` } }
 }
 
 export default async function ArticlePage({ params }: PageProps) {
