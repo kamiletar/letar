@@ -127,11 +127,20 @@ test.describe.serial('email-верификация: resend + verify (Этап 2)
     ).toBeVisible({ timeout: 10000 })
   })
 
-  test('верификация по токену → автологин', async ({ page }) => {
+  test('верификация по токену → автологин', async ({ page, request, baseURL }) => {
     const secret = readBetterAuthSecret()
     test.skip(!secret, 'BETTER_AUTH_SECRET недоступен — пропускаем шаг верификации по токену')
 
-    const token = await mintVerificationToken(email, secret as string)
+    if (!baseURL) { throw new Error('Для регистрации тестового пользователя нужен baseURL') }
+    // Этот сценарий должен работать, даже если WebKit пропустил регистрацию через страницу.
+    const verificationEmail = `e2e-token-${Date.now()}@example.com`
+    const signup = await request.post('/api/auth/sign-up/email', {
+      headers: { origin: new URL(baseURL).origin },
+      data: { name: 'E2E Проверка почты', email: verificationEmail, password, callbackURL: '/' },
+    })
+    expect(signup.ok(), 'API должно зарегистрировать отдельного пользователя для проверки письма').toBe(true)
+
+    const token = await mintVerificationToken(verificationEmail, secret as string)
     await page.goto(`/api/auth/verify-email?token=${token}&callbackURL=${encodeURIComponent('/')}`)
 
     // autoSignInAfterVerification: true → создаётся сессия и редирект на callbackURL.
