@@ -63,7 +63,7 @@ export function panorama(ctx: Context, start: number, format: AlbumFormat) {
 }
 
 // Переносим и длинные непрерывные строки. Ничего не обрезаем при экспорте.
-function linesFor(ctx: Context, text: string, maxWidth: number) {
+export function linesFor(ctx: Context, text: string, maxWidth: number) {
   const lines: string[] = []
   let line = ''
   for (const word of text.split(' ')) {

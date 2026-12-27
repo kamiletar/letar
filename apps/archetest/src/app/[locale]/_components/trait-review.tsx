@@ -188,6 +188,13 @@ export function TraitReview(
   )
   const guide = !demo && instruction && (
     <div id="my-instruction" tabIndex={-1} data-print-hide="">
+      {layout && (
+        <div data-horizon="auto">
+          <a className="hz-link" href="#guide-card">
+            {ru ? 'Открыть короткую карточку для близких' : 'Open my short card for others'}
+          </a>
+        </div>
+      )}
       <GuideReader
         owner={userId ?? null}
         lang={ru ? 'ru' : 'en'}

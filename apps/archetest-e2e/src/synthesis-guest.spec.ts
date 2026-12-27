@@ -131,3 +131,70 @@ test('AT-265: от десяти осей к главе, чтению и вним
   await expect(chart).toBeVisible()
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
 })
+
+test('AT-267: личные отметки, карточка и последовательный переход по вкладкам', async ({ page, baseURL }) => {
+  test.skip(!isLocalReportUrl(baseURL), 'Только синтетический результат')
+  await page.setViewportSize({ width: 360, height: 780 })
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Только необходимые', exact: true }).click()
+  await page.evaluate(() =>
+    sessionStorage.setItem(
+      'quiz_pending:guest',
+      JSON.stringify({
+        completed: true,
+        mode: 'full',
+        bankVersion: 4,
+        seed: 20261228,
+        locale: 'ru',
+        answers: Array.from({ length: 50 }, (_, i) => ({ questionId: 'book-example-' + i, selectedOption: 1 })),
+        previewScores: { SZD: 82, AVD: 74 },
+        previewRelevantCounts: { SZD: 26, AVD: 25 },
+      }),
+    )
+  )
+  await page.goto('/test#quiz-results')
+  const link = (name: string) => page.getByRole('link', { name, exact: true })
+  await page.getByRole('button', { name: 'Разобрать черту', exact: true }).click()
+  const role = page.locator('[data-portrait-role]')
+  await role.locator('summary').filter({ hasText: 'Каково быть' }).press('Enter')
+  const scenes = role.locator('[data-vignette]')
+  for (const [i, name] of ['Узнаю себя', 'Отчасти', 'Совсем не про меня'].entries()) {
+    await scenes.nth(i).getByRole('button', { name, exact: true }).click()
+  }
+  await scenes.first().getByRole('button', { name: 'В карточку', exact: true }).click()
+  await page.getByRole('link', { name: 'Посмотреть мои отметки · 3' }).click()
+  await expect(page.locator('#portrait-notes')).toBeFocused()
+  const notes = page.locator('[data-portrait-notes]')
+  await expect(notes).toContainText('Узнаю себя')
+  await expect(notes).toContainText('Отчасти')
+  await expect(page.locator('#character-preview')).toContainText('82%')
+  await link('Перейти на вкладку «Ситуации»').press('Enter')
+  await expect(page.locator('#situations')).toBeFocused()
+  await link('Перейти на вкладку «Графики»').click()
+  await expect(page.locator('#charts')).toBeVisible()
+  await link('Перейти на вкладку «Близким»').click()
+  const card = page.locator('#guide-card')
+  await expect(card).toBeVisible()
+  await card.locator('textarea').first().fill('Давай погуляем в тишине.')
+  const preview = card.locator('[data-card-preview]')
+  await expect(preview).toContainText('Давай погуляем в тишине.')
+  await expect(preview).not.toContainText(/82%|SZD|Отшельник|AVD|шизоид/i)
+  const download = page.waitForEvent('download')
+  await card.getByRole('button', { name: 'Скачать PNG' }).click()
+  expect((await download).suggestedFilename()).toMatch(/\.png$/)
+  await page.goBack()
+  await expect(page.locator('#charts')).toBeVisible()
+  await page.goForward()
+  await expect(preview).toContainText('Давай погуляем в тишине.')
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+  await page.reload({ waitUntil: 'domcontentloaded' })
+  await expect(card).toBeVisible()
+  await expect(card.locator('textarea')).toHaveCount(0)
+  await page.locator('.synthesis-nav').getByText('Близким', { exact: true }).click()
+  await expect(page.locator('#my-instruction')).toBeFocused()
+  const shortcut = page.locator('#my-instruction a[href="#guide-card"]')
+  await expect(shortcut).toBeVisible({ timeout: 2500 })
+  await shortcut.click()
+  await expect(card).toBeFocused()
+})

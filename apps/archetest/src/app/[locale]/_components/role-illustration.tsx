@@ -1,0 +1,80 @@
+import { horizonInk as ink } from '@/theme/horizon/graphics'
+import { useId } from 'react'
+import type { PersonalityTypeCode } from '../_data/personality-types'
+
+// Знак роли и её пейзаж в одной системе координат. Текстовое имя всегда рядом.
+const art: Partial<Record<PersonalityTypeCode, [sign: string, scene: string]>> = {
+  PAR: [
+    'M0 -23 19 -15V-2Q19 13 0 24Q-19 13 -19 -2V-15Z M-11 0L-3 8 11 -8',
+    'M35 128V66H29V51H39V58H48V51H58V58H67V51H77V66H71V114M49 87V75H57V87M38 69H69M83 121V92H109V107',
+  ],
+  SZD: [
+    'M13 -19A23 23 0 1 0 20 12A21 21 0 0 1 13 -19ZM12 -11V3M5 -4H19',
+    'M27 121V92L55 71 83 92V111M19 98L55 70 90 97M69 79V65H75V84M39 102H48V94H39ZM58 113V96H69V112M94 110V54M83 96L94 77 105 96M85 81L94 64 103 81',
+  ],
+  SZT: [
+    'M-26 0Q0 -30 26 0Q0 30 -26 0ZM0 -9A9 9 0 1 1 -.1 -9ZM0 -17V-24M-18 -13L-23 -19M18 -13L23 -19',
+    'M12 113L39 57 74 74 98 31 135 67 74 74 12 113M35 57H43M39 53V61M94 31H102M98 27V35M70 74H78M74 70V78',
+  ],
+  ANT: [
+    'M5 -25L-19 4H-3L-8 25 20 -6H3Z',
+    'M18 103L62 39 69 66 115 48 64 108M62 39L55 90 115 48M69 66L55 90 18 103M55 90Q83 97 85 119',
+  ],
+  BOR: [
+    'M-2 -25C3 -10 -20 -8 -17 9A18 18 0 0 0 18 5Q19 -5 11 -12L9 -2Q8 -16 -2 -25ZM0 1Q-12 18 0 21Q12 18 0 1Z',
+    'M6 117Q47 103 55 74Q62 45 96 63Q65 64 77 89Q83 103 115 102M24 120Q53 106 60 83M96 75Q90 82 100 88M34 62Q15 74 22 91',
+  ],
+  HIS: [
+    'M0 -13A13 13 0 1 0 .1 -13ZM0 -25V-18M0 18V25M-25 0H-18M18 0H25M-18 -18L-13 -13M13 13L18 18M-18 18L-13 13M13 -13L18 -18',
+    'M13 115A46 46 0 0 1 105 115M7 112A52 52 0 0 1 111 112M59 51V30M30 63L18 44M88 63L100 44M110 81L128 70',
+  ],
+  NAR: [
+    'M-14 0H14L9 7H-9ZM-5 7L-2 24H2L5 7M-6 -4Q-16 -14 -3 -24Q-5 -17 5 -14L9 -19Q17 -9 6 -4',
+    'M35 128L48 72H68L80 114M43 72H73L69 65H47ZM51 65V54H65V65M46 54L58 45 70 54ZM51 59L3 48M65 59L129 41M55 84V90M62 101V107',
+  ],
+  AVD: [
+    'M-11 -7L-21 -21Q-7 -22 -4 -10H4Q7 -22 21 -21L11 -7 14 3 5 20H-5L-14 3ZM-8 1L-5 4M8 1L5 4M-3 13H3L0 16Z',
+    'M19 120Q20 58 66 42Q108 57 110 111M34 124Q33 80 66 62Q98 81 96 116M49 118Q50 100 66 87Q82 99 82 115M66 42V23M57 31H75',
+  ],
+  DEP: [
+    'M0 -24L6 -7 22 -2 7 5 0 23 -7 5 -22 -2 -6 -7ZM0 -7V5M-6 -1H6',
+    'M8 111Q54 63 114 98M8 118Q54 70 114 105M32 101V124M87 97V118M60 90V48M45 48H75L60 35ZM49 48L52 65H68L71 48M53 64L60 52 67 64',
+  ],
+  OBC: [
+    'M0 -20A20 20 0 1 0 .1 -20ZM0 -14V0L10 6M-5 -25H5M-15 0H-13M13 0H15M0 13V15',
+    'M19 115V78L52 45 85 78V112M13 80L52 41 91 80M52 41V25M52 71A16 16 0 1 0 52.1 71M52 76V87L61 92M41 117V108H62V113',
+  ],
+}
+export function RoleIllustration({ code }: { code: PersonalityTypeCode }) {
+  const id = useId()
+  const paths = art[code]
+  if (!paths) { return null }
+  return (
+    <svg aria-hidden="true" viewBox="0 0 320 152" className="role-landscape">
+      <defs>
+        <linearGradient id={id} x1="0" x2="0" y1="0" y2="1">
+          <stop stopColor={ink.sky} />
+          <stop offset=".54" stopColor={ink.muted} />
+          <stop offset="1" stopColor={ink.star} />
+        </linearGradient>
+      </defs>
+      <path fill={'url(#' + id + ')'} d="M0 0H320V152H0Z" />
+      <path d="M0 70Q147 -5 320 50" stroke={ink.star} strokeWidth=".6" opacity=".6" fill="none" />
+      <path fill={ink.ink} opacity=".48" d="M0 126 38 109 73 117 123 86 158 103 213 75 282 110 320 93V152H0Z" />
+      <path fill={ink.sky} opacity=".72" d="M0 116L64 123 97 106 133 123 214 111 269 95 320 110V152H0Z" />
+      <path d={paths[1]} stroke={ink.star} strokeWidth="1.7" strokeLinejoin="round" fill="none" />
+      <path d="M0 126Q62 100 140 130T320 110V152H0Z" fill={ink.sky} />
+      <g fill={ink.paper}>
+        {[[22, 24], [132, 40], [99, 20], [289, 28], [156, 66], [164, 12], [271, 80], [109, 49], [311, 63]].map((
+          [cx, cy],
+          i,
+        ) => <circle key={cx} cx={cx} cy={cy} r={i % 3 === 1 ? 1.6 : .8} />)}
+      </g>
+      <g transform="translate(222 62)" stroke={ink.star}>
+        <circle r="43" opacity=".45" fill="none" strokeDasharray="1 4" />
+        <circle r="37" fill={ink.sky} fillOpacity=".82" />
+        <path data-emblem="" d={paths[0]} fill="none" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+      </g>
+    </svg>
+  )
+}
