@@ -14,7 +14,7 @@
 import { rawOrm } from '@/lib/db'
 import type {
   AuthenticationResponseJSON,
-  AuthenticatorTransportFuture,
+  AuthenticatorTransport,
   PublicKeyCredentialDescriptorJSON,
   RegistrationResponseJSON,
 } from '@simplewebauthn/server'
@@ -157,7 +157,7 @@ export async function generatePasskeyAuthenticationOptions(
   const allowCredentials: PublicKeyCredentialDescriptorJSON[] = existingPasskeys.map((pk) => ({
     id: pk.id,
     type: 'public-key' as const,
-    transports: pk.transports ? (JSON.parse(pk.transports) as AuthenticatorTransportFuture[]) : undefined,
+    transports: pk.transports ? (JSON.parse(pk.transports) as AuthenticatorTransport[]) : undefined,
   }))
 
   const options = await generateAuthenticationOptions({
@@ -198,7 +198,7 @@ export async function verifyPasskeyAuthentication(
       id: passkey.id,
       publicKey: new Uint8Array(passkey.publicKey),
       counter: Number(passkey.counter),
-      transports: passkey.transports ? (JSON.parse(passkey.transports) as AuthenticatorTransportFuture[]) : undefined,
+      transports: passkey.transports ? (JSON.parse(passkey.transports) as AuthenticatorTransport[]) : undefined,
     },
   })
 

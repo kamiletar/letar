@@ -1,6 +1,6 @@
 {
   "name": "@letar/number-words",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Числа прописью на множестве языков, включая RTL",
   "type": "module",
   "main": "./src/index.ts",
@@ -14,7 +14,7 @@
     "./package.json": "./package.json"
   },
   "dependencies": {
-    "to-words": "^5.3.0"
+    "to-words": "^6.0.0"
   },
   "license": "MIT",
   "repository": {

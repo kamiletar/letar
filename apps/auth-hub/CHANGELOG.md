@@ -2,6 +2,10 @@
 
 Формат основан на [Keep a Changelog](https://keepachangelog.com/ru/1.0.0/).
 
+## 0.9.4 — 2026-12-27
+
+- Обновлены зависимости `@simplewebauthn/browser` до `14.2.0`, `@simplewebauthn/server` до `14.2.1` (LT-522).
+
 ## 0.9.3 — 2026-12-27
 
 - Обновлены зависимости `geoip-lite` до `2.0.3` (LT-522).

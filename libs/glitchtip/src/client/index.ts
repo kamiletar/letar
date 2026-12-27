@@ -28,7 +28,7 @@ export interface InitClientOptions {
  * `linkedErrors` продолжают ловить необработанные исключения и цепочки `error.cause`.
  */
 const MINIMAL_INTEGRATIONS = [
-  Sentry.inboundFiltersIntegration(),
+  Sentry.eventFiltersIntegration(),
   Sentry.functionToStringIntegration(),
   Sentry.dedupeIntegration(),
   Sentry.globalHandlersIntegration(),

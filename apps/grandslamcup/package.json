@@ -1,6 +1,6 @@
 {
   "name": "@letar/grandslamcup",
-  "version": "3.42.4",
+  "version": "3.42.5",
   "private": true,
   "nx": {
     "name": "grandslamcup",

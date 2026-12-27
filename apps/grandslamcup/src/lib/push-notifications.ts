@@ -6,7 +6,7 @@
  */
 
 import type { PushSubscription as WebPushSubscription } from 'web-push'
-import webpush from 'web-push'
+import { sendNotification, setVapidDetails } from 'web-push'
 
 import { prisma } from './db'
 
@@ -15,7 +15,7 @@ const vapidPrivateKey = process.env.VAPID_PRIVATE_KEY
 const vapidSubject = process.env.VAPID_SUBJECT || 'mailto:kami@letar.best'
 
 if (vapidPublicKey && vapidPrivateKey) {
-  webpush.setVapidDetails(vapidSubject, vapidPublicKey, vapidPrivateKey)
+  setVapidDetails(vapidSubject, vapidPublicKey, vapidPrivateKey)
 }
 
 export interface PushPayload {
@@ -43,7 +43,7 @@ async function sendToSubscription(
   }
 
   try {
-    await webpush.sendNotification(pushSubscription, JSON.stringify(payload), {
+    await sendNotification(pushSubscription, JSON.stringify(payload), {
       TTL: 60 * 60 * 24,
       urgency: 'normal',
     })

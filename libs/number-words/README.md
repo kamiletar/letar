@@ -21,4 +21,4 @@ import { isSupportedLocale, numberToOrdinal, numberToWords } from '@letar/number
 
 ## Зависимости
 
-- `to-words` v5.3.0
+- `to-words` v6

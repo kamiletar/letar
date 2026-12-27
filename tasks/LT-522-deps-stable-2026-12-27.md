@@ -31,5 +31,6 @@ updated: 2026-12-27
 ## Журнал
 
 - 2026-12-27: В первой группе согласованы Angular, Tiptap, TanStack, Vue и инструменты Nx. Reka 2.13.0 и 2.13.1 воспроизвели регрессию Combobox, полный набор Vue Shadcn прошёл на 2.12.0. Линт Folder Player прошёл после переноса прежних артефактов сборки из входных каталогов.
+- 2026-12-27: Мажорная группа прошла lint, typecheck и unit-тесты 14 проектов. Адаптированы импорты Sentry 11 и web-push 4, типы транспортов SimpleWebAuthn 14 и обработка отсутствующего uptime в systeminformation 6. Form Docs, Nx Starter и Dashboard Agent собираются. to-words 6 проходит языковые тесты. JSDOM 31 и to-words 7 отложены после регрессий. ts-loader 10 проверен с TypeScript 7.1.2 на стенде, но требует отдельного пути в сборках Electron с корневым TypeScript 6.
 
 ## Итог

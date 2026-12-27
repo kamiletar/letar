@@ -1,6 +1,6 @@
 {
   "name": "@letar/glitchtip",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "private": true,
   "main": "./src/index.ts",
   "types": "./src/index.ts",
@@ -23,7 +23,7 @@
     "./package.json": "./package.json"
   },
   "dependencies": {
-    "@sentry/browser": "^10.70.0",
-    "@sentry/node": "^10.70.0"
+    "@sentry/browser": "^11.29.0",
+    "@sentry/node": "^11.29.0"
   }
 }

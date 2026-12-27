@@ -1,6 +1,6 @@
 {
   "name": "@letar/email",
-  "version": "0.7.0",
+  "version": "0.7.1",
   "private": true,
   "type": "module",
   "main": "./src/index.ts",
@@ -14,8 +14,8 @@
     "./package.json": "./package.json"
   },
   "dependencies": {
-    "imapflow": "^1.7.1",
-    "nodemailer": "^10.0.13",
+    "imapflow": "^2.15.2",
+    "nodemailer": "^11.4.1",
     "punycode": "^2.3.1"
   },
   "devDependencies": {

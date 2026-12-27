@@ -159,6 +159,7 @@ export async function getNetworkInfo(): Promise<NetworkInfo> {
 export async function getSystemUptime(): Promise<SystemUptime> {
   try {
     const time = await si.time()
+    if (!time) { throw new Error('Не удалось получить сведения о времени работы системы') }
 
     return {
       uptime: time.uptime,

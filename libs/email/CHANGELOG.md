@@ -5,6 +5,10 @@
 Формат основан на [Keep a Changelog](https://keepachangelog.com/ru/1.0.0/),
 версионирование следует [Semantic Versioning](https://semver.org/lang/ru/).
 
+## 0.7.1 — 2026-12-27
+
+- Обновлены зависимости `imapflow` до `2.15.2`, `nodemailer` до `11.4.1` (LT-522).
+
 ## [Unreleased]
 
 ## [0.7.0] - 2026-09-14

@@ -1,6 +1,6 @@
 {
   "name": "auth-hub",
-  "version": "0.9.3",
+  "version": "0.9.4",
   "private": true,
   "nx": {
     "implicitDependencies": [
@@ -17,8 +17,8 @@
     ]
   },
   "dependencies": {
-    "@simplewebauthn/browser": "^13.3.0",
-    "@simplewebauthn/server": "^13.3.1",
+    "@simplewebauthn/browser": "^14.2.0",
+    "@simplewebauthn/server": "^14.2.1",
     "geoip-lite": "^2.0.3",
     "@letar/api-server": "workspace:*",
     "@letar/auth": "workspace:*",
