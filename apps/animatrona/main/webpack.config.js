@@ -1,4 +1,5 @@
 const path = require('path')
+const { electronTypeScriptLoader } = require('@letar/electron-webpack')
 const webpack = require('webpack')
 
 // Пути к mock-файлам
@@ -43,13 +44,7 @@ module.exports = {
       {
         test: /\.ts$/,
         exclude: /node_modules/,
-        use: {
-          loader: 'ts-loader',
-          options: {
-            transpileOnly: true,
-            configFile: path.resolve(__dirname, '../tsconfig.json'),
-          },
-        },
+        use: electronTypeScriptLoader(path.resolve(__dirname, '../tsconfig.json')),
       },
     ],
   },

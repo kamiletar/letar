@@ -31,6 +31,18 @@
 в чистом чекауте с записанными SHA; в LT-275 полную установку проверяли в рабочем дереве.
 Подробности в [разборе дрейфа lock-файла](/.claude/docs/bun-lock-drift-unpushed-commits-blocks-all-deploys.md).
 
+## Webpack и TypeScript в Electron
+
+Штатные Nx-сборки Electron и шаблон генератора подключают `@letar/electron-webpack` как
+devDependency. Конфиг вызывает `electronTypeScriptLoader(configFile)` для main и preload.
+В этом workspace установлены `ts-loader` 10, его peer `typescript` 7 и алиас `typescript7`, который
+загрузчик получает через `compiler`. Корневая зависимость `typescript` 6 обслуживает инструменты,
+а отдельный dev-компилятор Nextron использует зависимости самого Nextron.
+
+При смене TypeScript 7 синхронизируй версию его корневого алиаса и обе записи в
+`tools/electron-webpack/package.json`. После frozen install проверь разрешение компилятора и
+собери main и preload всех Electron-приложений через их конфигурации.
+
 ## Права ORM
 
 На одной локальной БД и одной схеме запрос пользователя с `isOperator: false`

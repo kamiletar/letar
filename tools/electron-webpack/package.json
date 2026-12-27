@@ -1,0 +1,21 @@
+{
+  "name": "@letar/electron-webpack",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Загрузчик TypeScript для webpack-сборок Electron",
+  "exports": "./index.cjs",
+  "dependencies": {
+    "ts-loader": "^10.0.0",
+    "typescript": "7.1.2",
+    "typescript7": "npm:typescript@7.1.2"
+  },
+  "peerDependencies": {
+    "webpack": "^5.0.0"
+  },
+  "nx": {
+    "tags": [
+      "type:tool",
+      "scope:shared"
+    ]
+  }
+}

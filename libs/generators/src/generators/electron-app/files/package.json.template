@@ -13,6 +13,7 @@
     "@letar/icon-generator": "workspace:*"
   },
   "devDependencies": {
+    "@letar/electron-webpack": "workspace:*",
     "electron": "<%= electronVersion %>",
     "electron-builder": "<%= electronBuilderVersion %>"
   }

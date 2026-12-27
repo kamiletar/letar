@@ -1,4 +1,5 @@
 const path = require('path')
+const { electronTypeScriptLoader } = require('@letar/electron-webpack')
 
 module.exports = {
   mode: process.env.NODE_ENV === 'production' ? 'production' : 'development',
@@ -31,13 +32,7 @@ module.exports = {
       {
         test: /\.ts$/,
         exclude: /node_modules/,
-        use: {
-          loader: 'ts-loader',
-          options: {
-            transpileOnly: true,
-            configFile: path.resolve(__dirname, '../tsconfig.json'),
-          },
-        },
+        use: electronTypeScriptLoader(path.resolve(__dirname, '../tsconfig.json')),
       },
     ],
   },

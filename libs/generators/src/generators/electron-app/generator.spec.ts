@@ -77,6 +77,16 @@ describe('electron-app generator', () => {
     expect(builderYml).toContain('electronVersion: 42.6.1')
   })
 
+  it('подключает общий загрузчик TypeScript в Electron main', async () => {
+    await electronAppGenerator(tree, { name: 'my-app' })
+
+    const pkg = JSON.parse(tree.read('apps/my-app/package.json', 'utf-8') ?? '{}')
+    expect(pkg.devDependencies['@letar/electron-webpack']).toBe('workspace:*')
+
+    const webpackConfig = tree.read('apps/my-app/main/webpack.config.js', 'utf-8')
+    expect(webpackConfig).toContain("use: electronTypeScriptLoader(path.resolve(__dirname, '../tsconfig.json'))")
+  })
+
   it('выводит displayName из kebab-case name, если не передан явно', async () => {
     await electronAppGenerator(tree, { name: 'my-cool-app' })
 

@@ -1,6 +1,6 @@
 {
   "name": "@letar/label-printer-desktop",
-  "version": "0.5.27",
+  "version": "0.5.28",
   "private": true,
   "description": "Electron desktop application for label printing with Честный знак support",
   "author": "Kami Letar",
@@ -27,6 +27,7 @@
     "serialport": "^13.0.0"
   },
   "devDependencies": {
+    "@letar/electron-webpack": "workspace:*",
     "electron": "44.12.2"
   }
 }

@@ -1,4 +1,5 @@
 const path = require('path')
+const { electronTypeScriptLoader } = require('@letar/electron-webpack')
 const CopyPlugin = require('copy-webpack-plugin')
 
 module.exports = {
@@ -24,13 +25,7 @@ module.exports = {
       {
         test: /\.ts$/,
         exclude: /node_modules/,
-        use: {
-          loader: 'ts-loader',
-          options: {
-            transpileOnly: true,
-            configFile: path.resolve(__dirname, '../tsconfig.json'),
-          },
-        },
+        use: electronTypeScriptLoader(path.resolve(__dirname, '../tsconfig.json')),
       },
     ],
   },
