@@ -21,10 +21,11 @@ interface ReportStateScalesProps {
   hasComparison: boolean
   selectedCode?: string
   onSelect: (code: string) => void
+  onRead?: (code: PersonalityTypeCode) => React.ReactNode
 }
 
 export function ReportStateScales(
-  { scales, title, comparisonTitle, hasComparison, selectedCode, onSelect }: ReportStateScalesProps,
+  { scales, title, comparisonTitle, hasComparison, selectedCode, onSelect, onRead }: ReportStateScalesProps,
 ) {
   const locale = useLocale()
   const t = useTranslations('profileSections')
@@ -92,6 +93,7 @@ export function ReportStateScales(
                     {typeof answered === 'number' && answered > 0 && (
                       <p className="hz-note">{t('answered', { count: answered })}</p>
                     )}
+                    {onRead?.(code)}
                   </>
                 )}
               </div>

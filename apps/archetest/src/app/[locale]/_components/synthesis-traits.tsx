@@ -202,36 +202,7 @@ export function SynthesisTraitChapter(props: ChapterProps) {
         </div>
       )}
       {preview && score !== null && <TraitReading key={code} {...props} score={score} />}
-      {chapter && (
-        <section className="chapter-reading">
-          <h3 className="hz-title">{ru ? 'Что почитать' : 'Further reading'}</h3>
-          <div>
-            <a href={chapter.book.url} target="_blank" rel="noopener noreferrer">
-              {chapter.book.title} <span aria-hidden>↗</span>
-            </a>
-            <p className="hz-copy">{chapter.note}</p>
-          </div>
-          <details>
-            <summary>{ru ? 'Клинический термин и исследования' : 'Clinical terminology and research'}</summary>
-            <p className="hz-note">
-              {ru
-                ? 'Эти материалы объясняют термины из психологии и психиатрии. Совпадение с примером из вашей жизни не означает, что у вас есть расстройство.'
-                : 'These sources explain terms used in psychology and psychiatry. Recognising an experience does not mean you have a disorder.'}
-            </p>
-            <ul>
-              {chapter.sources.map(({ title, url, reason }) => (
-                <li key={url}>
-                  <a href={url} target="_blank" rel="noopener noreferrer">
-                    {title} <span aria-hidden>↗</span>
-                  </a>
-                  <p className="hz-copy">{reason}</p>
-                </li>
-              ))}
-              <BeckReading code={code} />
-            </ul>
-          </details>
-        </section>
-      )}
+      {chapter && <ChapterReading chapter={chapter} code={code} />}
       <div className="hz-row">
         {chapter && <a className="hz-link" href="#guide-card">{ru ? 'Карточка для близких' : 'My card for others'}</a>}
         <a className="hz-link" href="#beyond-character">
@@ -309,5 +280,59 @@ function TraitReading({ code, leaders, userId, evidence, score }: ChapterProps &
         )
       })}
     </div>
+  )
+}
+
+export function ChapterReading(
+  { chapter, code, triad = false }: {
+    triad?: boolean
+    chapter: {
+      book: { title: string; url: string }
+      note: string
+      sources: { title: string; url: string; reason: string }[]
+    }
+    code?: PersonalityTypeCode
+  },
+) {
+  const ru = useLocale() === 'ru'
+  return (
+    <section className="chapter-reading">
+      <h3 className="hz-title">{ru ? 'Что почитать' : 'Further reading'}</h3>
+      <div>
+        <a href={chapter.book.url} target="_blank" rel="noopener noreferrer">
+          {chapter.book.title} <span aria-hidden>↗</span>
+        </a>
+        <p className="hz-copy">{chapter.note}</p>
+      </div>
+      <details>
+        <summary>
+          {triad
+            ? (ru ? 'Исследования и границы выводов' : 'Research and limitations')
+            : ru
+            ? 'Клинический термин и исследования'
+            : 'Clinical terminology and research'}
+        </summary>
+        <p className="hz-note">
+          {triad
+            ? (ru
+              ? 'Шкалы Архетеста отличаются от исследовательских опросников. Групповые закономерности не предсказывают отдельный поступок.'
+              : 'Archetest uses different items from these research measures. Group patterns cannot predict individual actions.')
+            : ru
+            ? 'Эти материалы объясняют термины из психологии и психиатрии. Совпадение с примером из вашей жизни не означает, что у вас есть расстройство.'
+            : 'These sources explain terms used in psychology and psychiatry. Recognising an experience does not mean you have a disorder.'}
+        </p>
+        <ul>
+          {chapter.sources.map(({ title, url, reason }) => (
+            <li key={url}>
+              <a href={url} target="_blank" rel="noopener noreferrer">
+                {title} <span aria-hidden>↗</span>
+              </a>
+              <p className="hz-copy">{reason}</p>
+            </li>
+          ))}
+          {code && <BeckReading code={code} />}
+        </ul>
+      </details>
+    </section>
   )
 }

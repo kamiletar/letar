@@ -3,7 +3,7 @@
 import { useLocale } from 'next-intl'
 import { createContext, type ReactNode, useContext, useState } from 'react'
 import { getPersonalityType, type PersonalityTypeCode } from '../_data/personality-types'
-import { portraitStory } from '../_data/portrait-stories'
+import { type PortraitStory, portraitStory } from '../_data/portrait-stories'
 import { RoleIllustration } from './role-illustration'
 import './portrait-book.css'
 
@@ -152,7 +152,37 @@ export function RolePages({ code }: { code: PersonalityTypeCode }) {
   const story = portraitStory(code, ru ? 'ru' : 'en')
   const role = getPersonalityType(code)
   if (!story) { return null }
-  const labels = ru
+  return (
+    <StoryPages
+      story={story}
+      kind="role"
+      header={
+        <header>
+          <RoleIllustration code={code} />
+          <div>
+            <p className="hz-kicker">{ru ? 'Образ в ролевой игре' : 'Role-playing class'}</p>
+            <h3 className="hz-title">{ru ? role.archetype : role.archetypeEn}</h3>
+            <p className="hz-note">
+              {ru
+                ? 'Как в RPG, можно сочетать разные роли. Вы сами решаете, что вам подходит.'
+                : 'Like in an RPG, roles can be combined. You decide what fits.'}
+            </p>
+          </div>
+        </header>
+      }
+    />
+  )
+}
+
+export function StoryPages(
+  { story, header, kind }: { story: PortraitStory; header: ReactNode; kind: 'role' | 'needs' | 'state' },
+) {
+  const ru = useLocale() === 'ru'
+  const labels = kind !== 'role'
+    ? (ru
+      ? ['Что я замечаю', 'Что помогает', 'Что истощает', 'Что я пробую', 'О чём хочу попросить', 'В отношениях']
+      : ['What I notice', 'What helps', 'What drains me', 'What I try', 'What I want to ask for', 'In relationships'])
+    : ru
     ? [
       'Возможная сильная сторона',
       'Восстановление',
@@ -163,19 +193,8 @@ export function RolePages({ code }: { code: PersonalityTypeCode }) {
     ]
     : ['Possible strength', 'Recharging', 'Energy drain', 'Usual defence', 'Room to grow', 'In relationships']
   return (
-    <section data-portrait-role="" className="book-role">
-      <header>
-        <RoleIllustration code={code} />
-        <div>
-          <p className="hz-kicker">{ru ? 'Образ в ролевой игре' : 'Role-playing class'}</p>
-          <h3 className="hz-title">{ru ? role.archetype : role.archetypeEn}</h3>
-          <p className="hz-note">
-            {ru
-              ? 'Как в RPG, можно сочетать разные роли. Вы сами решаете, что вам подходит.'
-              : 'Like in an RPG, roles can be combined. You decide what fits.'}
-          </p>
-        </div>
-      </header>
+    <section data-portrait-role={kind === 'role' ? '' : undefined} className="book-role">
+      {header}
       <h3 className="hz-title">{ru ? 'Возможно, вы слышали…' : 'You may have heard…'}</h3>
       <p className="hz-quote">
         {story.heard.map((line) => <span key={line}>{ru ? '«' + line.replace(/\.$/, '') + '»' : '“' + line + '”'}
@@ -188,7 +207,13 @@ export function RolePages({ code }: { code: PersonalityTypeCode }) {
           : 'Mark what fits. Press again to undo. Your notes and card stay here until you reload. Scores stay the same.'}
       </p>
       <details className="book-fold">
-        <summary>{ru ? 'Мои сильные стороны и потребности' : 'My strengths and needs'}</summary>
+        <summary>
+          {kind === 'state'
+            ? (ru ? 'Мои наблюдения и опоры' : 'What I notice and what helps')
+            : ru
+            ? 'Мои сильные стороны и потребности'
+            : 'My strengths and needs'}
+        </summary>
         <dl>
           {story.facets.map((text, i) => (
             <div key={text} className="book-passage">
@@ -230,7 +255,13 @@ export function RolePages({ code }: { code: PersonalityTypeCode }) {
       </details>
       <NotesLink />
       <aside className="book-accept">
-        <h3 className="hz-title">{ru ? 'Что во мне не нужно исправлять' : 'What I can keep as it is'}</h3>
+        <h3 className="hz-title">
+          {kind !== 'role'
+            ? (ru ? 'Что важно помнить о себе' : 'What to remember about yourself')
+            : ru
+            ? 'Что во мне не нужно исправлять'
+            : 'What I can keep as it is'}
+        </h3>
         <p className="hz-copy">{story.accept}</p>
         <h4>{ru ? 'Когда стоит присмотреться' : 'When to take a closer look'}</h4>
         <p className="hz-copy">{story.watch}</p>

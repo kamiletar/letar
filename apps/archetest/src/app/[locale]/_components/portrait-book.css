@@ -49,3 +49,5 @@
  .book-role header{grid-template-columns:minmax(0,1fr) minmax(0,1fr);}
 }
 @media print { .book-card,.book-notes,.book-next,.book-response,.book-partner {display:none!important;} }
+
+.synthesis-trait-chapter .hz-kicker > span { min-width:0; overflow-wrap:anywhere; }

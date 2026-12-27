@@ -90,7 +90,7 @@ export function useReadingNavigation() {
     if (!link || link.target || !link.hash) { return }
     const next = link.hash.slice(1)
     if (
-      !root.current?.contains(document.getElementById(next)) && !/^(trait-|scene-|guide-|axis-)/.test(next)
+      !root.current?.contains(document.getElementById(next)) && !/^(reading-|trait-|scene-|guide-|axis-)/.test(next)
       && next !== 'quiz-results'
     ) { return }
     event.preventDefault()

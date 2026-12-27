@@ -5,6 +5,7 @@ import { useRef, useState } from 'react'
 import { LuArrowRight, LuChevronRight } from 'react-icons/lu'
 import { getPersonalityType, type PersonalityTypeCode } from '../_data/personality-types'
 import { getPairQuestion, getTraitPair } from '../_data/trait-pairs'
+import { topics } from '../_lib/experience-topics'
 import {
   canPreviewScale,
   CHARACTER_CODES,
@@ -292,6 +293,25 @@ export function BeyondCharacter(props: Scores) {
           ? 'На встрече можно замолчать по разным причинам. Хочется тишины, трудно уследить за разговором или пока не удаётся подобрать слова? Другие шкалы помогают рассмотреть эти вопросы отдельно.'
           : 'A pause in conversation can mean many things. Do you want quiet, find it hard to keep up or need time to find the words? Other scales let you look at these questions separately.'}
       </p>
+      <nav
+        aria-label={ru ? 'Главы о нейроотличиях, настроении и триадах' : 'Chapters on neurodivergence, mood and triads'}
+        data-print-hide=""
+      >
+        <p className="hz-note">
+          {ru
+            ? 'Эти главы доступны всем. Выберите, что вам интересно. Список не зависит от баллов.'
+            : 'These chapters are open to everyone, regardless of scores. Choose what interests you.'}
+        </p>
+        {topics.map((topic) => (
+          <a key={topic.id} href={'#reading-' + topic.id} className="synthesis-row">
+            <span>
+              {topic[lang][0]}
+              <small className="hz-note">{topic[lang][1]}</small>
+            </span>
+            <LuChevronRight aria-hidden />
+          </a>
+        ))}
+      </nav>
       {PROFILE_SECTIONS.map(({ title, codes }) => {
         if (title === 'character') { return null }
         const available = codes.map((code) => axis(code, props, ru)).filter((item) => item.preview)

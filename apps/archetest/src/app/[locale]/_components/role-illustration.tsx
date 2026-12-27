@@ -2,8 +2,35 @@ import { horizonInk as ink } from '@/theme/horizon/graphics'
 import { useId } from 'react'
 import type { PersonalityTypeCode } from '../_data/personality-types'
 
+import type { Theme } from '../_lib/experience-topics'
+
 // Знак роли и её пейзаж в одной системе координат. Текстовое имя всегда рядом.
-const art: Partial<Record<PersonalityTypeCode, [sign: string, scene: string]>> = {
+const art: Partial<Record<PersonalityTypeCode | Theme, [sign: string, scene: string]>> = {
+  light: [
+    'M0 -23 23 17H-23Z M0 -10 11 10H-11Z M0 -28V-24M-27 19L-23 17M27 19L23 17',
+    'M15 118L65 42 113 117M33 92H97M52 62L65 83 79 63',
+  ],
+  dark: [
+    'M0 23 23 -17H-23Z M0 10 11 -10H-11Z M0 28V24M-27 -19L-23 -17M27 -19L23 -17',
+    'M4 63L64 114 124 63M0 50H128M18 77V50M41 97V50M65 113V50M89 93V50M112 73V50',
+  ],
+  focus: [
+    'M-23 0H-9 M9 0H23 M0 -23V-9 M0 9V23 M-17 0A17 17 0 1 0 17 0A17 17 0 1 0 -17 0M-3 0H3',
+    'M24 123L62 86 105 126M36 112 62 92 88 110M62 85V42L96 53 62 64',
+  ],
+  senses: [
+    'M-22 0 Q0 -31 22 0Q0 31 -22 0ZM-8 0A8 8 0 1 0 8 0A8 8 0 1 0 -8 0',
+    'M8 112Q56 50 122 111M24 112Q63 72 102 111M43 112Q63 94 82 112',
+  ],
+  rhythm: ['M-23 0C-23 -31 23 31 23 0S-23 31 -23 0Z', 'M9 119Q46 78 81 100T151 90 M12 88Q49 117 79 85T143 116'],
+  energy: [
+    'M-24 4H-15L-8 -15 1 18 10 -9 16 4H24',
+    'M10 114H116 M29 107A30 30 0 0 1 89 107M17 107H104M59 67V55M28 76L19 67M90 76L99 67',
+  ],
+  interest: [
+    'M0 22V-6M0 8Q-21 10 -21 -10Q-1 -10 0 8ZM0 -2Q1 -23 21 -23Q21 -2 0 -2Z',
+    'M14 120Q58 89 107 119M67 109V62 M67 81Q34 80 35 49Q66 50 67 81ZM67 98Q99 96 101 70Q69 72 67 98Z',
+  ],
   PAR: [
     'M0 -23 19 -15V-2Q19 13 0 24Q-19 13 -19 -2V-15Z M-11 0L-3 8 11 -8',
     'M35 128V66H29V51H39V58H48V51H58V58H67V51H77V66H71V114M49 87V75H57V87M38 69H69M83 121V92H109V107',
@@ -45,7 +72,7 @@ const art: Partial<Record<PersonalityTypeCode, [sign: string, scene: string]>> =
     'M19 115V78L52 45 85 78V112M13 80L52 41 91 80M52 41V25M52 71A16 16 0 1 0 52.1 71M52 76V87L61 92M41 117V108H62V113',
   ],
 }
-export function RoleIllustration({ code }: { code: PersonalityTypeCode }) {
+export function RoleIllustration({ code }: { code: PersonalityTypeCode | Theme }) {
   const id = useId()
   const paths = art[code]
   if (!paths) { return null }

@@ -1,6 +1,6 @@
 import type { PersonalityTypeCode } from './personality-types'
 
-interface PortraitStory {
+export interface PortraitStory {
   heard: [string, string]
   support: string
   facets: [strength: string, rest: string, strain: string, defence: string, growth: string, connection: string]

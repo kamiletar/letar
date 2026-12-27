@@ -13,6 +13,7 @@ import {
   type PersonalityTypeCode,
   STATE_CODES,
 } from '../_data/personality-types'
+import { topics } from '../_lib/experience-topics'
 import {
   formatProfilePercent,
   getProfileDefinitionKey,
@@ -233,6 +234,7 @@ export function ReportCharts({
                   comparison: comparisonData?.find(({ type }) => type === code)?.value ?? null,
                 }
               })}
+              onRead={onRead}
               title={radar.title}
               comparisonTitle={radar.comparisonTitle}
               hasComparison={!!comparisonData}
@@ -320,6 +322,15 @@ export function ReportCharts({
                 )}
               </>
             )}
+          {onRead && triads && (
+            <div className="hz-row">
+              {topics.filter((topic) => topic.id === 'light' || topic.id === 'dark').map((topic) => (
+                <a key={topic.id} href={'#reading-' + topic.id} className="hz-link">
+                  {ru ? 'Читать главу' : 'Read chapter'} · {topic[ru ? 'ru' : 'en'][0]}
+                </a>
+              ))}
+            </div>
+          )}
           {!demo && <a href="#report-triads" className="hz-link">{t('hexagramDetails')}</a>}
         </div>
       )}

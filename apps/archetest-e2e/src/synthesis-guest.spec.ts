@@ -22,8 +22,8 @@ test('AT-259: гостевой портрет раскрывает десять 
           questionId: 'synthesis-fixture-' + index,
           selectedOption: 1,
         })),
-        previewScores: { PAR: 75, BOR: 65, HIS: 55, OBC: 25 },
-        previewRelevantCounts: { PAR: 20, BOR: 20, HIS: 20, OBC: 20 },
+        previewScores: { BAR: 41, DPR: 23, PAR: 75, BOR: 65, HIS: 55, OBC: 25 },
+        previewRelevantCounts: { BAR: 21, DPR: 23, PAR: 20, BOR: 20, HIS: 20, OBC: 20 },
       }),
     )
   })
@@ -67,6 +67,14 @@ test('AT-259: гостевой портрет раскрывает десять 
   await expect(page.locator('#trait-' + code)).toBeVisible()
   await page.getByRole('link', { name: 'Back to portrait', exact: true }).click()
   await expect(rows).toHaveCount(10)
+  await page.locator('#beyond-character a[href="#reading-energy"]').click()
+  await expect(page.locator('#reading-energy [data-urgent]')).toBeVisible()
+  await page.locator('#reading-energy a[href="#axis-BAR"]').click()
+  await expect(radar.locator('#result-scale')).toHaveValue('BAR')
+  await radar.getByRole('button', { name: 'Mood states', exact: true }).click()
+  await radar.locator('[data-state-scale="DPR"]').click()
+  await radar.locator('a[href="#reading-interest"]').click()
+  await expect(page.locator('#reading-interest [data-urgent]')).toBeVisible()
 })
 
 test('AT-265: от десяти осей к главе, чтению и вниманию после F5', async ({ page, baseURL }) => {
@@ -122,6 +130,48 @@ test('AT-265: от десяти осей к главе, чтению и вним
   await expect(page.getByRole('link', { name: /Гантрип/ })).toHaveAttribute('rel', /noreferrer/)
   await page.getByRole('link', { name: 'Кроме характера', exact: true }).click()
   await expect(page.locator('#beyond-character')).toBeFocused()
+  const chapter = page.locator('#reading-rhythm')
+  await page.locator('#beyond-character a[href="#reading-rhythm"]').press('Enter')
+  await expect(chapter).toBeFocused()
+  await expect(chapter).toContainText('РАССДВГ')
+  await expect(chapter.locator('a[href^="#axis-"]')).toHaveCount(1)
+  await chapter.locator('summary').filter({ hasText: 'Каково быть' }).press('Enter')
+  const moment = chapter.locator('[data-vignette]').first()
+  await moment.getByRole('button', { name: 'Узнаю себя' }).press('Enter')
+  await moment.getByRole('button', { name: 'В карточку' }).click()
+  await moment.getByRole('link', { name: /В карточке/ }).click()
+  const preview = page.locator('[data-card-preview]')
+  await expect(preview).toContainText(await moment.locator('.hz-quote').innerText())
+  await expect(preview).not.toContainText(/62%|РАССДВГ|AuDHD|INA|ASD/)
+  await page.goBack()
+  await expect(moment.getByRole('button', { name: 'Узнаю себя' })).toHaveAttribute('aria-pressed', 'true')
+  await chapter.locator('a[href="#axis-INA"]').click()
+  await expect(page.locator('#result-scale')).toHaveValue('INA')
+  await page.locator('#quiz-result-radar a[href="#reading-focus"]').click()
+  await expect(page.locator('#reading-focus')).toBeFocused()
+  await page.locator('#reading-focus h2').waitFor()
+  await page.evaluate(() => {
+    document.documentElement.style.fontSize = '200%'
+  })
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+  await page.evaluate(() => {
+    document.documentElement.style.removeProperty('font-size')
+  })
+  await page.reload({ waitUntil: 'domcontentloaded' })
+  await expect(page.locator('#reading-focus')).toBeVisible()
+  await page.locator('#reading-focus a[href="#beyond-character"]').first().click()
+  await page.locator('#beyond-character a[href="#reading-light"]').click()
+  const light = page.locator('#reading-light')
+  await expect(light.locator('[data-triad-part]')).toHaveCount(3)
+  await light.locator('a[href="#reading-dark"]').press('Enter')
+  const dark = page.locator('#reading-dark')
+  await expect(dark).toBeFocused()
+  await expect(dark).toContainText('PSY')
+  await dark.locator('a[href="#report-hexagram"]').click()
+  await expect(page.locator('#report-hexagram')).toBeVisible()
+  await page.locator('#charts a[href="#reading-light"]:visible').first().click()
+  await expect(light).toBeFocused()
+  await light.locator('a[href="#beyond-character"]').first().click()
   await page.locator('#beyond-character summary').filter({ hasText: /внимание/ }).click()
   await page.locator('#beyond-character a[href="#axis-INA"]').click()
   await expect(page).toHaveURL(/#axis-INA$/)

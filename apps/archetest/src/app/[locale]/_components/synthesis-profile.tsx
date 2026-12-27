@@ -1,10 +1,12 @@
 'use client'
 
 import { useLocale, useTranslations } from 'next-intl'
+import dynamic from 'next/dynamic'
 import { type ReactNode, useState } from 'react'
 import { LuArrowLeft, LuArrowRight, LuChevronRight } from 'react-icons/lu'
 import { formatArchetypeName, getPersonalityType, type PersonalityTypeCode } from '../_data/personality-types'
 import { QUESTION_BANK_VERSION } from '../_data/question-bank-version'
+import { topics } from '../_lib/experience-topics'
 import { buildGuideProfile } from '../_lib/guide-profile'
 import { experiments } from '../_lib/profile-experiments'
 import { buildProfileInsights, type ProfileInsight, tentativeInsightNote } from '../_lib/profile-insights'
@@ -22,6 +24,10 @@ import { type ReadingTab, useReadingNavigation } from './synthesis-navigation'
 import { SynthesisTraitChapter, SynthesisTraits } from './synthesis-traits'
 import { TraitReview, type TraitReviewProps } from './trait-review'
 import './synthesis-profile.css'
+
+const ExperienceChapter = dynamic(() => import('./experience-chapter').then((m) => m.ExperienceChapter), {
+  loading: () => <div aria-busy="true">…</div>,
+})
 
 type Props = TraitReviewProps & {
   children: ReactNode
@@ -153,7 +159,8 @@ export function SynthesisProfile({ children, work, together, changes, cover, gue
   const detail = id === 'full-report' || id.startsWith('report-') && id !== 'report-hexagram'
   const change = !!changes && ['profile-changes', 'profile-change-summary'].includes(id)
   const story = id === 'result-story' || id === 'result-practice'
-  const portrait = tab === 'portrait' && !code && !detail && !change
+  const chapter = charts.scores && topics.find((topic) => portraitId === 'reading-' + topic.id)
+  const portrait = tab === 'portrait' && !chapter && !code && !detail && !change
   const openTrait = (key: PersonalityTypeCode) => go('trait-' + key)
   const back = (to: string, title: string) => (
     <a href={'#' + to} className="hz-link synthesis-back" data-resume="">
@@ -287,6 +294,12 @@ export function SynthesisProfile({ children, work, together, changes, cover, gue
                     {traitName(key, ru)} · {ru ? 'Разобрать черту' : 'Explore trait'} <LuArrowRight aria-hidden />
                   </a>
                 )}
+                {charts.scores
+                  && topics.filter((topic) => topic.codes.some((c) => c === key)).map((topic) => (
+                    <a key={topic.id} className="hz-link" href={'#reading-' + topic.id}>
+                      {ru ? 'Читать главу' : 'Read chapter'} · {topic[lang][0]} <LuArrowRight aria-hidden />
+                    </a>
+                  ))}
                 {related && (
                   <a href={'#scene-' + related.id} className="hz-link">{insightCopy[lang][related.id].title}</a>
                 )}
@@ -295,6 +308,22 @@ export function SynthesisProfile({ children, work, together, changes, cover, gue
           }}
           layout={(parts) => (
             <>
+              {chapter && (
+                <div
+                  hidden={tab !== 'portrait'}
+                  data-horizon="auto"
+                  data-reading-panel=""
+                  data-print-hide=""
+                  tabIndex={-1}
+                  id={'reading-' + chapter.id}
+                >
+                  <div className="hz-wrap synthesis-narrow">
+                    {back('beyond-character', ru ? 'Кроме характера' : 'Beyond character')}
+                    <ExperienceChapter key={chapter.id} theme={chapter.id} charts={charts} confidence={confidence} />
+                    {nextTab('portrait')}
+                  </div>
+                </div>
+              )}
               {code && (
                 <div
                   hidden={tab !== 'portrait'}
