@@ -8,7 +8,7 @@
  * подметает. При ~20 приложениях с частыми деплоями это давало рост на десятки гигабайт за
  * недели (зафиксировано 2026-08-14: диск s2 91%, `docker image prune -a` вручную вернул 19GB).
  *
- * Используем только БЕЗОПАСНЫЕ операции без `-a`/фильтров по времени:
+ * Используем операции без `-a` и с ограничением возраста сборочного кеша:
  * - `pruneImages` без `dangling: false` — Docker по умолчанию трогает только untagged-образы,
  *   те самые осиротевшие слои. Никогда не удаляет ничего, на что ссылается тег или контейнер —
  *   рискованный `-a` (удаляет и тегированные rollback-образы) сюда осознанно не включён.
@@ -51,13 +51,14 @@ const BUILDER_CACHE_KEEP_HOURS = Number(process.env['DOCKER_PRUNE_BUILDER_KEEP_H
  * (dockerode/lib/docker.js). Поэтому дёргаем эндпоинт напрямую через modem.
  */
 async function pruneBuilderOlderThan(hours: number): Promise<BuilderPruneResponse> {
-  const filters = JSON.stringify({ until: [`${hours}h`] })
-  const query = new URLSearchParams({ filters }).toString()
+  const filters = { until: [`${hours}h`] }
 
   return new Promise<BuilderPruneResponse>((resolve, reject) => {
     docker.modem.dial(
       {
-        path: `/build/prune?${query}`,
+        // modem сам добавляет query после «?»; готовый query он обрезает на один символ.
+        path: '/build/prune?',
+        options: { _query: { filters }, _body: {} },
         method: 'POST',
         statusCodes: { 200: true, 500: 'server error' },
       },

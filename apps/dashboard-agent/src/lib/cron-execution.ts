@@ -28,6 +28,28 @@ async function notifyDashboardAlert(job: CronJob, errorMessage: string, statusCo
   })
 }
 
+/** Cron-роуты агента возвращают прикладную ошибку в ApiResponse даже при HTTP 200. */
+function getAgentCronError(body: string | null): string | null {
+  if (body === null) {
+    return null
+  }
+
+  let result: unknown
+  try {
+    result = JSON.parse(body)
+  } catch {
+    return null
+  }
+
+  if (typeof result === 'object' && result !== null && 'success' in result && result.success === false) {
+    if ('error' in result && typeof result.error === 'string' && result.error) {
+      return result.error
+    }
+    return 'Cron-задача вернула success: false'
+  }
+  return null
+}
+
 /**
  * Выполнение задачи
  */
@@ -98,9 +120,13 @@ export async function executeJob(job: CronJob): Promise<CronExecutionLog> {
       // Игнорируем
     }
 
-    const isSuccess = response.ok
-    const status = isSuccess ? 'success' : 'error'
-    const errorMsg = isSuccess ? null : `HTTP ${response.status}: ${response.statusText}`
+    let errorMsg: string | null = null
+    if (!response.ok) {
+      errorMsg = `HTTP ${response.status}: ${response.statusText}`
+    } else if (job.app === 'dashboard-agent') {
+      errorMsg = getAgentCronError(responseBody)
+    }
+    const status = errorMsg === null ? 'success' : 'error'
 
     updateLog(logId, job.id, {
       status,
@@ -111,8 +137,8 @@ export async function executeJob(job: CronJob): Promise<CronExecutionLog> {
       duration,
     })
 
-    if (!isSuccess) {
-      void notifyDashboardAlert(job, errorMsg as string, response.status)
+    if (errorMsg !== null) {
+      void notifyDashboardAlert(job, errorMsg, response.status)
     }
 
     return {
