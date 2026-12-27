@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.0.41 — 2026-12-27
+
+- Обновлены `html-to-image` до `2.3.36`, `music-metadata` до `13.9.1` и Shiki до `4.8.2` в `bun.lock` (LT-525).
+
 ## 0.0.39 — 2026-12-27
 
 - Обновлены зависимости `@better-auth/oauth-provider` до `1.7.32`, `better-auth` до `1.7.32`, `@swc/core` до `1.16.32`, `oxlint` до `1.94.0` (LT-522).
