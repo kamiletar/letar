@@ -4,10 +4,52 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from live import RATE, chunks, decode, wait_new
+from live import RATE, chunks, decode, events, wait_new
 
 
 class LiveTest(unittest.TestCase):
+    def test_pause_emits_before_full_window(self):
+        pcm = b"\x00\x20" * RATE + bytes(RATE * 8)
+        stream = io.BytesIO(pcm)
+        parts = chunks(stream)
+        first = next(parts)
+        self.assertLess(stream.tell(), RATE * 3)
+        self.assertEqual(first + b"".join(parts), pcm)
+
+    def test_clicks_never_reach_model(self):
+        click = b"\xff\x30" * (RATE // 25)
+        pcm = (click + bytes(RATE)) * 8
+        self.assertEqual(list(events(io.BytesIO(pcm), self.fail)),
+                         [dict(event="end", seconds=4.32)])
+
+    def test_brief_reply_and_followup(self):
+        voice = b"\x00\x04" * (RATE // 4)
+        pcm = bytes(14 * RATE) + voice + bytes(3 * RATE) + voice
+        replies = iter(["Да.", "Да, на три дня."])
+        brief, speech, end = events(io.BytesIO(pcm), lambda _: next(replies))
+        self.assertTrue(brief["brief"])
+        self.assertEqual(brief["text"], "Да.")
+        self.assertNotIn("brief", speech)
+        self.assertEqual(speech["text"], "Да, на три дня.")
+        self.assertEqual(end["seconds"], 9)
+
+    def test_short_fragment_waits_for_continuation(self):
+        voice = b"\x00\x04" * (RATE // 4)
+        pcm = voice + bytes(RATE) + voice + bytes(RATE)
+        parts = list(chunks(io.BytesIO(pcm)))
+        self.assertTrue(parts[0].startswith(voice + bytes(RATE) + voice))
+
+    def test_repeated_acknowledgement_is_brief(self):
+        stream = io.BytesIO(b"\x00\x04" * RATE)
+        self.assertTrue(next(events(stream, lambda _: "Да, да."))["brief"])
+
+    def test_long_phrase_splits_at_soft_syllable(self):
+        loud = b"\x00\x20" * RATE
+        pcm = loud * 5 + b"\x00\x03" * (RATE // 5) + loud * 3
+        parts = list(chunks(io.BytesIO(pcm)))
+        self.assertTrue(5 < len(parts[0]) / (2 * RATE) < 5.2)
+        self.assertEqual(b"".join(parts), pcm)
+
     def test_pause_and_tail(self):
         speech = b"\x00\x40" * RATE
         pcm = speech * 5 + bytes(RATE) + speech * 3

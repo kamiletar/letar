@@ -14,6 +14,8 @@ import time
 
 RATE = 16000
 SECOND = RATE * 2
+FRAME = SECOND // 50  # 20 мс моно PCM16
+ACTIVE = 100 ** 2  # Средняя мощность при RMS около −50 дБFS
 
 
 def wait_new(folder, timeout, ready=None):
@@ -88,24 +90,70 @@ def decode(path, idle, stop=None):
             raise RuntimeError("FFmpeg не смог прочитать аудиодорожку")
 
 
+def power(frame):
+    samples = array("h", frame)
+    return sum(x * x for x in samples) / len(samples)
+
+
 def chunks(stream):
-    # Ищем паузу длиной 200 мс в конце окна, сохраняем остаток для следующей реплики.
-    pending = b""
-    frame = SECOND // 5
+    pending = bytearray()
+    levels = []
+    quiet = 0
     while True:
-        pending += stream.read(6 * SECOND - len(pending))
-        if len(pending) < 6 * SECOND:
+        frame = stream.read(FRAME)
+        if not frame:
             if pending:
-                yield pending
+                yield bytes(pending)
             return
-        cut = len(pending)
-        for end in range(cut, 4 * SECOND, -frame):
-            samples = array("h", pending[end - frame:end])
-            if max(map(abs, samples)) < 500:
-                cut = end
-                break
-        yield pending[:cut]
-        pending = pending[cut:]
+        pending.extend(frame)
+        levels.append(power(frame))
+        quiet = quiet + 1 if levels[-1] < ACTIVE else 0
+        # После короткого звука ждём продолжение до 1,2 с, после фразы — 360 мс.
+        if (quiet in (18, 60) and len(levels) > quiet
+                and (quiet == 60 or sum(x >= ACTIVE for x in levels) >= 20)):
+            cut = len(levels)
+        elif len(levels) == 300:
+            # Без пауз режем в самом тихом месте последних двух секунд.
+            # При одинаковой громкости оставляем максимально длинное окно.
+            cut = min(range(300, 200, -1), key=lambda i: sum(levels[i-4:i]))
+            if cut < 300:
+                cut -= 2
+        else:
+            continue
+        yield bytes(pending[:cut * FRAME])
+        del pending[:cut * FRAME]
+        del levels[:cut]
+        quiet = min(quiet, len(levels))
+
+
+def has_signal(pcm):
+    # Минимум 100 мс активности в пределах 200 мс. Отдельные щелчки не суммируем.
+    window = []
+    for pos in range(0, len(pcm), FRAME):
+        window.append(power(pcm[pos:pos + FRAME]) >= ACTIVE)
+        if sum(window) >= 5:
+            return True
+        window = window[-9:]
+    return False
+
+
+def events(stream, recognize):
+    count = 0
+    for pcm in chunks(stream):
+        start = count
+        count += len(pcm)
+        if not has_signal(pcm):
+            continue
+        text = recognize(pcm)
+        if text:
+            item = dict(event="speech", start=start / SECOND, end=count / SECOND, text=text)
+            words = [word.strip(" .!?…,—-") for word in text.casefold().split()]
+            if len(words) == 1 or all(word in {"да", "нет", "угу", "ага", "мгм"} for word in words):
+                item["brief"] = True
+            yield item
+    if not count:
+        raise RuntimeError("Нет декодированного звука")
+    yield dict(event="end", seconds=count / SECOND)
 
 
 def recognizer():
@@ -119,8 +167,6 @@ def recognizer():
     @torch.inference_mode()
     def recognize(pcm):
         audio = np.frombuffer(pcm, dtype="<i2").astype("float32") / 32768
-        if np.max(np.abs(audio)) < 0.002:
-            return ""
         wave = torch.from_numpy(np.pad(audio, (0, max(0, RATE - len(audio)))))
         encoded, lengths = model.forward(wave.unsqueeze(0), torch.tensor([len(wave)]))
         return model.decode(encoded, lengths)["e2e"][0].strip()
@@ -151,17 +197,13 @@ def main():
     recognize = recognizer()
     stop = Event()
     signal.signal(signal.SIGINT, lambda *_: stop.set())
-    count = 0
     with decode(path, args.idle, stop) as stream:
-        for pcm in chunks(stream):
-            start = count
-            count += len(pcm)
-            text = recognize(pcm)
-            if text:
-                emit("speech", start=start / SECOND, end=count / SECOND, text=text)
-    if not count:
-        raise RuntimeError("Нет декодированного звука")
-    emit("end", seconds=count / SECOND)
+        for item in events(stream, recognize):
+            if item["event"] == "end":
+                break
+            emit(**item)
+    # Сначала проверяем код выхода FFmpeg и ошибку чтения в decode.
+    emit(**item)
 
 
 if __name__ == "__main__":
