@@ -1,16 +1,17 @@
 ---
 id: LT-029
 title: Закоммитить резервную копию реквизитов этикетки в приватном submodule
-status: ready
+status: done
 size: S
 area: cleanup
 priority: 3
 blocked_by: []
-owner: ""
+owner: repo-dev
 stage: ""
 source: PLAN.md §0
 created: 2026-10-12
-updated: 2026-10-12
+updated: 2026-12-28
+closed: 2026-12-28
 ---
 
 ## Что и зачем
@@ -19,11 +20,13 @@ updated: 2026-10-12
 
 ## Приёмка
 
-- [ ] Коммит и push в submodule
-- [ ] Bump SHA в корне
+- [x] Коммит и push в submodule
+- [x] Bump SHA в корне
 
 ## План
 
 ## Журнал
 
 ## Итог
+
+Историческое поручение уже выполнено. Файл находится в коммите d43cbf9 приватного подмодуля, доступном из локального origin/main. Gitlink корня закреплён коммитом 64f758d87 и указывает на d43cbf9.
