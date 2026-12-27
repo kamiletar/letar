@@ -1,6 +1,6 @@
 {
   "name": "@letar/mandala",
-  "version": "0.40.42",
+  "version": "0.40.43",
   "private": true,
   "nx": {
     "name": "mandala",
@@ -33,6 +33,6 @@
     "@letar/pg-url": "workspace:*",
     "@letar/pin-auth": "workspace:*",
     "@letar/query-provider": "workspace:*",
-    "better-auth": "1.7.30"
+    "better-auth": "1.7.32"
   }
 }

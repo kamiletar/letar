@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.0.39 — 2026-12-27
+
+- Обновлены зависимости `@better-auth/oauth-provider` до `1.7.32`, `better-auth` до `1.7.32`, `@swc/core` до `1.16.32`, `oxlint` до `1.94.0` (LT-522).
+
 ## 0.0.38 — 2026-12-27
 
 - Обновлены зависимости `@babel/runtime` до `8.1.8`, `@xyflow/react` до `13.1.0`, `fontkit` до `3.1.1`, `googleapis` до `191.0.0`, `html-to-image` до `2.3.33`, `imapflow` до `2.15.2`, `jimp` до `2.4.0`, `music-metadata` до `13.9.0`, `nodemailer` до `11.4.1`, `ora` до `10.0.0`, `systeminformation` до `6.5.0`, `web-push` до `4.0.0`, `@sentry/cli` до `4.9.0`, `@size-limit/file` до `14.3.0`, `@testing-library/jest-dom` до `8.0.0`, `dotenv` до `18.0.10`, `dprint` до `0.67.2`, `fast-check` до `5.0.1`, `puppeteer` до `26.3.0`, `satori` до `0.67.1`, `size-limit` до `14.3.0`, `ts-morph` до `29.1.1`, `tsup` до `9.0.0`, `webpack-cli` до `8.0.0` (LT-522).
