@@ -3,6 +3,7 @@ import type { PersonalityTypeCode } from './personality-types'
 /** Обе черты принадлежат одному человеку. Порядок баллов не меняет смысл пары. */
 type Reading = readonly [strength: string, risk: string, action: string]
 interface TraitPair {
+  question: { ru: string; en: string }
   codes: readonly [PersonalityTypeCode, PersonalityTypeCode]
   ru: Reading
   en: Reading
@@ -11,6 +12,11 @@ interface TraitPair {
 const pairs: TraitPair[] = [
   {
     codes: ['PAR', 'SZD'],
+    question: {
+      ru:
+        'Если бы можно было попросить только о маленькой услуге и сохранить остальное в тайне, захотелось бы вам помощи?',
+      en: 'If you could ask for one small favour and keep the rest private, would you want help?',
+    },
     ru: [
       'Вы сами проверяете, кому доверить важное дело.',
       'Пока вы ищете подвох в одиночку, никто не знает, что нужна помощь.',
@@ -24,6 +30,10 @@ const pairs: TraitPair[] = [
   },
   {
     codes: ['PAR', 'SZT'],
+    question: {
+      ru: 'Какая деталь всё ещё указывала бы на чей-то замысел, если бы вы узнали о двух совпадениях в разные дни?',
+      en: 'What would still suggest intent if you learned of the two coincidences on different days?',
+    },
     ru: [
       'Вы замечаете, что две странные детали могут быть связаны.',
       'Случайное совпадение легко принять за чей-то замысел.',
@@ -37,6 +47,10 @@ const pairs: TraitPair[] = [
   },
   {
     codes: ['PAR', 'ANT'],
+    question: {
+      ru: 'Если бы это правило предложил человек, которому вы доверяете, с какой его частью вы всё равно спорили бы?',
+      en: 'If someone you trust proposed this rule, which part would you still challenge?',
+    },
     ru: [
       'Вы замечаете, кому выгодно неудобное правило, и готовы его оспорить.',
       'Спор о намерениях может заслонить саму проблему.',
@@ -50,6 +64,10 @@ const pairs: TraitPair[] = [
   },
   {
     codes: ['PAR', 'BOR'],
+    question: {
+      ru: 'Если бы вы знали, что человек сейчас за рулём, как ещё можно было бы прочесть его короткое «потом»?',
+      en: 'If you knew the sender was driving, how else might you read that brief “later”?',
+    },
     ru: [
       'Вы быстро замечаете перемену тона в важном разговоре.',
       'Тревога может превратить короткий ответ в знак отвержения.',
@@ -63,6 +81,10 @@ const pairs: TraitPair[] = [
   },
   {
     codes: ['PAR', 'HIS'],
+    question: {
+      ru: 'Как прозвучит ваш рассказ, если оставить только то, что записала бы камера? Где начинается догадка?',
+      en: 'How would the story sound with only what a camera could record? Where does your guess begin?',
+    },
     ru: [
       'Вы замечаете риск и умеете привлечь к нему внимание.',
       'Яркий рассказ может придать догадке вес факта.',
@@ -76,6 +98,10 @@ const pairs: TraitPair[] = [
   },
   {
     codes: ['PAR', 'NAR'],
+    question: {
+      ru: 'Какая часть вопроса задела вас? Что вы ответили бы на тот же вопрос в личном разговоре?',
+      en: 'Which part of the question stung? What would you say if asked in private?',
+    },
     ru: [
       'Вы готовы защищать идею, если её неверно поняли.',
       'Уточняющий вопрос может прозвучать как попытка вас задеть.',
@@ -89,6 +115,10 @@ const pairs: TraitPair[] = [
   },
   {
     codes: ['PAR', 'AVD'],
+    question: {
+      ru: 'Если бы вопрос можно было задать анонимно, что вы решились бы уточнить?',
+      en: 'If you could ask anonymously, what would you want to clarify?',
+    },
     ru: [
       'Вы заранее замечаете, где разговор может пойти трудно.',
       'В ожидании критики можно так и не задать важный вопрос.',
@@ -102,6 +132,10 @@ const pairs: TraitPair[] = [
   },
   {
     codes: ['PAR', 'DEP'],
+    question: {
+      ru: 'Что вам известно из первых рук, а в чём вы стали увереннее, когда близкий разделил вашу тревогу?',
+      en: 'What do you know first-hand and what felt more certain once someone close shared your worry?',
+    },
     ru: [
       'Вы сверяете свои сомнения с теми, кому доверяете.',
       'Если близкий тоже встревожен, вы можете усилить тревогу друг друга.',
@@ -115,6 +149,10 @@ const pairs: TraitPair[] = [
   },
   {
     codes: ['PAR', 'OBC'],
+    question: {
+      ru: 'Если перечитать переписку ещё раз, какой новый факт мог бы изменить ваше действие?',
+      en: 'What new fact in one more reading of the messages could change your next move?',
+    },
     ru: [
       'Вы замечаете риск и находите деталь, от которой всё зависит. Например, сверяете срок в письме с датой в договоре.',
       'Даже когда даты совпали, хочется перечитать всю переписку. Вечер уходит на ещё одну проверку.',
@@ -128,6 +166,10 @@ const pairs: TraitPair[] = [
   },
   {
     codes: ['SZD', 'SZT'],
+    question: {
+      ru: 'Какой один пропущенный шаг помог бы человеку пройти вместе с вами от первого образа до вывода?',
+      en: 'Which missing step could help someone follow you from your first image to your conclusion?',
+    },
     ru: [
       'Наедине с собой вы находите неожиданные связи между идеями.',
       'Другим бывает трудно восстановить ваш ход мысли по одному выводу.',
@@ -141,6 +183,10 @@ const pairs: TraitPair[] = [
   },
   {
     codes: ['SZD', 'ANT'],
+    question: {
+      ru: 'Если бы пришлось уйти в отпуск завтра, кто первым заметил бы изменение, которое вы сделали сами?',
+      en: 'If you went on leave tomorrow, who would be the first to notice the change you made on your own?',
+    },
     ru: [
       'Вы можете проверить привычный порядок без оглядки на большинство.',
       'Если менять его в одиночку, легко пропустить зависимость от чужой работы.',
@@ -154,6 +200,11 @@ const pairs: TraitPair[] = [
   },
   {
     codes: ['SZD', 'BOR'],
+    question: {
+      ru:
+        'Что хочется сохранить в паузе после ссоры? Как дать понять, что вы вернётесь, ещё до того, как нашлись все слова?',
+      en: 'What would a break protect after a row? How could you signal your return before you have all the words?',
+    },
     ru: [
       'Время наедине помогает вам разобраться в сильных чувствах.',
       'Уход из разговора без объяснения может встревожить близкого.',
@@ -167,6 +218,12 @@ const pairs: TraitPair[] = [
   },
   {
     codes: ['SZD', 'HIS'],
+    question: {
+      ru:
+        'Когда стихнут аплодисменты, чего вам хочется больше всего? А если можно пообщаться с одним человеком вместо целого зала?',
+      en:
+        'What would you like once the applause fades? Would it change with one listener instead of a hall full of people?',
+    },
     ru: [
       'Вы умеете ярко выступить и восстановиться в тишине.',
       'После выступления окружающие могут ждать общения, когда силы уже кончились.',
@@ -180,6 +237,12 @@ const pairs: TraitPair[] = [
   },
   {
     codes: ['SZD', 'NAR'],
+    question: {
+      ru:
+        'Какую часть замысла вы показали бы раньше, если бы слушатель пообещал задать только один вопрос и пока не оценивать работу?',
+      en:
+        'Which part would you show sooner if your listener agreed to ask just one question and hold off on judging it?',
+    },
     ru: [
       'Вы способны долго самостоятельно развивать собственную идею.',
       'К моменту первого отзыва менять замысел уже бывает дорого.',
@@ -193,6 +256,12 @@ const pairs: TraitPair[] = [
   },
   {
     codes: ['SZD', 'AVD'],
+    question: {
+      ru:
+        'Мне хорошо одному или страшно идти к людям? Если бы вас точно приняли и можно было уйти в любой момент, захотелось бы пойти на встречу?',
+      en:
+        'Do I enjoy being alone or feel afraid of joining in? If you knew you would be welcome and could leave at any time, would you go?',
+    },
     ru: [
       'Вы даёте себе время обдумать обратную связь.',
       'Пауза перед ответом может затянуться из опасения новой критики.',
@@ -206,6 +275,10 @@ const pairs: TraitPair[] = [
   },
   {
     codes: ['SZD', 'DEP'],
+    question: {
+      ru: 'Если бы близкий мог просто посидеть рядом без вопросов, захотелось бы вам сейчас его позвать?',
+      en: 'If someone close could sit with you without asking questions, would you invite them over now?',
+    },
     ru: [
       'Вы цените и личное пространство, и мнение нескольких близких людей.',
       'Можно надолго замолчать и при этом ждать, что близкий догадается о нужной поддержке.',
@@ -219,6 +292,10 @@ const pairs: TraitPair[] = [
   },
   {
     codes: ['SZD', 'OBC'],
+    question: {
+      ru: 'Если коллегам нужна только схема, какую незаконченную часть уже можно показать и дальше работать в тишине?',
+      en: 'If the team only needs an outline, what unfinished part could you share now before returning to quiet work?',
+    },
     ru: [
       'В тишине вы можете тщательно проверить сложную работу.',
       'Долгая самостоятельная доработка может отложить нужную сверку с командой.',
@@ -232,6 +309,10 @@ const pairs: TraitPair[] = [
   },
   {
     codes: ['SZT', 'ANT'],
+    question: {
+      ru: 'Кто первым почувствует последствия эксперимента и как дать этому человеку возможность отказаться до старта?',
+      en: 'Who will feel the experiment’s effects first, and how could they opt out before it begins?',
+    },
     ru: [
       'Вы видите необычный выход и готовы поставить привычный способ под вопрос.',
       'За азартом эксперимента легко забыть, кого затронут перемены.',
@@ -245,6 +326,10 @@ const pairs: TraitPair[] = [
   },
   {
     codes: ['SZT', 'BOR'],
+    question: {
+      ru: 'Что в этом образе говорит о вашем нынешнем чувстве? Что о завтрашнем дне вы пока не знаете?',
+      en: 'What does this image tell you about how you feel now? What remains unknown about tomorrow?',
+    },
     ru: [
       'Вы находите точный образ для чувства, которое трудно выразить.',
       'В момент волнения яркая ассоциация может показаться предсказанием.',
@@ -258,6 +343,10 @@ const pairs: TraitPair[] = [
   },
   {
     codes: ['SZT', 'HIS'],
+    question: {
+      ru: 'Если слушатель запомнит вашу метафору, какую одну мысль вы хотите, чтобы он унёс вместе с ней?',
+      en: 'If listeners remember your metaphor, what one idea should they take away with it?',
+    },
     ru: [
       'Вы превращаете неожиданную связь в запоминающуюся историю.',
       'Слушатели могут запомнить образ и потерять саму мысль.',
@@ -271,6 +360,10 @@ const pairs: TraitPair[] = [
   },
   {
     codes: ['SZT', 'NAR'],
+    question: {
+      ru: 'Какое наблюдение заставило бы вас изменить самое красивое из ваших объяснений?',
+      en: 'What observation would make you revise your most elegant explanation?',
+    },
     ru: [
       'Вы можете отстоять свежую идею, даже когда её пока мало кто понимает.',
       'Увлечённость красивым объяснением порой мешает заметить исключение.',
@@ -284,6 +377,10 @@ const pairs: TraitPair[] = [
   },
   {
     codes: ['SZT', 'AVD'],
+    question: {
+      ru: 'Кому можно было бы показать только набросок этой необычной идеи, если пока страшно говорить при всех?',
+      en: 'Who could see a sketch of this unusual idea if sharing it with the whole group feels daunting?',
+    },
     ru: [
       'Вы замечаете необычные варианты и тонко чувствуете реакцию аудитории.',
       'Из страха показаться странным можно оставить полезную идею при себе.',
@@ -297,6 +394,10 @@ const pairs: TraitPair[] = [
   },
   {
     codes: ['SZT', 'DEP'],
+    question: {
+      ru: 'Насколько убедительной казалась вам эта догадка за минуту до того, как друг с вами согласился?',
+      en: 'How convincing did this hunch feel a minute before your friend agreed with it?',
+    },
     ru: [
       'Обсуждая догадку с близким, вы находите неожиданный ракурс.',
       'Чужая уверенность может придать догадке лишний вес.',
@@ -310,6 +411,10 @@ const pairs: TraitPair[] = [
   },
   {
     codes: ['SZT', 'OBC'],
+    question: {
+      ru: 'Если убрать из схемы одно совпадение, что из неё всё ещё можно проверить на практике?',
+      en: 'If you took one coincidence out of the picture, what could you still test in practice?',
+    },
     ru: [
       'Вы замечаете закономерность и терпеливо проверяете детали.',
       'В поисках полной картины легко увязнуть в случайных совпадениях.',
@@ -323,6 +428,10 @@ const pairs: TraitPair[] = [
   },
   {
     codes: ['ANT', 'BOR'],
+    question: {
+      ru: 'Какую границу важно защитить прямо сейчас и какое решение можно спокойно оставить до утра?',
+      en: 'Which boundary needs protecting now and which decision could safely wait until morning?',
+    },
     ru: [
       'Вы быстро реагируете, когда правило кажется несправедливым.',
       'На пике возмущения можно принять решение, которое трудно отменить.',
@@ -336,6 +445,10 @@ const pairs: TraitPair[] = [
   },
   {
     codes: ['ANT', 'HIS'],
+    question: {
+      ru: 'Если бы никто больше не слышал ваш спор, о какой перемене вы попросили бы собеседника?',
+      en: 'If no one else could hear the debate, what change would you ask the other person for?',
+    },
     ru: [
       'Вы умеете вслух поставить вопрос, о котором другие молчали.',
       'Публичный вызов может заставить собеседника защищаться.',
@@ -349,6 +462,10 @@ const pairs: TraitPair[] = [
   },
   {
     codes: ['ANT', 'NAR'],
+    question: {
+      ru: 'Согласились бы вы на этот риск, если бы устранять последствия пришлось лично вам?',
+      en: 'Would you accept this risk if you had to put things right yourself?',
+    },
     ru: [
       'Вы готовы взять на себя инициативу и изменить устаревший порядок.',
       'Личная уверенность может скрыть цену решения для остальных.',
@@ -362,6 +479,10 @@ const pairs: TraitPair[] = [
   },
   {
     codes: ['ANT', 'AVD'],
+    question: {
+      ru: 'Если бы за возражение точно не высмеяли, как бы вы предложили изменить это правило открыто?',
+      en: 'If you knew nobody would mock an objection, how would you openly propose changing the rule?',
+    },
     ru: [
       'Вы замечаете слабое место в правиле и заранее продумываете возражения.',
       'Можно молча обойти правило, опасаясь открытого несогласия.',
@@ -375,6 +496,10 @@ const pairs: TraitPair[] = [
   },
   {
     codes: ['ANT', 'DEP'],
+    question: {
+      ru: 'Что бы вы выбрали, если бы друзья отнеслись к отказу с тем же теплом, что и к согласию?',
+      en: 'What would you choose if friends welcomed a no as warmly as a yes?',
+    },
     ru: [
       'С поддержкой близких вам легче оспорить неудобное требование.',
       'Ради одобрения группы можно пойти против собственного решения.',
@@ -388,6 +513,10 @@ const pairs: TraitPair[] = [
   },
   {
     codes: ['ANT', 'OBC'],
+    question: {
+      ru: 'Какую одну цель должно защищать новое правило? Можно ли достичь её меньшим числом условий?',
+      en: 'What one purpose should the new rule serve? Could fewer conditions achieve it?',
+    },
     ru: [
       'Вы замечаете лишний шаг в инструкции и можете предложить точную замену.',
       'Отвергнув жёсткое правило, легко придумать ещё более сложное.',
@@ -401,6 +530,10 @@ const pairs: TraitPair[] = [
   },
   {
     codes: ['BOR', 'HIS'],
+    question: {
+      ru: 'Если у близкого останется в памяти одна фраза из вашего разговора, какую просьбу ему важно услышать?',
+      en: 'If someone close remembers one sentence from this conversation, which request should they hear?',
+    },
     ru: [
       'Вы живо выражаете чувства и помогаете другим заговорить о своих.',
       'В разгар разговора сила эмоций может заслонить просьбу.',
@@ -414,6 +547,10 @@ const pairs: TraitPair[] = [
   },
   {
     codes: ['BOR', 'NAR'],
+    question: {
+      ru: 'Что сейчас ранит сильнее всего в замечании к работе? О чём хочется попросить до обсуждения правок?',
+      en: 'What hurts most in this feedback? What would you like to ask for before discussing revisions?',
+    },
     ru: [
       'Личная вовлечённость помогает вам вдохновить людей на общее дело.',
       'Критика дорогой идеи может задеть сильнее, чем ожидалось.',
@@ -427,6 +564,10 @@ const pairs: TraitPair[] = [
   },
   {
     codes: ['BOR', 'AVD'],
+    question: {
+      ru: 'Вы уже услышали отказ или вам хочется уйти, чтобы не пришлось его услышать?',
+      en: 'Have you heard a no yet, or do you want to leave before you might hear one?',
+    },
     ru: [
       'Вы быстро замечаете, когда разговор становится болезненным.',
       'Ожидание отказа может заставить уйти до того, как вы услышите ответ.',
@@ -440,6 +581,10 @@ const pairs: TraitPair[] = [
   },
   {
     codes: ['BOR', 'DEP'],
+    question: {
+      ru: 'Если ответ придёт только через час, что поможет переждать первые десять минут и кто ещё может быть рядом?',
+      en: 'If the reply takes an hour, what could help you through the first ten minutes and who else might be around?',
+    },
     ru: [
       'Вы умеете искать поддержку, когда чувства переполняют.',
       'Если близкий занят, ожидание ответа может усилить беспокойство.',
@@ -453,6 +598,10 @@ const pairs: TraitPair[] = [
   },
   {
     codes: ['BOR', 'OBC'],
+    question: {
+      ru: 'Если письмо уже понятно, какой реакции вы опасаетесь, когда проверяете его в пятый раз?',
+      en: 'If the message is already clear, what reaction are you afraid of as you check it a fifth time?',
+    },
     ru: [
       'В напряжённый момент понятный план помогает собраться.',
       'Лишние проверки могут стать способом отложить трудный разговор.',
@@ -466,6 +615,10 @@ const pairs: TraitPair[] = [
   },
   {
     codes: ['HIS', 'NAR'],
+    question: {
+      ru: 'Кому было труднее всего вклиниться в обсуждение после вашего выступления? Что бы вы у него спросили?',
+      en: 'Who found it hardest to join in after your talk? What could you ask them?',
+    },
     ru: [
       'Вы умеете увлечь аудиторию идеей, в которую верите.',
       'Удачная подача может оставить мало места чужим предложениям.',
@@ -479,6 +632,10 @@ const pairs: TraitPair[] = [
   },
   {
     codes: ['HIS', 'AVD'],
+    question: {
+      ru: 'Если на минуту отвлечься от хмурого лица, какие ещё отклики видны в зале?',
+      en: 'If you look away from the frown for a moment, what other responses can you see in the room?',
+    },
     ru: [
       'Вы чувствуете настроение аудитории и меняете подачу по ходу разговора.',
       'Одна хмурая реакция может сбить вас с мысли.',
@@ -492,6 +649,10 @@ const pairs: TraitPair[] = [
   },
   {
     codes: ['HIS', 'DEP'],
+    question: {
+      ru: 'Что вам хочется узнать о близком, когда он уже дал понять, что услышал вашу историю?',
+      en: 'Once someone close has shown they heard your story, what would you like to know about them?',
+    },
     ru: [
       'Вы открыто показываете, что цените участие близких.',
       'Желание получить отклик может вытеснить интерес к их переживаниям.',
@@ -505,6 +666,10 @@ const pairs: TraitPair[] = [
   },
   {
     codes: ['HIS', 'OBC'],
+    question: {
+      ru: 'Что аудитория сможет сделать после вашего выступления, даже если оставить этот слайд как есть?',
+      en: 'What could the audience do after your talk even if you left this slide as it is?',
+    },
     ru: [
       'Вы можете сделать сложное объяснение точным и увлекательным.',
       'В погоне за идеальной подачей можно потратить вечер на один слайд.',
@@ -518,6 +683,10 @@ const pairs: TraitPair[] = [
   },
   {
     codes: ['NAR', 'AVD'],
+    question: {
+      ru: 'Какую небольшую часть работы вы готовы показать, если вас попросят рассказать только о процессе?',
+      en: 'Which small part of your work could you share if people asked only about the process?',
+    },
     ru: [
       'Вы ставите высокую цель и замечаете, как другие принимают вашу работу.',
       'Страх получить неодобрение может надолго задержать первый показ.',
@@ -531,6 +700,10 @@ const pairs: TraitPair[] = [
   },
   {
     codes: ['NAR', 'DEP'],
+    question: {
+      ru: 'Если близкий человек в вас верит, но выбрал бы иначе, что остаётся важным лично для вас?',
+      en: 'If someone close believes in you yet would choose differently, what still matters to you personally?',
+    },
     ru: [
       'Вы умеете собрать вокруг своей идеи людей, чьё мнение цените.',
       'Если близкие сомневаются, становится труднее доверять своему решению.',
@@ -544,6 +717,11 @@ const pairs: TraitPair[] = [
   },
   {
     codes: ['NAR', 'OBC'],
+    question: {
+      ru:
+        'Если результат отвечает всем оговорённым требованиям, что ещё важно в том, чтобы его получили именно вашим способом?',
+      en: 'If the result meets every agreed requirement, why might it still matter that people used your method?',
+    },
     ru: [
       'Вы задаёте высокую планку и внимательно следите за качеством.',
       'Чужой способ работы может казаться ошибкой только потому, что он другой.',
@@ -557,6 +735,10 @@ const pairs: TraitPair[] = [
   },
   {
     codes: ['AVD', 'DEP'],
+    question: {
+      ru: 'Какой обратимый выбор вы сделали бы сегодня, если бы заранее знали, что близкий поддержит любой вариант?',
+      en: 'Which reversible choice would you make today if someone close promised to support either option?',
+    },
     ru: [
       'С надёжной поддержкой вам легче сделать трудный первый шаг.',
       'Ожидание одобрения может остановить даже небольшой самостоятельный выбор.',
@@ -570,6 +752,10 @@ const pairs: TraitPair[] = [
   },
   {
     codes: ['AVD', 'OBC'],
+    question: {
+      ru: 'Что бы вы ещё исправили в тексте, если бы он вышел без имени автора?',
+      en: 'What would you still change in the text if it were published without your name?',
+    },
     ru: [
       'Ожидая вопросов, вы тщательно готовите работу к показу.',
       'Страх критики может заставлять снова и снова править уже готовый текст.',
@@ -583,6 +769,10 @@ const pairs: TraitPair[] = [
   },
   {
     codes: ['DEP', 'OBC'],
+    question: {
+      ru: 'Какое небольшое решение можно оставить за собой, если вы уже договорились, как вместе проверить итог?',
+      en: 'Which small decision could you keep for yourself once you’ve agreed how to check the result together?',
+    },
     ru: [
       'Вы уточняете ожидания других и аккуратно выполняете договорённости.',
       'В поисках подтверждения легко согласовывать каждую мелочь.',
@@ -599,4 +789,9 @@ const pairs: TraitPair[] = [
 export function getTraitPair(first: PersonalityTypeCode, second: PersonalityTypeCode, locale: string) {
   if (first === second) { return undefined }
   return pairs.find(({ codes }) => codes.includes(first) && codes.includes(second))?.[locale === 'ru' ? 'ru' : 'en']
+}
+
+export function getPairQuestion(first: PersonalityTypeCode, second: PersonalityTypeCode, lang: 'ru' | 'en') {
+  if (first === second) { return undefined }
+  return pairs.find(({ codes }) => codes.includes(first) && codes.includes(second))?.question[lang]
 }

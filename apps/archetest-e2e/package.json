@@ -1,6 +1,6 @@
 {
   "name": "@letar/archetest-e2e",
-  "version": "0.0.3",
+  "version": "0.0.4",
   "private": true,
   "nx": {
     "implicitDependencies": [

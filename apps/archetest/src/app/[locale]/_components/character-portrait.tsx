@@ -4,7 +4,7 @@ import { useLocale, useTranslations } from 'next-intl'
 import { useRef, useState } from 'react'
 import { LuArrowRight, LuChevronRight } from 'react-icons/lu'
 import { getPersonalityType, type PersonalityTypeCode } from '../_data/personality-types'
-import { getTraitPair } from '../_data/trait-pairs'
+import { getPairQuestion, getTraitPair } from '../_data/trait-pairs'
 import {
   canPreviewScale,
   CHARACTER_CODES,
@@ -124,11 +124,11 @@ export function CharacterPortrait(props: Props) {
   const rows = CHARACTER_CODES.map((code) => axis(code, props, ru))
   const find = (code?: PersonalityTypeCode) => rows.find((row) => row.code === code)
   const current = find(chosen) ?? find(props.leaders[0]?.code) ?? rows.find((row) => row.score !== null)
-  const second = current && canHighlight(current)
-    ? props.leaders.map(({ code }) => find(code)).find((other) =>
-      other && other.code !== current.code && canHighlight(other)
-    )
-    : undefined
+  const [partner, setPartner] = useState<string>()
+  const options = current && canHighlight(current)
+    ? rows.filter((row) => row.code !== current.code && canHighlight(row)).sort((a, b) => b.score! - a.score!)
+    : []
+  const second = options.find((row) => row.code === partner) ?? options[0]
   const pair = second && current && getTraitPair(current.code, second.code, lang)
   function reading(row: Axis) {
     if (!row.preview) { return t(getProfileDefinitionKey(row.code)) }
@@ -166,6 +166,7 @@ export function CharacterPortrait(props: Props) {
                 data-empty={row.score === null || undefined}
                 onClick={() => {
                   setChosen(row.code)
+                  setPartner(undefined)
                   if (window.matchMedia?.('(max-width: 51.99rem)').matches) {
                     preview.current?.focus({ preventScroll: true })
                     preview.current?.scrollIntoView?.({ block: 'start' })
@@ -195,6 +196,7 @@ export function CharacterPortrait(props: Props) {
               <p className="hz-copy">{reading(current)}</p>
               {pair && second && (
                 <aside className="character-pair">
+                  <p className="hz-kicker">{ru ? 'Сочетание ролей · Мультикласс' : 'Combined roles · Multiclass'}</p>
                   <h4>{current.image}{ru ? ' и ' : ' and '}{second.image}</h4>
                   <p className="hz-note">
                     {ru
@@ -202,6 +204,26 @@ export function CharacterPortrait(props: Props) {
                       : 'A possible combination · one answer can count towards both scores'}
                   </p>
                   <p>{ru ? 'Знакома ли вам такая ситуация?' : 'Does this sound familiar?'} {pair[0]} {pair[1]}</p>
+                  <details key={current.code + second.code} className="book-fold">
+                    <summary>{ru ? 'Как отличить одно от другого?' : 'How can I tell them apart?'}</summary>
+                    <p data-pair-question="">{getPairQuestion(current.code, second.code, lang)}</p>
+                    <p className="hz-note">{ru ? 'Можно попробовать' : 'Something to try'}</p>
+                    <p>{pair[2]}</p>
+                  </details>
+                  {options.length > 1 && (
+                    <label className="book-partner">
+                      {ru ? 'Вторая роль' : 'Second role'}
+                      <select
+                        className="hz-field"
+                        value={second.code}
+                        onChange={(event) => setPartner(event.target.value)}
+                      >
+                        {options.map((row) => (
+                          <option key={row.code} value={row.code}>{row.image} · {row.name}</option>
+                        ))}
+                      </select>
+                    </label>
+                  )}
                   <p className="hz-note">
                     {current.name} · {stats(current)}
                     <br />
@@ -240,8 +262,8 @@ export function CharacterPortrait(props: Props) {
         <summary>{ru ? 'Почему у меня несколько образов?' : 'Why do I have several archetypes?'}</summary>
         <p className="hz-copy">
           {ru
-            ? 'Представьте отряд в ролевой игре. Кто-то первым заводит разговор, кто-то замечает риск, а кто-то составляет маршрут. Все три роли могут пригодиться за один вечер. И все три можете взять на себя вы.'
-            : 'Imagine a party in a role-playing game. One person starts a conversation, another spots a risk, and a third plans the route. You might need all three roles in one evening. You can play all three yourself.'}
+            ? 'Черты можно представить как классы персонажей в ролевой игре. Ни один класс не лучше других. Кто-то первым заводит разговор, кто-то замечает риск, а кто-то составляет маршрут. Все три роли могут пригодиться за один вечер. И все три можете взять на себя вы.'
+            : 'Think of traits as classes in a role-playing game. No class is better than another. One person starts a conversation, another spots a risk, and a third plans the route. You might need all three roles in one evening. You can play all three yourself.'}
         </p>
       </details>
     </section>

@@ -19,6 +19,7 @@ import { getScaleLevel } from '../_lib/scoring-core'
 import { getTraitReading, traitName } from '../_lib/synthesis-traits'
 import { TraitExploration } from './character-journey'
 import { CopyChoice } from './copy-choice'
+import { AddPhrase, BeckReading, RolePages } from './portrait-book'
 import { PracticeBookmarkButton } from './practice-bookmark'
 import type { TraitReviewProps } from './trait-review'
 import './synthesis-traits.css'
@@ -178,6 +179,7 @@ export function SynthesisTraitChapter(props: ChapterProps) {
                 : 'This is a general example. Your answers alone cannot tell us whether it fits you.'}
             </p>
           )}
+          <RolePages code={code} />
           <p className="hz-kicker">{ru ? 'Пример из жизни' : 'An everyday example'}</p>
           <h3 className="hz-title">{chapter.title}</h3>
           {chapter.paragraphs.map((line) => <p key={line} className="hz-copy">{line}</p>)}
@@ -191,7 +193,10 @@ export function SynthesisTraitChapter(props: ChapterProps) {
                   : 'If you need a break after an argument'}
               </p>
               <blockquote className="hz-quote">{phrase}</blockquote>
-              <CopyChoice value={phrase} />
+              <div className="hz-row">
+                <CopyChoice value={phrase} />
+                <AddPhrase text={phrase} topic={2} />
+              </div>
             </aside>
           ))}
         </div>
@@ -222,11 +227,13 @@ export function SynthesisTraitChapter(props: ChapterProps) {
                   <p className="hz-copy">{reason}</p>
                 </li>
               ))}
+              <BeckReading code={code} />
             </ul>
           </details>
         </section>
       )}
       <div className="hz-row">
+        {chapter && <a className="hz-link" href="#guide-card">{ru ? 'Карточка для близких' : 'My card for others'}</a>}
         <a className="hz-link" href="#beyond-character">
           {ru ? 'Кроме характера' : 'Beyond character'} <LuChevronRight aria-hidden />
         </a>
