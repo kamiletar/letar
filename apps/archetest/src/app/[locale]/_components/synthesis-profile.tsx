@@ -8,6 +8,7 @@ import { formatArchetypeName, getPersonalityType, type PersonalityTypeCode } fro
 import { QUESTION_BANK_VERSION } from '../_data/question-bank-version'
 import { topics } from '../_lib/experience-topics'
 import { buildGuideProfile } from '../_lib/guide-profile'
+import { buildPersonalBook } from '../_lib/personal-book'
 import { experiments } from '../_lib/profile-experiments'
 import { buildProfileInsights, type ProfileInsight, tentativeInsightNote } from '../_lib/profile-insights'
 import { CHARACTER_CODES, formatProfilePercent } from '../_lib/profile-sections'
@@ -16,6 +17,7 @@ import { traitName } from '../_lib/synthesis-traits'
 import { makeGuideInput } from '../guide/guide-input'
 import { BeyondCharacter, CharacterPortrait } from './character-portrait'
 import { insightConversation } from './insight-conversation'
+import { BookOverview, PageEnd } from './personal-book'
 import { PersonalNotes, PortraitBook } from './portrait-book'
 import { PortraitCard } from './portrait-card'
 import { contributions, insightCopy } from './profile-insights'
@@ -24,6 +26,10 @@ import { type ReadingTab, useReadingNavigation } from './synthesis-navigation'
 import { SynthesisTraitChapter, SynthesisTraits } from './synthesis-traits'
 import { TraitReview, type TraitReviewProps } from './trait-review'
 import './synthesis-profile.css'
+
+const ReadingLibrary = dynamic(() => import('./reading-library').then((m) => m.ReadingLibrary), {
+  loading: () => <div aria-busy="true">…</div>,
+})
 
 const ExperienceChapter = dynamic(() => import('./experience-chapter').then((m) => m.ExperienceChapter), {
   loading: () => <div aria-busy="true">…</div>,
@@ -132,7 +138,22 @@ function Scene({ insight, onAxis }: { insight: ProfileInsight; onAxis: (code: Pe
 }
 
 const tabs: ReadingTab[] = ['portrait', 'situations', 'charts', 'guide']
-export function SynthesisProfile({ children, work, together, changes, cover, guest = false, ...props }: Props) {
+export function SynthesisProfile(props: Props) {
+  // Закладки, раскрытые блоки и поля привязаны к одному результату, включая смену владельца.
+  const key = JSON.stringify([
+    props.userId,
+    props.guest,
+    useLocale(),
+    props.instruction?.source,
+    props.instruction?.methodology?.calculatedAt,
+    props.charts.scores,
+    props.charts.relevantCounts,
+    props.confidence,
+  ])
+  return <ReadingProfile key={key} {...props} />
+}
+
+function ReadingProfile({ children, work, together, changes, cover, guest = false, ...props }: Props) {
   const { root, click, go, destination, portraitId, id, tab } = useReadingNavigation()
   const locale = useLocale()
   const ru = locale === 'ru'
@@ -160,7 +181,9 @@ export function SynthesisProfile({ children, work, together, changes, cover, gue
   const change = !!changes && ['profile-changes', 'profile-change-summary'].includes(id)
   const story = id === 'result-story' || id === 'result-practice'
   const chapter = charts.scores && topics.find((topic) => portraitId === 'reading-' + topic.id)
-  const portrait = tab === 'portrait' && !chapter && !code && !detail && !change
+  const library = charts.scores && portraitId === 'reading-library'
+  const model = buildPersonalBook(charts.scores ?? {}, charts.relevantCounts, confidence)
+  const portrait = tab === 'portrait' && !library && !chapter && !code && !detail && !change
   const openTrait = (key: PersonalityTypeCode) => go('trait-' + key)
   const back = (to: string, title: string) => (
     <a href={'#' + to} className="hz-link synthesis-back" data-resume="">
@@ -207,16 +230,7 @@ export function SynthesisProfile({ children, work, together, changes, cover, gue
   }
   const headline = first && insightCopy[lang][first.id].story
   return (
-    <PortraitBook
-      key={JSON.stringify([
-        props.userId,
-        guest,
-        lang,
-        instruction?.source,
-        instruction?.methodology?.calculatedAt,
-        charts.scores,
-      ])}
-    >
+    <PortraitBook page={portraitId}>
       <div className="synthesis" ref={root} onClick={click}>
         <div hidden={!portrait} data-reading-panel="" data-horizon="auto">
           {cover ?? (
@@ -230,6 +244,7 @@ export function SynthesisProfile({ children, work, together, changes, cover, gue
           )}
           <div className="hz-wrap synthesis-overview">
             {charts.scores && <CharacterPortrait {...props} onTrait={openTrait} />}
+            {charts.scores && <BookOverview model={model} />}
             {charts.scores && <SynthesisTraits {...props} onTrait={openTrait} />}
             <div>
               {charts.scores && <BeyondCharacter {...props} />}
@@ -308,6 +323,24 @@ export function SynthesisProfile({ children, work, together, changes, cover, gue
           }}
           layout={(parts) => (
             <>
+              {library && (
+                <div
+                  data-horizon="auto"
+                  data-reading-panel=""
+                  id="reading-library"
+                  hidden={tab !== 'portrait'}
+                  data-print-hide=""
+                  tabIndex={-1}
+                  className="ym-hide-content"
+                >
+                  <div className="hz-wrap synthesis-narrow">
+                    {back('book-index', ru ? 'К оглавлению' : 'Back to contents')}
+                    <ReadingLibrary model={model} />
+                    <PageEnd id="reading-library" />
+                    {nextTab('portrait')}
+                  </div>
+                </div>
+              )}
               {chapter && (
                 <div
                   hidden={tab !== 'portrait'}
@@ -320,6 +353,7 @@ export function SynthesisProfile({ children, work, together, changes, cover, gue
                   <div className="hz-wrap synthesis-narrow">
                     {back('beyond-character', ru ? 'Кроме характера' : 'Beyond character')}
                     <ExperienceChapter key={chapter.id} theme={chapter.id} charts={charts} confidence={confidence} />
+                    <PageEnd id={portraitId} />
                     {nextTab('portrait')}
                   </div>
                 </div>
@@ -343,6 +377,7 @@ export function SynthesisProfile({ children, work, together, changes, cover, gue
                         go('quiz-result-radar')
                       }}
                     />
+                    <PageEnd id={portraitId} />
                     {nextTab('portrait')}
                   </div>
                 </div>

@@ -4,6 +4,8 @@ import { useLocale } from 'next-intl'
 import { createContext, type ReactNode, useContext, useState } from 'react'
 import { getPersonalityType, type PersonalityTypeCode } from '../_data/personality-types'
 import { type PortraitStory, portraitStory } from '../_data/portrait-stories'
+import { shortScenes } from '../_data/short-scenes'
+import type { Theme } from '../_lib/experience-topics'
 import { RoleIllustration } from './role-illustration'
 import './portrait-book.css'
 
@@ -23,7 +25,10 @@ const wording = {
   ru: { yes: 'Узнаю себя', maybe: 'Отчасти', no: 'Совсем не про меня' },
   en: { yes: 'That’s me', maybe: 'Partly', no: 'Not like me' },
 }
-function useBookState() {
+function useBookState(page: string) {
+  const [done, setDone] = useState<string[]>([])
+  const [last, setLast] = useState('')
+  if (last !== page && page && (page.startsWith('trait-') || page.startsWith('reading-'))) { setLast(page) }
   const [notes, setNotes] = useState<Note[]>([])
   const [lines, setLines] = useState<CardLine[]>([])
   function reactTo(text: string, reaction: Reaction) {
@@ -34,7 +39,7 @@ function useBookState() {
         : [...others, { text, reaction }]
     })
   }
-  return { notes, reactTo, lines, setLines }
+  return { notes, reactTo, lines, setLines, done, setDone, last }
 }
 const Book = createContext<ReturnType<typeof useBookState> | null>(null)
 export function usePortraitBook() {
@@ -42,8 +47,8 @@ export function usePortraitBook() {
 }
 
 // Смена владельца или результата размонтирует этот черновик. В снимки инструкции он не входит.
-export function PortraitBook({ children }: { children: ReactNode }) {
-  const value = useBookState()
+export function PortraitBook({ children, page = '' }: { children: ReactNode; page?: string }) {
+  const value = useBookState(page)
   return <Book.Provider value={value}>{children}</Book.Provider>
 }
 
@@ -72,26 +77,50 @@ export function AddPhrase({ text, topic = 0 }: { text: string; topic?: number })
   )
 }
 
-function Response({ text }: { text: string }) {
+function ShortScene({ phrase }: { phrase: string }) {
+  const ru = useLocale() === 'ru'
+  const [draft, setDraft] = useState(phrase)
+  return (
+    <details data-short="" className="book-fold" data-print-hide="">
+      <summary>{ru ? 'Сформулировать для близких' : 'Put this into words'}</summary>
+      <label>
+        {ru ? 'Можно сказать своими словами' : 'Make it your own'}
+        <textarea
+          className="hz-field"
+          maxLength={260}
+          value={draft}
+          rows={3}
+          onChange={(e) => setDraft(e.target.value)}
+        />
+      </label>
+      {draft.trim() && <AddPhrase text={draft.trim()} />}
+    </details>
+  )
+}
+
+function Response({ text, phrase }: { text: string; phrase?: string }) {
   const book = usePortraitBook()
   const lang = useLocale() === 'ru' ? 'ru' : 'en'
   if (!book) { return null }
   const active = book.notes.find((item) => item.text === text)?.reaction
   return (
-    <div className="book-response" role="group" aria-label={text} data-print-hide="">
-      {choices.map((key) => (
-        <button
-          type="button"
-          key={key}
-          className="hz-chip"
-          aria-pressed={active === key}
-          onClick={() => book.reactTo(text, key)}
-        >
-          {wording[lang][key]}
-        </button>
-      ))}
-      {active !== 'no' && <AddPhrase text={text} />}
-    </div>
+    <>
+      <div className="book-response" role="group" aria-label={text} data-print-hide="">
+        {choices.map((key) => (
+          <button
+            type="button"
+            key={key}
+            className="hz-chip"
+            aria-pressed={active === key}
+            onClick={() => book.reactTo(text, key)}
+          >
+            {wording[lang][key]}
+          </button>
+        ))}
+        {active !== 'no' && <AddPhrase text={text} />}
+      </div>
+      {phrase && active !== 'no' && <ShortScene phrase={phrase} key={text} />}
+    </>
   )
 }
 
@@ -156,6 +185,7 @@ export function RolePages({ code }: { code: PersonalityTypeCode }) {
     <StoryPages
       story={story}
       kind="role"
+      sceneKey={code}
       header={
         <header>
           <RoleIllustration code={code} />
@@ -175,7 +205,12 @@ export function RolePages({ code }: { code: PersonalityTypeCode }) {
 }
 
 export function StoryPages(
-  { story, header, kind }: { story: PortraitStory; header: ReactNode; kind: 'role' | 'needs' | 'state' },
+  { story, header, kind, sceneKey }: {
+    sceneKey: PersonalityTypeCode | Theme
+    story: PortraitStory
+    header: ReactNode
+    kind: 'role' | 'needs' | 'state'
+  },
 ) {
   const ru = useLocale() === 'ru'
   const labels = kind !== 'role'
@@ -237,7 +272,7 @@ export function StoryPages(
           <div data-vignette="" className="book-passage" key={text}>
             <p className="hz-kicker">0{i + 1} / 03</p>
             <p className="hz-quote">{text}</p>
-            <Response text={text} />
+            <Response text={text} phrase={shortScenes[sceneKey]?.[ru ? 'ru' : 'en'][i]} />
           </div>
         ))}
       </details>

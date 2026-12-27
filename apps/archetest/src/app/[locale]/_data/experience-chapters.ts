@@ -1,5 +1,6 @@
 import type { Theme } from '../_lib/experience-topics'
 import { AUDHD_SOURCE_URL } from '../_lib/profile-sections'
+import { everydayChapters } from './everyday-chapters'
 import type { PortraitStory } from './portrait-stories'
 import { triadChapters } from './triad-chapters'
 
@@ -25,6 +26,7 @@ export type Chapter<T extends Pair | Trio> = {
 // Источники и границы применимости по каждой теме собраны в docs/experience-research.md.
 const chapters: Record<Theme, Chapter<Pair> | Chapter<Trio>> = {
   ...triadChapters,
+  ...everydayChapters,
   focus: {
     book: {
       title: 'Russell A. Barkley. Taking Charge of Adult ADHD',

@@ -294,7 +294,9 @@ export function BeyondCharacter(props: Scores) {
           : 'A pause in conversation can mean many things. Do you want quiet, find it hard to keep up or need time to find the words? Other scales let you look at these questions separately.'}
       </p>
       <nav
-        aria-label={ru ? 'Главы о нейроотличиях, настроении и триадах' : 'Chapters on neurodivergence, mood and triads'}
+        aria-label={ru
+          ? 'Главы о внимании, настроении, отношениях и других темах'
+          : 'Chapters on attention, mood, relationships and more'}
         data-print-hide=""
       >
         <p className="hz-note">
@@ -305,8 +307,8 @@ export function BeyondCharacter(props: Scores) {
         {topics.map((topic) => (
           <a key={topic.id} href={'#reading-' + topic.id} className="synthesis-row">
             <span>
-              {topic[lang][0]}
-              <small className="hz-note">{topic[lang][1]}</small>
+              {topic[lang][1]}
+              <small className="hz-note">{topic[lang][0]}</small>
             </span>
             <LuChevronRight aria-hidden />
           </a>

@@ -40,42 +40,55 @@ export function ExperienceChapter({ theme, charts, confidence }: Props) {
           {chapter.urgent}
         </p>
       )}
-      <section>
-        <h3 className="hz-title">{ru ? 'Что видно по вашим ответам' : 'What your answers show'}</h3>
-        {topic.codes.map((code) => {
-          const scale = getProfileScale(code, charts.scores ?? {}, charts.relevantCounts, confidence)
-          const title = t(getProfileDefinitionKey(code))
-          if (!canPreviewScale(scale) || scale.score === null || scale.answered === null) {
-            return (
-              <p key={code} className="hz-note book-passage">
-                {code} · {title} {scale.answered === null ? t('answerCountsUnavailable') : t('noData')}
-              </p>
-            )
-          }
-          return (
-            <a key={code} className="synthesis-row" href={'#axis-' + code}>
-              <span>
-                {title}
-                <small className="hz-note">
-                  {code} · {formatProfilePercent(scale.score, lang)} · {t('answered', { count: scale.answered })}
-                  {isPreliminaryScale(scale) && (ru ? ' · предварительно' : ' · preliminary')}
-                </small>
-              </span>
-              <LuArrowRight aria-hidden />
-            </a>
-          )
-        })}
-        <p className="hz-note book-passage">
-          {triad
-            ? (ru
-              ? 'Процент отражает долю баллов за выбранные ответы.'
-              : 'Percentages reflect points from your answers.')
-            : ru
-            ? 'Процент показывает долю баллов за выбранные ответы. По нему нельзя поставить или исключить диагноз.'
-            : 'Percentages reflect points from your answers. They cannot establish or rule out a diagnosis.'}{' '}
-          {chapter.limit}
-        </p>
-      </section>
+      {topic.codes.length === 0
+        ? (
+          <aside className="book-accept" data-general="">
+            <p className="hz-copy">
+              {ru
+                ? 'Эта глава для самостоятельного чтения. Экспериментальная шкала не входит в личный портрет.'
+                : 'For independent reading. The experimental scale is outside your personal portrait.'}
+            </p>
+            <p className="hz-note">{chapter.limit}</p>
+          </aside>
+        )
+        : (
+          <section>
+            <h3 className="hz-title">{ru ? 'Что видно по вашим ответам' : 'What your answers show'}</h3>
+            {topic.codes.map((code) => {
+              const scale = getProfileScale(code, charts.scores ?? {}, charts.relevantCounts, confidence)
+              const title = t(getProfileDefinitionKey(code))
+              if (!canPreviewScale(scale) || scale.score === null || scale.answered === null) {
+                return (
+                  <p key={code} className="hz-note book-passage">
+                    {code} · {title} {scale.answered === null ? t('answerCountsUnavailable') : t('noData')}
+                  </p>
+                )
+              }
+              return (
+                <a key={code} className="synthesis-row" href={'#axis-' + code}>
+                  <span>
+                    {title}
+                    <small className="hz-note">
+                      {code} · {formatProfilePercent(scale.score, lang)} · {t('answered', { count: scale.answered })}
+                      {isPreliminaryScale(scale) && (ru ? ' · предварительно' : ' · preliminary')}
+                    </small>
+                  </span>
+                  <LuArrowRight aria-hidden />
+                </a>
+              )
+            })}
+            <p className="hz-note book-passage">
+              {triad
+                ? (ru
+                  ? 'Процент отражает долю баллов за выбранные ответы.'
+                  : 'Percentages reflect points from your answers.')
+                : ru
+                ? 'Процент показывает долю баллов за выбранные ответы. По нему нельзя поставить или исключить диагноз.'
+                : 'Percentages reflect points from your answers. They cannot establish or rule out a diagnosis.'}{' '}
+              {chapter.limit}
+            </p>
+          </section>
+        )}
       {chapter.parts && (
         <section>
           <h3 className="hz-title">{ru ? 'Три шкалы в жизни' : 'Three scales in daily life'}</h3>
@@ -100,6 +113,7 @@ export function ExperienceChapter({ theme, charts, confidence }: Props) {
       )}
       <StoryPages
         story={chapter}
+        sceneKey={theme}
         kind={state ? 'state' : 'needs'}
         header={
           <header>
@@ -132,7 +146,10 @@ export function ExperienceChapter({ theme, charts, confidence }: Props) {
           </aside>
         ))}
       </div>
-      <ChapterReading chapter={chapter} triad={triad} />
+      <ChapterReading
+        chapter={chapter}
+        triad={triad || !['focus', 'senses', 'rhythm', 'energy', 'interest'].includes(theme)}
+      />
       <div className="hz-row">
         {triad && (
           <a href={theme === 'light' ? '#reading-dark' : '#reading-light'} className="hz-link">
