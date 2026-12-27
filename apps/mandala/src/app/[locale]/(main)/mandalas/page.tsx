@@ -2,17 +2,19 @@ export const dynamic = 'force-dynamic'
 
 import { createItemListSchema, JsonLd, SITE_URL } from '@/app/_components/json-ld'
 import { MandalaGrid } from '@/app/_components/mandala-grid'
+import { buildLocaleAlternates } from '@/i18n/alternates'
 import { getEnhancedPrisma } from '@/lib/db'
 import { getImageUrl } from '@/lib/images/create-image'
 import { Box, Container, Heading } from '@chakra-ui/react'
 import type { Metadata } from 'next'
 
-export const metadata: Metadata = {
-  title: 'Галерея мандал',
-  description: 'Коллекция мандал и точечной росписи художницы Эльфафеи',
-  alternates: {
-    canonical: '/mandalas',
-  },
+export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
+  const { locale } = await params
+  return {
+    title: 'Галерея мандал',
+    description: 'Коллекция мандал и точечной росписи художницы Эльфафеи',
+    alternates: buildLocaleAlternates('/mandalas', locale),
+  }
 }
 
 export default async function MandalasPage() {

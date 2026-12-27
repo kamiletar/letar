@@ -1,4 +1,5 @@
 import { createItemListSchema, JsonLd, SITE_URL } from '@/app/_components/json-ld'
+import { buildLocaleAlternates } from '@/i18n/alternates'
 import { getEnhancedPrisma } from '@/lib/db'
 import { getImageUrl } from '@/lib/images/create-image'
 import { Box, Container, Grid, Heading, Text } from '@chakra-ui/react'
@@ -24,9 +25,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return {
     title: t('metaTitle'),
     description: t('metaDescription'),
-    alternates: {
-      canonical: '/shop',
-    },
+    alternates: buildLocaleAlternates('/shop', locale),
   }
 }
 

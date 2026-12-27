@@ -4,6 +4,7 @@ import { ColorOverlay } from '@/app/_components/color-overlay'
 import { HomeGrid } from '@/app/_components/home-grid'
 import { SITE_URL } from '@/app/_components/json-ld'
 import { WelcomePortal } from '@/app/_components/welcome-portal'
+import { buildLocaleAlternates } from '@/i18n/alternates'
 import { routing } from '@/i18n/routing'
 import { getEnhancedPrisma } from '@/lib/db'
 import { getImageUrl } from '@/lib/images/create-image'
@@ -28,20 +29,16 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   // поэтому суффикс добавляем явно, как и в скрытом H1 ниже
   const title = `${t('welcome')} - Elfafeya Art`
 
+  const alternates = buildLocaleAlternates('/', locale)
+
   return {
     title,
     description: t('subtitle'),
-    alternates: {
-      canonical: `/${locale}/`,
-      languages: {
-        ru: '/ru/',
-        en: '/en/',
-      },
-    },
+    alternates,
     openGraph: {
       title,
       description: t('subtitle'),
-      url: `${SITE_URL}/${locale}/`,
+      url: new URL(alternates.canonical, SITE_URL).href,
       images: [
         {
           url: '/icons/icon-512.png',
