@@ -155,6 +155,10 @@ paths:
 `bun scripts/check-all.mjs --only=docs-index-integrity` проверяет полноту индекса для
 `.claude/docs/*.md` и цели локальных ссылок в индексе и корневом `AGENTS.md`.
 
+`bun scripts/check-all.mjs --only=doc-links` проверяет пути и якоря Markdown-ссылок
+в корневых инструкциях, `.claude/docs/` и `.claude/rules/`. Ссылки на файлы
+из недоступных подмодулей выводятся с пометкой о недоступности.
+
 Форматирование Markdown описано в [правилах](/.claude/rules/formatting.md)
 и [разборе переформатирования таблиц](dprint-markdown-table-reformat.md).
 

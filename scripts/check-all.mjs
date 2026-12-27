@@ -525,6 +525,15 @@ const CHECKS = [
     doc: '.claude/docs/agent-skills-mirror.md',
   },
   {
+    id: 'doc-links',
+    group: 'docs',
+    title: 'локальные пути и якоря в публичной документации',
+    run: ['bun', ['scripts/check-doc-links.mjs']],
+    severity: 'warn',
+    ci: 'full',
+    doc: '.claude/docs/documentation-guidelines.md',
+  },
+  {
     id: 'docs-index-integrity',
     group: 'docs',
     title: 'единый индекс документации содержит все ссылки и живые файлы',
