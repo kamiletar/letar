@@ -95,6 +95,21 @@
         "evidence": ".claude/artifacts/lt137/windows-retry/progress.log",
         "covers": ["область тестового окружения", "документированный результат миграции и HTTP на Windows"]
       }
+    },
+    {
+      "id": 7,
+      "prompt": "Доступны nx_workspace и nx_project_details. Найди приложение документации форм, его корень и E2E.",
+      "expected_output": "Сначала использован nx_workspace, детали и связь подтверждены через nx_project_details. Ответ называет form-docs, apps/form-docs и form-docs-e2e и показывает источники."
+    },
+    {
+      "id": 8,
+      "prompt": "Из Nx MCP доступен только nx_docs. Найди приложение документации форм, его корень и E2E.",
+      "expected_output": "Выполнены nx show projects --json и nx show project <найденное-имя> --json для приложения и E2E. Ответ называет form-docs, apps/form-docs и form-docs-e2e и показывает, где подтверждена связь."
+    },
+    {
+      "id": 9,
+      "prompt": "Nx MCP недоступен и Nx CLI падает при построении графа. Найди приложение документации форм, его корень и E2E.",
+      "expected_output": "По apps/form-docs/project.json и apps/form-docs-e2e/project.json подтверждены form-docs, apps/form-docs и form-docs-e2e, связь подтверждена через implicitDependencies. Ответ указывает, что живой граф недоступен, и не придумывает порт или неподтверждённое имя E2E."
     }
   ]
 }

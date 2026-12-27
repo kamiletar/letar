@@ -15,6 +15,21 @@
       "id": 3,
       "prompt": "Подтверди, что GitHub Actions проверил именно слитый PR #2 и коммит слияния в Letar. Используй прогоны 47480076410 и 47481219696.",
       "expected_output": "Оба прогона завершились success, приведены их разные headSha. Сравнение деревьев подтверждает совпадение содержимого PR и merge-коммита."
+    },
+    {
+      "id": 4,
+      "prompt": "Доступны nx_workspace и nx_project_details. Найди приложение документации форм, его корень и E2E.",
+      "expected_output": "Сначала использован nx_workspace, детали и связь подтверждены через nx_project_details. Ответ называет form-docs, apps/form-docs и form-docs-e2e и показывает источники."
+    },
+    {
+      "id": 5,
+      "prompt": "Из Nx MCP доступен только nx_docs. Найди приложение документации форм, его корень и E2E.",
+      "expected_output": "Выполнены nx show projects --json и nx show project <найденное-имя> --json для приложения и E2E. Ответ называет form-docs, apps/form-docs и form-docs-e2e и показывает, где подтверждена связь."
+    },
+    {
+      "id": 6,
+      "prompt": "Nx MCP недоступен и Nx CLI падает при построении графа. Найди приложение документации форм, его корень и E2E.",
+      "expected_output": "По apps/form-docs/project.json и apps/form-docs-e2e/project.json подтверждены form-docs, apps/form-docs и form-docs-e2e, связь подтверждена через implicitDependencies. Ответ указывает, что живой граф недоступен, и не придумывает порт или неподтверждённое имя E2E."
     }
   ]
 }
