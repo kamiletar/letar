@@ -3,7 +3,6 @@
 import { useLocale, useTranslations } from 'next-intl'
 import { useRef, useState } from 'react'
 import { LuArrowRight, LuChevronRight } from 'react-icons/lu'
-import { getCharacterReading } from '../_data/character-readings'
 import { getPersonalityType, type PersonalityTypeCode } from '../_data/personality-types'
 import { getTraitPair } from '../_data/trait-pairs'
 import {
@@ -16,7 +15,7 @@ import {
   PROFILE_SECTIONS,
 } from '../_lib/profile-sections'
 import { getScaleLevel } from '../_lib/scoring-core'
-import { getTraitReading, traitName } from '../_lib/synthesis-traits'
+import { traitName } from '../_lib/synthesis-traits'
 import type { TraitReviewProps } from './trait-review'
 import './character-portrait.css'
 
@@ -34,6 +33,8 @@ function axis(code: PersonalityTypeCode, props: Scores, ru: boolean) {
     tentative: isPreliminaryScale(scale),
     name: traitName(code, ru),
     image: ru ? trait.archetype : trait.archetypeEn,
+    brief: ru ? trait.whenHigh : trait.whenHighEn,
+    description: ru ? trait.description : trait.descriptionEn,
   }
 }
 
@@ -106,7 +107,7 @@ function Shape({ rows, selected }: { rows: Axis[]; selected: PersonalityTypeCode
   )
 }
 
-function canCombine(row: Axis) {
+function canHighlight(row: Axis) {
   if (!row.preview || row.tentative || row.score === null) { return false }
   const level = getScaleLevel(row.score)
   return level === 'significant' || level === 'high' || level === 'extreme'
@@ -123,17 +124,21 @@ export function CharacterPortrait(props: Props) {
   const rows = CHARACTER_CODES.map((code) => axis(code, props, ru))
   const find = (code?: PersonalityTypeCode) => rows.find((row) => row.code === code)
   const current = find(chosen) ?? find(props.leaders[0]?.code) ?? rows.find((row) => row.score !== null)
-  const second = current && canCombine(current)
+  const second = current && canHighlight(current)
     ? props.leaders.map(({ code }) => find(code)).find((other) =>
-      other && other.code !== current.code && canCombine(other)
+      other && other.code !== current.code && canHighlight(other)
     )
     : undefined
   const pair = second && current && getTraitPair(current.code, second.code, lang)
-  const reading = current?.preview && current.score !== null
-    ? getScaleLevel(current.score) === 'minimal'
-      ? getTraitReading(current.code, current.score, lang)?.parts?.[0]
-      : getCharacterReading(current.code, lang)?.portrait
-    : undefined
+  function reading(row: Axis) {
+    if (!row.preview) { return t(getProfileDefinitionKey(row.code)) }
+    if (row.score === 0) {
+      return ru
+        ? 'В этой части теста выбранные ответы не добавили баллов по шкале. В других ситуациях ваш выбор может измениться.'
+        : 'The answers you chose in this part of the test added no points to this scale. You might choose differently in another situation.'
+    }
+    return canHighlight(row) ? row.brief : row.description
+  }
   function stats(row: Axis) {
     if (row.score === null) { return t('noData') }
     const count = row.answered === null ? t('answerCountsUnavailable') : t('answered', { count: row.answered })
@@ -187,12 +192,16 @@ export function CharacterPortrait(props: Props) {
               <h3 className="hz-chapter">{current.name}</h3>
               <p className="hz-note">{stats(current)}</p>
               {current.preview && current.tentative && <p className="hz-note">{summary('few')}</p>}
-              <p className="hz-copy">{reading || t(getProfileDefinitionKey(current.code))}</p>
+              <p className="hz-copy">{reading(current)}</p>
               {pair && second && (
                 <aside className="character-pair">
                   <h4>{current.image}{ru ? ' и ' : ' and '}{second.image}</h4>
-                  <p className="hz-note">{ru ? 'Возможное сочетание' : 'A possible combination'}</p>
-                  <p>{pair[0]} {pair[1]}</p>
+                  <p className="hz-note">
+                    {ru
+                      ? 'Возможное сочетание · один ответ может влиять на обе шкалы'
+                      : 'A possible combination · one answer can count towards both scores'}
+                  </p>
+                  <p>{ru ? 'Знакома ли вам такая ситуация?' : 'Does this sound familiar?'} {pair[0]} {pair[1]}</p>
                   <p className="hz-note">
                     {current.name} · {stats(current)}
                     <br />
@@ -205,8 +214,8 @@ export function CharacterPortrait(props: Props) {
           : <p>{t('noCharacterData')}</p>}
         <p className="hz-note">
           {ru
-            ? 'У каждого своё сочетание черт. Даже высокий балл сам по себе не означает расстройства.'
-            : 'Everyone has their own mix of traits. Even a high score on its own does not indicate a disorder.'}
+            ? 'У каждого своё сочетание черт. Вы можете узнать себя в нескольких историях. По результату теста нельзя поставить или исключить диагноз.'
+            : 'Everyone has their own mix of traits. Several stories might feel familiar. This test cannot diagnose or rule out a condition.'}
         </p>
         <div className="hz-row">
           {current?.preview && (
@@ -231,8 +240,8 @@ export function CharacterPortrait(props: Props) {
         <summary>{ru ? 'Почему у меня несколько образов?' : 'Why do I have several archetypes?'}</summary>
         <p className="hz-copy">
           {ru
-            ? 'Представьте ролевую игру, в которой у персонажа могут быть способности нескольких классов. Можно любить сцену, как Солнце, и ценить время наедине, как Отшельник. Образы помогают запомнить черты. Выбирать единственный тип не нужно.'
-            : 'Think of a role-playing game where one character can draw on skills from several classes. You can enjoy the stage like the Sun and value solitude like the Hermit. The names help you remember the traits. You don’t have to pick just one.'}
+            ? 'Представьте отряд в ролевой игре. Кто-то первым заводит разговор, кто-то замечает риск, а кто-то составляет маршрут. Все три роли могут пригодиться за один вечер. И все три можете взять на себя вы.'
+            : 'Imagine a party in a role-playing game. One person starts a conversation, another spots a risk, and a third plans the route. You might need all three roles in one evening. You can play all three yourself.'}
         </p>
       </details>
     </section>

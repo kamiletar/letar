@@ -95,13 +95,13 @@ export const PERSONALITY_TYPES: PersonalityType[] = [
     archetype: 'Страж',
     archetypeEn: 'Guardian',
     description:
-      'Вы склонны замечать скрытые мотивы и подтексты в поведении окружающих. Доверие для вас — не данность, а то, что нужно заслужить. Вы внимательны к деталям, которые другие пропускают, и ваша бдительность часто оказывается оправданной. Ваш круг близких узок, но крепок — тех, кого вы впустили, вы защищаете с полной преданностью.',
+      'Когда договорённость срывается, можно усомниться в её надёжности или заподозрить чей-то умысел. Ответы по этой шкале затрагивают оба варианта.',
     descriptionEn:
-      "You tend to notice hidden motives and subtexts in others' behavior. Trust is not given but earned. You pay attention to details others miss, and your vigilance is often justified. Your inner circle is small but strong — those you let in receive your full loyalty.",
+      'When plans fall through, you might question the agreement or wonder about the other person’s motives. This scale includes both reactions.',
     whenHigh:
-      'Высокий балл по этой шкале говорит о выраженной настороженности в отношениях. Вам может быть сложно расслабиться в компании, вы часто анализируете чужие намерения. Это ценное качество в ситуациях, требующих бдительности, но в повседневной жизни может создавать напряжение.',
+      'Когда доверие под вопросом, можно сначала решить, что вам нужно узнать. Уточнить договорённость можно, даже если чужие мотивы пока неясны.',
     whenHighEn:
-      'A high score indicates pronounced wariness in relationships. You may find it hard to relax in company, often analyzing intentions. This is valuable when vigilance is needed, but may create tension in everyday life.',
+      'When trust is uncertain, consider what information would help. You can ask for a clearer agreement without knowing someone’s motives.',
     color: '#E53E3E',
     cluster: 'A',
   },
@@ -114,13 +114,12 @@ export const PERSONALITY_TYPES: PersonalityType[] = [
     archetype: 'Отшельник',
     archetypeEn: 'Hermit',
     description:
-      'Вы самодостаточны и комфортно чувствуете себя в одиночестве. Ваш внутренний мир богат и насыщен — вы находите удовлетворение в мыслях, наблюдениях, интеллектуальных занятиях. Эмоции вы переживаете глубоко, но не считаете нужным демонстрировать их окружающим.',
+      'В одних ситуациях человеку приятно быть одному. В других он хотел бы поговорить, но пока не знает, с чего начать. Здесь собраны ответы о самостоятельности, уединении и дистанции в общении.',
     descriptionEn:
-      'You are self-sufficient and comfortable in solitude. Your inner world is rich — you find satisfaction in thoughts, observations, and intellectual pursuits. You experience emotions deeply but see no need to display them.',
+      'Sometimes being alone feels right. At other times you might want to talk but feel unsure how to begin. This scale brings together answers about independence, solitude and closeness.',
     whenHigh:
-      'Высокий балл говорит о выраженной потребности в автономии и эмоциональной дистанции. Вы предпочитаете наблюдать, а не участвовать. Это даёт вам глубину и независимость, но может затруднять построение близких отношений.',
-    whenHighEn:
-      'A high score indicates a pronounced need for autonomy and emotional distance. You prefer observing over participating. This gives depth and independence but may complicate close relationships.',
+      'Если вам хорошо наедине с собой, можно беречь это время. А когда хочется близости, бывает достаточно тихой прогулки вдвоём.',
+    whenHighEn: 'You can keep the time you enjoy alone. When you want company, a quiet walk together may be enough.',
     color: '#3182CE',
     cluster: 'A',
   },
@@ -133,13 +132,13 @@ export const PERSONALITY_TYPES: PersonalityType[] = [
     archetype: 'Визионер',
     archetypeEn: 'Visionary',
     description:
-      'Вы мыслите нестандартно и видите связи, которые ускользают от других. Ваше восприятие мира шире обычного — вы чувствительны к символам, совпадениям, скрытым смыслам. Интуиция для вас — не абстракция, а рабочий инструмент.',
+      'Стиль здания, талисман или совпадение могут вызывать разные ассоциации. Балл не показывает, где человек видит метафору, а где уверен в буквальном смысле события.',
     descriptionEn:
-      'You think unconventionally and see connections others miss. Your perception is wider than most — you are sensitive to symbols, coincidences, and hidden meanings. Intuition is your working tool.',
+      'A building, a charm or a coincidence can evoke different associations. A score cannot tell us whether someone sees a metaphor or takes an event literally.',
     whenHigh:
-      'Высокий балл указывает на выраженное нестандартное мышление и необычный опыт восприятия. Ваши идеи могут опережать время, но иногда граница между интуицией и домыслом размывается. Проверяйте свои догадки фактами.',
+      'Песня, предмет или совпадение могут напомнить о чём-то важном. Рассказывая об этом другому, можно начать с того, что именно вы вспомнили.',
     whenHighEn:
-      'A high score indicates pronounced unconventional thinking. Your ideas may be ahead of their time, but the boundary between intuition and speculation can blur. Verify your insights with facts.',
+      'A song, an object or a coincidence can bring something important to mind. You could start by sharing the memory it brought back.',
     color: '#805AD5',
     cluster: 'A',
   },
@@ -153,13 +152,13 @@ export const PERSONALITY_TYPES: PersonalityType[] = [
     archetype: 'Бунтарь',
     archetypeEn: 'Rebel',
     description:
-      'Вы действуете решительно и не боитесь идти против течения. Правила и условности не имеют над вами абсолютной власти — вы подчиняетесь только тому, что считаете разумным. Вы легко принимаете решения в условиях неопределённости.',
+      'Шкала объединяет разные ситуации, от спонтанной перемены планов до решений, которые затрагивают чужие интересы. Балл сам по себе не говорит о том, как человек поступит с другими.',
     descriptionEn:
-      'You act decisively and are unafraid to go against the current. Rules and conventions hold no absolute power over you — you follow only what you find reasonable.',
+      'The scale covers everything from spontaneous changes of plan to choices that affect other people’s rights. A score alone cannot predict how someone will treat others.',
     whenHigh:
-      'Высокий балл говорит о выраженной независимости от социальных норм и склонности к риску. Это делает вас эффективным в кризисах, но может создавать конфликты. Обратите внимание на баланс между свободой и ответственностью.',
+      'Бывает приятно изменить план в последнюю минуту. Если решение касается других, оставьте им возможность отказаться без потерь.',
     whenHighEn:
-      'A high score indicates pronounced independence from social norms and risk-taking. This makes you effective in crises but may create conflicts. Consider the balance between freedom and responsibility.',
+      'A last-minute change can feel good. If others are involved, leave them room to say no without losing out.',
     color: '#D69E2E',
     cluster: 'B',
   },
@@ -172,13 +171,13 @@ export const PERSONALITY_TYPES: PersonalityType[] = [
     archetype: 'Пламя',
     archetypeEn: 'Flame',
     description:
-      'Вы переживаете эмоции с необычной интенсивностью — радость, любовь, гнев, боль ощущаются вами ярче, чем у большинства. Это делает вашу жизнь насыщенной и глубокой, а вас — невероятно чутким к чувствам других.',
+      'Отмена встречи может огорчить сама по себе или вызвать страх потерять важную связь. В ответах отражаются и сила переживаний, и то, как быстро они меняются.',
     descriptionEn:
-      "You experience emotions with unusual intensity — joy, love, anger, pain feel brighter for you than for most. This makes your life rich and deep, and you incredibly attuned to others' feelings.",
+      'A cancelled plan can bring disappointment or a fear of losing someone important. These answers cover both the intensity of feelings and how quickly they change.',
     whenHigh:
-      'Высокий балл указывает на значительную эмоциональную интенсивность и чувствительность к отвержению. Сильные чувства — ваш ресурс, но важно развивать навыки эмоциональной регуляции.',
+      'Встречу можно перенести, а выговориться хотелось сегодня. За сильной обидой иногда удаётся расслышать вполне конкретную просьбу.',
     whenHighEn:
-      'A high score indicates significant emotional intensity and rejection sensitivity. Strong feelings are your resource, but developing emotional regulation skills is important.',
+      'A meeting can move to another day, but you wanted to talk today. A strong feeling can hold a very specific request.',
     color: '#E53E3E',
     cluster: 'B',
   },
@@ -191,13 +190,13 @@ export const PERSONALITY_TYPES: PersonalityType[] = [
     archetype: 'Солнце',
     archetypeEn: 'Sun',
     description:
-      'Вы — природный коммуникатор с даром оживлять любую компанию. Выразительность, обаяние, эмоциональная открытость делают вас магнитом для людей. Вы умеете рассказывать истории так, что заслушивается каждый.',
+      'Кому-то нравится выступать перед аудиторией. Кому-то важнее ответ одного близкого человека. Здесь собраны ответы о том, как люди выражают эмоции и ищут отклика.',
     descriptionEn:
-      'You are a natural communicator with a gift for enlivening any group. Expressiveness, charm, and emotional openness make you a magnet for people.',
+      'Some people enjoy performing for a crowd. Others care most about a response from one person. This scale covers ways of expressing feelings and seeking a response.',
     whenHigh:
-      'Высокий балл говорит о выраженной потребности во внимании и эмоциональном отклике окружающих. Ваша яркость — дар, но важно убедиться, что за ней стоит настоящее содержание.',
+      'Человек может смеяться над вашей шуткой и упустить, что за ней стоит. Иногда хочется и рассмешить, и попросить, чтобы тебя выслушали.',
     whenHighEn:
-      'A high score indicates a pronounced need for attention and emotional response. Your brightness is a gift, but make sure genuine substance stands behind it.',
+      'Someone can laugh at your joke and miss what’s behind it. Sometimes you want both a laugh and a listening ear.',
     color: '#DD6B20',
     cluster: 'B',
   },
@@ -210,13 +209,13 @@ export const PERSONALITY_TYPES: PersonalityType[] = [
     archetype: 'Факел',
     archetypeEn: 'Torch',
     description:
-      'Вы обладаете сильной верой в свои способности и высокими стандартами. Амбициозность, стратегическое мышление и уверенность делают вас лидером по природе. Вы способны вдохновлять других масштабными идеями.',
+      'Здесь встречаются и радость от похвалы, и сравнение себя с другими. Сумма баллов не показывает, как человек относится к чужим достижениям.',
     descriptionEn:
-      'You have strong belief in your abilities and high standards. Ambition, strategic thinking, and confidence make you a natural leader who inspires others with grand ideas.',
+      'These answers include both enjoying praise and comparing yourself with others. A score cannot tell us how someone feels about another person’s success.',
     whenHigh:
-      'Высокий балл указывает на выраженную потребность в восхищении и склонность ставить свои интересы выше чужих. Ваш главный ресурс роста — эмпатия.',
+      'Можно радоваться общей победе и хотеть, чтобы вашу часть работы назвали вслух. Иногда помогает сказать, что именно вам удалось.',
     whenHighEn:
-      'A high score indicates a pronounced need for admiration and tendency to prioritize your interests. Your main growth resource is empathy.',
+      'You can celebrate a team win and still want credit for your part. Try naming the particular result you’re proud of.',
     color: '#38A169',
     cluster: 'B',
   },
@@ -230,13 +229,13 @@ export const PERSONALITY_TYPES: PersonalityType[] = [
     archetype: 'Лань',
     archetypeEn: 'Deer',
     description:
-      'Вы обладаете тонким эмоциональным восприятием — чувствуете нюансы, которые другие не замечают. Это делает вас чутким, внимательным к деталям и глубоко эмпатичным. Те, кто заслужил ваше доверие, получают искреннего, верного и заботливого друга.',
+      'Человек может промолчать, потому что опасается критики, предпочитает слушать или уже сталкивался с насмешками. По баллу нельзя определить, насколько безопасно ему было высказаться.',
     descriptionEn:
-      'You have a fine emotional perception — you sense nuances others miss. This makes you attentive, detail-oriented, and deeply empathic. Those who earn your trust gain a sincere, loyal friend.',
+      'Someone may stay quiet because they fear criticism, prefer listening or have been mocked before. A score cannot tell us how safe it felt to speak.',
     whenHigh:
-      'Высокий балл говорит о значительном страхе негативной оценки и склонности избегать ситуаций, где возможно отвержение. Помните: мир не так критичен к вам, как вам кажется.',
+      'Вам может быть хорошо в роли слушателя. Если всё же хотелось высказаться, вернуться к теме можно и позже, даже в разговоре один на один.',
     whenHighEn:
-      'A high score indicates significant fear of negative evaluation. Remember: the world is not as critical of you as you think.',
+      'You might be happy listening. If you wanted a turn, you can return to the subject later, even one on one.',
     color: '#319795',
     cluster: 'C',
   },
@@ -249,13 +248,13 @@ export const PERSONALITY_TYPES: PersonalityType[] = [
     archetype: 'Хранитель',
     archetypeEn: 'Keeper',
     description:
-      'Вы — человек отношений. Забота, поддержка, верность — это не слова, а ваш способ жить. Вы создаёте тепло вокруг себя и всегда готовы прийти на помощь. Ваша преданность — настоящая ценность.',
+      'В ответах встречаются желание посоветоваться, потребность в одобрении и удовольствие от совместных дел. Обратиться за помощью тоже можно по собственному решению.',
     descriptionEn:
-      'You are a relationship person. Care, support, loyalty — these are not just words but your way of life. You create warmth around you and are always ready to help.',
+      'These answers cover seeking advice, wanting approval and enjoying company. Asking for help can itself be an independent choice.',
     whenHigh:
-      'Высокий балл указывает на выраженную потребность в одобрении и сложности с самостоятельным принятием решений. Вы достойны любви не за то, что делаете для других, а просто потому, что вы — это вы.',
+      'Иногда вы впервые слышите собственное решение, пока просите совета. Можно заранее сказать, какая помощь вам пригодится.',
     whenHighEn:
-      'A high score indicates a pronounced need for approval and difficulty making independent decisions. You deserve love not for what you do for others, but simply because you are you.',
+      'Sometimes you first hear your own decision as you ask someone for advice. You can tell them what kind of help you’d like.',
     color: '#D53F8C',
     cluster: 'C',
   },
@@ -268,13 +267,13 @@ export const PERSONALITY_TYPES: PersonalityType[] = [
     archetype: 'Часовщик',
     archetypeEn: 'Watchmaker',
     description:
-      'Вы — воплощение надёжности. Ваша дисциплина, внимание к деталям и высокие стандарты делают вас тем, на кого можно положиться в любой ситуации. Вы честны, последовательны и держите слово.',
+      'Порядок может экономить время, а проверки иногда мешают закончить работу. Шкала затрагивает внимание к правилам и деталям. По ней нельзя определить, сколько сил уходит на перепроверку.',
     descriptionEn:
-      'You are the embodiment of reliability. Your discipline, attention to detail, and high standards make you someone who can be counted on in any situation.',
+      'A plan can save time, while checking can sometimes get in the way of finishing. This scale covers attention to rules and details. It cannot tell us how much effort checking takes.',
     whenHigh:
-      'Высокий балл говорит о выраженном перфекционизме и потребности в контроле. Помните: «достаточно хорошо» — это тоже хорошо. Гибкость делает вашу силу ещё мощнее.',
+      'Хороший список освобождает время. Если проверки заняли весь вечер, можно заранее решить, что должно быть готово в первой версии.',
     whenHighEn:
-      'A high score indicates pronounced perfectionism and need for control. Remember: "good enough" is also good. Flexibility makes your strength even more powerful.',
+      'A good list can free up time. If checking took the whole evening, agree on what the first draft needs to cover next time.',
     color: '#718096',
     cluster: 'C',
   },

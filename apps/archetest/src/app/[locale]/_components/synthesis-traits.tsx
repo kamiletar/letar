@@ -179,32 +179,51 @@ export function SynthesisTraitChapter(props: ChapterProps) {
             </p>
           )}
           <p className="hz-kicker">{ru ? 'Пример из жизни' : 'An everyday example'}</p>
-          <p className="hz-copy">{chapter.story}</p>
-          <h3 className="hz-title">{ru ? 'Что можно оставить как есть' : 'What you can keep'}</h3>
-          <p className="hz-copy">{chapter.keep}</p>
-          <h3 className="hz-title">{ru ? 'Как ещё это можно понять' : 'Another way to look at it'}</h3>
-          <p className="hz-copy">{chapter.alternative}</p>
-          <aside data-horizon="chapter">
-            <p className="hz-kicker">{ru ? 'Можно сказать так' : 'One way to say it'}</p>
-            <blockquote className="hz-quote">{chapter.phrase}</blockquote>
-            <CopyChoice value={chapter.phrase} />
-          </aside>
+          <h3 className="hz-title">{chapter.title}</h3>
+          {chapter.paragraphs.map((line) => <p key={line} className="hz-copy">{line}</p>)}
+          {chapter.quotes.map((phrase, index) => (
+            <aside key={phrase} data-horizon="chapter">
+              <p className="hz-kicker">
+                {index === 0
+                  ? ru ? 'Можно сказать так' : 'One way to say it'
+                  : ru
+                  ? 'Если после ссоры нужна пауза'
+                  : 'If you need a break after an argument'}
+              </p>
+              <blockquote className="hz-quote">{phrase}</blockquote>
+              <CopyChoice value={phrase} />
+            </aside>
+          ))}
         </div>
       )}
       {preview && score !== null && <TraitReading key={code} {...props} score={score} />}
       {chapter && (
         <section className="chapter-reading">
           <h3 className="hz-title">{ru ? 'Что почитать' : 'Further reading'}</h3>
-          <ul>
-            {chapter.reading.map(({ title, url, reason }) => (
-              <li key={url}>
-                <a href={url} target="_blank" rel="noopener noreferrer">
-                  {title} <span aria-hidden>↗</span>
-                </a>
-                <p className="hz-copy">{reason}</p>
-              </li>
-            ))}
-          </ul>
+          <div>
+            <a href={chapter.book.url} target="_blank" rel="noopener noreferrer">
+              {chapter.book.title} <span aria-hidden>↗</span>
+            </a>
+            <p className="hz-copy">{chapter.note}</p>
+          </div>
+          <details>
+            <summary>{ru ? 'Клинический термин и исследования' : 'Clinical terminology and research'}</summary>
+            <p className="hz-note">
+              {ru
+                ? 'Эти материалы объясняют термины из психологии и психиатрии. Совпадение с примером из вашей жизни не означает, что у вас есть расстройство.'
+                : 'These sources explain terms used in psychology and psychiatry. Recognising an experience does not mean you have a disorder.'}
+            </p>
+            <ul>
+              {chapter.sources.map(({ title, url, reason }) => (
+                <li key={url}>
+                  <a href={url} target="_blank" rel="noopener noreferrer">
+                    {title} <span aria-hidden>↗</span>
+                  </a>
+                  <p className="hz-copy">{reason}</p>
+                </li>
+              ))}
+            </ul>
+          </details>
         </section>
       )}
       <div className="hz-row">
@@ -220,7 +239,7 @@ export function SynthesisTraitChapter(props: ChapterProps) {
 function TraitReading({ code, leaders, userId, evidence, score }: ChapterProps & { score: number }) {
   const ru = useLocale() === 'ru'
   const lang = ru ? 'ru' : 'en'
-  const [current, setCurrent] = useState(0)
+  const [current, setCurrent] = useState(getScaleLevel(score) === 'minimal' && score > 0 ? 0 : -1)
   const id = useId()
   const reading = getTraitReading(code, score, lang)
   if (!reading) { return null }

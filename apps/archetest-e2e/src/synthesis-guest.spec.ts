@@ -29,6 +29,7 @@ test('AT-259: гостевой портрет раскрывает десять 
   })
   await page.goto('/en/test#quiz-results')
 
+  await expect(page.locator('#character-preview')).toContainText('When trust is uncertain')
   const intro = page.locator('.result-intro')
   const summary = intro.getByRole('button', { name: 'How to read your results' })
   await expect(summary).toHaveAttribute('aria-expanded', 'true')
@@ -108,11 +109,23 @@ test('AT-265: от десяти осей к главе, чтению и вним
   await page.getByRole('button', { name: 'Разобрать черту', exact: true }).click()
   await expect(page.locator('#trait-SZD')).toBeVisible()
   await page.reload({ waitUntil: 'domcontentloaded' })
-  await expect(page.getByRole('heading', { name: 'Что можно оставить как есть' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Место для тишины' })).toBeVisible()
+  await expect(page.locator('.chapter-example blockquote')).toHaveCount(2)
+  await expect(page.getByRole('link', { name: /Сьюзан Кейн/ })).toBeVisible()
+  await expect(page.getByRole('link', { name: /Гантрип/ })).toHaveCount(0)
+  await page.locator('.chapter-reading summary').press('Enter')
+  await expect(page.getByRole('link', { name: /Шизоидное расстройство личности/ })).toHaveAttribute(
+    'href',
+    /msdmanuals.com\/ru\//,
+  )
+  await expect(page.getByRole('link', { name: /Triebwasser/ })).toBeVisible()
   await expect(page.getByRole('link', { name: /Гантрип/ })).toHaveAttribute('rel', /noreferrer/)
   await page.getByRole('link', { name: 'Кроме характера', exact: true }).click()
+  await expect(page.locator('#beyond-character')).toBeFocused()
   await page.locator('#beyond-character summary').filter({ hasText: /внимание/ }).click()
   await page.locator('#beyond-character a[href="#axis-INA"]').click()
+  await expect(page).toHaveURL(/#axis-INA$/)
+  await expect(page.locator('#quiz-result-radar')).toBeVisible()
   await expect(page.locator('#result-scale')).toHaveValue('INA')
   await page.goBack()
   await expect(chart).toBeVisible()
