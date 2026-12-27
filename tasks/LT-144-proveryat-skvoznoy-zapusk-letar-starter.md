@@ -6,7 +6,7 @@ size: M
 area: starter
 priority: 2
 blocked_by:
-  - "upstream: работающий штатный запуск команд в чистом Codex и освобождение bun.lock для интеграции package smoke"
+  - "upstream: штатный запуск команд в чистом Codex, где чтение было отклонено с approval request failed"
 owner: repo-dev
 stage: ""
 source: Аудит пути пользователя с Codex 2026-12-10
