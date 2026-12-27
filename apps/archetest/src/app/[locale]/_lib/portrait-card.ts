@@ -3,7 +3,11 @@ import { albumWidth as width } from './social-album'
 import { linesFor, panorama } from './social-album-render'
 
 // На холст передаём только проверенный текст. Размер растёт вместе с числом строк.
-export async function renderPortraitCard(title: string, entries: readonly { label: string; text: string }[]) {
+export async function renderPortraitCard(
+  title: string,
+  entries: readonly { label: string; text: string }[],
+  emblems: readonly string[] = [],
+) {
   await Promise.all([
     document.fonts.load('600 70px "Horizon Cormorant"'),
     document.fonts.load('550 36px "Horizon Inter"'),
@@ -19,7 +23,9 @@ export async function renderPortraitCard(title: string, entries: readonly { labe
   const titles = linesFor(ctx, title, measure)
   ctx.font = body
   const sections = entries.map(({ label, text }) => ({ label, rows: linesFor(ctx, text, measure) }))
-  const textHeight = 80 + titles.length * 82 + sections.reduce((sum, item) => sum + 113 + item.rows.length * 54, 0)
+  const top = emblems.length ? 245 : 66
+  const textHeight = top + 14 + titles.length * 82
+    + sections.reduce((sum, item) => sum + 113 + item.rows.length * 54, 0)
   canvas.width = width
   canvas.height = Math.max(820, textHeight + 316)
   ctx.fillStyle = ink.sky
@@ -36,10 +42,33 @@ export async function renderPortraitCard(title: string, entries: readonly { labe
   fade.addColorStop(1, ink.sky + '00')
   ctx.fillStyle = fade
   ctx.fillRect(0, canvas.height - 360, width, 168)
+  // Знаки рисуем по тем же векторным контурам, что и в самой книге.
+  if (emblems.length) {
+    ctx.save()
+    ctx.lineWidth = 2
+    ctx.strokeStyle = ink.star
+    ctx.beginPath()
+    ctx.moveTo(0, 140)
+    ctx.bezierCurveTo(width * .42, 300, width * .62, -30, width, 112)
+    ctx.stroke()
+    emblems.forEach((path, i) => {
+      ctx.save()
+      ctx.translate(left + 82 + i * 186, 136)
+      ctx.beginPath()
+      ctx.arc(0, 0, 80, 0, 2 * Math.PI)
+      ctx.fillStyle = ink.sky
+      ctx.fill()
+      ctx.stroke()
+      ctx.scale(2.25, 2.25)
+      ctx.stroke(new Path2D(path))
+      ctx.restore()
+    })
+    ctx.restore()
+  }
   ctx.textBaseline = 'top'
   ctx.font = heading
   ctx.fillStyle = ink.paper
-  let y = 66
+  let y = top
   for (const titleLine of titles) {
     ctx.fillText(titleLine, left, y)
     y += 82
@@ -60,5 +89,5 @@ export async function renderPortraitCard(title: string, entries: readonly { labe
   }
   const png = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/png'))
   if (!png) { throw new Error('Не удалось создать PNG') }
-  return new File([png], 'my-card.png', { type: 'image/png' })
+  return new File([png], emblems.length ? 'my-character.png' : 'my-card.png', { type: 'image/png' })
 }

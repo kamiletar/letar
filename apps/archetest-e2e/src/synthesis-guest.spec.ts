@@ -248,3 +248,63 @@ test('AT-267: личные отметки, карточка и последов�
   await shortcut.click()
   await expect(card).toBeFocused()
 })
+
+test('AT-270: книга, иллюстрация персонажа, закладка и короткая фраза', async ({ page, baseURL }) => {
+  test.skip(!isLocalReportUrl(baseURL), 'Только вымышленный локальный профиль')
+  await page.setViewportSize({ width: 360, height: 820 })
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.goto('/en')
+  await page.getByRole('button', { name: 'Necessary only', exact: true }).click()
+  await page.evaluate(() =>
+    sessionStorage.setItem(
+      'quiz_pending:guest',
+      JSON.stringify({
+        completed: true,
+        mode: 'full',
+        bankVersion: 4,
+        seed: 20261228,
+        locale: 'en',
+        answers: Array.from({ length: 50 }, (_, i) => ({ questionId: 'volume-' + i, selectedOption: 1 })),
+        previewScores: { SZD: 82, HIS: 69, INA: 76, ALX: 64, ASD: 70, DPR: 90 },
+        previewRelevantCounts: { SZD: 21, HIS: 17, INA: 9, ALX: 18, ASD: 24, DPR: 42 },
+      }),
+    )
+  )
+  await page.goto('/en/test#quiz-results')
+  await expect(page.locator('[data-personal-story]')).toContainText('Preliminary')
+  const character = page.locator('[data-role-card]')
+  await character.locator('summary').press('Enter')
+  await expect(character).not.toContainText(/INA|ASD|DPR|82%/)
+  const file = page.waitForEvent('download')
+  await character.getByRole('button').click()
+  expect((await file).suggestedFilename()).toBe('my-character.png')
+  const index = page.locator('#book-index')
+  await index.locator(':scope > a[href="#reading-library"]').click()
+  await expect(page.locator('#reading-library')).toBeFocused()
+  await expect(page.locator('[data-starters] a[target]')).toHaveCount(3)
+  await page.locator('#reading-library a[href="#book-index"]').first().click()
+  await index.locator('summary').press('Enter')
+  await index.locator('details a[href="#reading-feelings"]').click()
+  const chapter = page.locator('#reading-feelings')
+  await chapter.getByRole('button', { name: 'Mark as read' }).click()
+  await chapter.locator('a[href="#book-index"]').click()
+  await expect(index.locator('details a[href="#reading-feelings"]')).toContainText('Read')
+  await index.locator('details a[href="#reading-body"]').click()
+  await expect(page.locator('[data-general]')).toBeVisible()
+  const stories = page.locator('#reading-body .book-role > details').nth(1)
+  await stories.locator(':scope > summary').click()
+  await page.locator('#reading-body a[href="#book-index"]').click()
+  await index.getByRole('link', { name: /^Resume/ }).click()
+  await expect(page.locator('#reading-body')).toBeVisible()
+  await expect(stories).toHaveAttribute('open', '')
+  await page.locator('#reading-body a[href="#book-index"]').click()
+  await index.locator('details a[href="#trait-SZD"]').click()
+  await page.locator('[data-portrait-role] summary').filter({ hasText: '3 stories' }).press('Enter')
+  const short = page.locator('[data-short]').first()
+  await short.locator('summary').press('Enter')
+  await short.locator('textarea').fill('Let’s talk after dinner.')
+  await short.getByRole('button').click()
+  await short.getByRole('link').click()
+  await expect(page.locator('#guide-card textarea')).toHaveValue('Let’s talk after dinner.')
+  await expect(page.locator('[data-card-preview]')).not.toContainText(/SZD|82%|HIS/)
+})

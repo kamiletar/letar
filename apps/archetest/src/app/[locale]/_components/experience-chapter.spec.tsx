@@ -31,6 +31,43 @@ function page(content: ReactNode, lang: 'ru' | 'en' = 'ru') {
   )
 }
 
+it.each(['ru', 'en'] as const)('дополнительные главы охватывают 11 шкал и не предлагают диагноз (%s)', (lang) => {
+  const { container, rerender } = render(page(null, lang))
+  for (
+    const theme of [
+      'feelings',
+      'closeness',
+      'protest',
+      'candour',
+      'resonance',
+      'interests',
+      'fairness',
+      'limits',
+      'body',
+    ] as const
+  ) {
+    rerender(page(
+      <PortraitBook>
+        <ExperienceChapter theme={theme} {...profile({ ALX: 0, AAX: 77, AAV: 0 }, { ALX: 22, AAX: 9, AAV: 10 })} />
+      </PortraitBook>,
+      lang,
+    ))
+    expect(container.querySelectorAll('[data-short]')).toHaveLength(3)
+    expect(container.querySelectorAll('[data-vignette]')).toHaveLength(3)
+    expect(container.querySelectorAll('.chapter-reading a').length).toBeGreaterThanOrEqual(3)
+    expect(container.querySelector('[data-emblem]')).toBeInTheDocument()
+    if (['body', 'resonance', 'interests'].includes(theme)) {
+      expect(container.querySelector('[data-general]')).toBeInTheDocument()
+      expect(container.querySelector('a[href^="#axis-"]')).toBeNull()
+      expect(container).not.toHaveTextContent(/SPEC_INT|RES_PHYS|RES_AFF/)
+    }
+    if (theme === 'closeness') {
+      expect(container).toHaveTextContent('AAV · 0%')
+      expect(container).toHaveTextContent(lang === 'ru' ? 'предварительно' : 'preliminary')
+    }
+  }
+})
+
 const scores = { INA: 52, HYI: 0, ASD: 79, BAR: 63, DPR: 24 }
 const counts = { INA: 9, HYI: 8, ASD: 21, BAR: 37, DPR: 51 }
 const themes = ['focus', 'senses', 'rhythm', 'energy', 'interest'] as const

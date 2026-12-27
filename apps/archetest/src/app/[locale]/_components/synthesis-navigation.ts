@@ -27,13 +27,16 @@ export function useReadingNavigation() {
   const [id, setId] = useState('profile-summary')
   const root = useRef<HTMLDivElement>(null)
   const [last, setLast] = useState(homeAnchor)
-  const marks = useRef(new Map<string, { y: number; focus: HTMLElement | null }>())
+  const marks = useRef(new Map<string, { y: number; focus: HTMLElement | null; folds: number[] }>())
   const frame = useRef(0)
   const tab = tabFor(id)
   function remember() {
     const focus = document.activeElement
     marks.current.set(id, {
       y: window.scrollY,
+      folds: Array.from(document.getElementById(id)?.querySelectorAll('details') ?? []).flatMap((el, i) =>
+        el.open ? [i] : []
+      ),
       focus: focus instanceof HTMLElement && !focus.closest('.synthesis-nav') ? focus : null,
     })
     setLast((previous) => previous[tab] === id ? previous : { ...previous, [tab]: id })
@@ -46,6 +49,11 @@ export function useReadingNavigation() {
       const target = document.getElementById(next.startsWith('axis-') ? 'quiz-result-radar' : next)
         ?? root.current?.querySelector<HTMLElement>('[data-reading-panel]:not([hidden])')
       const mark = resume && marks.current.get(next)
+      if (mark && (next.startsWith('reading-') || next.startsWith('trait-'))) {
+        target?.querySelectorAll('details').forEach((el, i) => {
+          el.open = mark.folds.includes(i)
+        })
+      }
       if (mark && mark.y > 0) {
         if (mark.focus?.isConnected) { mark.focus.focus({ preventScroll: true }) }
         else { target?.focus({ preventScroll: true }) }

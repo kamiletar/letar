@@ -45,6 +45,60 @@ export const topics = [
     ru: ['Тёмная триада', 'Где заканчивается настойчивость и начинается давление?'],
     en: ['Dark triad', 'When does persistence become pressure?'],
   },
+  {
+    id: 'feelings',
+    codes: ['ALX'],
+    ru: ['Алекситимия', 'Как найти слова для того, что я чувствую?'],
+    en: ['Alexithymia', 'How can I find words for what I feel?'],
+  },
+  {
+    id: 'closeness',
+    codes: ['AAX', 'AAV'],
+    ru: ['Привязанность', 'Почему я жду ответа, а потом хочу побыть один?'],
+    en: ['Attachment', 'Why do I wait for a reply and then want some space?'],
+  },
+  {
+    id: 'protest',
+    codes: ['PAG'],
+    ru: ['Пассивная агрессия', 'Как сказать «нет» до того, как накопится обида?'],
+    en: ['Passive aggression', 'How can I say no before resentment builds?'],
+  },
+  {
+    id: 'candour',
+    codes: ['DIR'],
+    ru: ['Радикальная честность', 'Как сказать правду и сохранить контакт?'],
+    en: ['Radical honesty', 'How can I be candid and stay connected?'],
+  },
+  {
+    id: 'resonance',
+    codes: [],
+    ru: ['Аффективный резонанс', 'Как помочь, когда меня тоже захлестнули чувства?'],
+    en: ['Affective resonance', 'How can I help when I feel overwhelmed too?'],
+  },
+  {
+    id: 'interests',
+    codes: [],
+    ru: ['Специальные интересы', 'Что даёт мне погружение в любимую тему?'],
+    en: ['Special interests', 'What do I get from going deep into a favourite subject?'],
+  },
+  {
+    id: 'fairness',
+    codes: ['HON'],
+    ru: ['Честность и скромность', 'Как разделить признание за общую работу?'],
+    en: ['Honesty and humility', 'How do we share credit for work we did together?'],
+  },
+  {
+    id: 'limits',
+    codes: ['SAD', 'MAS'],
+    ru: ['Садизм и мазохизм · границы понятий', 'Чья это шутка и кто может её остановить?'],
+    en: ['Sadism and masochism · limits of the terms', 'Whose joke is it and who can stop it?'],
+  },
+  {
+    id: 'body',
+    codes: [],
+    ru: ['Физическая броня', 'Когда пора прерваться, даже если я ещё справляюсь?'],
+    en: ['Physical armour', 'When do I need a break even if I can keep going?'],
+  },
 ] as const
 type Topic = typeof topics[number]
 export type Theme = Topic['id']

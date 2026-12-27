@@ -6,6 +6,30 @@ import type { Theme } from '../_lib/experience-topics'
 
 // Знак роли и её пейзаж в одной системе координат. Текстовое имя всегда рядом.
 const art: Partial<Record<PersonalityTypeCode | Theme, [sign: string, scene: string]>> = {
+  feelings: [
+    'M-21 -5Q-12 -24 0 -9Q12 -24 21 -5Q23 4 0 22Q-23 4 -21 -5M-14 0H-5L0 -6 6 7 9 0H16',
+    'M0 86Q40 20 80 86T160 86M30 119L80 86L121 120',
+  ],
+  closeness: [
+    'M-4 14A16 16 0 1 1 -4 -14 M4 -14A16 16 0 1 1 4 14M0 -9V9',
+    'M10 120V88Q40 30 70 88Q100 30 130 88V120M70 88V119',
+  ],
+  protest: ['M-21 19V-14H16L4 -5 16 4H-21M-26 20H-15', 'M0 113L50 77L113 118M50 77V32H90L80 43 90 54H50'],
+  candour: ['M-21 -14H21V10H0L-12 21V10H-21Z M-11 -2H11', 'M17 115L76 65 122 110 M4 79H152M20 92H134'],
+  resonance: [
+    'M0 -19V19M-8 -12Q-18 0 -8 12M8 -12Q18 0 8 12M-16 -19Q-30 0 -16 19M16 -19Q30 0 16 19',
+    'M2 101Q23 66 44 101T86 101T128 101M2 84Q23 49 44 84T86 84T128 84',
+  ],
+  interests: [
+    'M-5 -19A14 14 0 1 0 -4 -19ZM5 6L20 21M-12 -6H2M-5 -13V1',
+    'M8 114L107 60L124 87L58 99M67 95L48 126M67 95L88 126',
+  ],
+  fairness: [
+    'M0 -22V20M-12 20H12M-20 -11H20M-14 -11L-23 7H-5ZM14 -11L5 7H23Z',
+    'M15 120L66 45L117 120M10 70H125M10 80H125',
+  ],
+  limits: ['M-20 -8V-20H-8M8 -20H20V-8M20 8V20H8M-8 20H-20V8M-10 0H10', 'M18 119V47H52V82M117 112V47H82V82M51 91H83'],
+  body: ['M-19 -14H19V14H-19ZM-6 -7V7M6 -7V7', 'M0 118Q60 36 130 118M26 118Q60 65 104 118M66 44V65'],
   light: [
     'M0 -23 23 17H-23Z M0 -10 11 10H-11Z M0 -28V-24M-27 19L-23 17M27 19L23 17',
     'M15 118L65 42 113 117M33 92H97M52 62L65 83 79 63',
@@ -72,6 +96,10 @@ const art: Partial<Record<PersonalityTypeCode | Theme, [sign: string, scene: str
     'M19 115V78L52 45 85 78V112M13 80L52 41 91 80M52 41V25M52 71A16 16 0 1 0 52.1 71M52 76V87L61 92M41 117V108H62V113',
   ],
 }
+export function roleArt(code: PersonalityTypeCode) {
+  return art[code]
+}
+
 export function RoleIllustration({ code }: { code: PersonalityTypeCode | Theme }) {
   const id = useId()
   const paths = art[code]

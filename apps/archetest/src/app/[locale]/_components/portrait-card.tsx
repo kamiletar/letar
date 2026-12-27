@@ -95,8 +95,8 @@ export function PortraitCard() {
       <h2 className="hz-title">{ru ? 'Карточка для близких' : 'My card for others'}</h2>
       <p className="hz-copy">
         {ru
-          ? 'Выберите до четырёх фраз в главах о характере или напишите свои. Их можно менять. Черновик исчезнет после перезагрузки страницы.'
-          : 'Pick up to four phrases in the character chapters or write your own. You can edit each one. Reloading clears the draft.'}
+          ? 'Выберите до четырёх фраз в главах книги или напишите свои. Их можно менять. Черновик исчезнет после перезагрузки страницы.'
+          : 'Pick up to four phrases from your book or write your own. You can edit each one. Reloading clears the draft.'}
       </p>
       {suggestions.length > 0 && lines.length < cardLimit && (
         <details className="book-fold">

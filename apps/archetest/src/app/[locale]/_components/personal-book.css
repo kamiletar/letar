@@ -1,0 +1,42 @@
+.personal-book {
+  display:grid;grid-column:1/-1;grid-template-columns:minmax(0,1fr);gap:var(--hz-s5);
+  padding-block:var(--hz-s5);border-block:1px solid var(--hz-rule);
+}
+.book-story,.personal-library,.role-sheet {
+  display:grid;grid-template-columns:minmax(0,1fr);gap:var(--hz-s3);
+}
+.personal-book,.personal-library,[data-short],.book-end {overflow-wrap:anywhere;min-width:0}
+.personal-book .book-accept p,.personal-library li p {margin-top:var(--hz-s2)}
+#book-index {scroll-margin-top:var(--hz-s5)}
+#book-index .hz-kicker {margin-bottom:var(--hz-s3)}
+#book-index .synthesis-row small {display:block}
+.personal-book .hz-link,.personal-library .hz-link,[data-short] .hz-link,.book-end .hz-chip,[data-role-card] .hz-button {
+  height:auto;white-space:normal;max-width:100%;text-align:start;
+}
+.book-story .book-fold + .book-fold {margin-top:calc(-1 * var(--hz-s3))}
+.book-story .hz-quote {max-width:46ch}
+.book-end {margin-block:var(--hz-s5);padding-top:var(--hz-s3);border-top:1px solid var(--hz-rule)}
+[data-short] textarea {width:100%;margin-block:var(--hz-s2);display:block;resize:vertical}
+.role-sheet {border-radius:var(--hz-radius);padding:clamp(14px,3vw,32px);background:var(--hz-page);color:var(--hz-ink)}
+.role-scenes {display:flex;gap:var(--hz-s2)}
+.role-scenes svg {flex:1;min-width:0}
+[data-role-card] > .hz-note {margin-block:var(--hz-s3)}
+.personal-library ul {list-style:none;padding:0}
+.personal-library .hz-link {text-decoration:underline;text-underline-offset:4px;display:inline;justify-self:start}
+.personal-library .book-passage > a[target] {font-weight:600}
+@media (min-width:52rem) {
+ .personal-book {grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:7%;align-items:start}
+}
+
+.personal-book .book-fold summary,.personal-library .book-fold summary {
+ display:grid;grid-template-columns:minmax(0,1fr) auto;overflow-wrap:anywhere;
+}
+.personal-book .book-fold summary > span,.personal-book .hz-kicker,
+#beyond-character .synthesis-row > span {min-width:0;overflow-wrap:anywhere}
+.role-cover {display:grid;grid-template-columns:minmax(0,1fr);gap:var(--hz-s2)}
+.role-cover .role-landscape{margin-top:var(--hz-s3)}
+[data-role-card]:not([open]) summary {position:relative;align-items:end;line-height:1.5}
+[data-role-card]:not([open]) .role-cover {grid-column:1/-1}
+[data-role-card]:not([open]) .role-cover > span {padding-inline-end:2rem}
+[data-role-card]:not([open]) summary::after {position:absolute;right:0;bottom:var(--hz-s2)}
+[data-role-card][open] .role-cover svg {display:none}
