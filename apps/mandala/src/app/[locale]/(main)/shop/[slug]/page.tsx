@@ -1,4 +1,5 @@
 import { createBreadcrumbSchema, createProductSchema, JsonLd, SITE_URL } from '@/app/_components/json-ld'
+import { buildLocaleAlternates } from '@/i18n/alternates'
 import { getEnhancedPrisma } from '@/lib/db'
 import { getImageUrl } from '@/lib/images/create-image'
 import { Badge, Box, Container, Flex, Grid, Heading, Text } from '@chakra-ui/react'
@@ -52,16 +53,16 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     ogImageUrl = `/api/og-image?url=${encodeURIComponent(getImageUrl(firstImage.image.path))}&w=1200&h=630`
   }
 
+  const alternates = buildLocaleAlternates(`/shop/${slug}`, locale)
+
   return {
     title: product.metaTitle || product.name,
     description: product.metaDescription || product.description || `Товар ${product.name}`,
-    alternates: {
-      canonical: `/shop/${slug}`,
-    },
+    alternates,
     openGraph: {
       title: product.metaTitle || product.name,
       description: product.metaDescription || product.description || `Товар ${product.name}`,
-      url: `${SITE_URL}/shop/${slug}`,
+      url: new URL(alternates.canonical, SITE_URL).href,
       images: ogImageUrl
         ? [
           {

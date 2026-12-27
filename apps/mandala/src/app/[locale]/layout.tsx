@@ -38,17 +38,9 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     authors: [{ name: 'Эльфафея', url: SITE_URL }],
     creator: 'Эльфафея',
     publisher: 'Elfafeya Art',
-    alternates: {
-      canonical: `/${locale}/`,
-      languages: {
-        ru: '/ru/',
-        en: '/en/',
-      },
-    },
     openGraph: {
       type: 'website',
       locale: locale === 'ru' ? 'ru_RU' : 'en_US',
-      url: `${SITE_URL}/${locale}/`,
       title: t('title'),
       description: t('description'),
       siteName: 'Elfafeya Art',

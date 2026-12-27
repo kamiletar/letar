@@ -1,4 +1,5 @@
 import { createBreadcrumbSchema, createImageObjectSchema, JsonLd, SITE_URL } from '@/app/_components/json-ld'
+import { buildLocaleAlternates } from '@/i18n/alternates'
 import { getEnhancedPrisma } from '@/lib/db'
 import { getImageUrl } from '@/lib/images/create-image'
 import { Center, Container, Spinner } from '@chakra-ui/react'
@@ -44,9 +45,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return {
     title: mandala.metaTitle || mandala.name,
     description: mandala.metaDescription || mandala.description || `Мандала ${mandala.name}`,
-    alternates: {
-      canonical: `/mandalas/${slug}`,
-    },
+    alternates: buildLocaleAlternates(`/mandalas/${slug}`, locale),
     openGraph: {
       title: mandala.metaTitle || mandala.name,
       description: mandala.metaDescription || mandala.description || `Мандала ${mandala.name}`,

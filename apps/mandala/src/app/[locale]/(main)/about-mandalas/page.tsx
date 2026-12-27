@@ -1,5 +1,6 @@
 import { FadeInSection } from '@/app/_components/fade-in-section'
 import { ParallaxImage } from '@/app/_components/parallax-image'
+import { buildLocaleAlternates } from '@/i18n/alternates'
 import { Box, Container, Heading, Text, VStack } from '@chakra-ui/react'
 import type { Metadata } from 'next'
 import { getTranslations, setRequestLocale } from 'next-intl/server'
@@ -29,9 +30,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return {
     title: t('metaTitle'),
     description: t('metaDescription'),
-    alternates: {
-      canonical: '/about-mandalas',
-    },
+    alternates: buildLocaleAlternates('/about-mandalas', locale),
     openGraph: {
       title: t('metaTitle'),
       description: t('metaDescription'),

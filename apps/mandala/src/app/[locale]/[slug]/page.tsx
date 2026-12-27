@@ -1,4 +1,5 @@
 import { Navigation } from '@/app/_components/navigation'
+import { buildLocaleAlternates } from '@/i18n/alternates'
 import { getEnhancedPrisma } from '@/lib/db'
 import { getImageUrl } from '@/lib/images/create-image'
 import { Box, Container, Heading } from '@chakra-ui/react'
@@ -9,11 +10,11 @@ import { notFound, redirect } from 'next/navigation'
 export const dynamic = 'force-dynamic'
 
 interface Props {
-  params: Promise<{ slug: string }>
+  params: Promise<{ slug: string; locale: string }>
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const { slug } = await params
+  const { slug, locale } = await params
   const db = getEnhancedPrisma()
   const page = await db.contentPage.findUnique({
     where: { slug },
@@ -32,9 +33,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return {
     title: page.metaTitle || page.title,
     description: page.metaDescription || page.content?.slice(0, 160),
-    alternates: {
-      canonical: `/${slug}`,
-    },
+    alternates: buildLocaleAlternates(`/${slug}`, locale),
     openGraph: {
       title: page.metaTitle || page.title,
       description: page.metaDescription || page.content?.slice(0, 160),

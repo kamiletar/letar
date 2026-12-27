@@ -1,20 +1,22 @@
 import { JsonLd, localBusinessSchema } from '@/app/_components/json-ld'
+import { buildLocaleAlternates } from '@/i18n/alternates'
 import { Box, Container, Heading, Link, Text, VStack } from '@chakra-ui/react'
 import type { Metadata } from 'next'
 import { setRequestLocale } from 'next-intl/server'
 import { LuMail, LuMessageCircle } from 'react-icons/lu'
 import { ContactForm } from './_components/contact-form'
 
-export const metadata: Metadata = {
-  title: 'Контакты',
-  description: 'Свяжитесь с художницей Эльфафеей. Форма обратной связи, email и социальные сети.',
-  alternates: {
-    canonical: '/contacts',
-  },
-  openGraph: {
+export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
+  const { locale } = await params
+  return {
     title: 'Контакты',
-    description: 'Свяжитесь с художницей Эльфафеей',
-  },
+    description: 'Свяжитесь с художницей Эльфафеей. Форма обратной связи, email и социальные сети.',
+    alternates: buildLocaleAlternates('/contacts', locale),
+    openGraph: {
+      title: 'Контакты',
+      description: 'Свяжитесь с художницей Эльфафеей',
+    },
+  }
 }
 
 type Props = {
