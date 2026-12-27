@@ -18,7 +18,7 @@
   ],
   "overridePins": [
     {
-      "package": "app-builder-lib@26.18.0>tar",
+      "package": "app-builder-lib@26.18.1>tar",
       "override": "^8.1.7",
       "since": "2026-12-11",
       "reason": "Исправления tar 8 для архивирования и распаковки в Electron Builder.",

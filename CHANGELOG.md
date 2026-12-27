@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.0.36] — 2026-12-27
+
+### Changed
+
+- Обновлены Electron Builder и App Builder Lib до `26.18.1`, Electron Updater до `6.8.12`. Сохранено точечное правило `tar` для App Builder Lib (LT-515).
+
 ## [0.0.35] — 2026-12-27
 
 ### Changed

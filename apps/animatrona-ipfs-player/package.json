@@ -1,6 +1,6 @@
 {
   "name": "@letar/animatrona-ipfs-player",
-  "version": "0.6.3",
+  "version": "0.6.4",
   "private": true,
   "description": "Лёгкий IPFS-плеер аниме — просмотр раздач по CID, без импорта и кодирования",
   "author": "Kami Letar",
@@ -26,6 +26,6 @@
   },
   "devDependencies": {
     "electron": "44.12.2",
-    "electron-builder": "26.15.3"
+    "electron-builder": "26.18.1"
   }
 }

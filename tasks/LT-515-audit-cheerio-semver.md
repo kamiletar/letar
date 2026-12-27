@@ -7,6 +7,7 @@ area: deps
 priority: 3
 blocked_by:
   - "upstream: совместимые релизы для цепочек Cheerio и semver"
+  - "upstream: стабильные релизы для цепочек Cheerio и semver"
 owner: letar-dev
 stage: ""
 source: ""
@@ -38,6 +39,7 @@ updated: 2026-12-27
 ## Журнал
 
 - 2026-12-27: Сверены диапазоны в npm и bun.lock. Bun предложил 0 исправлений. Целевое обновление и отдельная проверка патч-релизов Electron Builder и Electron Updater сохранили все 11 идентификаторов в обычном и production-аудите.
+- 2026-12-27: Кандидат Electron Builder и App Builder Lib 26.18.1, Electron Updater 6.8.12 прошёл проверку зависимостей, линт и типизацию трёх Electron-проектов, 110 тестов плеера и общей библиотеки автообновления. В Windows-пакете KamiKeyThe восстановлен Koffi 3.5.1 и подтверждена его загрузка Electron 44.12.2.
 
 ## Итог
 
@@ -50,4 +52,10 @@ updated: 2026-12-27
 
 Пробное обновление Electron Builder до `26.18.1` и Electron Updater до `6.8.12` в отдельном worktree сохранило все 11 замечаний в обоих режимах.
 
-Вернуться к проверке после выпуска Cheerio с исправленной цепочкой парсинга и селекторов либо после выпуска Serwist и Electron с исправленной зависимостью `semver`. Каждую цепочку можно проверять отдельно после её обновления.
+### Максимальные выпущенные версии
+
+Electron Builder, App Builder Lib и DMG Builder согласованы на `26.18.1`, Electron Updater обновлён до `6.8.12`. В обоих плеерах сохранён формат точного пина Electron Builder. Существующее точечное правило `tar` перенесено на App Builder Lib `26.18.1`. Из корня, обоих плееров и Poster Microtext Desktop разрешается согласованная версия упаковщика.
+
+В пробном lock-файле Electron Builder `27.0.0-alpha.18` требует App Builder Lib `27.0.0-alpha.18`, а действующее правило разрешает `26.x`. Electron Updater `7.0.0-alpha.17` уже использует исправленный `semver`. Serwist `10.0.0-preview.14` исключает прямую зависимость от `semver`, но Domwellbes и Studio продолжают использовать `9.6.0`. Пробный переход сохранил все 11 замечаний production-аудита. [Миграция Electron Builder на 27](https://www.electron.build/docs/migration/v26-to-v27), [релизы Serwist](https://github.com/serwist/serwist/releases)
+
+`cheerio@1.2.0` и `@serwist/next@9.6.0` остаются последними стабильными версиями своих пакетов. Вернуться к проверке после выпуска Cheerio с исправленной цепочкой парсинга и селекторов либо после выпуска Serwist и Electron с исправленной зависимостью `semver`. Исправление для ветки Electron Builder 26 уже принято upstream и ждёт пакетов в npm. [Релизы Cheerio](https://github.com/cheeriojs/cheerio/releases), [Electron Builder PR 10787](https://github.com/electron-userland/electron-builder/pull/10787)

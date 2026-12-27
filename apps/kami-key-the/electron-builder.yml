@@ -65,7 +65,7 @@ extraResources:
   # решает так же для своих native-зависимостей, см. apps/animatrona/electron-builder.yml).
   # Кладём на реальный ФС рядом с app.asar — require('koffi') из background.js внутри asar
   # резолвится сюда по стандартному Node-алгоритму подъёма по node_modules.
-  - from: ../../node_modules/.bun/koffi@3.2.1/node_modules/koffi
+  - from: ../../node_modules/.bun/koffi@3.5.1/node_modules/koffi
     to: node_modules/koffi
     filter:
       - '**/*'
@@ -74,7 +74,7 @@ extraResources:
   # `node_modules/koffi/src/koffi/../../../@koromix/koffi-{platform}-{arch}/koffi.node`
   # (см. resolveNative() в koffi/src/koffi/index.cjs) — без него падает с
   # "Cannot find the native Koffi module" при живом require('koffi') без ошибок.
-  - from: ../../node_modules/.bun/@koromix+koffi-win32-x64@3.2.1/node_modules/@koromix/koffi-win32-x64
+  - from: ../../node_modules/.bun/@koromix+koffi-win32-x64@3.5.1/node_modules/@koromix/koffi-win32-x64
     to: node_modules/@koromix/koffi-win32-x64
     filter:
       - '**/*'
