@@ -1022,7 +1022,7 @@
     },
     "apps/mugcup": {
       "name": "@letar/mugcup",
-      "version": "0.55.0",
+      "version": "0.55.23",
       "dependencies": {
         "@letar/consent": "workspace:*",
         "@letar/email": "workspace:*",
@@ -1033,6 +1033,7 @@
         "@letar/pg-url": "workspace:*",
         "@letar/seed-utils": "workspace:*",
         "@letar/sse": "workspace:*",
+        "cheerio": "^1.2.0",
       },
     },
     "apps/mugcup-e2e": {
