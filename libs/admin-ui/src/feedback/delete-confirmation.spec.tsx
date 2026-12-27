@@ -1,5 +1,5 @@
 import { ChakraProvider, defaultSystem } from '@chakra-ui/react'
-import { render, screen } from '@testing-library/react'
+import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type { ReactNode } from 'react'
 import { describe, expect, it, vi } from 'vitest'
@@ -47,9 +47,9 @@ describe('DeleteConfirmation', () => {
     )
 
     await user.click(screen.getByRole('button', { name: 'Удалить' }))
-    await screen.findByText(/Подтверждение удаления/)
+    const dialog = await screen.findByRole('alertdialog')
 
-    await user.click(screen.getByRole('button', { name: 'Удалить' }))
+    await user.click(within(dialog).getByRole('button', { name: 'Удалить' }))
 
     expect(onConfirm).toHaveBeenCalledTimes(1)
   })
