@@ -37,7 +37,7 @@ function readMarkdown(file) {
 
   // Идентификаторы из HTML учитываются только вне блоков и фрагментов кода.
   if (/\b(?:id|name)\s*=/.test(text)) {
-    const html = Bun.markdown.html(text).replace(/<!--[^]*?-->/g, '')
+    const html = Bun.markdown.html(text).replace(new RegExp('<!--.*?-->', 'gs'), '')
     for (const tag of html.matchAll(/<[a-z][^>]*>/gi)) {
       for (const match of tag[0].matchAll(/\s(?:id|name)\s*=\s*(?:"([^"]+)"|'([^']+)'|([^\s>]+))/gi)) {
         anchors.add(match[1] ?? match[2] ?? match[3])
