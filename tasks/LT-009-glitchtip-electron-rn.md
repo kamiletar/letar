@@ -1,16 +1,17 @@
 ---
 id: LT-009
 title: "GlitchTip: Electron и React Native"
-status: ready
+status: blocked
 size: M
 area: observability
 priority: 3
-blocked_by: []
-owner: ""
+blocked_by:
+  - "upstream: предоставить тестовые проекты GlitchTip и доступ для подтверждения доставки событий, согласовать контур ПДн"
+owner: repo-dev
 stage: ""
 source: PLAN-INFRA-4.md §70
 created: 2026-10-12
-updated: 2026-10-12
+updated: 2026-12-28
 ---
 
 ## Что и зачем
@@ -26,5 +27,7 @@ updated: 2026-10-12
 ## План
 
 ## Журнал
+
+- 2026-12-28: Текущий срез содержит шесть Electron-приложений и два React Native-приложения. В их манифестах не обнаружены платформенные SDK GlitchTip. Общий scrub-event прошёл три теста. Сверены официальные руководства https://glitchtip.com/sdkdocs/electron/ и https://glitchtip.com/sdkdocs/react-native/. Для Electron пилот должен дать отдельные синтетические события из main и renderer, для React Native — из JS и нативного процесса на тестовой сборке. Публичный отчёт содержит только факт доставки. Текущий доступ на чтение GlitchTip отклонён авторизацией, поэтому приёмка событий пока недоступна. Для приложений с ПДн действует отдельное решение о допустимости шины и составе передаваемых полей по §70.
 
 ## Итог
