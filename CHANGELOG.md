@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.0.37 — 2026-12-27
+
+- Обновлены зависимости `@tanstack/react-table` до `9.3.8`, `@tiptap/extension-image` до `3.35.3`, `@tiptap/extension-link` до `3.35.3`, `@tiptap/extension-placeholder` до `3.35.3`, `@tiptap/extension-underline` до `3.35.3`, `@tiptap/pm` до `3.35.3`, `@tiptap/react` до `3.35.3`, `@tiptap/starter-kit` до `3.35.3`, `@tiptap/vue-3` до `3.35.3` (LT-522).
+
 ## [0.0.36] — 2026-12-27
 
 ### Changed

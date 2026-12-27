@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.6.2 — 2026-12-27
+
+- Обновлены зависимости `@angular/cdk` до `22.3.5`, `@angular/common` до `22.3.4`, `@angular/compiler` до `22.3.4`, `@angular/compiler-cli` до `22.3.4`, `@angular/core` до `22.3.4`, `@angular/forms` до `22.3.4`, `@angular/platform-browser` до `22.3.4`, `@tanstack/table-core` до `9.3.8`, `@tiptap/core` до `3.35.3`, `@tiptap/extension-placeholder` до `3.35.3`, `@tiptap/starter-kit` до `3.35.3` (LT-522).
+
 ## [0.6.1] - 2026-12-14
 
 - Команда установки в README теперь использует версии из `latest` без привязки к `@next`.

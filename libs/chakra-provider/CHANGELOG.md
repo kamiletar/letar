@@ -3,6 +3,10 @@
 Формат основан на [Keep a Changelog](https://keepachangelog.com/ru/1.0.0/),
 версионирование следует [Semantic Versioning](https://semver.org/lang/ru/).
 
+## 0.5.2 — 2026-12-27
+
+- Обновлены зависимости `core-js` до `3.52.0` (LT-522).
+
 ## [0.5.0] - 2026-09-24
 
 ### Changed

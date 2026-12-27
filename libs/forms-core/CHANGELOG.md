@@ -4,6 +4,10 @@
 
 Формат основан на [Keep a Changelog](https://keepachangelog.com/ru/1.0.0/).
 
+## 0.33.1 — 2026-12-27
+
+- Обновлены зависимости `@tanstack/table-core` до `9.3.8` (LT-522).
+
 ## [Unreleased]
 
 ## [0.33.0] - 2026-12-14

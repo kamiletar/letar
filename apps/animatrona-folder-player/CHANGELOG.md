@@ -2,6 +2,10 @@
 
 Формат основан на [Keep a Changelog](https://keepachangelog.com/ru/1.0.0/).
 
+## 0.7.7 — 2026-12-27
+
+- Обновлены зависимости `@libmedia/avplayer` до `1.4.0`, `mediainfo.js` до `0.3.9` (LT-522).
+
 ## 0.7.6 — 2026-12-27
 
 - Сборка использует Electron Builder `26.18.1` (LT-515).

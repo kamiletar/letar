@@ -1,6 +1,6 @@
 {
   "name": "@letar/cdek",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "private": true,
   "type": "module",
   "main": "./src/index.ts",
@@ -36,6 +36,6 @@
     "react-leaflet": "^5.0.0"
   },
   "devDependencies": {
-    "@types/leaflet": "^1.9.21"
+    "@types/leaflet": "^1.9.23"
   }
 }

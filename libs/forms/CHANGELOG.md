@@ -4,6 +4,10 @@
 
 Формат основан на [Keep a Changelog](https://keepachangelog.com/ru/1.0.0/).
 
+## 3.2.2 — 2026-12-27
+
+- Обновлены зависимости `@tanstack/react-table` до `9.3.8` (LT-522).
+
 ## [Unreleased]
 
 ## [3.2.1] - 2026-12-17

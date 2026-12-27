@@ -1,5 +1,9 @@
 # Changelog @letar/forms-vue-shadcn
 
+## 0.26.2 — 2026-12-27
+
+- Обновлены зависимости `@lucide/vue` до `1.96.0`, `@tanstack/vue-form` до `1.33.6`, `@tiptap/extension-placeholder` до `3.35.3`, `@tiptap/starter-kit` до `3.35.3`, `@tiptap/vue-3` до `3.35.3`, `@vue/test-utils` до `2.6.0`, `reka-ui` до `2.12.0`, `vue` до `3.5.48` (LT-522).
+
 ## [0.26.1] - 2026-12-14
 
 - Команда установки в README теперь использует версии из `latest` без привязки к `@next`.

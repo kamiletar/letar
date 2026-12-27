@@ -1,6 +1,6 @@
 {
   "name": "@letar/nx",
-  "version": "0.5.9",
+  "version": "0.5.10",
   "private": true,
   "type": "module",
   "main": "./src/index.ts",
@@ -15,8 +15,8 @@
   },
   "dependencies": {
     "@eslint/js": "10.0.1",
-    "typescript-eslint": "8.73.0",
-    "@nx/devkit": "24.0.6",
+    "typescript-eslint": "8.77.0",
+    "@nx/devkit": "24.2.1",
     "smol-toml": "1.9.1",
     "yaml": "2.9.1"
   },
