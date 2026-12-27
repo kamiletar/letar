@@ -1,0 +1,9 @@
+[Unit]
+Description=Daily encrypted s3 backup
+
+[Timer]
+OnCalendar=*-*-* 01:13:00 UTC
+Persistent=true
+
+[Install]
+WantedBy=timers.target

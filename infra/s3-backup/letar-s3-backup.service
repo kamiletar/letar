@@ -1,0 +1,10 @@
+[Unit]
+Description=Encrypted GlitchTip and Traefik backup to s2
+Wants=network-online.target
+After=network-online.target docker.service
+
+[Service]
+Type=oneshot
+UMask=0077
+TimeoutStartSec=45min
+ExecStart=/usr/local/libexec/letar-s3-backup
