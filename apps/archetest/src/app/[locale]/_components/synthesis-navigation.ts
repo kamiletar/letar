@@ -42,7 +42,8 @@ export function useReadingNavigation() {
     setId(next)
     cancelAnimationFrame(frame.current)
     frame.current = requestAnimationFrame(() => {
-      const target = document.getElementById(next)
+      // У осей нет собственного элемента. Фокус переносим на панель с выбранной шкалой.
+      const target = document.getElementById(next.startsWith('axis-') ? 'quiz-result-radar' : next)
         ?? root.current?.querySelector<HTMLElement>('[data-reading-panel]:not([hidden])')
       const mark = resume && marks.current.get(next)
       if (mark && mark.y > 0) {
@@ -89,7 +90,7 @@ export function useReadingNavigation() {
     if (!link || link.target || !link.hash) { return }
     const next = link.hash.slice(1)
     if (
-      !root.current?.contains(document.getElementById(next)) && !/^(trait-|scene-|guide-)/.test(next)
+      !root.current?.contains(document.getElementById(next)) && !/^(trait-|scene-|guide-|axis-)/.test(next)
       && next !== 'quiz-results'
     ) { return }
     event.preventDefault()

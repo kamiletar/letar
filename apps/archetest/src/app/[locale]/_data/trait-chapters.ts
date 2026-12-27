@@ -2,339 +2,646 @@ import type { PersonalityTypeCode } from './personality-types'
 
 type Language = 'ru' | 'en'
 
+// Обзоры, границы интерпретации и проверенные издания собраны в docs/character-research.
 const books = {
   quiet: {
-    ru: ['Сьюзан Кейн. «Интроверты»', 'https://www.mann-ivanov-ferber.ru/catalog/product/quiet/'],
-    en: [
-      'Susan Cain. Quiet',
-      'https://www.penguinrandomhouse.com/books/22821/quiet-by-susan-cain/9780307352149/readers-guide/',
-    ],
+    ru: {
+      title: 'Сьюзан Кейн. «Интроверты»',
+      url: 'https://www.mann-ivanov-ferber.ru/assets/media/files-2/quiet/introverts-read.pdf#page=2',
+    },
+    en: {
+      title: 'Susan Cain. Quiet',
+      url: 'https://www.penguinrandomhouse.com/books/22821/quiet-by-susan-cain/',
+    },
   },
-  guntrip: {
-    ru: [
-      'Гарри Гантрип. «Шизоидные явления, объектные отношения и самость»',
-      'https://rusneb.ru/catalog/000199_000009_007574206/',
-    ],
-    en: [
-      'Harry Guntrip. Schizoid Phenomena, Object Relations and the Self',
-      'https://www.routledge.com/Schizoid-Phenomena-Object-Relations-and-the-Self/Guntrip/p/book/9780429479724',
-    ],
+  stress: {
+    ru: {
+      title: 'ВОЗ. «Важные навыки в периоды стресса»',
+      url: 'https://www.who.int/docs/default-source/mental-health/sh-2020-rus-3-web.pdf',
+    },
+    en: {
+      title: 'WHO. Doing What Matters in Times of Stress',
+      url: 'https://www.who.int/publications/i/item/9789240003927',
+    },
   },
-  communication: {
-    ru: [
-      'Маршалл Розенберг. «Ненасильственное общение. Язык жизни»',
-      'https://rusneb.ru/catalog/000200_000018_RU_NLR_BIBL_A_012068383/',
-    ],
-    en: [
-      'Marshall Rosenberg. Nonviolent Communication',
-      'https://www.cnvc.org/store/nonviolent-communication-a-language-of-life',
-    ],
+  share: {
+    ru: {
+      title: 'Остин Клеон. «Покажи свою работу!»',
+      url: 'https://www.mann-ivanov-ferber.ru/catalog/product/pokaji_svoju_rabotu/',
+    },
+    en: {
+      title: 'Austin Kleon. Show Your Work!',
+      url: 'https://www.hachettebookgroup.com/titles/austin-kleon/show-your-work/9780761181361/',
+    },
   },
-  compassion: {
-    ru: [
-      'Кристин Нефф. «Самосострадание»',
-      'https://www.litres.ru/book/kristin-neff/samosostradanie-o-sile-sochuvstviya-i-dobroty-k-sebe-64837797/',
-    ],
-    en: ['Kristin Neff. Self-Compassion', 'https://self-compassion.org/books-by-kristin-neff/'],
-  },
-  work: {
-    ru: [
-      'Остин Клеон. «Покажи свою работу!»',
-      'https://www.mann-ivanov-ferber.ru/catalog/product/pokaji_svoju_rabotu/',
-    ],
-    en: ['Austin Kleon. Show Your Work!', 'https://austinkleon.com/show-your-work/'],
+  perfect: {
+    ru: {
+      title: 'Тал Бен-Шахар. «Парадокс перфекциониста»',
+      url:
+        'https://www.mann-ivanov-ferber.ru/assets/files/bookparts/the_pursuit_of_perfect/new_new_new_perfect_read.pdf#page=3',
+    },
+    en: {
+      title: 'Tal Ben-Shahar. The Pursuit of Perfect',
+      url:
+        'https://www.mheducation.com/highered/mhp/product/pursuit-perfect-how-stop-chasing-perfection-start-living-richer-happier-life.html',
+    },
   },
 } as const
 
 interface Chapter {
-  story: string
-  keep: string
-  alternative: string
-  phrase: string
-  reading: [keyof typeof books, string][]
+  title: string
+  paragraphs: string[]
+  quotes: string[]
+  note: string
+  sources: { title: string; url: string; reason: string }[]
 }
 
-// Примеры для сверки с опытом. По одному баллу нельзя узнать причину поступка.
-const chapters: Partial<Record<PersonalityTypeCode, Record<Language, Chapter>>> = {
+type BilingualChapter = Record<Language, Chapter> & { book: keyof typeof books }
+
+const chapters: Partial<Record<PersonalityTypeCode, BilingualChapter>> = {
   SZD: {
+    book: 'quiet',
     ru: {
-      story:
-        'Представьте тихий вечер вдвоём. Вы читаете, рядом кто-то рисует. Вы показываете смешную строчку, смеётесь вместе и снова открываете книгу. Для кого-то именно так и выглядит близость. А после шумной встречи иногда хочется побыть в одиночестве, даже если встреча удалась.',
-      keep:
-        'Вам можно любить людей и беречь время наедине с собой. Если вам хорошо в тишине и вы можете обратиться к близким, когда хотите, такой ритм можно сохранить. Количество встреч за неделю мало говорит о глубине отношений.',
-      alternative:
-        'Иногда вы уходите из компании, потому что хочется тишины. В другой раз хочется остаться, но трудно войти в общий разговор. Со стороны эти вечера могут выглядеть одинаково. Вспомните, чего вам хотелось по дороге домой. Побыть в одиночестве, поговорить с кем-то вдвоём или вернуться в компанию?',
-      phrase: 'Как здорово, что мы увиделись. Сейчас мне хочется тишины. Может, завтра прогуляемся вдвоём?',
-      reading: [
-        [
-          'quiet',
-          'О том, как найти свой ритм среди людей и дать себе время подумать. Интроверсия — смежная тема, у этой шкалы другой смысл.',
-        ],
-        [
-          'guntrip',
-          'Для углублённого чтения об уединении и потребности в контакте. Слово «шизоидный» здесь относится к психоаналитической традиции. Автор разбирает клинические случаи. По баллу этой шкалы нельзя переносить их на себя.',
-        ],
+      title: 'Место для тишины',
+      paragraphs: [
+        'Бывало, что вы соскучились по человеку, а когда встретились, больше всего хотелось просто посидеть рядом? Вы читаете, он разбирает фотографии. Иногда зовёт посмотреть удачный кадр. Вечером вы расходитесь с чувством, что наконец побыли вместе. Так тоже можно быть близкими.',
+        'В другой день та же тишина может ощущаться иначе. После ссоры вы ещё подбираете слова. Кажется, что одна лишняя реплика всё испортит. А человек рядом уже гадает, хотите ли вы вообще с ним говорить. Возможно, вам нужна передышка. Возможно, вы сами ждёте, что кто-то первым подойдёт. Это разные желания, и у каждого есть место.',
+        'На работе бывает легче принести на встречу набросок, чем придумывать при всех. В тишине получается довести мысль до конца. Если коллеги долго не видят черновика, они могут решить, что вы отказались от общей задачи. Иногда достаточно поделиться вопросом, над которым вы думаете.',
+        'Вспомните один недавний вечер наедине с собой. Как вы себя чувствовали к концу вечера? Если стало спокойно и вы довольны своим выбором, этот ритм можно беречь. Если хотелось позвонить, но было страшно помешать, попробуйте предложить понятный вам обоим способ побыть рядом.',
+      ],
+      quotes: [
+        'Я скучаю. Сил на разговор мало. Пойдём пройдёмся вместе?',
+        'Я хочу продолжить разговор, но пока не нахожу слов. Давай после ужина вернёмся к этому?',
+      ],
+      note:
+        'Глава 3 о самостоятельной и совместной работе. Как договориться с командой о времени для черновика. Интроверсия здесь смежная тема.',
+      sources: [
+        {
+          title: 'Шизоидное расстройство личности',
+          url:
+            'https://www.msdmanuals.com/ru/home/психические-расстройства/расстройства-личности/шизоидное-расстройство-личности-шрл',
+          reason:
+            'Справочник MSD, раздел «Симптомы». Чем желание побыть одному отличается от устойчивых трудностей в отношениях.',
+        },
+        {
+          url: 'https://pubmed.ncbi.nlm.nih.gov/23281676/',
+          title: 'Triebwasser и соавт., 2012 · на английском',
+          reason: 'Почему за одним названием могут стоять разные переживания и что ограничивает точность категории.',
+        },
+        {
+          title: 'Гарри Гантрип. «Шизоидные явления, объектные отношения и самость»',
+          url: 'https://rusneb.ru/catalog/000199_000009_007574206/',
+          reason:
+            'Психоаналитический взгляд на близость и уединение. Это историческая теория и клинические наблюдения. По баллу нельзя судить о причинах ваших чувств.',
+        },
       ],
     },
     en: {
-      story:
-        'Imagine a quiet evening together. You read while someone beside you sketches. You share a funny line, laugh together and go back to your book. For some people this is what closeness feels like. Even a wonderful evening with friends may leave you wanting time alone.',
-      keep:
-        'You can love people and treasure your time alone. If quiet time feels good and you can reach out when you want company, that rhythm may suit you. The number of times you meet each week says little about how close you are.',
-      alternative:
-        'You might leave a party because you want quiet. Another time, you might want to stay but find it hard to join the conversation. The two evenings can look alike. Think about the trip home. Did you want time alone, a chat with one person or a way back into the group?',
-      phrase: 'I’m so glad we got together. I could use some quiet now. Want to go for a walk together tomorrow?',
-      reading: [
-        [
-          'quiet',
-          'On finding your own social rhythm and time to think. Introversion is a related topic. This scale measures something different.',
-        ],
-        [
-          'guntrip',
-          'A deeper look at solitude and the wish for connection. The author uses the term “schizoid” in a psychoanalytic tradition. A score cannot tell you whether these clinical cases apply to you.',
-        ],
+      title: 'Room for quiet',
+      paragraphs: [
+        'Have you ever missed someone, then felt perfectly happy sitting next to them without saying much? You read while they sort through photos. Now and then they show you a favourite. At the end of the evening you feel close again.',
+        'The same silence can feel different after an argument. You might be choosing your words, worried that one more sentence will make things worse. The other person may be wondering whether you still want to talk. You might want a break, or you might be hoping they’ll reach out first.',
+        'At work, drafting an idea alone can help you follow a thought through. If nobody sees the draft, they may think you’ve dropped the project. You could share just the question you’re working on.',
+        'Think of a recent evening alone. If it felt right, keep that space. If you wanted company but worried about intruding, try inviting someone to do something quiet.',
+      ],
+      quotes: [
+        'I’ve missed you. I don’t feel much like talking today. Want to go for a walk together?',
+        'I want to finish this conversation. I need time to find the words. Could we try again after dinner?',
+      ],
+      note: 'Try chapter 3 of Quiet when planning solo time for a first draft. Introversion is a related topic.',
+      sources: [
+        {
+          title: 'Schizoid Personality Disorder',
+          url:
+            'https://www.msdmanuals.com/home/mental-health-disorders/personality-disorders/schizoid-personality-disorder',
+          reason: 'MSD Manual, Symptoms. How wanting time alone differs from ongoing difficulties in relationships.',
+        },
+        {
+          url: 'https://pubmed.ncbi.nlm.nih.gov/23281676/',
+          title: 'Triebwasser et al., 2012',
+          reason: 'Why a single category can cover different experiences, and where its limits lie.',
+        },
+        {
+          title: 'Harry Guntrip. Schizoid Phenomena, Object Relations and the Self',
+          url:
+            'https://www.routledge.com/Schizoid-Phenomena-Object-Relations-and-the-Self/Guntrip/p/book/9780429479724',
+          reason:
+            'A historical psychoanalytic account of closeness and solitude. Its clinical observations cannot explain your feelings based on a score.',
+        },
       ],
     },
   },
   PAR: {
+    book: 'stress',
     ru: {
-      story:
-        'Друг предлагает вместе снять дом на выходные. Пока остальные выбирают комнаты, вам хочется понять, кто получит предоплату и что будет при отмене. Друг может услышать в вопросах сомнение в его честности.',
-      keep:
-        'Вы вправе читать условия и задавать вопросы перед общим решением. Иногда именно ясная договорённость позволяет расслабиться и предвкушать поездку вместе со всеми.',
-      alternative:
-        'Если ответа пока нет, возможно, друг сам ещё ждёт сообщения хозяина. Попробуйте отделить то, что вы уже знаете, от того, что хотите проверить.',
-      phrase: 'Я за поездку. Мне будет спокойнее, если мы вместе посмотрим условия возврата.',
-      reading: [[
-        'communication',
-        'Для разговора о сомнениях. Обратите внимание на различие между наблюдением и догадкой о чужих намерениях.',
-      ]],
+      title: 'Сколько мне нужно знать, прежде чем согласиться',
+      paragraphs: [
+        'Друг отменяет ужин во второй раз. Возникает мысль «Может, он просто не хочет со мной видеться?» От такой мысли бывает больно ещё до того, как друг объяснил причину. Для друга ваше короткое «понятно» может прозвучать так, будто вы спокойно перенесли встречу.',
+        'Своё время можно поберечь. Можно пока не освобождать ещё один вечер и посмотреть, предложит ли друг дату сам. Возможно, в прошлый раз вам действительно не сказали всей правды. Возможно, оба раза помешали обстоятельства. Для решения о своём вечере достаточно знать, что договорённость пока ненадёжна.',
+        'На работе внимание к неясным условиям помогает заметить, что у проекта нет ответственного. Если начать с «вы хотите повесить всё на меня», собеседник может заняться защитой своих намерений. Попробуйте назвать один пробел, который изменит ваше решение.',
+      ],
+      quotes: [
+        'Кто будет принимать работу и в каких случаях мне придётся её переделать? Я хочу договориться об этом до начала.',
+      ],
+      note:
+        'Часть 2 «Освобождаемся от крючка». Предлагает заметить, как догадка захватывает внимание. Это способ сделать паузу перед решением. При реальной угрозе человек вправе защищаться и искать помощь.',
+      sources: [
+        {
+          title: 'Параноидальное расстройство личности',
+          url:
+            'https://www.msdmanuals.com/ru/home/психические-расстройства/расстройства-личности/параноидальное-расстройство-личности',
+          reason:
+            'Справочник MSD, раздел «Симптомы». Как отличают осторожность в конкретной ситуации от повторяющегося недоверия в разных отношениях.',
+        },
+        {
+          url: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC5793931/',
+          title: 'Lee, 2017 · на английском',
+          reason: 'Как исследуют недоверие и почему по одному сомнению нельзя узнать его причину.',
+        },
+      ],
     },
     en: {
-      story:
-        'A friend proposes renting a weekend house together. While others pick rooms, you want to know who takes the deposit and what happens if you cancel. Your friend may hear doubt about their honesty.',
-      keep:
-        'You can ask questions before committing. Sometimes a clear agreement is what lets you relax and look forward to the trip.',
-      alternative:
-        'Your friend may still be waiting for the owner to reply. Separate what you already know from what you want to check.',
-      phrase: 'I’m in. I’d feel more at ease if we looked at the cancellation terms together.',
-      reading: [[
-        'communication',
-        'For talking about doubts. Look for the distinction between an observation and an assumption about someone’s intentions.',
-      ]],
+      title: 'What do I need to know before I say yes?',
+      paragraphs: [
+        'A friend cancels dinner twice. “Maybe they don’t want to see me” can hurt as much as hearing it out loud. Your short “okay” might leave them thinking you’re fine with the change.',
+        'It’s reasonable to protect your time. You could let them suggest the next date. They may have left something out, or life may simply have got in the way. You can keep your evening free while the plan is uncertain.',
+        'At work, looking closely at the terms might reveal that nobody owns the final decision. An accusation can leave everyone defending their intentions. Try asking for the one missing detail that would change your answer.',
+      ],
+      quotes: [
+        'Who signs off on the work, and when would I need to redo it? I’d like to agree on that before we start.',
+      ],
+      note:
+        'Part 2, “Unhooking”, offers a way to notice an absorbing thought before acting on it. Take real risks seriously.',
+      sources: [
+        {
+          title: 'Paranoid Personality Disorder',
+          url:
+            'https://www.msdmanuals.com/home/mental-health-disorders/personality-disorders/paranoid-personality-disorder',
+          reason:
+            'MSD Manual, Symptoms. How caution in one situation differs from persistent mistrust across relationships.',
+        },
+        {
+          url: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC5793931/',
+          title: 'Lee, 2017',
+          reason: 'How researchers study mistrust and why a moment of doubt cannot tell us its cause.',
+        },
+      ],
     },
   },
   SZT: {
+    book: 'stress',
     ru: {
-      story:
-        'На обсуждении нового проекта вам вспоминается устройство знакомого парка. Коллеги ещё говорят о меню сайта, а вы уже представляете дорожки и указатели. Чтобы вас поняли, иногда достаточно назвать одну общую деталь.',
-      keep:
-        'Можно думать образами и сохранять неожиданные ассоциации. Полезной идее порой нужно время, чтобы обрести форму, понятную другим.',
-      alternative:
-        'Если собеседник переспрашивает, возможно, ему интересна связь, которую вы уловили. Поможет рисунок или пример, на котором можно проверить догадку.',
-      phrase: 'Мне это напомнило парк. Давайте покажу на схеме, где человеку понадобится указатель.',
-      reading: [['work', 'Как показать путь от первой ассоциации до понятного другим замысла.']],
+      title: 'История, которую я вижу в деталях',
+      paragraphs: [
+        'Перед переездом вы несколько раз слышите одну и ту же песню. Она напоминает о доме. Возможно, благодаря ей вы впервые понимаете, с чем особенно жалко расставаться. Близкому человеку хватит одной строчки, чтобы вспомнить то же лето. А другой собеседник услышит слово «знак» и решит, что вы уже передумали ехать.',
+        'Талисман в чемодане тоже может значить разное. Кто-то так хранит память о подарившем его человеке, кто-то следует семейной традиции. Свой смысл можно оставить при себе.',
+        'На работе образ порой помогает объяснить запутанную идею. Чтобы коллеги могли её обсудить, попробуйте добавить к образу деталь, которую все видят. А когда от совпадения зависит важное решение, отдельно назовите, что о ситуации известно и что ещё стоит узнать.',
+      ],
+      quotes: [
+        'После этой песни мне захотелось чаще бывать дома. Давай посмотрим, сможем ли мы приезжать на выходные.',
+      ],
+      note:
+        'Часть 1 «Заземляемся». Упражнение с направлением внимания на окружающее. Можно попробовать, когда хочется вернуться к текущему делу. Наличие ассоциаций само по себе не требует упражнений.',
+      sources: [
+        {
+          title: 'Шизотипическое расстройство личности',
+          url:
+            'https://www.msdmanuals.com/ru/home/психические-расстройства/расстройства-личности/шизотипическое-расстройство-личности-шрл',
+          reason:
+            'Справочник MSD, раздел «Симптомы». Статья использует название из DSM. В МКБ-11 шизотипическое расстройство рассматривают отдельно от расстройств личности.',
+        },
+        {
+          url: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC6170383/',
+          title: 'Kirchner и соавт., 2018 · на английском',
+          reason: 'Как различия между классификациями и способами оценки влияют на сопоставимость исследований.',
+        },
+      ],
     },
     en: {
-      story:
-        'A new project reminds you of a familiar park. Colleagues are discussing the site menu while you picture paths and signs. Naming one shared detail might help others follow.',
-      keep:
-        'You can think in pictures and keep unexpected connections. It can take time for an idea to find a form you can share.',
-      alternative:
-        'Someone asking a second question may be curious about the connection. Try a sketch or an example you can test together.',
-      phrase: 'I picture a park. Let me sketch where a visitor might need a sign.',
-      reading: [['work', 'Ways to take others along from a first association to a clear idea.']],
+      title: 'The stories I find in details',
+      paragraphs: [
+        'Just before a move you keep hearing the same song. It reminds you of home. You suddenly realise what you’ll miss most. Someone close may remember the very same summer. Someone else might hear you call it a sign and assume you’ve decided to stay.',
+        'A charm in a suitcase might be a reminder of the person who gave it to you or a family tradition. You can keep that meaning private.',
+        'At work, a metaphor can make a tangled idea easier to share. Add one detail your colleagues can see for themselves. When an important choice is involved, give the association its own place alongside what you know and what you still need to find out.',
+      ],
+      quotes: [
+        'That song made me realise how much I’ll want to visit home. Could we see whether weekend trips would work?',
+      ],
+      note: 'Part 1, “Grounding”, offers an exercise for bringing your attention back to the task at hand.',
+      sources: [
+        {
+          title: 'Schizotypal Personality Disorder',
+          url:
+            'https://www.msdmanuals.com/home/mental-health-disorders/personality-disorders/schizotypal-personality-disorder',
+          reason:
+            'MSD Manual, Symptoms. The article uses the DSM term. ICD-11 classifies schizotypal disorder separately from personality disorders.',
+        },
+        {
+          url: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC6170383/',
+          title: 'Kirchner et al., 2018',
+          reason: 'How diagnostic systems and assessment methods affect comparisons across studies.',
+        },
+      ],
     },
   },
   ANT: {
+    book: 'stress',
     ru: {
-      story:
-        'В команде каждую заявку согласуют три человека. Вы замечаете, что два шага дублируют друг друга, и хочется сразу их убрать. Для коллег один из них может оказаться единственной возможностью проверить свою часть.',
-      keep:
-        'Можно сомневаться в привычных правилах и искать более простой путь. Хорошая проверка идеи оставляет тем, кого она затронет, возможность согласиться или отказаться.',
-      alternative:
-        'Коллега может возражать, потому что именно он отвечает за последствия ошибки. Спросите, какой риск важно учесть до эксперимента.',
-      phrase: 'Предлагаю попробовать на одном примере. Кого затронет изменение и как вернёмся назад, если станет хуже?',
-      reading: [[
-        'communication',
-        'Как предложить изменение, услышать возражение и оставить другому человеку право выбора.',
-      ]],
+      title: 'Право изменить план',
+      paragraphs: [
+        'Иногда лучший день рождения начинается с решения сесть на первую электричку и поехать к морю. Вам может нравиться само чувство, что план ещё можно менять. А друг уже заплатил за билеты на вечер и впервые слышит про поездку. Для него сюрприз начинается с вопроса, кто теперь потеряет деньги.',
+        'Вполне нормально предложить другой план. Важно оставить остальным их долю выбора. Можно поехать одному, договориться об обмене билетов или сохранить вечернюю встречу. Если вы уже подвели друга, стоит признать это и обсудить, как возместить потерю.',
+        'На работе желание убрать лишнее согласование иногда помогает сэкономить целый день. Возможно, вас тянет попробовать новое. А может быть, вы устали от бессмысленного ожидания. Перед тем как менять общий порядок, выясните, кого защищает этот шаг. Чужие данные и обещания требуют отдельного разрешения.',
+      ],
+      quotes: [
+        'Я хочу поменять наш план. Ты уже на что-то потратился? Если тебе неудобно, оставим договорённость в силе.',
+      ],
+      note:
+        'Часть 3 «Действуем согласно своим ценностям». Выбрать действие, которое сохраняет одновременно свободу и ответственность перед другими. Вопрос для чтения — кто понесёт цену моей инициативы?',
+      sources: [
+        {
+          title: 'Антисоциальное расстройство личности',
+          url:
+            'https://www.msdmanuals.com/ru/home/психические-расстройства/расстройства-личности/антисоциальное-расстройство-личности-арл',
+          reason:
+            'Справочник MSD, раздел «Симптомы». Почему спонтанность и устойчивое нарушение прав других требуют разных объяснений.',
+        },
+        {
+          url: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC12079384/',
+          title: 'Black, 2025 · на английском',
+          reason: 'Какую роль в клинической оценке играет история поведения и чего нельзя узнать из анкеты.',
+        },
+      ],
     },
     en: {
-      story:
-        'Three people approve each request. Two steps seem identical and you want to remove them. For a colleague, one step may be the only chance to check their part.',
-      keep:
-        'It is fine to question routines and look for a simpler way. People affected by a trial need a real opportunity to agree or decline.',
-      alternative:
-        'A colleague may object because they handle the consequences of mistakes. Ask which risk matters to them before trying the change.',
-      phrase: 'Could we try one example? Who would be affected and how could we undo it if things got worse?',
-      reading: [['communication', 'How to propose a change, listen to objections and leave room for a choice.']],
+      title: 'Changing the plan',
+      paragraphs: [
+        'A birthday trip to the sea on the first train out might be your idea of a great day. You enjoy having room to improvise. A friend who already paid for evening tickets may be wondering who will cover the loss.',
+        'It’s fine to suggest a change. Leave the other person room to choose, too. You could travel solo, exchange the tickets together or keep the evening plan. If you’ve let someone down, acknowledge it and discuss how to cover the cost.',
+        'At work, questioning an approval step might save a day. Maybe you like trying things out, or maybe you’re tired of waiting. Find out whom the step protects before changing a shared process. Get permission before using someone else’s data or changing a commitment on their behalf.',
+      ],
+      quotes: [
+        'I’d like to change our plans. Have you already paid for anything? We can stick to our agreement if that works better for you.',
+      ],
+      note:
+        'Part 3, “Acting on Your Values”, invites you to consider how you want to act when your freedom affects someone else.',
+      sources: [
+        {
+          title: 'Antisocial Personality Disorder',
+          url:
+            'https://www.msdmanuals.com/home/mental-health-disorders/personality-disorders/antisocial-personality-disorder',
+          reason:
+            'MSD Manual, Symptoms. Why spontaneity and a persistent disregard for other people’s rights call for different explanations.',
+        },
+        {
+          url: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC12079384/',
+          title: 'Black, 2025',
+          reason: 'Why a person’s history matters in an assessment and what a questionnaire cannot tell us.',
+        },
+      ],
     },
   },
   BOR: {
+    book: 'stress',
     ru: {
-      story:
-        'После долгой переписки близкий человек отвечает одним словом. Перемена может сразу броситься в глаза. Когда отношения дороги, даже короткая пауза иногда отзывается очень сильно.',
-      keep:
-        'Вам может быть важна ясность в отношениях. Вы вправе сказать, что задело, и попросить немного тепла. Решение о том, как ответить, можно принять позднее.',
-      alternative:
-        'По одному слову трудно отличить обиду от усталости или спешки. Что вы точно заметили и что хотелось бы услышать от самого человека?',
-      phrase: 'У нас изменился тон разговора, и я волнуюсь. Как ты сейчас? Можем поговорить, когда будет удобно?',
-      reading: [['compassion', 'Для моментов, когда к тревоге добавляется упрёк себе за слишком сильную реакцию.']],
+      title: 'Я так ждал этой встречи',
+      paragraphs: [
+        'Вы весь день собирали смешные мелочи, чтобы вечером рассказать другу. За час до встречи приходит «сегодня не могу». Сначала хочется ответить «тогда вообще забудь». Через минуту хочется позвонить и услышать, что вы всё ещё важны. Две такие реакции могут уместиться в одну минуту.',
+        'Друг видит только сообщение. Возможно, для него поменялось только расписание. Для вас, возможно, исчезла единственная за неделю возможность выговориться. Больно бывает и от самой отмены, и от того, что договорённость срывается уже третий раз. Во втором случае можно обсудить, как дальше строить планы.',
+        'На работе так же может задеть внезапный перенос обсуждения, к которому вы долго готовились. Сильная реакция иногда помогает понять, чего именно вам недостаёт. Попробуйте сохранить первую реплику в черновике и дописать, о чём хочется попросить. Даже если обида осталась, просьбу уже можно сформулировать.',
+      ],
+      quotes: [
+        'Мне обидно. Очень хотелось поговорить именно сегодня. У тебя найдётся десять минут на звонок?',
+      ],
+      note:
+        'Часть 5 «Создаём пространство». Вместо требования немедленно успокоиться предлагает дать переживанию место, пока человек выбирает следующий шаг.',
+      sources: [
+        {
+          title: 'Пограничное расстройство личности',
+          url:
+            'https://www.msdmanuals.com/ru/home/психические-расстройства/расстройства-личности/пограничное-расстройство-личности-прл',
+          reason:
+            'Справочник MSD, раздел «Симптомы». Как в клиническом описании учитывают разные стороны жизни человека, помимо силы чувств.',
+        },
+        {
+          url: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC10786009/',
+          title: 'Leichsenring и соавт., 2024 · на английском',
+          reason: 'Насколько разным может быть опыт людей с одним диагнозом.',
+        },
+      ],
     },
     en: {
-      story:
-        'After a long exchange someone close replies with a single word. You may notice the shift right away. When a relationship matters, even a brief silence can feel intense.',
-      keep:
-        'It is reasonable to want clarity. You can name what hurt and ask for some warmth. You can also take time before deciding how to respond.',
-      alternative:
-        'One word leaves several possibilities, including hurt, fatigue and hurry. What did you observe and what would you like to hear from the person?',
-      phrase: 'The tone seems different and I’m worried. How are you doing? Could we talk when you have time?',
-      reading: [['compassion', 'For times when you find yourself judging the intensity of your own reaction.']],
+      title: 'I’d been looking forward to this',
+      paragraphs: [
+        'All day you’ve been saving up little stories for a friend. An hour before dinner they cancel. Part of you wants to say “Forget it, then.” A moment later you want to call and hear that you still matter. Both feelings can fit into the same minute.',
+        'Your friend sees only the message. They might be moving a date in their calendar while you’ve just lost your one chance this week to talk things through. If this is the third cancellation, it may also be time to discuss how you make plans together.',
+        'At work, a postponed review can sting after days of preparation. Your reaction might help you spot what mattered. Save the first reply as a draft and add the request you want to make. You can ask for something even while you’re upset.',
+      ],
+      quotes: [
+        'I’m disappointed. I really wanted to talk today. Could you spare ten minutes for a call?',
+      ],
+      note: 'Part 5, “Making Room”, explores how to make room for feelings while choosing what to do next.',
+      sources: [
+        {
+          title: 'Borderline Personality Disorder',
+          url:
+            'https://www.msdmanuals.com/home/mental-health-disorders/personality-disorders/borderline-personality-disorder-bpd',
+          reason: 'MSD Manual, Symptoms. What a clinical assessment considers alongside the intensity of feelings.',
+        },
+        {
+          url: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC10786009/',
+          title: 'Leichsenring et al., 2024',
+          reason: 'How widely experiences can vary among people with the same diagnosis.',
+        },
+      ],
     },
   },
   HIS: {
+    book: 'share',
     ru: {
-      story:
-        'Вы рассказываете о поездке и подмечаете, на каком месте друзья начинают смеяться. Возникает желание задержаться на этой детали. Иногда именно отклик слушателей помогает вспомнить самое интересное.',
-      keep:
-        'Чувствовать удовольствие от внимания естественно. Вы можете рассказывать с выражением, менять голос и шутить. Даже тихий собеседник может с удовольствием вас слушать.',
-      alternative:
-        'Если человек притих, возможно, он хочет вставить свою историю и ждёт паузы. Можно передать ему слово и посмотреть, что изменится.',
-      phrase: 'А у тебя бывало что-то похожее? Мне интересно, как это было у тебя.',
-      reading: [[
-        'work',
-        'Если хочется найти собственную манеру рассказывать о том, что вы делаете, и услышать отклик.',
-      ]],
+      title: 'Ты слышишь, как это было?',
+      paragraphs: [
+        'Вы уже в третий раз рассказываете друзьям, как чуть не пропустили свой поезд. Каждый раз находится новая деталь. В середине истории кто-то начинает смеяться ещё до развязки, и вы вместе разыгрываете диалог с проводником. Иногда удовольствие именно в том, что история на минуту стала общей.',
+        'А теперь представьте, что вы рассказываете о тяжёлом дне. Человек напротив улыбается, потому что вы смешно изображаете начальника. А вам до сих пор обидно. Даже очень выразительный рассказ оставляет место для недоразумения. Можно прямо попросить, чтобы вас выслушали всерьёз.',
+        'На работе живая история помогает представить, что происходит с клиентом. Остановитесь после одной сцены и спросите, что они заметили. Возможно, вы обычно заполняете паузы, потому что тишина кажется неловкой. Попробуйте подождать несколько секунд.',
+      ],
+      quotes: [
+        'Я сейчас шучу, а мне правда было тяжело. Можешь ещё немного меня послушать?',
+      ],
+      note: 'Правило 5 о рассказе. Оставьте одну живую деталь, которая поможет слушателю понять, что произошло.',
+      sources: [
+        {
+          title: 'Истерическое расстройство личности',
+          url:
+            'https://www.msdmanuals.com/ru/home/психические-расстройства/расстройства-личности/истерическое-расстройство-личности',
+          reason:
+            'Справочник MSD, раздел «Симптомы». В русском переводе используется исторический термин. По яркой манере говорить нельзя судить об искренности человека.',
+        },
+        {
+          url: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC5507693/',
+          title: 'Wilson и соавт., 2017 · на английском',
+          reason: 'Почему по отдельной особенности общения трудно различить несколько клинических категорий.',
+        },
+      ],
     },
     en: {
-      story:
-        'While telling friends about a trip, you notice the moment they start laughing. You want to linger over that detail. Sometimes their response helps you remember the best part.',
-      keep:
-        'Enjoying attention is natural. You can tell a story with gestures, different voices and humour. A quiet listener may be enjoying it too.',
-      alternative:
-        'Someone who has fallen silent may be waiting to share a story. Pause and see what happens when you invite them in.',
-      phrase: 'Has anything like that ever happened to you? I’d love to hear about it.',
-      reading: [['work', 'For finding your own voice when sharing your work and inviting a response.']],
+      title: 'Are you with me?',
+      paragraphs: [
+        'It’s the third time you’ve told your friends how you almost missed the train. Someone laughs before the punchline and joins in to play the conductor. For a minute the story belongs to everyone. That can be the best part.',
+        'Now imagine describing a rough day. Your partner laughs because your impression of your manager is spot on. You still feel hurt. Even an expressive story can leave someone guessing what you need. It’s okay to ask them to take this part seriously.',
+        'At work, a vivid story might help people picture a customer’s experience. Pause after one scene and ask what they noticed. If you tend to fill every silence because it feels awkward, give someone a few seconds to answer.',
+      ],
+      quotes: [
+        'I’m joking about it, but it really hurt. Can you listen for a little longer?',
+      ],
+      note:
+        'Rule 5 explores how to tell a story. Pick a detail that helps someone understand what the moment felt like.',
+      sources: [
+        {
+          title: 'Histrionic Personality Disorder',
+          url:
+            'https://www.msdmanuals.com/home/mental-health-disorders/personality-disorders/histrionic-personality-disorder',
+          reason:
+            'MSD Manual, Symptoms. An expressive way of speaking tells us little about sincerity. The article describes persistent difficulties.',
+        },
+        {
+          url: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC5507693/',
+          title: 'Wilson et al., 2017',
+          reason: 'Why a single communication habit cannot distinguish between several clinical categories.',
+        },
+      ],
     },
   },
   NAR: {
+    book: 'share',
     ru: {
-      story:
-        'Работу приняли с коротким «спасибо». У вас за плечами несколько трудных переделок, и особенно хотелось бы услышать, заметил ли кто-нибудь разницу между первым и последним вариантом.',
-      keep:
-        'Можно гордиться результатом и хотеть, чтобы ваш вклад видели. Конкретный отзыв помогает понять, на что стоило потратить силы.',
-      alternative:
-        'Краткий ответ может означать, что человеку всё понравилось и он уже взял работу в дело. Попробуйте спросить о той части, в которую вложились больше всего.',
-      phrase: 'Мне особенно важен финал. Можешь рассказать, что в нём запомнилось?',
-      reading: [['compassion', 'О том, как поддерживать себя, когда оценка других расходится с ожиданиями.'], [
-        'work',
-        'Как сделать видимым путь к результату и отдать должное тем, кто помог.',
-      ]],
+      title: 'Хочу, чтобы заметили, что именно я сделал',
+      paragraphs: [
+        'Команду хвалят за презентацию. Приятно. Но именно вы две недели искали ошибку в цифрах, и об этом никто не упомянул. Можно искренне радоваться общему успеху и всё же уйти со встречи с чувством, что вашу часть работы пропустили.',
+        'Говорить о своём вкладе полезно. Коллеги узнают, к кому в следующий раз обратиться за такой проверкой. Если в ответ на похвалу другому сразу перечислить свои заслуги, он может услышать, что вы оспариваете его место. Попробуйте дать каждому отдельную фразу и назвать конкретный результат.',
+        'Дома бывает похожий момент. Близкий делится хорошей новостью, а вы вдруг вспоминаете, как ждали поздравления на прошлой неделе. Может быть, вы устали оставаться в тени. А может быть, вы просто хотите отпраздновать две хорошие новости. Сначала дайте ему закончить и выберите момент для своей.',
+      ],
+      quotes: [
+        'Как здорово, что у тебя получилось! Давай вечером отметим? Мне тоже есть чем гордиться, хочу тебе рассказать.',
+      ],
+      note:
+        'Правило 3 о небольших публикациях. Покажите фрагмент, которым можно делиться. Объясните свой вклад и упомяните соавторов.',
+      sources: [
+        {
+          title: 'Нарциссическое расстройство личности',
+          url:
+            'https://www.msdmanuals.com/ru/home/психические-расстройства/расстройства-личности/нарциссическое-расстройство-личности-нрл',
+          reason:
+            'Справочник MSD, раздел «Симптомы». Чем обычное желание признания отличается от устойчивых трудностей с взаимностью в отношениях.',
+        },
+        {
+          url: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC10187400/',
+          title: 'Weinberg и Ronningstam, 2022 · на английском',
+          reason:
+            'Что известно о проявлениях грандиозности и уязвимости и почему одно не стоит автоматически объяснять другим.',
+        },
+      ],
     },
     en: {
-      story:
-        'You get a brief thank you for a project that took several difficult revisions. You might want to know whether anyone noticed what changed between the first draft and the last.',
-      keep:
-        'It is fine to take pride in your work and want your contribution to be seen. Specific feedback helps you see where your effort paid off.',
-      alternative:
-        'A short reply might mean someone liked the result and is already using it. Ask about the part you put the most effort into.',
-      phrase: 'The ending really matters to me. What stayed with you about it?',
-      reading: [['compassion', 'On supporting yourself when feedback falls short of your hopes.'], [
-        'work',
-        'On sharing the process and giving credit to the people who helped.',
-      ]],
+      title: 'I want my part to be seen',
+      paragraphs: [
+        'The team gets praise for a presentation. It feels good. Yet you spent two weeks tracking down an error in the figures and nobody mentioned it. You can be proud of the team and feel overlooked at the same time.',
+        'Naming your contribution helps people know whom to ask next time. If you list your achievements just as a colleague gets credit, they might hear a challenge. Try giving each person a separate sentence about what they did.',
+        'At home, someone’s good news may remind you of the congratulations you hoped for last week. Maybe you’ve felt invisible for a while. Maybe there are simply two things to celebrate. Let them finish and find a moment to share yours.',
+      ],
+      quotes: [
+        'I’m so glad it worked out. Shall we celebrate tonight? I’ve got something I’m proud of that I’d love to tell you about, too.',
+      ],
+      note:
+        'Rule 3 suggests sharing small pieces of your process. Choose something you can share and credit collaborators.',
+      sources: [
+        {
+          title: 'Narcissistic Personality Disorder',
+          url:
+            'https://www.msdmanuals.com/home/mental-health-disorders/personality-disorders/narcissistic-personality-disorder',
+          reason:
+            'MSD Manual, Symptoms. How wanting recognition differs from persistent difficulties with reciprocity.',
+        },
+        {
+          url: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC10187400/',
+          title: 'Weinberg and Ronningstam, 2022',
+          reason:
+            'What we know about grandiosity and vulnerability, and why one doesn’t necessarily explain the other.',
+        },
+      ],
     },
   },
   AVD: {
+    book: 'stress',
     ru: {
-      story:
-        'Черновик уже готов. Отдать его одному знакомому читателю кажется посильным, а мысль о публикации в общем чате заставляет ещё раз перечитать каждую строчку.',
-      keep:
-        'Можно выбирать, кому и когда показывать что-то важное. Небольшая аудитория иногда даёт достаточно пространства, чтобы попробовать непривычный для себя способ говорить.',
-      alternative:
-        'Вы откладываете отправку, потому что хотите ещё поработать над текстом, или вас останавливает возможная оценка? От этого зависит, что сейчас поможет.',
-      phrase:
-        'Мне пока хочется показать только начало. Скажи, пожалуйста, в каком месте стало интересно читать дальше.',
-      reading: [['compassion', 'Если после замечания трудно перестать мысленно ругать себя.'], [
-        'work',
-        'О небольших шагах от личного черновика к первой аудитории.',
-      ]],
+      title: 'Я хотел сказать ещё одну вещь',
+      paragraphs: [
+        'Вас перебили за ужином. Тема сменилась, и вы уже не уверены, что кому-то интересно окончание истории. Но по дороге домой вы всё ещё мысленно её договариваете. Окружающие могли принять вашу паузу за знак, что вы закончили.',
+        'Бывает и иначе. Вы с удовольствием слушали и совсем не хотели брать слово. А если кто-то прежде высмеивал ваши рассказы, выбирать, с кем делиться, бывает разумно. Можно выбирать компанию, где вам дают договорить.',
+        'На работе пауза иногда помогает собрать точную формулировку. Труднее, когда встреча за встречей заканчивается раньше, чем вы решаетесь показать идею. Если хочется участвовать, можно написать одному коллеге или заранее попросить ведущего оставить вам минуту.',
+      ],
+      quotes: [
+        'Хочу закончить ту мысль. У меня есть пример, который меняет вывод. Можно добавлю?',
+      ],
+      note:
+        'Часть 4 «Проявляем доброту». Попробуйте обратиться к себе после неловкой паузы так же бережно, как к другу, которого перебили. Упражнение можно делать наедине с собой.',
+      sources: [
+        {
+          title: 'Уклоняющееся расстройство личности',
+          url:
+            'https://www.msdmanuals.com/ru/home/психические-расстройства/расстройства-личности/уклоняющееся-расстройство-личности',
+          reason:
+            'Справочник MSD, раздел «Симптомы». В переводе используется слово «уклоняющееся». Статья помогает отличить случайное смущение от повторяющейся потери желанных возможностей.',
+        },
+        {
+          url: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC10543493/',
+          title: 'Weme и соавт., 2023 · на английском',
+          reason: 'Как люди описывают возможность выбирать и влиять на собственные отношения.',
+        },
+      ],
     },
     en: {
-      story:
-        'The draft is ready. Sharing it with one familiar reader seems possible, but thinking of posting in a group chat makes you reread every line.',
-      keep:
-        'You can choose who gets to see something important and when. A small audience can give you room to try an unfamiliar way of expressing yourself.',
-      alternative:
-        'Do you want to revise the text further, or are you hesitating because of possible criticism? Each calls for a different kind of help.',
-      phrase: 'I’m ready to share just the beginning. Could you tell me what made you want to read on?',
-      reading: [['compassion', 'If you keep criticising yourself after a difficult comment.'], [
-        'work',
-        'Small steps from a private draft to your first audience.',
-      ]],
+      title: 'There’s one more thing I wanted to say',
+      paragraphs: [
+        'Someone cuts in at dinner. The subject changes, and you’re unsure anyone wants to hear the rest. On the way home you’re still finishing the story in your head. Others may have taken your pause to mean you were done.',
+        'Sometimes you were happy just listening. And if someone has mocked you before, being selective about whom you tell can make sense. You’re allowed to look for people who let you finish.',
+        'At work a pause can help you find the right words. It gets harder if meeting after meeting ends before you share an idea you care about. If you want a turn, choose a way back in that suits you. You could write to one colleague or ask the chair to save a minute for you.',
+      ],
+      quotes: [
+        'I stopped halfway through my point earlier. I have an example that changes the conclusion. Can I add it?',
+      ],
+      note: 'Part 4, “Being Kind”, may help you respond kindly to yourself after an awkward pause.',
+      sources: [
+        {
+          title: 'Avoidant Personality Disorder',
+          url:
+            'https://www.msdmanuals.com/home/mental-health-disorders/personality-disorders/avoidant-personality-disorder',
+          reason:
+            'MSD Manual, Symptoms. How occasional embarrassment differs from repeatedly missing out on things you want to do.',
+        },
+        {
+          url: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC10543493/',
+          title: 'Weme et al., 2023',
+          reason: 'How people describe having a say in what happens in their relationships.',
+        },
+      ],
     },
   },
   DEP: {
+    book: 'stress',
     ru: {
-      story:
-        'Вы выбираете между двумя вариантами и звоните другу. Уже на середине объяснения становится слышно, о каком из них вы говорите с большим интересом.',
-      keep:
-        'Можно думать в диалоге и опираться на опыт близких. Попросить совета и самостоятельно решить, что из него взять, вполне совместимо.',
-      alternative:
-        'Иногда хочется услышать мнение, иногда важнее, чтобы рядом побыли, пока вы решаете. Собеседнику проще помочь, если он знает, что нужно сейчас.',
-      phrase: 'Можно я проговорю оба варианта? Сначала просто послушай, потом мне пригодится твой взгляд.',
-      reading: [['communication', 'Как различать потребность в поддержке и конкретную просьбу к близкому человеку.']],
+      title: 'Помоги мне подумать',
+      paragraphs: [
+        'Представьте, что у вас два предложения о работе. Когда вы рассказываете о первом близкому человеку, то уже на третьей фразе слышите, с каким удовольствием говорите о будущих коллегах. Иногда именно в разговоре удаётся понять своё желание.',
+        'А собеседник уже составляет таблицу и выбирает за вас. Возможно, он так проявляет заботу. Возможно, вам действительно хотелось на вечер передать ему часть задачи. Можно уточнить, что было бы полезнее сейчас. Проверить расчёты, поделиться опытом или просто побыть рядом.',
+        'На работе второе мнение помогает заметить ошибку. Но бывает, что вы уже приняли решение и всё равно ждёте одобрения, потому что несогласие кажется угрозой хорошим отношениям. Для начала выберите один пункт, где у вас есть своё предпочтение. Выскажите его до того, как попросите совета. Вы вправе и передумать.',
+      ],
+      quotes: [
+        'Пока мне ближе первый вариант. Можешь посмотреть со мной на график? Мне важно услышать твои сомнения, а решение я приму завтра.',
+      ],
+      note:
+        'Часть 3 «Действуем согласно своим ценностям». Глава помогает сформулировать, что важно самому человеку в ситуации выбора. Её можно прочитать вместе с тем, у кого вы просите совета.',
+      sources: [
+        {
+          title: 'Зависимое расстройство личности',
+          url:
+            'https://www.msdmanuals.com/ru/home/психические-расстройства/расстройства-личности/зависимое-расстройство-личности-зрл?ruleredirectid=466',
+          reason:
+            'Справочник MSD, раздел «Симптомы». Почему важны последствия уступчивости для человека, а количество просьб о помощи мало о них говорит.',
+        },
+        {
+          url: 'https://pubmed.ncbi.nlm.nih.gov/22458867/',
+          title: 'Bornstein, 2012 · на английском',
+          reason: 'В каких обстоятельствах поддержка других помогает действовать самостоятельно.',
+        },
+      ],
     },
     en: {
-      story:
-        'You call a friend to talk through two options. Halfway through, you hear how much more interested you sound when describing one of them.',
-      keep:
-        'You can think in conversation and draw on other people’s experience. You can ask for advice and still decide what fits.',
-      alternative:
-        'Sometimes you want an opinion. Sometimes you want company while you decide. It helps your listener to know which you need today.',
-      phrase: 'Could I talk through both options? Please just listen at first. Then I’d like your perspective.',
-      reading: [['communication', 'How to turn a need for support into a specific request.']],
+      title: 'Help me think this through',
+      paragraphs: [
+        'You have two job offers. Three sentences into describing the first one to someone close, you hear how excited you sound about your future colleagues. Sometimes a conversation is how you discover what you want.',
+        'The person listening might already be making a spreadsheet and choosing for you. Maybe that’s how they show care. Maybe you’d actually like them to take on part of the task tonight. Tell them what would help most, whether that’s checking the numbers, sharing their experience or keeping you company.',
+        'At work, another opinion can catch a mistake. Sometimes you’ve already decided but fear that disagreement might strain the relationship. Try naming one preference before asking for advice. You’re still free to change your mind.',
+      ],
+      quotes: [
+        'I’m leaning towards the first offer. Could we look at the hours together? I’d like to hear your concerns and decide tomorrow.',
+      ],
+      note: 'Try part 3, “Acting on Your Values”, to put your own priorities into words before asking for advice.',
+      sources: [
+        {
+          title: 'Dependent Personality Disorder',
+          url:
+            'https://www.msdmanuals.com/home/mental-health-disorders/personality-disorders/dependent-personality-disorder',
+          reason:
+            'MSD Manual, Symptoms. Why the consequences of giving in matter more than how often someone asks for help.',
+        },
+        {
+          url: 'https://pubmed.ncbi.nlm.nih.gov/22458867/',
+          title: 'Bornstein, 2012',
+          reason: 'When relying on others can help people act on their own decisions.',
+        },
+      ],
     },
   },
   OBC: {
+    book: 'perfect',
     ru: {
-      story:
-        'Перед поездкой вы замечаете, что между двумя поездами всего семь минут и предстоит сменить платформу. Для друзей это мелочь, а вам спокойнее найти запасной маршрут заранее.',
-      keep:
-        'Можно любить порядок и получать удовольствие от точной работы. Внимание к деталям бывает особенно ценно там, где одну пропущенную строчку трудно исправить.',
-      alternative:
-        'Имеет ли следующая проверка значение для самой поездки? Если запасной путь уже найден, возможно, вы захотите оставить часть дня свободной для спонтанных решений.',
-      phrase: 'Давайте я проверю пересадки, а чем заняться после приезда, выберем на месте.',
-      reading: [[
-        'work',
-        'О том, как поделиться промежуточным результатом, даже если список возможных улучшений ещё длинный.',
-      ]],
+      title: 'По чему я узнаю, что работа готова?',
+      paragraphs: [
+        'Вы собрали вещи по списку и теперь можете спокойно позавтракать перед поездкой. Здорово, когда порядок освобождает время. В другой раз все уже у двери, а вы заново перекладываете чемодан, потому что вещи лежат не так, как вы привыкли. Для вас осталось последнее маленькое дело. Близкие уже волнуются, что вы опоздаете на поезд.',
+        'В работе бывает похожий выбор. Проверить цифру, от которой зависит выплата, действительно важно. А стоит ли задерживать черновик ради одинаковых отступов? Если требования к оформлению никто не объяснил, ещё одна проверка может быть способом справиться с неопределённостью.',
+        'Попробуйте перед следующей небольшой задачей договориться, какие ошибки изменят результат и что разрешено оставить до второй версии. Там, где проверка обязательна для безопасности, сохраните её полностью.',
+      ],
+      quotes: [
+        'Суммы и даты сверены. Макет пока черновой. Можно я пришлю его сейчас, а оформление закончу после ваших замечаний?',
+      ],
+      note: 'Глава 1 о принятии неудачи. Какой промах допустим в черновике и что стоит проверить обязательно?',
+      sources: [
+        {
+          title: 'Обсессивно-компульсивное расстройство личности',
+          url:
+            'https://www.msdmanuals.com/ru/home/психические-расстройства/расстройства-личности/обсессивно-компульсивное-расстройство-личности',
+          reason:
+            'Справочник MSD, раздел «Симптомы». Обсессивно-компульсивное расстройство личности и ОКР — разные состояния. Любовь к спискам сама по себе не указывает ни на одно из них.',
+        },
+        {
+          url: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC10187387/',
+          title: 'Pinto и соавт., 2022 · на английском',
+          reason: 'Когда стремление к точности мешает завершать дела и договариваться с близкими.',
+        },
+      ],
     },
     en: {
-      story:
-        'Before a trip you notice that a change of trains leaves seven minutes to switch platforms. It seems minor to friends, but having a backup route might help you relax.',
-      keep:
-        'You can enjoy order and precision. Careful attention is especially valuable when a missed detail would be difficult to fix later.',
-      alternative:
-        'Would another check change the trip? Once there is a backup plan, you might like to leave part of the day open.',
-      phrase: 'I’ll check the connections. How about we decide what to do when we get there?',
-      reading: [[
-        'work',
-        'On sharing something in progress while there is still a long list of possible improvements.',
-      ]],
+      title: 'How will I know when I’m done?',
+      paragraphs: [
+        'Packing from a list gives you time for breakfast before a trip. That’s a lovely use of a plan. Another morning, everyone is waiting at the door while you rearrange your bag to get things just right. You see one last detail. Your family sees a train they might miss.',
+        'At work, a figure that determines someone’s pay deserves a careful check. Does the first draft need perfectly aligned margins too? If nobody spelled out the requirements, you might be checking again to cope with uncertainty.',
+        'For a small task, agree in advance which mistakes would change the outcome and what can wait until the next version. Keep all required safety checks in place.',
+      ],
+      quotes: [
+        'I’ve checked the amounts and dates. The layout is still rough. Can I send it now and finish the formatting after your comments?',
+      ],
+      note: 'Chapter 1 explores how to accept an imperfect attempt. Keep required checks in place.',
+      sources: [
+        {
+          title: 'Obsessive-Compulsive Personality Disorder',
+          url:
+            'https://www.msdmanuals.com/home/mental-health-disorders/personality-disorders/obsessive-compulsive-personality-disorder',
+          reason:
+            'MSD Manual, Symptoms. Obsessive-compulsive personality disorder and OCD are distinct conditions. Enjoying lists alone does not indicate either one.',
+        },
+        {
+          url: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC10187387/',
+          title: 'Pinto et al., 2022',
+          reason: 'When striving for precision makes it harder to finish tasks or reach an agreement.',
+        },
+      ],
     },
   },
 }
 
 export function getTraitChapter(code: PersonalityTypeCode, lang: Language) {
-  const chapter = chapters[code]?.[lang]
+  const chapter = chapters[code]
   if (!chapter) { return }
-  return {
-    ...chapter,
-    reading: chapter.reading.map(([key, reason]) => {
-      const [title, url] = books[key][lang]
-      return { title, url, reason }
-    }),
-  }
+  return { ...chapter[lang], book: books[chapter.book][lang] }
 }

@@ -5,9 +5,10 @@ import type { ReactNode } from 'react'
 import { expect, it, vi } from 'vitest'
 import en from '../../../../messages/en.json'
 import ru from '../../../../messages/ru.json'
-import { type PersonalityTypeCode } from '../_data/personality-types'
+import { getPersonalityType, type PersonalityTypeCode } from '../_data/personality-types'
 import { CHARACTER_CODES, getPersonalCharacterTraits } from '../_lib/profile-sections'
 import { CharacterPortrait } from './character-portrait'
+import { useReadingNavigation } from './synthesis-navigation'
 import { SynthesisTraitChapter } from './synthesis-traits'
 
 vi.mock('@/i18n/navigation', () => ({ Link: 'a' }))
@@ -79,16 +80,31 @@ it.each(['ru', 'en'] as const)('даёт каждой из десяти черт
     )
   const { container, rerender } = render(chapter('SZD', 82, 25))
   const phrases = new Set<string>()
+  const titles = new Set<string>()
   for (const code of CHARACTER_CODES) {
     rerender(chapter(code, 70, 22))
-    expect(screen.getByText(lang === 'ru' ? 'Что можно оставить как есть' : 'What you can keep')).toBeVisible()
+    const story = container.querySelector('.chapter-example')!
+    titles.add(story.querySelector('h3')!.textContent!)
+    expect(story.querySelectorAll('p.hz-copy').length).toBeGreaterThanOrEqual(3)
+    const references = container.querySelector('.chapter-reading details')!
+    expect(references).not.toHaveAttribute('open')
+    expect(references.querySelectorAll('a').length).toBeGreaterThanOrEqual(2)
+    expect(references.querySelector('a')?.href).toContain(lang === 'ru' ? 'msdmanuals.com/ru/' : 'msdmanuals.com/home/')
+    const links = container.querySelectorAll('.chapter-reading a')
+    for (const link of links) {
+      expect(link.getAttribute('href')).toMatch(/^https:\/\//)
+      expect(link).toHaveAttribute('rel', 'noopener noreferrer')
+    }
     expect(screen.getByText(lang === 'ru' ? 'Что почитать' : 'Further reading')).toBeVisible()
     expect(container.querySelector('a[rel~="noreferrer"][href^="https://"]')).toBeTruthy()
     phrases.add(container.querySelector('blockquote')!.textContent!)
   }
   expect(phrases.size).toBe(10)
+  expect(titles.size).toBe(10)
   rerender(chapter('SZD', 82, 25))
   expect(screen.getByText(/Гантрип|Guntrip/)).toBeInTheDocument()
+  expect(container.querySelectorAll('.chapter-example blockquote')).toHaveLength(2)
+  expect(screen.getByText(/Сьюзан Кейн|Susan Cain/)).toBeVisible()
   for (const [score, count] of [[0, 20], [15, 18], [100, 1], [98, 0]]) {
     rerender(chapter('SZD', score, count))
     expect(screen.queryByText(/Гантрип|Guntrip/)).toBeNull()
@@ -100,6 +116,56 @@ it('при одном ответе оставляет чтение по запр
   render(page(<SynthesisTraitChapter {...profile({ SZD: 100 }, { SZD: 1 })} code="SZD" onRadar={vi.fn()} />))
   expect(screen.queryByText(/Гантрип/)).toBeNull()
   fireEvent.click(screen.getByRole('button', { name: 'Пример и книги об этой черте' }))
-  expect(screen.getByText(/Гантрип/)).toBeVisible()
+  expect(screen.getByText(/Сьюзан Кейн/)).toBeVisible()
   expect(screen.getByText(/общий пример/i)).toBeVisible()
+})
+
+it.each(['ru', 'en'] as const)('связывает радар с краткими портретами AT-264 и учитывает основания (%s)', (lang) => {
+  const portrait = (code: PersonalityTypeCode, score: number, count: number) =>
+    page(<CharacterPortrait {...profile({ [code]: score }, { [code]: count })} onTrait={vi.fn()} />, lang)
+  const { container, rerender } = render(portrait('SZD', 80, 25))
+  const preview = () => container.querySelector('#character-preview')!
+  expect(preview()).toHaveTextContent(lang === 'ru' ? 'тихой прогулки вдвоём' : 'a quiet walk together')
+  for (const code of CHARACTER_CODES) {
+    const type = getPersonalityType(code)
+    const text = lang === 'ru' ? type.whenHigh : type.whenHighEn
+    rerender(portrait(code, 80, 25))
+    expect(preview()).toHaveTextContent(text)
+    for (const [score, count] of [[100, 1], [0, 22], [35, 22], [90, 0]]) {
+      rerender(portrait(code, score, count))
+      expect(preview()).not.toHaveTextContent(text)
+    }
+  }
+})
+
+it('не делает выводов о характере по одному ответу, а ноль поясняет отдельно', () => {
+  const view = (score: number, count: number) =>
+    page(<CharacterPortrait {...profile({ PAR: score }, { PAR: count })} onTrait={vi.fn()} />)
+  const { rerender } = render(view(0, 18))
+  expect(screen.getByText(/ответы не добавили баллов/i)).toBeVisible()
+  rerender(view(94, 1))
+  expect(screen.getByText(/ответов пока мало/i)).toBeVisible()
+  expect(screen.queryByText(/ответы не добавили баллов/i)).toBeNull()
+  expect(screen.getByText(/поставить или исключить диагноз/i)).toBeVisible()
+})
+
+it('выбирает шкалу из «Кроме характера» в том же переходе, даже без элемента с id оси', () => {
+  function Navigation() {
+    const { root, click, tab } = useReadingNavigation()
+    return (
+      <div ref={root} onClick={click}>
+        <a href="#axis-INA">Внимание</a>
+        <output>{tab}</output>
+      </div>
+    )
+  }
+  const before = window.location.href
+  try {
+    render(<Navigation />)
+    expect(fireEvent.click(screen.getByRole('link', { name: 'Внимание' }))).toBe(false)
+    expect(window.location.hash).toBe('#axis-INA')
+    expect(screen.getByText('charts')).toBeVisible()
+  } finally {
+    window.history.replaceState(null, '', before)
+  }
 })
