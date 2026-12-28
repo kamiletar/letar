@@ -244,4 +244,5 @@ export { SeekBar, TrackMenu, type TrackOption } from './controls'
 export { PlayerControls } from './PlayerControls'
 export { useControlsVisibility } from './useControlsVisibility'
 
+export { SkipActions } from './SkipActions'
 export { TrackSheet } from './TrackSheet'
