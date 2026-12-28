@@ -444,7 +444,7 @@
     },
     "apps/animatrona-folder-player-android": {
       "name": "@letar/animatrona-folder-player-android",
-      "version": "0.1.22",
+      "version": "0.1.23",
       "dependencies": {
         "@letar/exoplayer-ass": "workspace:*",
         "@letar/exoplayer-sync": "workspace:*",
@@ -1471,7 +1471,7 @@
     },
     "libs/exoplayer-sync": {
       "name": "@letar/exoplayer-sync",
-      "version": "0.1.12",
+      "version": "0.1.13",
       "devDependencies": {
         "@types/react": "^19.2.18",
       },
@@ -1499,7 +1499,7 @@
     },
     "libs/folder-scan": {
       "name": "@letar/folder-scan",
-      "version": "0.1.7",
+      "version": "0.1.8",
       "peerDependencies": {
         "electron": "*",
       },
