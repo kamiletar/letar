@@ -15,14 +15,17 @@ import {
 import { join, relative, resolve } from 'node:path'
 import { createMirror } from './local-build/blog.mjs'
 import {
+  buildFailure,
   buildRequest,
   cachedBuild,
   dependencies,
   forbidden,
   inputPath,
+  libraryProfile,
   runtimeRecipe,
   second,
   third,
+  thirdTools,
   tools,
 } from './local-build/plan.mjs'
 import { needsPostgres, schemaRecipe, withPostgres } from './local-build/postgres.mjs'
@@ -45,9 +48,7 @@ function call(bin, args, input) {
   if (bin === 'docker') { appendFileSync(log, output) }
   if (result.status !== 0) {
     const lines = output.split('\n')
-    const clue = lines.find((line) =>
-      /AssertionError|Could not load the "sharp"|Can't reach database server/.test(line)
-    ) ?? lines.find((line) => /TS\d{4}:|Module not found|Error: |not found in|failed to fetch/i.test(line))
+    const clue = buildFailure(lines)
     throw result.error ?? Error([bin, clue, output.trim().split('\n').at(-1)].filter(Boolean).join(' — ').slice(0, 800))
   }
   return result.stdout.trim()
@@ -68,9 +69,6 @@ const source = Bun.JSONC.parse(git('show', sha + ':bun.lock'))
 const cache = join(home, 'resources')
 let native
 const images = new Map()
-const thirdTools =
-  'tus-js-client typograf zxing-wasm @modelcontextprotocol/server pdfjs-dist adm-zip iconv-lite web-ifc @gltf-transform/core @gltf-transform/extensions @gltf-transform/functions @google/model-viewer meshoptimizer three polygon-clipping @types/three next-mdx-remote butterchurn butterchurn-presets hydra-synth shiki'
-    .split(' ')
 const withSchema = (name) => third.includes(name) || second.includes(name) && name !== 'blog'
 function prepare(name) {
   const profile = third.includes(name) ? 'third' : withSchema(name)
@@ -81,9 +79,6 @@ function prepare(name) {
     ? 'spec'
     : 'next'
   if (images.has(profile)) { return images.get(profile) }
-  const dir = join(run, 'deps-' + profile)
-  mkdirSync(dir, { recursive: true })
-
   const sub = profile === 'greenway'
     ? greenwayDependencies(source)
     : dependencies(
@@ -96,6 +91,13 @@ function prepare(name) {
         ? [...tools, 'vitest']
         : tools,
     )
+  return dependencyImage(profile, sub)
+}
+
+function dependencyImage(profile, sub) {
+  const dir = join(run, 'deps-' + profile)
+  mkdirSync(dir, { recursive: true })
+
   const lock = JSON.stringify(sub, null, 2)
   let recipe = join(scripts, 'deps.Dockerfile')
   if (profile === 'db' || profile === 'third') {
@@ -165,6 +167,7 @@ function sources(name, ctx) {
     withSchema(name) && isSchemaInput(x) || inputPath(x) || inputPath(x + '/index')
     || x === 'build' && name === 'pravda'
   )
+  if (name === 'kami') { paths.push('keystatic.config.ts') }
   if (name === 'svoichuzhie') { paths.push('PLAN.md', 'CLIENT_TODO.md') }
   if (name === 'archetest') { paths.push('docs/art-direction/lake.webp', 'docs/art-direction/lake-mobile.webp') }
   extract(ctx, repo, rev, prefix, paths.map((x) => sub ? x : app + '/' + x))
@@ -181,6 +184,7 @@ function sources(name, ctx) {
       'libs/animatrona-franchise-graph',
       'libs/animatrona-types',
       'libs/animatrona-utils',
+      'libs/video-player-core',
       'libs/video-player-react',
     )
   }
@@ -244,11 +248,15 @@ function recipe(name, ctx, depImage) {
   if (withSchema(name)) {
     cpSync(join(scripts, 'generate.mjs'), join(ctx, 'generate.mjs'))
   }
+  // Дополнительные пакеты видны только своей библиотеке. Общее дерево и кеш остальных приложений не меняются.
+  const extra = libraryProfile(name)
+  const layer = extra ? dependencyImage(extra.lib, dependencies(source, extra.packages)) : undefined
   const offline = existsSync(join(ctx, 'responses.json'))
   if (offline) { cpSync(join(scripts, 'offline.cjs'), join(ctx, 'offline.cjs')) }
   return [
     'FROM ' + depImage + ' AS compiler',
     'COPY . /work/',
+    ...(extra ? ['COPY --from=' + layer + ' /work/node_modules/ /work/libs/' + extra.lib + '/node_modules/'] : []),
     ...(offline ? ['ENV NODE_OPTIONS="--max-old-space-size=3584 --require=/work/offline.cjs"'] : []),
     'RUN --network=none --mount=type=cache,sharing=locked,id=letar-next-' + name + ',target=/work/apps/' + name
     + '/.next/cache node compile.mjs ' + name,

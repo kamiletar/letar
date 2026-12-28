@@ -4,13 +4,16 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'nod
 import { join } from 'node:path'
 import { createMirror } from './local-build/blog.mjs'
 import {
+  buildFailure,
   buildRequest,
   cachedBuild,
   dependencies,
   forbidden,
   inputPath,
+  libraryProfile,
   runtimeRecipe,
   selectApps,
+  thirdTools,
 } from './local-build/plan.mjs'
 import { needsPostgres, schemaRecipe, withPostgres } from './local-build/postgres.mjs'
 import { resources, snapshot } from './local-build/resources.mjs'
@@ -182,6 +185,8 @@ test('исключения для исходников и CA не допуска
 
 test('изолированная БД включена только для пяти приложений', () => {
   expect(selectApps(['--both']).filter(needsPostgres).sort()).toEqual(['aboi', 'dashboard', 'flora', 'studio', 'time'])
+  expect(needsPostgres('mandala')).toBeTrue()
+  expect(needsPostgres('svoichuzhie')).toBeTrue()
   expect(schemaRecipe('dashboard')).toContain('RUN --network=none')
   expect(schemaRecipe('dashboard')).toContain('--from-empty --to-schema apps/dashboard/src/generated/schema.prisma')
   expect(schemaRecipe('dashboard')).toContain('--config apps/dashboard/prisma.config.ts')
@@ -301,4 +306,40 @@ test('третья очередь доступна отдельно, без из
   expect(new Set([...selectApps(['--both']), ...third]).size).toBe(30)
   expect(selectApps(['kami', 'driving-school'])).toEqual(['kami', 'driving-school'])
   expect(() => selectApps(['--third', 'time'])).toThrow()
+})
+
+test('профиль третьей очереди включает пакеты для сборки интерфейсов и CMS', () => {
+  for (
+    const pkg of [
+      'swiper',
+      'zustand',
+      'shaka-player',
+      '@xyflow/react',
+      'react-yandex-metrika',
+      '@keystatic/next',
+      '@ai-sdk/react',
+      '@chakra-ui/charts',
+    ]
+  ) {
+    expect(thirdTools).toContain(pkg)
+  }
+})
+
+test('локальные зависимости библиотек изолированы от общего дерева', () => {
+  expect(libraryProfile('animatrona-tracker')).toEqual({
+    lib: 'animatrona-franchise-graph',
+    packages: ['@dagrejs/dagre'],
+  })
+  expect(libraryProfile('driving-school')).toEqual({ lib: 'contract-generator', packages: ['handlebars'] })
+  expect(libraryProfile('mandala')).toBeUndefined()
+  expect(libraryProfile('../unsafe')).toBeUndefined()
+})
+
+test('причина остановки сборки важнее предупреждений об импорте', () => {
+  const warning = "Attempted import error: 'name' is not exported"
+  const page = 'Error occurred prerendering page "/_global-error"'
+  const memory = 'FATAL ERROR: JavaScript heap out of memory'
+  expect(buildFailure([warning, page])).toBe(page)
+  expect(buildFailure([warning, memory])).toBe(memory)
+  expect(buildFailure(['Module not found'])).toBe('Module not found')
 })

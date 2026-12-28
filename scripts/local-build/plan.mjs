@@ -98,3 +98,19 @@ export function buildRequest(args) {
   }
   return { requested, override: { name: match[1], sha: match[2] } }
 }
+
+export const thirdTools =
+  'tus-js-client typograf zxing-wasm @modelcontextprotocol/server pdfjs-dist adm-zip iconv-lite web-ifc @gltf-transform/core @gltf-transform/extensions @gltf-transform/functions @google/model-viewer meshoptimizer three polygon-clipping @types/three next-mdx-remote butterchurn butterchurn-presets hydra-synth shiki swiper zustand shaka-player @xyflow/react use-debounce @chakra-ui/charts react-dadata react-dropzone react-easy-crop react-yandex-metrika @ai-sdk/react ai @ai-sdk/anthropic @keystatic/next @keystatic/core googleapis music-metadata @socket.io/redis-adapter socket.io socket.io-client dompurify @zenstackhq/server yaml decimal.js @noble/hashes @modelcontextprotocol/client uuid grammy'
+    .split(' ')
+
+export function libraryProfile(name) {
+  if (name === 'animatrona-tracker') { return { lib: 'animatrona-franchise-graph', packages: ['@dagrejs/dagre'] } }
+  if (name === 'driving-school') { return { lib: 'contract-generator', packages: ['handlebars'] } }
+}
+
+export function buildFailure(lines) {
+  return lines.find((line) =>
+    /FATAL ERROR:|Error occurred prerendering page|AssertionError|Could not load the "sharp"|Can't reach database server/
+      .test(line)
+  ) ?? lines.find((line) => /TS\d{4}:|Module not found|Error: |not found in|failed to fetch/i.test(line))
+}
