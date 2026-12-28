@@ -49,6 +49,8 @@ import type {
 } from './types'
 
 export type {
+  AudioTrack,
+  AudioTracksEvent,
   OnErrorData,
   OnLoadData,
   OnProgressData,
@@ -86,6 +88,8 @@ export const SyncVideoPlayer = React.forwardRef<SyncVideoPlayerRef, SyncVideoPla
     const {
       videoSource,
       audioSource,
+      embeddedTrackId,
+      onAudioTracks,
       paused = false,
       volume = 1.0,
       muted = false,
@@ -188,6 +192,8 @@ export const SyncVideoPlayer = React.forwardRef<SyncVideoPlayerRef, SyncVideoPla
         ref={nativeRef as never}
         videoSource={videoSource}
         audioSource={audioSource}
+        embeddedTrackId={embeddedTrackId}
+        onSyncAudioTracks={onAudioTracks ? (e) => onAudioTracks(e.nativeEvent) : undefined}
         paused={paused}
         volume={volume}
         muted={muted}

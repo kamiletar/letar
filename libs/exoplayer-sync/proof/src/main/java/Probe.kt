@@ -62,8 +62,10 @@ class Probe : Activity() {
                     }
                     return Docs.buildDocumentUriUsingTree(tree,id).toString()
                 }
-                val videos = listOf("01","02").map { find("Тест - $it.mkv") }
+                val multi = runCatching { find("Multi.mkv") }.getOrNull()
+                val videos = listOf(multi ?: find("Тест - 01.mkv"), find("Тест - 02.mkv"))
                 val audio = listOf("01","02").map { find("Audio","Studio A","Тест - $it.mka") }
+                val missing = Docs.buildDocumentUriUsingTree(tree, Docs.getTreeDocumentId(tree) + "/missing-proof.mka").toString()
                 val other = find("Audio","Studio B","Тест - 01.mka")
                 runOnUiThread {
                     if (isDestroyed) return@runOnUiThread
@@ -95,6 +97,9 @@ class Probe : Activity() {
                         fun player() = SyncVideoView::class.java.getDeclaredField("exoPlayer")
                             .apply { isAccessible = true }.get(v) as ExoPlayer
                         var switched = false
+                        var target: String? = null
+                        var attempts = 0
+                        var phase = 0
                         fun tick() {
                             if (view !== v || isDestroyed) return
                             val p = player()
@@ -102,7 +107,54 @@ class Probe : Activity() {
                             val tracks = p.currentTracks.groups.filter { it.type == C.TRACK_TYPE_AUDIO && it.isSelected }
                                 .map { it.mediaTrackGroup.id.substringBefore(":") }
                             val error = p.playerError
+                            if (error != null && phase == 4) {
+                                report("Недоступная дорожка: " + error.errorCodeName)
+                                phase = 5
+                                v.setAudioSource(null)
+                                v.postDelayed({ tick() }, 200)
+                                return
+                            }
                             if (error != null) { report(error.errorCodeName); return }
+                            if (phase > 0 && p.playbackState == Player.STATE_READY) {
+                                check(!p.playWhenReady && kotlin.math.abs(pos - 3000L) < 1000L)
+                                check(tracks.size == 1)
+                                if (phase == 1) {
+                                    check(tracks.single() == "1")
+                                    report("B готова, позиция $pos")
+                                    phase = 2
+                                    v.setAudioSource(null)
+                                } else {
+                                    val groups = p.currentTracks.groups.filter { it.type == C.TRACK_TYPE_AUDIO }
+                                    check(groups.none { it.mediaTrackGroup.id.startsWith("1:") })
+                                    val keys = groups.flatMap { group ->
+                                        (0 until group.length).map { v.trackKey(group, it) to group.isTrackSelected(it) }
+                                    }
+                                    if (phase == 2 && multi != null) {
+                                        check(keys.size == 2)
+                                        target = keys.single { !it.second }.first
+                                        report("Встроенные: $keys")
+                                        v.setEmbeddedTrack(target)
+                                        phase = 3
+                                        v.postDelayed({ tick() }, 200)
+                                        return
+                                    }
+                                    if (target != null && keys.single { it.second }.first != target) {
+                                        check(++attempts < 15)
+                                        v.postDelayed({ tick() }, 200)
+                                        return
+                                    }
+                                    if (phase != 5) {
+                                        report("Встроенная готова, позиция $pos, выбор $target")
+                                        phase = 4
+                                        v.setAudioSource(missing)
+                                        v.postDelayed({ tick() }, 200)
+                                        return
+                                    }
+                                    report("Возврат после ошибки, позиция $pos, выбор $target")
+                                    phase = 0
+                                    v.setPaused(false)
+                                }
+                            }
                             if (p.playbackState == Player.STATE_ENDED) {
                                 report("0${i+1} конец $pos / ${p.duration} мс")
                                 if (i == 0) play(1)
@@ -110,6 +162,7 @@ class Probe : Activity() {
                             }
                             if (pos > 1000 && !switched) {
                                 report("0${i+1} источник $tracks, длительность ${p.duration}")
+                                check(tracks == listOf("1"))
                                 switched = true
                                 if (i == 0) {
                                     v.setPaused(true)
@@ -124,11 +177,11 @@ class Probe : Activity() {
                                         }
                                         check(kotlin.math.abs(player().currentPosition - 3000L) < 1000L)
                                         report("Смена A → B, позиция ${player().currentPosition}")
-                                        v.setPaused(false)
+                                        phase = 1
                                     },500)
                                 }
                             }
-                            if (i == 0 && pos in 4000..4249) report("B источник $tracks")
+
                             v.postDelayed({ tick() },200)
                         }
                         tick()

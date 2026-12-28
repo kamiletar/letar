@@ -37,6 +37,11 @@ class SyncVideoViewManager : SimpleViewManager<SyncVideoView>() {
         view.pendingVideo = source
     }
 
+    @ReactProp(name = "embeddedTrackId")
+    fun setEmbeddedTrack(view: SyncVideoView, id: String?) {
+        view.pendingTrack = id
+    }
+
     @ReactProp(name = "audioSource")
     fun setAudioSource(view: SyncVideoView, source: String?) {
         view.pendingAudio = source
@@ -129,6 +134,7 @@ class SyncVideoViewManager : SimpleViewManager<SyncVideoView>() {
 
     override fun getExportedCustomDirectEventTypeConstants(): Map<String, Any> {
         return MapBuilder.builder<String, Any>()
+            .put("onSyncAudioTracks", MapBuilder.of("registrationName", "onSyncAudioTracks"))
             .put("onSyncVideoLoad", MapBuilder.of("registrationName", "onSyncVideoLoad"))
             .put("onSyncVideoProgress", MapBuilder.of("registrationName", "onSyncVideoProgress"))
             .put("onSyncVideoError", MapBuilder.of("registrationName", "onSyncVideoError"))

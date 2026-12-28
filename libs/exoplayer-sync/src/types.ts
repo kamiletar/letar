@@ -28,8 +28,22 @@ export interface OnProgressData {
   playableDuration: number
 }
 
+export interface AudioTrack {
+  id: string
+  language: string
+  title: string
+  selected: boolean
+}
+export interface AudioTracksEvent {
+  videoSource: string
+  audioSource: string | null
+  tracks: AudioTrack[]
+}
+
 /** Информация об ошибке */
 export interface OnErrorData {
+  videoSource?: string
+  audioSource?: string | null
   /** Код ошибки */
   code: string
   /** Сообщение об ошибке */
@@ -50,6 +64,7 @@ export interface SyncVideoPlayerProps {
   videoSource: string
   /** URI внешнего аудио файла (опционально) */
   audioSource?: string | null
+  embeddedTrackId?: string
   /** Приостановлено ли воспроизведение */
   paused?: boolean
   /** Громкость (0.0 - 1.0) */
@@ -61,6 +76,7 @@ export interface SyncVideoPlayerProps {
   /** Стиль контейнера */
   style?: ViewStyle
 
+  onAudioTracks?: (event: AudioTracksEvent) => void
   /** Callback при загрузке медиа */
   onLoad?: (data: OnLoadData) => void
   /** Callback при прогрессе воспроизведения */
@@ -87,11 +103,13 @@ export interface SyncVideoPlayerRef {
 export interface NativeSyncVideoViewProps {
   videoSource: string
   audioSource?: string | null
+  embeddedTrackId?: string
   paused: boolean
   volume: number
   muted: boolean
   resizeMode: ResizeMode
   style?: ViewStyle
+  onSyncAudioTracks?: (event: { nativeEvent: AudioTracksEvent }) => void
   onSyncVideoLoad?: (event: { nativeEvent: OnLoadData }) => void
   onSyncVideoProgress?: (event: { nativeEvent: OnProgressData }) => void
   onSyncVideoError?: (event: { nativeEvent: OnErrorData }) => void

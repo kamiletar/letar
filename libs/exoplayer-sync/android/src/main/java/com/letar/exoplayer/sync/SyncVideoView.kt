@@ -20,6 +20,8 @@ import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
+import androidx.media3.common.Tracks
+import androidx.media3.common.TrackSelectionOverride
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.DefaultDataSource
 import androidx.media3.exoplayer.ExoPlayer
@@ -178,10 +180,69 @@ class SyncVideoView @JvmOverloads constructor(
     internal var pendingVideo: String? = null
     internal var pendingAudio: String? = null
 
+    internal var pendingTrack: String? = null
+    private var requestedTrack: String? = null
+
+    fun setEmbeddedTrack(id: String?) {
+        pendingTrack = id
+        applySources()
+    }
+
+    fun trackKey(group: Tracks.Group, index: Int): String {
+        val format = group.getTrackFormat(index)
+        return listOf(group.mediaTrackGroup.id, format.id, format.language, format.label, index).joinToString("|")
+    }
+
+    private fun selectEmbedded(tracks: Tracks) {
+        val player = exoPlayer ?: return
+        val id = requestedTrack ?: return
+        for (group in tracks.groups.filter { it.type == C.TRACK_TYPE_AUDIO }) {
+            for (i in 0 until group.length) {
+                if (group.isTrackSupported(i) && trackKey(group, i) == id) {
+                    if (!group.isTrackSelected(i)) {
+                        player.trackSelectionParameters = player.trackSelectionParameters.buildUpon()
+                            .setOverrideForType(TrackSelectionOverride(group.mediaTrackGroup, i)).build()
+                    }
+                    return
+                }
+            }
+        }
+    }
+
+    private fun emitAudioTracks(tracks: Tracks) {
+        if (context !is ReactContext || videoUri?.scheme != "content" || tracks.groups.isEmpty()) return
+        val items = Arguments.createArray()
+        if (audioUri == null) {
+            for (group in tracks.groups.filter { it.type == C.TRACK_TYPE_AUDIO }) {
+                for (i in 0 until group.length) {
+                    if (!group.isTrackSupported(i)) continue
+                    val format = group.getTrackFormat(i)
+                    items.pushMap(Arguments.createMap().apply {
+                        putString("id", trackKey(group, i))
+                        putString("language", format.language ?: "und")
+                        putString("title", format.label ?: "")
+                        putBoolean("selected", group.isTrackSelected(i))
+                    })
+                }
+            }
+        }
+        sendEvent("onSyncAudioTracks", Arguments.createMap().apply {
+            putString("videoSource", videoUri.toString())
+            putString("audioSource", audioUri?.toString())
+            putArray("tracks", items)
+        })
+    }
+
     internal fun applySources() {
         val video = pendingVideo?.takeIf { it.isNotEmpty() }?.let(Uri::parse)
         val audio = pendingAudio?.takeIf { it.isNotEmpty() }?.let(Uri::parse)
-        if (video == videoUri && audio == audioUri) return
+        val track = if (video?.scheme == "content" && audio == null) pendingTrack else null
+        val changed = requestedTrack != track
+        requestedTrack = track
+        if (video == videoUri && audio == audioUri) {
+            if (changed) exoPlayer?.let { selectEmbedded(it.currentTracks) }
+            return
+        }
         val sameVideo = video == videoUri
         videoUri = video
         audioUri = audio
@@ -195,6 +256,8 @@ class SyncVideoView @JvmOverloads constructor(
             // Начальную позицию передаём сразу, чтобы не показать начало серии.
             playerView.setKeepContentOnPlayerReset(true)
             current.setMediaSource(buildMediaSource(video), current.currentPosition)
+            current.trackSelectionParameters = current.trackSelectionParameters.buildUpon()
+                .clearOverridesOfType(C.TRACK_TYPE_AUDIO).build()
             current.prepare()
             if (!isPaused) startProgressUpdates()
             return
@@ -478,6 +541,8 @@ class SyncVideoView @JvmOverloads constructor(
         }
 
         override fun onTracksChanged(tracks: androidx.media3.common.Tracks) {
+            selectEmbedded(tracks)
+            emitAudioTracks(tracks)
             val selected = tracks.groups.filter { it.type == C.TRACK_TYPE_AUDIO && it.isSelected }
             Log.i(TAG, "Аудиогрупп: ${selected.size}, внешний источник: ${audioUri != null}")
         }
@@ -520,6 +585,10 @@ class SyncVideoView @JvmOverloads constructor(
 
     private fun emitError(code: String, message: String) {
         val params = Arguments.createMap().apply {
+            if (videoUri?.scheme == "content") {
+                putString("videoSource", videoUri.toString())
+                putString("audioSource", audioUri?.toString())
+            }
             putString("code", code)
             putString("message", message)
         }
