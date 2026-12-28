@@ -65,6 +65,7 @@ export interface SyncVideoPlayerProps {
   /** URI внешнего аудио файла (опционально) */
   audioSource?: string | null
   embeddedTrackId?: string
+  subtitleSource?: string
   /** Приостановлено ли воспроизведение */
   paused?: boolean
   /** Громкость (0.0 - 1.0) */
@@ -76,6 +77,7 @@ export interface SyncVideoPlayerProps {
   /** Стиль контейнера */
   style?: ViewStyle
 
+  onSubtitleError?: (source: string) => void
   onAudioTracks?: (event: AudioTracksEvent) => void
   /** Callback при загрузке медиа */
   onLoad?: (data: OnLoadData) => void
@@ -104,11 +106,13 @@ export interface NativeSyncVideoViewProps {
   videoSource: string
   audioSource?: string | null
   embeddedTrackId?: string
+  subtitleSource?: string
   paused: boolean
   volume: number
   muted: boolean
   resizeMode: ResizeMode
   style?: ViewStyle
+  onSyncSubtitleError?: (event: { nativeEvent: { source: string } }) => void
   onSyncAudioTracks?: (event: { nativeEvent: AudioTracksEvent }) => void
   onSyncVideoLoad?: (event: { nativeEvent: OnLoadData }) => void
   onSyncVideoProgress?: (event: { nativeEvent: OnProgressData }) => void

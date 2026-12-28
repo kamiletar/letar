@@ -56,6 +56,24 @@ class SyncVideoView @JvmOverloads constructor(
     private val mainHandler = Handler(Looper.getMainLooper())
 
     // Источники медиа
+    internal var pendingSubtitle: String? = null
+    private var subtitleLayer: SubtitleLayer? = null
+
+    internal fun installSubtitles(factory: SubtitleFactory?) {
+        if (factory == null) return
+        val host = playerView.videoSurfaceView?.parent as? FrameLayout ?: playerView
+        subtitleLayer = factory.create(this, host)
+    }
+
+    internal fun applySubtitle() {
+        subtitleLayer?.setSource(pendingSubtitle)
+    }
+
+    fun subtitleError(uri: String) {
+        if (uri != pendingSubtitle) return
+        sendEvent("onSyncSubtitleError", Arguments.createMap().apply { putString("source", uri) })
+    }
+
     private var frameClockEnabled = false
     private var generation = 0L
     private var frameClock: FrameClock? = null
@@ -416,6 +434,10 @@ class SyncVideoView @JvmOverloads constructor(
             .apply {
                 // Слушатель событий
                 addListener(playerListener)
+                if (subtitleLayer != null) {
+                    trackSelectionParameters = trackSelectionParameters.buildUpon()
+                        .setTrackTypeDisabled(C.TRACK_TYPE_TEXT, true).build()
+                }
 
                 // Настройки
                 playWhenReady = !isPaused
@@ -571,6 +593,16 @@ class SyncVideoView @JvmOverloads constructor(
         }
 
         override fun onVideoSizeChanged(videoSize: androidx.media3.common.VideoSize) {
+            // React Native задаёт внешние размеры и может пропустить requestLayout от Media3.
+            playerView.post {
+                if (width > 0 && height > 0 && isAttachedToWindow) {
+                    playerView.measure(
+                        MeasureSpec.makeMeasureSpec(width, MeasureSpec.EXACTLY),
+                        MeasureSpec.makeMeasureSpec(height, MeasureSpec.EXACTLY)
+                    )
+                    playerView.layout(0, 0, width, height)
+                }
+            }
             Log.i(TAG, "Video size changed: ${videoSize.width}x${videoSize.height}")
         }
 
@@ -659,6 +691,7 @@ class SyncVideoView @JvmOverloads constructor(
     // ==================== Lifecycle ====================
 
     private fun releasePlayer() {
+        subtitleLayer?.setSource(null)
         detachClock()
         stopProgressUpdates()
         releaseLoudnessEnhancer()

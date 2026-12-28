@@ -8,12 +8,20 @@ import com.facebook.react.bridge.NativeModule
 import com.facebook.react.bridge.ReactApplicationContext
 import com.facebook.react.uimanager.ViewManager
 
-class SyncPackage : ReactPackage {
+fun interface SubtitleLayer {
+    fun setSource(uri: String?)
+}
+
+fun interface SubtitleFactory {
+    fun create(view: SyncVideoView, host: android.widget.FrameLayout): SubtitleLayer
+}
+
+class SyncPackage @JvmOverloads constructor(private val subtitles: SubtitleFactory? = null) : ReactPackage {
     override fun createNativeModules(reactContext: ReactApplicationContext): List<NativeModule> {
         return emptyList()
     }
 
     override fun createViewManagers(reactContext: ReactApplicationContext): List<ViewManager<*, *>> {
-        return listOf(SyncVideoViewManager())
+        return listOf(SyncVideoViewManager(subtitles))
     }
 }

@@ -12,7 +12,7 @@ import com.facebook.react.uimanager.SimpleViewManager
 import com.facebook.react.uimanager.ThemedReactContext
 import com.facebook.react.uimanager.annotations.ReactProp
 
-class SyncVideoViewManager : SimpleViewManager<SyncVideoView>() {
+class SyncVideoViewManager @JvmOverloads constructor(private val subtitles: SubtitleFactory? = null) : SimpleViewManager<SyncVideoView>() {
 
     companion object {
         const val REACT_CLASS = "SyncVideoView"
@@ -27,10 +27,15 @@ class SyncVideoViewManager : SimpleViewManager<SyncVideoView>() {
     override fun getName(): String = REACT_CLASS
 
     override fun createViewInstance(context: ThemedReactContext): SyncVideoView {
-        return SyncVideoView(context)
+        return SyncVideoView(context).also { it.installSubtitles(subtitles) }
     }
 
     // ==================== Props ====================
+
+    @ReactProp(name = "subtitleSource")
+    fun setSubtitleSource(view: SyncVideoView, uri: String?) {
+        view.pendingSubtitle = uri
+    }
 
     @ReactProp(name = "videoSource")
     fun setVideoSource(view: SyncVideoView, source: String?) {
@@ -50,6 +55,7 @@ class SyncVideoViewManager : SimpleViewManager<SyncVideoView>() {
     override fun onAfterUpdateTransaction(view: SyncVideoView) {
         super.onAfterUpdateTransaction(view)
         view.applySources()
+        view.applySubtitle()
     }
 
     @ReactProp(name = "paused", defaultBoolean = true)
@@ -134,6 +140,7 @@ class SyncVideoViewManager : SimpleViewManager<SyncVideoView>() {
 
     override fun getExportedCustomDirectEventTypeConstants(): Map<String, Any> {
         return MapBuilder.builder<String, Any>()
+            .put("onSyncSubtitleError", MapBuilder.of("registrationName", "onSyncSubtitleError"))
             .put("onSyncAudioTracks", MapBuilder.of("registrationName", "onSyncAudioTracks"))
             .put("onSyncVideoLoad", MapBuilder.of("registrationName", "onSyncVideoLoad"))
             .put("onSyncVideoProgress", MapBuilder.of("registrationName", "onSyncVideoProgress"))

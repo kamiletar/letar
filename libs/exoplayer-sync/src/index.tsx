@@ -89,6 +89,8 @@ export const SyncVideoPlayer = React.forwardRef<SyncVideoPlayerRef, SyncVideoPla
       videoSource,
       audioSource,
       embeddedTrackId,
+      subtitleSource,
+      onSubtitleError,
       onAudioTracks,
       paused = false,
       volume = 1.0,
@@ -193,6 +195,8 @@ export const SyncVideoPlayer = React.forwardRef<SyncVideoPlayerRef, SyncVideoPla
         videoSource={videoSource}
         audioSource={audioSource}
         embeddedTrackId={embeddedTrackId}
+        subtitleSource={subtitleSource}
+        onSyncSubtitleError={onSubtitleError ? (e) => onSubtitleError(e.nativeEvent.source) : undefined}
         onSyncAudioTracks={onAudioTracks ? (e) => onAudioTracks(e.nativeEvent) : undefined}
         paused={paused}
         volume={volume}
