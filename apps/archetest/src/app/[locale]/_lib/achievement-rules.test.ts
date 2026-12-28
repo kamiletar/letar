@@ -103,9 +103,7 @@ describe('пороги и границы', () => {
     expect(checkAchievement('BALANCED', ctx({ currentScores: { PAR: 19, SZD: 40 } }))).toBe(false)
   })
 
-  it('DOMINANT_80 и BALANCED смотрят только на шкалы ядра — скрытые экспериментальные не в счёт', () => {
-    // Экспериментальные шкалы пользователю не показываются: ачивка «за доминанту», которую он не видит,
-    // и «баланс», сорванный невидимой шкалой, — ошибка
+  it('DOMINANT_80 и BALANCED смотрят только на шкалы ядра — шкалы повседневного опыта не в счёт', () => {
     expect(checkAchievement('DOMINANT_80', ctx({ currentScores: { PAR: 50, RES_AFF: 90 } }))).toBe(false)
     expect(checkAchievement('BALANCED', ctx({ currentScores: { PAR: 40, SZD: 30, RES_PHYS: 5, SPEC_INT: 95 } }))).toBe(
       true,
@@ -163,7 +161,7 @@ describe('пороги и границы', () => {
 })
 
 describe('вспомогательные', () => {
-  it('топ-тип и топ-3 — только шкалы ядра, экспериментальные коды игнорируются', () => {
+  it('топ-тип и топ-3 — только шкалы ядра, шкалы повседневного опыта игнорируются', () => {
     const scores = { RES_PHYS: 99, PAR: 50, SZD: 40, OBC: 30, NAR: 20 }
     expect(getTopType(scores)).toBe('PAR')
     expect(getTop3(scores)).toEqual(['PAR', 'SZD', 'OBC'])

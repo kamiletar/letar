@@ -265,8 +265,28 @@ test('AT-270: книга, иллюстрация персонажа, закла�
         seed: 20261228,
         locale: 'en',
         answers: Array.from({ length: 50 }, (_, i) => ({ questionId: 'volume-' + i, selectedOption: 1 })),
-        previewScores: { SZD: 82, HIS: 69, INA: 76, ALX: 64, ASD: 70, DPR: 90 },
-        previewRelevantCounts: { SZD: 21, HIS: 17, INA: 9, ALX: 18, ASD: 24, DPR: 42 },
+        previewScores: {
+          SZD: 82,
+          HIS: 69,
+          INA: 76,
+          ALX: 64,
+          ASD: 70,
+          DPR: 90,
+          RES_PHYS: 0,
+          RES_AFF: 73.3,
+          SPEC_INT: 58.1,
+        },
+        previewRelevantCounts: {
+          SZD: 21,
+          HIS: 17,
+          INA: 9,
+          ALX: 18,
+          ASD: 24,
+          DPR: 42,
+          RES_PHYS: 10,
+          RES_AFF: 15,
+          SPEC_INT: 11,
+        },
       }),
     )
   )
@@ -290,7 +310,21 @@ test('AT-270: книга, иллюстрация персонажа, закла�
   await chapter.locator('a[href="#book-index"]').click()
   await expect(index.locator('details a[href="#reading-feelings"]')).toContainText('Read')
   await index.locator('details a[href="#reading-body"]').click()
-  await expect(page.locator('[data-general]')).toBeVisible()
+  const body = page.locator('#reading-body')
+  await expect(body).toContainText('RES_PHYS · 0%')
+  await body.locator('a[href="#axis-RES_PHYS"]').press('Enter')
+  const chart = page.locator('#quiz-result-radar')
+  await expect(chart.locator('select')).toHaveValue('RES_PHYS')
+  await chart.getByRole('button', { name: 'Everyday experience', exact: true }).click()
+  await expect(chart.locator('text[data-radar-scale]')).toHaveCount(3)
+  await expect(chart.locator('option[value=SPEC_INT]')).toContainText('INT · Special interests')
+  await chart.locator('select').selectOption('RES_AFF')
+  await expect(chart.locator('[data-result-reading]')).toContainText('73.3%')
+  await chart.locator('select').selectOption('SPEC_INT')
+  await chart.locator('a[href="#reading-interests"]').click()
+  await expect(page.locator('#reading-interests')).toContainText('SPEC_INT · 58.1%')
+  await page.locator('#reading-interests a[href="#book-index"]').click()
+  await index.locator('details a[href="#reading-body"]').click()
   const stories = page.locator('#reading-body .book-role > details').nth(1)
   await stories.locator(':scope > summary').click()
   await page.locator('#reading-body a[href="#book-index"]').click()

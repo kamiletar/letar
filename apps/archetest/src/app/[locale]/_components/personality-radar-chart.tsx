@@ -8,7 +8,7 @@ import { LuChevronDown } from 'react-icons/lu'
 import { PolarAngleAxis, PolarGrid, PolarRadiusAxis, Radar, RadarChart, ResponsiveContainer, Tooltip } from 'recharts'
 import { formatProfilePercent } from '../_lib/profile-sections'
 import { groupLegendPoints } from '../_lib/radar-legend'
-import { groupRadarAxes, radarSectorArc } from '../_lib/radar-sectors'
+import { groupRadarAxes, radarAxisLabel, radarSectorArc } from '../_lib/radar-sectors'
 import { confidenceFromCount } from '../_lib/scoring-core'
 import { RadarSectorLegend } from './radar-sectors'
 
@@ -201,7 +201,7 @@ function AxisTick({
         }}
       >
         <title>{hint}</title>
-        {code}
+        {radarAxisLabel(code)}
       </text>
     </g>
   )

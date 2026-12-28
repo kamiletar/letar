@@ -13,7 +13,7 @@ import {
   getProfileDefinitionKey,
   getProfileScale,
   isPreliminaryScale,
-  PROFILE_SECTIONS,
+  RESULT_SECTIONS,
 } from '../_lib/profile-sections'
 import { getScaleLevel } from '../_lib/scoring-core'
 import { traitName } from '../_lib/synthesis-traits'
@@ -277,6 +277,10 @@ const questions = {
     'How do I focus and what do I notice in conversation?',
   ],
   other: ['Как я понимаю чувства и переживаю близость?', 'How do I make sense of feelings and closeness?'],
+  everyday: [
+    'Как я реагирую на нагрузку, чужие эмоции и увлечения?',
+    'How do I respond to strain, other people’s feelings and my interests?',
+  ],
   states: ['Как меняются настроение и энергия?', 'How do my mood and energy change?'],
   triads: ['Что я учитываю во взаимодействии с другими?', 'What do I consider when dealing with others?'],
 } as const
@@ -314,9 +318,12 @@ export function BeyondCharacter(props: Scores) {
           </a>
         ))}
       </nav>
-      {PROFILE_SECTIONS.map(({ title, codes }) => {
+      {RESULT_SECTIONS.map(({ title, codes }) => {
         if (title === 'character') { return null }
-        const available = codes.map((code) => axis(code, props, ru)).filter((item) => item.preview)
+        const available = codes.map((code) => {
+          const scale = getProfileScale(code, props.charts.scores ?? {}, props.charts.relevantCounts, props.confidence)
+          return { ...scale, code, preview: canPreviewScale(scale), tentative: isPreliminaryScale(scale) }
+        }).filter((item) => item.preview)
         if (!available.length) { return null }
         return (
           <details key={title}>

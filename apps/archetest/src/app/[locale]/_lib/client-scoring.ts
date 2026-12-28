@@ -1,5 +1,5 @@
 import type { QuizQuestionDTO } from '../_actions/quiz.action'
-import { ALL_SCALE_CODES, type PersonalityTypeCode } from '../_data/personality-types'
+import { type ScaleCode, SCORED_SCALE_CODES } from '../_data/personality-types'
 
 /**
  * Клиентский предварительный подсчёт нормализованных баллов (0–100) — общий для
@@ -12,10 +12,10 @@ import { ALL_SCALE_CODES, type PersonalityTypeCode } from '../_data/personality-
 export function computeClientScores(
   answers: Map<string, number>,
   questions: QuizQuestionDTO[],
-): Record<PersonalityTypeCode, number> {
+): Record<ScaleCode, number> {
   const raw: Record<string, number> = {}
   const actualMax: Record<string, number> = {}
-  for (const code of ALL_SCALE_CODES) {
+  for (const code of SCORED_SCALE_CODES) {
     raw[code] = 0
     actualMax[code] = 0
   }
@@ -48,19 +48,19 @@ export function computeClientScores(
   }
 
   const normalized: Record<string, number> = {}
-  for (const code of ALL_SCALE_CODES) {
+  for (const code of SCORED_SCALE_CODES) {
     const max = actualMax[code] ?? 0
     normalized[code] = max > 0 ? Math.round(((raw[code] || 0) / max) * 1000) / 10 : 0
   }
-  return normalized as Record<PersonalityTypeCode, number>
+  return normalized as Record<ScaleCode, number>
 }
 
 /** Покрытие клиентского предпросмотра: учитываем отвеченный пункт даже при нулевом ключе. */
 export function computeClientRelevantCounts(
   answers: Map<string, number>,
   questions: QuizQuestionDTO[],
-): Record<PersonalityTypeCode, number> {
-  const counts = Object.fromEntries(ALL_SCALE_CODES.map((code) => [code, 0]))
+): Record<ScaleCode, number> {
+  const counts = Object.fromEntries(SCORED_SCALE_CODES.map((code) => [code, 0]))
   for (const question of questions) {
     const selected = answers.get(question.id)
     if (selected === undefined || !question.options[selected]) {
@@ -74,5 +74,5 @@ export function computeClientRelevantCounts(
     }
     for (const code of relevant) { counts[code] = (counts[code] ?? 0) + 1 }
   }
-  return counts as Record<PersonalityTypeCode, number>
+  return counts as Record<ScaleCode, number>
 }

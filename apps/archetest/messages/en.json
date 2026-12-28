@@ -76,7 +76,7 @@
     "scoreText": "A scale score is the share of possible points on the questions you answered for that scale. Bank coverage is the share of bank positions with an answer.",
     "rank": "{score} across {count, plural, one {# answer} other {# answers}} is not a percentile rank.",
     "limits": "Limits of the result",
-    "limitsText": "Use the result to reflect on your reactions. It does not provide a diagnosis. Interpret a scale cautiously when it has few answers. The main scales are part of your profile. Experimental scales are listed separately for discussion with a professional.",
+    "limitsText": "Use the result to reflect on your responses. Interpret scores based on few answers with care. They cannot establish or rule out a diagnosis.",
     "example": "View an example",
     "professional": "For professionals",
     "home": "Back to home",
@@ -480,12 +480,12 @@
       "badge": "D approximation",
       "title": "Dark core"
     },
-    "experimental": {
+    "everyday": {
       "attention": "Attention: ",
-      "prototype": "Prototype: ",
-      "beta": "beta",
-      "title": "Experimental scales",
-      "intro": "Author / prototype constructs outside the {coreScales}-scale core. Not shown to the client, excluded from “leading traits”. Interpret cautiously — validation is not complete.",
+      "prototype": "Related research. ",
+      "preliminary": "preliminary",
+      "title": "Everyday experience",
+      "intro": "Part of the {coreScales}-scale personal profile. Percentages reflect selected answers. Physical armour and resonance share five situations. The combined index is a prompt for discussion.",
       "armorRadar": "Armor & Radar index: ",
       "noData": "No data",
       "answered": "Answers: {count}",
@@ -696,7 +696,7 @@
     },
     "methodology": {
       "triads": "The Light and Dark triads are not opposite ends of a single axis: per Kaufman et al. (2019), the correlation between them is moderate (r ≈ −.48), not absolute. Elevated scores on both triads simultaneously are a normal data pattern, not a paradox or a filling error.",
-      "experimental": "Three experimental measures remain outside the general profile of {coreScales} scales: physical armor, affective resonance and special interests. They are available only in the clinician’s dashboard. The Armor & Radar index uses RES_PHYS and RES_AFF.",
+      "everyday": "Everyday experience includes {names}. These original scales describe responses in specific situations. They do not determine leading traits. The Armour and Radar index is available only to professionals.",
       "core": "The general profile contains {coreScales} scales with original wording. Reference to an established construct or validated instrument does not transfer its measurement properties. New INA/HYI describe attention and activity, AAX/AAV experiences within a selected close bond, and HON honesty and humility. They are not ASRS, ECR-R or HEXACO-PI-R. HON is not an Agreeableness scale and does not resolve the debate about D and antagonism. Results support self-observation and discussion, not diagnosis.",
       "colSource": "Source",
       "colPrototype": "Conceptual reference",
@@ -723,7 +723,7 @@
     },
     "export": {
       "title": "PDF report",
-      "contents": "The report includes a radar, a table of 27 scales with percentages and answer counts, interpretations and practices. The professional cabinet adds the three experimental indicators separately. A portion’s results and the cumulative profile are clearly labelled.",
+      "contents": "The full report includes a radar, tables for all {coreScales} scales with percentages and answer counts, explanations and practices. A single round and the cumulative profile are labelled separately.",
       "how": "On the results screen, select a report format and choose “Print / PDF”. In My Profile and a client’s record, “Save as PDF” opens the full report. Choose “Save as PDF” in the browser’s print dialog.",
       "privacy": "The browser creates the file. Individual answers, email, private professional notes and internal data are excluded. A client report contains the client’s name if provided. Obtain the client’s agreement before sharing the report with them or another professional."
     }
@@ -837,7 +837,11 @@
       "DEP": "A need for support and approval, and reliance on close others when making decisions.",
       "OBC": "Attention to order and detail, with high standards for quality and control."
     },
+    "everyday": "Everyday experience",
     "otherDescriptions": {
+      "RES_PHYS": "How you notice fatigue, hunger or pain and when you pause. Your answers also reflect whether you can take a break. This scale cannot measure health, pain thresholds or physical endurance.",
+      "RES_AFF": "How other people’s distress and difficult conversations affect you. Quiet practical help can also express care. The score cannot tell how accurately you understand others.",
+      "SPEC_INT": "What happens when a subject absorbs you. Items cover depth of interest, conversation and switching tasks. The score cannot identify a neurotype.",
       "BAR": "Changes in energy, activity, and mood across different periods.",
       "PAG": "A tendency to express disagreement indirectly, such as through delay or sarcasm.",
       "DPR": "Responses about low mood, loss of interest or enjoyment, and a tendency toward self-blame.",
@@ -995,9 +999,7 @@
     "practices": "Ideas to try",
     "beta": "beta",
     "noInterpretation": "No result is available for this scale. No personal interpretation or recommendations have been generated.",
-    "limitedInterpretation": "This scale has too little coverage for a personal interpretation or recommendations.",
-    "experimentalTitle": "Additional cabinet indicators",
-    "experimentalNote": "Three experimental scales are available to the professional separately from the main profile. They are excluded from the radar and are not diagnostic indicators."
+    "limitedInterpretation": "This scale has too little coverage for a personal interpretation or recommendations."
   },
   "journey": {
     "portrait": "What your answers suggest",

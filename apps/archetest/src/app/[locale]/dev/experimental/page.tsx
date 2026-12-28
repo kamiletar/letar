@@ -3,10 +3,10 @@
 import { Container, Heading, Text, VStack } from '@chakra-ui/react'
 
 import { type ScaleCode, SCORED_SCALE_CODES } from '../../_data/personality-types'
-import { ExperimentalScalesBlock } from '../../cabinet/[clientId]/_components/experimental-scales-block'
+import { EverydayScalesBlock } from '../../cabinet/[clientId]/_components/everyday-scales-block'
 
 /**
- * Dev-страница визуальной проверки блока экспериментальных шкал (этап 5.5) —
+ * Dev-страница визуальной проверки блока шкал повседневного опыта (этап 5.5) —
  * только для разработки. Показывает блок с примерными баллами для трёх
  * сценариев индекса «Броня и Радар» (Громоотвод / Крепость / Оголённый нерв).
  */
@@ -23,27 +23,27 @@ export default function ExperimentalDevPage() {
   return (
     <Container maxW="3xl" py={8}>
       <VStack gap={8} align="stretch">
-        <Heading size="lg">Экспериментальные шкалы — dev-превью (5.5)</Heading>
+        <Heading size="lg">Повседневный опыт</Heading>
 
         <VStack gap={2} align="stretch">
           <Text fontWeight="bold" color="fg.muted">
             Сценарий «Громоотвод» (броня↑ радар↑)
           </Text>
-          <ExperimentalScalesBlock scores={lightningRod} />
+          <EverydayScalesBlock relevantCounts={{ RES_PHYS: 10, RES_AFF: 15, SPEC_INT: 11 }} scores={lightningRod} />
         </VStack>
 
         <VStack gap={2} align="stretch">
           <Text fontWeight="bold" color="fg.muted">
             Сценарий «Крепость» (броня↑ радар↓)
           </Text>
-          <ExperimentalScalesBlock scores={fortress} />
+          <EverydayScalesBlock relevantCounts={{ RES_PHYS: 10, RES_AFF: 15, SPEC_INT: 11 }} scores={fortress} />
         </VStack>
 
         <VStack gap={2} align="stretch">
           <Text fontWeight="bold" color="fg.muted">
             Сценарий «Оголённый нерв» (броня↓ радар↑)
           </Text>
-          <ExperimentalScalesBlock scores={bareNerve} />
+          <EverydayScalesBlock relevantCounts={{ RES_PHYS: 10, RES_AFF: 15, SPEC_INT: 11 }} scores={bareNerve} />
         </VStack>
       </VStack>
     </Container>

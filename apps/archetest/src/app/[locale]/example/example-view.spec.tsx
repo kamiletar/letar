@@ -5,6 +5,7 @@ import type { ReactNode } from 'react'
 import { afterEach, expect, it, vi } from 'vitest'
 import en from '../../../../messages/en.json'
 import ru from '../../../../messages/ru.json'
+import { PROFILE_SCALE_COUNT } from '../_data/bank-stats'
 import { ExampleView } from './_components/example-view'
 
 vi.mock('@/app/_hooks/use-psychologist', () => ({ useShowClinicalNames: () => false }))
@@ -31,7 +32,9 @@ it.each(['ru', 'en'] as const)('%s: показывает три раскрыти
   expect(within(main).getByRole('heading', { name: copy.example.title, level: 1 })).toBeVisible()
   expect(screen.getByText(copy.quiz.intro.exampleSynthetic)).toBeVisible()
   expect(screen.getByText(copy.example.story)).toBeVisible()
-  expect(container.querySelector('[data-report-charts] select')?.querySelectorAll('option')).toHaveLength(27)
+  expect(container.querySelector('[data-report-charts] select')?.querySelectorAll('option')).toHaveLength(
+    PROFILE_SCALE_COUNT,
+  )
   expect(screen.getByRole('link', { name: locale === 'ru' ? 'К графикам' : 'View charts' }))
     .toHaveAttribute('href', '#quiz-result-radar')
   expect(container.querySelector('[data-horizon="chapter"] #result-practice')).toBeVisible()

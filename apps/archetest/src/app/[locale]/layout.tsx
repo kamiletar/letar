@@ -12,7 +12,7 @@ import { AppToaster } from '@/app/_components/ui/toaster'
 import { routing } from '@/i18n/routing'
 import { CookieConsent } from './_components/cookie-consent'
 import { Header } from './_components/header'
-import { CORE_SCALE_COUNT, TOTAL_QUESTIONS } from './_data/bank-stats'
+import { PROFILE_SCALE_COUNT, TOTAL_QUESTIONS } from './_data/bank-stats'
 
 export function generateStaticParams() {
   return routing.locales.map((locale) => ({ locale }))
@@ -34,7 +34,7 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
   const t = await getTranslations({ locale, namespace: 'meta' })
   const siteName = t('siteName')
   const title = t('title')
-  const description = t('description', { totalQuestions: TOTAL_QUESTIONS, coreScales: CORE_SCALE_COUNT })
+  const description = t('description', { totalQuestions: TOTAL_QUESTIONS, coreScales: PROFILE_SCALE_COUNT })
 
   // Без metadataBase Next.js строит OpenGraph-ссылки и canonical относительными,
   // а соцсети и поисковики требуют абсолютных

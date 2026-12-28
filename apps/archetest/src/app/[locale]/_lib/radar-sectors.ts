@@ -1,9 +1,23 @@
-import { PROFILE_SECTIONS } from './profile-sections'
+import { RESULT_SECTIONS } from './profile-sections'
 
-type Sector = typeof PROFILE_SECTIONS[number]['title']
+/** Короткие метки для узких SVG. В подсказке и данных сохраняем полный код. */
+export function radarAxisLabel(code: string) {
+  switch (code) {
+    case 'RES_PHYS':
+      return 'PHY'
+    case 'RES_AFF':
+      return 'AFF'
+    case 'SPEC_INT':
+      return 'INT'
+    default:
+      return code
+  }
+}
+
+type Sector = typeof RESULT_SECTIONS[number]['title']
 
 const sectorByCode = new Map<string, { title: Sector; order: number }>()
-for (const { title, codes } of PROFILE_SECTIONS) {
+for (const { title, codes } of RESULT_SECTIONS) {
   for (const code of codes) {
     // Ось общая для характера и тёмной триады. На радаре она занимает одно место.
     if (!sectorByCode.has(code)) {
@@ -24,7 +38,7 @@ export function groupRadarAxes<T>(axes: readonly T[], getCode: (axis: T) => stri
     }
   }
   const order = (axis: T) => sectorByCode.get(getCode(axis))?.order ?? sectorByCode.size
-  return PROFILE_SECTIONS.flatMap(({ title }) => {
+  return RESULT_SECTIONS.flatMap(({ title }) => {
     const points = groups.get(title)
     return points ? [{ title, points: points.sort((a, b) => order(a) - order(b)) }] : []
   })

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import bank from '../../../../prisma/questions-dump.json'
 import maxData from '../_data/max-scores-per-question.json'
-import { ALL_SCALE_CODES, EXPERIMENTAL_SCALE_CODES, getPersonalityType } from '../_data/personality-types'
+import { ALL_SCALE_CODES, EVERYDAY_SCALE_CODES, getPersonalityType } from '../_data/personality-types'
 import { QUESTION_BANK_VERSION } from '../_data/question-bank-version'
 import { computeScoresCore, type QuizOptionData } from './scoring-core'
 import { getDominantScale, stratifiedSelect } from './stratified-shuffle'
@@ -23,7 +23,7 @@ describe('подготовленные пакеты: подключение и �
       expect(codes).toHaveLength(1)
       const code = codes[0]
       counts[code] = (counts[code] ?? 0) + 1
-      expect([...ALL_SCALE_CODES, ...EXPERIMENTAL_SCALE_CODES]).toContain(code)
+      expect([...ALL_SCALE_CODES, ...EVERYDAY_SCALE_CODES]).toContain(code)
       expect(q.scenario).toMatch(/шесть месяцев|полгода/)
       expect(q.scenarioEn).toContain('six months')
       expect(options.map((o) => o.scoring[code] ?? 0)).toEqual(code === 'HON' ? [3, 2, 1, 0] : [0, 1, 2, 3])
@@ -51,7 +51,7 @@ describe('подготовленные пакеты: подключение и �
     }
     for (const code of ['INA', 'HYI', 'AAX', 'AAV', 'HON'] as const) {
       expect(ALL_SCALE_CODES).toContain(code)
-      expect(EXPERIMENTAL_SCALE_CODES as string[]).not.toContain(code)
+      expect(EVERYDAY_SCALE_CODES as string[]).not.toContain(code)
       expect(getPersonalityType(code).beta).toBeUndefined()
       expect(scores.normalized[code as keyof typeof scores.normalized]).toBe(0)
       expect(scores.relevantCounts[code as keyof typeof scores.relevantCounts]).toBe(expected[code])

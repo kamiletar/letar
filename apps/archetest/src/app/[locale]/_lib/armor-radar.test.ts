@@ -45,6 +45,8 @@ describe('computeArmorRadar', () => {
       ]
     ) {
       const idx = computeArmorRadar(p, a)
+      expect(idx.attention).toContain('?')
+      expect(idx.attentionEn).toContain('?')
       for (
         const field of [
           idx.label,

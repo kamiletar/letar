@@ -5,7 +5,7 @@ import type { ReactNode } from 'react'
 import { expect, it, vi } from 'vitest'
 import en from '../../../../messages/en.json'
 import ru from '../../../../messages/ru.json'
-import { type PersonalityTypeCode } from '../_data/personality-types'
+import { type ScaleCode } from '../_data/personality-types'
 import { getPersonalCharacterTraits } from '../_lib/profile-sections'
 import { BeyondCharacter } from './character-portrait'
 import { ExperienceChapter } from './experience-chapter'
@@ -14,7 +14,7 @@ import { ReportStateScales } from './report-state-scales'
 
 vi.mock('@/i18n/navigation', () => ({ Link: 'a' }))
 
-type Values = Partial<Record<PersonalityTypeCode, number>>
+type Values = Partial<Record<ScaleCode, number>>
 function profile(scores: Values, relevantCounts: Values | null) {
   return {
     ...getPersonalCharacterTraits(scores, relevantCounts),
@@ -48,7 +48,17 @@ it.each(['ru', 'en'] as const)('дополнительные главы охва
   ) {
     rerender(page(
       <PortraitBook>
-        <ExperienceChapter theme={theme} {...profile({ ALX: 0, AAX: 77, AAV: 0 }, { ALX: 22, AAX: 9, AAV: 10 })} />
+        <ExperienceChapter
+          theme={theme}
+          {...profile({ RES_PHYS: 0, RES_AFF: 37, SPEC_INT: 54, ALX: 0, AAX: 77, AAV: 0 }, {
+            RES_PHYS: 10,
+            RES_AFF: 15,
+            SPEC_INT: 11,
+            ALX: 22,
+            AAX: 9,
+            AAV: 10,
+          })}
+        />
       </PortraitBook>,
       lang,
     ))
@@ -57,9 +67,11 @@ it.each(['ru', 'en'] as const)('дополнительные главы охва
     expect(container.querySelectorAll('.chapter-reading a').length).toBeGreaterThanOrEqual(3)
     expect(container.querySelector('[data-emblem]')).toBeInTheDocument()
     if (['body', 'resonance', 'interests'].includes(theme)) {
-      expect(container.querySelector('[data-general]')).toBeInTheDocument()
-      expect(container.querySelector('a[href^="#axis-"]')).toBeNull()
-      expect(container).not.toHaveTextContent(/SPEC_INT|RES_PHYS|RES_AFF/)
+      expect(container.querySelector('a[href^="#axis-"]')).toBeInTheDocument()
+      expect(container).toHaveTextContent(
+        theme === 'body' ? 'RES_PHYS · 0%' : theme === 'resonance' ? 'RES_AFF · 37%' : 'SPEC_INT · 54%',
+      )
+      expect(container).not.toHaveTextContent(/эксперимент|experimental/i)
     }
     if (theme === 'closeness') {
       expect(container).toHaveTextContent('AAV · 0%')

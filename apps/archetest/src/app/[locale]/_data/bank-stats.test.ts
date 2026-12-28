@@ -1,8 +1,10 @@
+import { createTranslator } from 'next-intl'
 import { describe, expect, it } from 'vitest'
+import enMessages from '../../../../messages/en.json'
 import ruMessages from '../../../../messages/ru.json'
-import { CORE_SCALE_COUNT, EXPERIMENTAL_SCALE_COUNT, TOTAL_QUESTIONS } from './bank-stats'
+import { PROFILE_SCALE_COUNT, TOTAL_QUESTIONS } from './bank-stats'
 import maxScoresData from './max-scores-per-question.json'
-import { ALL_SCALE_CODES, EXPERIMENTAL_SCALES } from './personality-types'
+import { SCORED_SCALE_CODES } from './personality-types'
 
 /**
  * Страховка единственного источника истины (см. bank-stats.ts): числа в публичных
@@ -16,12 +18,26 @@ describe('bank-stats', () => {
   })
 
   it('счётчики шкал выводятся из списков, а не дублируют их', () => {
-    expect(CORE_SCALE_COUNT).toBe(ALL_SCALE_CODES.length)
-    expect(EXPERIMENTAL_SCALE_COUNT).toBe(EXPERIMENTAL_SCALES.length)
+    expect(PROFILE_SCALE_COUNT).toBe(SCORED_SCALE_CODES.length)
+    expect(new Set(SCORED_SCALE_CODES).size).toBe(PROFILE_SCALE_COUNT)
   })
 
-  it('для нынешних 27 шкал в публичных подстановках используется форма «шкал»', () => {
-    expect(CORE_SCALE_COUNT).toBe(27)
+  it.each(['ru', 'en'] as const)('%s: пояснения и экспорт принимают оба размера профиля', (locale) => {
+    const t = createTranslator({
+      locale,
+      namespace: 'forProfessionals',
+      messages: locale === 'ru' ? ruMessages : enMessages,
+    })
+    for (const coreScales of [27, 30]) {
+      const intro = t('about.p1', { coreScales, totalQuestions: TOTAL_QUESTIONS })
+      for (const text of [intro, t('methodology.core', { coreScales }), t('export.contents', { coreScales })]) {
+        expect(text).toContain(coreScales + (locale === 'ru' ? ' шкал' : ' scales'))
+      }
+    }
+  })
+
+  it('для нынешних 30 шкал в публичных подстановках используется форма «шкал»', () => {
+    expect(PROFILE_SCALE_COUNT).toBe(30)
     expect(ruMessages.meta.description).toContain('{coreScales} шкал')
     expect(ruMessages.forProfessionals.about.p1).toContain('{coreScales} шкал')
   })

@@ -65,8 +65,18 @@ describe('Печатный отчёт', () => {
           <NextIntlClientProvider locale={locale} messages={locale === 'ru' ? ru : en}>
             <ResultReport
               id="report-test"
-              scores={{ INA: 0, HYI: 60, ASD: 90, PAR: 60, MAC: 47.123, SZD: 100 }}
-              relevantCounts={{ INA: 2, HYI: 0, ASD: 7, PAR: 15, MAC: 10, SZD: 1 }}
+              scores={{
+                INA: 0,
+                HYI: 60,
+                ASD: 90,
+                PAR: 60,
+                MAC: 47.123,
+                SZD: 100,
+                RES_PHYS: 0,
+                RES_AFF: 73,
+                SPEC_INT: 54,
+              }}
+              relevantCounts={{ INA: 2, HYI: 0, ASD: 7, PAR: 15, MAC: 10, SZD: 1, RES_PHYS: 10, RES_AFF: 15 }}
               source="cumulative"
             />
           </NextIntlClientProvider>
@@ -74,6 +84,14 @@ describe('Печатный отчёт', () => {
       )
       const report = document.getElementById('report-test')!
       expect(report.parentElement).toBe(document.body)
+      const everydayRow = (code: string) => report.querySelector('[data-report-scale="' + code + '"]')
+      expect(report.querySelector('[data-report-summary-scale="RES_PHYS"] td')).toHaveTextContent(/^PHY$/)
+      expect(everydayRow('RES_PHYS')).toHaveTextContent('0%')
+      expect(everydayRow('RES_PHYS')?.querySelector('h4')).toBeNull()
+      expect(everydayRow('RES_AFF')?.textContent).toContain((locale === 'ru' ? ru : en).resultReport.context + ' ')
+      expect(everydayRow('RES_AFF')).toHaveTextContent('73%')
+      expect(everydayRow('SPEC_INT')).toHaveTextContent((locale === 'ru' ? ru : en).resultReport.noData)
+      expect(everydayRow('SPEC_INT')).not.toHaveTextContent('54%')
       const sections = [...report.querySelectorAll('[data-report-section]')]
       expect(sections.map((section) => section.getAttribute('data-report-section'))).toEqual([
         'character',
@@ -81,6 +99,7 @@ describe('Печатный отчёт', () => {
         'triads',
         'states',
         'other',
+        'everyday',
       ])
       expect(
         new Set(
@@ -88,7 +107,7 @@ describe('Печатный отчёт', () => {
             row.getAttribute('data-report-summary-scale')
           ),
         ).size,
-      ).toBe(27)
+      ).toBe(30)
       expect(sections[0].querySelector('tbody tr')?.getAttribute('data-report-summary-scale')).toBe('PAR')
       const szd = sections[0].querySelector('[data-report-summary-scale="SZD"]')!
       expect(szd.querySelector('td:nth-child(2)')).not.toHaveTextContent(/^\d+\./)
@@ -116,10 +135,10 @@ describe('Печатный отчёт', () => {
       )
       const radar = report.querySelector('svg.report-radar')!
       expect([...radar.querySelectorAll('path.radar-sector-arc')].map((arc) => arc.getAttribute('data-radar-sector')))
-        .toEqual(['character', 'neurodivergence', 'triads', 'states', 'other'])
+        .toEqual(['character', 'neurodivergence', 'triads', 'states', 'other', 'everyday'])
       const codes = [...radar.querySelectorAll('.report-axis')].map((axis) => axis.textContent)
-      expect(codes).toHaveLength(27)
-      expect(new Set(codes).size).toBe(27)
+      expect(codes).toHaveLength(30)
+      expect(new Set(codes).size).toBe(30)
       expect(codes.slice(10, 14)).toEqual(['INA', 'HYI', 'ASD', 'HUM'])
       const ina = report.querySelector('[data-report-scale="INA"]')!
       expect(ina.textContent).toContain('0%')
@@ -145,6 +164,7 @@ describe('Печатный отчёт', () => {
       expect(serialized).toContain(locale === 'ru' ? 'Нет данных' : 'No data')
       expect(serialized).toContain('"viewBox":"0 0 420 420"')
       expect(serialized).toContain('"data-radar-sector":"triads"')
+      expect(serialized).toContain('"data-radar-sector":"everyday"')
       expect(serialized).not.toContain(excluded.textContent)
       excluded.remove()
     },

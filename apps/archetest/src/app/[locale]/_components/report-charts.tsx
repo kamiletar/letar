@@ -5,12 +5,14 @@ import { type ComponentProps, useEffect, useMemo, useRef, useState } from 'react
 import { LuChevronDown } from 'react-icons/lu'
 import {
   DARK_TRIAD_CODES,
+  EVERYDAY_SCALES,
   formatArchetypeName,
   getPersonalityType,
   HEXAGRAM_SCALE_CODES,
+  isEverydayScale,
   LIGHT_TRIAD_CODES,
   PERSONALITY_TYPES,
-  type PersonalityTypeCode,
+  type ScaleCode,
   STATE_CODES,
 } from '../_data/personality-types'
 import { topics } from '../_lib/experience-topics'
@@ -19,14 +21,15 @@ import {
   getProfileDefinitionKey,
   getProfileScale,
   isPreliminaryScale,
-  PROFILE_SECTIONS,
   type ProfileSection,
+  RESULT_SECTIONS,
 } from '../_lib/profile-sections'
+import { radarAxisLabel } from '../_lib/radar-sectors'
 import { HexagramChart } from './hexagram-chart'
 import { PersonalityRadarChart } from './personality-radar-chart'
 import { ReportStateScales } from './report-state-scales'
 
-type ScaleValues = Partial<Record<PersonalityTypeCode, number>>
+type ScaleValues = Partial<Record<ScaleCode, number>>
 export interface ReportChartsProps {
   radar: ComponentProps<typeof PersonalityRadarChart>
   scores?: ScaleValues
@@ -37,7 +40,7 @@ export interface ReportChartsProps {
 
 const RADAR = 'quiz-result-radar'
 const TRIADS = 'report-hexagram'
-const RADAR_SECTIONS = ['all', ...PROFILE_SECTIONS.map(({ title }) => title)] as const
+const RADAR_SECTIONS = ['all', ...RESULT_SECTIONS.map(({ title }) => title)] as const
 
 interface ReportChartControls {
   active?: string
@@ -45,7 +48,7 @@ interface ReportChartControls {
   section: ProfileSection | 'all'
   onSectionChange: (section: ProfileSection | 'all') => void
   demo?: boolean
-  onRead?: (code: PersonalityTypeCode) => React.ReactNode
+  onRead?: (code: ScaleCode) => React.ReactNode
 }
 
 export function ReportCharts({
@@ -121,7 +124,7 @@ export function ReportCharts({
   }
 
   const { data, comparisonData } = useMemo(() => {
-    const group = PROFILE_SECTIONS.find(({ title }) => title === section)
+    const group = RESULT_SECTIONS.find(({ title }) => title === section)
     if (!group) { return radar }
     const codes = new Set<string>(group.codes)
     const data = radar.data.filter(({ type }) => codes.has(type))
@@ -136,7 +139,7 @@ export function ReportCharts({
     ?? firstMeasured
     ?? data.find((row) => row.type === firstComparison?.type)
     ?? data[0]
-  const type = PERSONALITY_TYPES.find(({ code }) => code === selected?.type)
+  const type = [...PERSONALITY_TYPES, ...EVERYDAY_SCALES].find(({ code }) => code === selected?.type)
   const average = comparisonData?.find((row) => row.type === selected?.type)
   const percent = (value: number | null) => value === null ? t('noData') : formatProfilePercent(value, locale)
   const reading = selected && type && (
@@ -151,7 +154,7 @@ export function ReportCharts({
           value={selected.type}
           onChange={(event) => onSelect(event.target.value)}
         >
-          {data.map((row) => <option key={row.type} value={row.type}>{row.type} · {row.label}</option>)}
+          {data.map((row) => <option key={row.type} value={row.type}>{radarAxisLabel(row.type)} · {row.label}</option>)}
         </select>
       </div>
       <div aria-live="polite" aria-atomic="true">
@@ -170,6 +173,10 @@ export function ReportCharts({
         </div>
         <p className="hz-note">{t('answered', { count: selected.answered ?? t('unknown') })}</p>
         <p className="hz-copy">{t(getProfileDefinitionKey(type.code))}</p>
+        {isEverydayScale(type.code) && selected.value !== null
+          && isPreliminaryScale({ answered: selected.answered ?? null, confidence: null }) && (
+          <p className="hz-note">{ru ? 'Предварительный результат' : 'Preliminary result'}</p>
+        )}
         {onRead?.(type.code)}
       </div>
     </div>

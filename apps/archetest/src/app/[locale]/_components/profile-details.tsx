@@ -7,6 +7,7 @@ import { Fragment, useMemo } from 'react'
 import { getGrowthPractices } from '../_data/growth-practices'
 import type { PersonalityTypeCode } from '../_data/personality-types'
 import {
+  EVERYDAY_SCALES,
   formatArchetypeName,
   getPersonalityType,
   getScaleName,
@@ -39,6 +40,7 @@ interface ProfileDetailsProps {
   confidence?: Record<PersonalityTypeCode, ScaleConfidence> | null
   /** Число отвеченных релевантных вопросов по шкалам — включает ipsative-интервалы (5.6) */
   relevantCounts?: Partial<Record<PersonalityTypeCode, number>> | null
+  everyday?: boolean
   compact?: boolean
   userId?: string | null
 }
@@ -48,7 +50,7 @@ interface ProfileDetailsProps {
  * Переиспользуется в quiz-results и quiz-intro (кнопка "Мой профиль").
  */
 export function ProfileDetails(
-  { scores, confidence, relevantCounts, compact = false, userId }: ProfileDetailsProps,
+  { scores, confidence, relevantCounts, compact = false, everyday = false, userId }: ProfileDetailsProps,
 ) {
   const locale = useLocale()
   const isRu = locale === 'ru'
@@ -210,6 +212,35 @@ export function ProfileDetails(
           </Heading>
           <ProfileScaleRows codes={HEXAGRAM_SCALE_CODES} {...scaleProps} />
         </section>
+        {everyday && (
+          <section data-profile-section="everyday" className="ym-hide-content">
+            <Heading asChild size="xl">
+              <h2>{sections('everyday')}</h2>
+            </Heading>
+            {EVERYDAY_SCALES.map((scale) => {
+              const row = getProfileScale(scale.code, scores, relevantCounts, confidence)
+              const { score, answered } = row
+              return (
+                <Box key={scale.code} data-profile-scale={scale.code} py={3}>
+                  <Text fontWeight="semibold">
+                    {isRu ? scale.label : scale.labelEn} ·{' '}
+                    {score === null ? sections('noData') : formatProfilePercent(score, locale)}
+                  </Text>
+                  <Text className="hz-note">
+                    {scale.code} · {sections('answered', { count: answered ?? sections('unknown') })}
+                    {score !== null && isPreliminaryScale(row) && (isRu ? ' · предварительно' : ' · preliminary')}
+                  </Text>
+                  <Text>{isRu ? scale.description : scale.descriptionEn}</Text>
+                  {score !== null && (
+                    <a className="hz-link" href={'#axis-' + scale.code}>
+                      {isRu ? 'Показать на радаре' : 'Show on radar'} →
+                    </a>
+                  )}
+                </Box>
+              )
+            })}
+          </section>
+        )}
       </VStack>
     </VStack>
   )

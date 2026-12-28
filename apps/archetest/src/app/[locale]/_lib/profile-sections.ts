@@ -1,14 +1,17 @@
 import {
   ALL_SCALE_CODES,
+  EVERYDAY_SCALE_CODES,
   HEXAGRAM_SCALE_CODES,
+  isEverydayScale,
   PERSONALITY_TYPES,
   type PersonalityTypeCode,
+  type ScaleCode,
   STATE_CODES,
 } from '../_data/personality-types'
 import { computeIpsativeRanking } from './ipsative'
 import { CONFIDENCE_THRESHOLDS, confidenceFromCount, type ScaleConfidence } from './scoring-core'
 
-type ScaleValues<T> = Partial<Record<PersonalityTypeCode, T>>
+type ScaleValues<T> = Partial<Record<ScaleCode, T>>
 
 export function formatProfilePercent(value: number, locale: string): string {
   return `${new Intl.NumberFormat(locale, { maximumFractionDigits: 1 }).format(value)}%`
@@ -23,11 +26,12 @@ export const AUDHD_SOURCE_URL =
   'https://lens.monash.edu/what-is-audhd-5-important-things-to-know-when-someone-has-both-autism-and-adhd/'
 export const FOCUS_CODES = ['SZD', ...ATTENTION_CODES, 'ASD'] as const
 
-export function isFocusScale(code: PersonalityTypeCode): code is typeof FOCUS_CODES[number] {
+export function isFocusScale(code: ScaleCode): code is typeof FOCUS_CODES[number] {
   return FOCUS_CODES.some((focusCode) => focusCode === code)
 }
 
-export function getProfileDefinitionKey(code: PersonalityTypeCode) {
+export function getProfileDefinitionKey(code: ScaleCode) {
+  if (isEverydayScale(code)) { return `otherDescriptions.${code}` as const }
   if (isFocusScale(code)) { return `scales.${code}.description` as const }
   if (HEXAGRAM_SCALE_CODES.includes(code)) { return `triadDescriptions.${code}` as const }
   return CHARACTER_CODES.includes(code)
@@ -51,18 +55,19 @@ export const PROFILE_SECTIONS = [
   },
 ] as const
 
-export type ProfileSection = typeof PROFILE_SECTIONS[number]['title']
+export const RESULT_SECTIONS = [...PROFILE_SECTIONS, { title: 'everyday', codes: EVERYDAY_SCALE_CODES }] as const
+export type ProfileSection = typeof RESULT_SECTIONS[number]['title']
 
 export function getProfileScale(
-  code: PersonalityTypeCode,
+  code: ScaleCode,
   scores: ScaleValues<number>,
   counts?: ScaleValues<number> | null,
   confidence?: ScaleValues<ScaleConfidence> | null,
 ) {
   const count = counts?.[code]
-  const answered = count !== undefined && Number.isFinite(count) && count >= 0 ? count : null
+  const answered = count !== undefined && Number.isSafeInteger(count) && count >= 0 ? count : null
   const value = scores[code]
-  const measured = counts ? answered !== null && answered > 0 : (value ?? 0) > 0
+  const measured = counts || isEverydayScale(code) ? answered !== null && answered > 0 : (value ?? 0) > 0
   const score = measured && value !== undefined && Number.isFinite(value) && value >= 0 && value <= 100 ? value : null
   return {
     score,

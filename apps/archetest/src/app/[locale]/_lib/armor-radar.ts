@@ -1,14 +1,8 @@
 /**
  * Индекс «Броня и Радар» (этап 5.5) — интерпретационный слой ПОВЕРХ normalized.
  *
- * Кросс-шкальная метка из двух экспериментальных шкал (как interpretation-rules:
- * чистая функция, вход не мутируется, raw/normalized не затрагиваются):
- *   • Броня  = RES_PHYS — переносимость телесного дискомфорта, приглушённость сигналов тела
- *   • Радар  = RES_AFF  — со-переживание чужих состояний вплоть до личного дистресса
- *
- * Клинически интересна именно КОМБИНАЦИЯ. Особый паттерн — высокая броня + высокий радар:
- * человек глушит собственную боль, но впитывает чужую → риск соматизации и выгорания
- * замечается поздно. Показывается ТОЛЬКО в кабинете психолога, обе шкалы — «бета».
+ * Совместное чтение двух шкал повседневного опыта только в кабинете специалиста.
+ * Пять ситуаций общие. Это темы разговора, у порога нет диагностического значения.
  */
 
 /** Порог «высокого» по оси (середина шкалы 0–100) */
@@ -37,48 +31,39 @@ const QUADRANTS: Record<ArmorRadarQuadrant, Omit<ArmorRadarIndex, 'physical' | '
   'lightning-rod': {
     label: 'Громоотвод',
     labelEn: 'Lightning Rod',
-    description:
-      'Высокая броня и высокий радар: собственную боль и усталость глушит, но чужие состояния впитывает как проводник. Много несёт молча.',
-    descriptionEn:
-      'High armor and high radar: mutes own pain and fatigue, yet absorbs others’ states like a conductor. Carries a lot silently.',
-    attention:
-      'Риск соматизации и выгорания замечается поздно — сигналы тела приглушены, а чужой заряд идёт насквозь. Стоит проверять телесные симптомы и границы «моё/чужое».',
-    attentionEn:
-      'Somatization and burnout risk get noticed late — body signals are muted while others’ charge passes through. Worth checking bodily symptoms and the “mine/theirs” boundary.',
+    description: 'В ответах сочетаются продолжение дел при дискомфорте и сильный отклик на чужие переживания.',
+    descriptionEn: 'The answers combine carrying on through discomfort with a strong response to others’ distress.',
+    attention: 'Вспомните один такой эпизод. Что вы заметили в себе и была ли возможность остановиться?',
+    attentionEn: 'Can you recall a time like this? What did you notice in yourself and could you pause?',
   },
   fortress: {
     label: 'Крепость',
     labelEn: 'Fortress',
     description:
-      'Высокая броня при низком радаре: выносит физический дискомфорт и держит эмоциональную дистанцию. Опора в кризисах, не тонет в чужом.',
+      'В ответах чаще встречается продолжение дел при дискомфорте. Спокойная реакция на эмоции другого совместима с заботой.',
     descriptionEn:
-      'High armor with low radar: endures physical discomfort and keeps emotional distance. An anchor in crises, does not drown in others’ states.',
-    attention:
-      'Может поздно замечать и свои телесные сигналы, и эмоциональный подтекст рядом. Рост — договорные «техосмотры» тела и явная сверка состояний близких словами.',
-    attentionEn:
-      'May be late to notice both own body signals and the emotional undertone nearby. Growth — scheduled body “check-ups” and explicitly checking loved ones’ states in words.',
+      'The answers often describe continuing despite discomfort. A calm response to someone’s feelings can still be caring.',
+    attention: 'Когда вы решаете сделать перерыв? Как вы обычно показываете поддержку?',
+    attentionEn: 'When do you decide to take a break? How do you usually show support?',
   },
   'bare-nerve': {
     label: 'Оголённый нерв',
     labelEn: 'Bare Nerve',
     description:
-      'Низкая броня при высоком радаре: тонко чувствует и собственное тело, и чужие состояния. Очень чуткий контакт, но проницаемость высокая.',
+      'В ответах заметнее эмоциональный отклик. По этому сочетанию нельзя оценить точность восприятия чужих или телесных сигналов.',
     descriptionEn:
-      'Low armor with high radar: finely attuned to both own body and others’ states. Very sensitive contact, but high permeability.',
-    attention:
-      'Быстро перегружается в насыщенных контекстах. Рост — дозирование эмоциональной нагрузки, восстановление как рабочая задача, защита от чужих эмоций.',
-    attentionEn:
-      'Overloads quickly in intense contexts. Growth — dosing emotional load, recovery as a real task, shielding from others’ emotions.',
+      'Emotional responses stand out in the answers. These scores cannot tell how accurately someone reads another person or their own body.',
+    attention: 'В каких разговорах вам легко оставаться рядом и после каких хочется побыть в тишине?',
+    attentionEn: 'Which conversations feel comfortable and when would you like quiet time afterwards?',
   },
   even: {
     label: 'Ровный фон',
     labelEn: 'Even Keel',
-    description:
-      'Броня и радар в среднем диапазоне: ни выраженного заглушения телесных сигналов, ни повышенной проницаемости к чужим состояниям.',
+    description: 'Оба балла ниже условной границы. Возможны разные причины, в том числе мало знакомых ситуаций.',
     descriptionEn:
-      'Armor and radar in the mid range: neither pronounced muting of body signals nor heightened permeability to others’ states.',
-    attention: 'Выраженного кросс-паттерна нет — интерпретировать шкалы по отдельности.',
-    attentionEn: 'No pronounced cross-pattern — interpret the scales separately.',
+      'Both scores are below the descriptive cut-off. One possibility is that few situations felt familiar.',
+    attention: 'Какая ситуация была вам знакома и как вы поступили в тот раз?',
+    attentionEn: 'Which situation felt familiar and what did you do that time?',
   },
 }
 

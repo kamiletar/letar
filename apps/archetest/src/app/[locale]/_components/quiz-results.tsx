@@ -286,6 +286,7 @@ export function QuizResults({
               <GuideProgress owner={userId} lang={isRu ? 'ru' : 'en'} />
             )}
             <ProfileDetails
+              everyday
               scores={scores}
               confidence={confidence}
               relevantCounts={relevantCounts}

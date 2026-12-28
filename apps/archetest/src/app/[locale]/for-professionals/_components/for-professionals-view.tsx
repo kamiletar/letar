@@ -4,9 +4,9 @@ import { TouchLink } from '@letar/ui'
 import { useTranslations } from 'next-intl'
 import { Fragment, Suspense, useId } from 'react'
 import { ProfessionalLeadForm } from '../../_components/professional-lead-form'
-import { CORE_SCALE_COUNT, TOTAL_QUESTIONS } from '../../_data/bank-stats'
+import { PROFILE_SCALE_COUNT, TOTAL_QUESTIONS } from '../../_data/bank-stats'
 import { EXAMPLE_PROFILE } from '../../_data/example-profile'
-import { getPersonalityType, PERSONALITY_TYPES } from '../../_data/personality-types'
+import { EVERYDAY_SCALES, getPersonalityType, PERSONALITY_TYPES } from '../../_data/personality-types'
 import { SCALE_PROTOTYPES } from '../../_data/scale-prototypes'
 import { formatProfilePercent } from '../../_lib/profile-sections'
 import { getPublicPagePaths } from '../../_lib/public-page-urls'
@@ -59,7 +59,7 @@ export function ForProfessionalsView({ locale }: { locale: string }) {
           {/* О тесте */}
           <Section title={t('about.title')}>
             <Text>
-              {t('about.p1', { totalQuestions: TOTAL_QUESTIONS, coreScales: CORE_SCALE_COUNT })}
+              {t('about.p1', { totalQuestions: TOTAL_QUESTIONS, coreScales: PROFILE_SCALE_COUNT })}
             </Text>
             <Text>
               {t('about.p2')}
@@ -77,7 +77,7 @@ export function ForProfessionalsView({ locale }: { locale: string }) {
           </Section>
 
           <Section title={t('export.title')}>
-            <Text>{t('export.contents')}</Text>
+            <Text>{t('export.contents', { coreScales: PROFILE_SCALE_COUNT })}</Text>
             <Text>{t('export.how')}</Text>
             <Text>{t('export.privacy')}</Text>
           </Section>
@@ -118,10 +118,10 @@ export function ForProfessionalsView({ locale }: { locale: string }) {
               </Table.Root>
             </Table.ScrollArea>
             <Text>
-              {t('methodology.core', { coreScales: CORE_SCALE_COUNT })}
+              {t('methodology.core', { coreScales: PROFILE_SCALE_COUNT })}
             </Text>
             <Text>
-              {t('methodology.experimental', { coreScales: CORE_SCALE_COUNT })}
+              {t('methodology.everyday', { names: EVERYDAY_SCALES.map((s) => isRu ? s.label : s.labelEn).join(', ') })}
             </Text>
             <Text>
               {t('methodology.triads')}
@@ -177,7 +177,7 @@ export function ForProfessionalsView({ locale }: { locale: string }) {
           {/* Порционное прохождение и стратификация */}
           <Section title={t('portions.title')}>
             <Text>
-              {t('portions.p1', { coreScales: CORE_SCALE_COUNT })}
+              {t('portions.p1', { coreScales: PROFILE_SCALE_COUNT })}
             </Text>
             <Text>
               {t('portions.p2')}
@@ -298,7 +298,9 @@ export function ForProfessionalsView({ locale }: { locale: string }) {
                   </Table.Row>
                 </Table.Header>
                 <Table.Body>
-                  {PERSONALITY_TYPES.map((type) => (
+                  {[...PERSONALITY_TYPES, ...EVERYDAY_SCALES.map((s) => ({ ...s, cluster: 'additional' }))].map((
+                    type,
+                  ) => (
                     <Table.Row key={type.code}>
                       <Table.Cell fontFamily="mono" fontWeight="bold">
                         {type.code}

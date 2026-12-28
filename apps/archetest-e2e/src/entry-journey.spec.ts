@@ -242,7 +242,7 @@ for (const locale of ['ru', 'en'] as const) {
         locale === 'ru' ? /Банк вопросов 4.*Расчёт 2/ : /Question bank 4.*Scoring 2/,
       )
       if (format === 'full') {
-        await expect(report.locator('[data-report-scale]')).toHaveCount(27)
+        await expect(report.locator('[data-report-scale]')).toHaveCount(30)
       }
       await page.getByRole('button', { name: copy.print.button, exact: true }).click()
       await expect(report).toHaveAttribute('data-print-active', '')

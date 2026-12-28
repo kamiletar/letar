@@ -31,7 +31,7 @@ export type ScaleConfidence = 'insufficient' | 'low' | 'moderate' | 'high'
 export type ScaleLevel = 'minimal' | 'moderate' | 'significant' | 'high' | 'extreme' | 'insufficient_data'
 
 /**
- * Нормализованные результаты. Ключи — ScaleCode (ядро 22 + экспериментальные 5.5):
+ * Нормализованные результаты. Ключи — ScaleCode (27 базовых шкал и 3 шкалы повседневного опыта):
  * надмножество PersonalityTypeCode, чтение баллов ядра обратно совместимо.
  */
 export interface QuizScores {

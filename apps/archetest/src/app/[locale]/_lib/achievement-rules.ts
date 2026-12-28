@@ -82,7 +82,7 @@ function hasSpacingSeries(sessionsAsc: AchievementSession[], windowSize: number,
   return false
 }
 
-/** Только шкалы ядра 22: экспериментальные коды 5.5 в ачивках «тип личности» не участвуют */
+/** В достижениях за тип личности участвует прежнее ядро из 27 шкал. */
 function coreEntries(scores: Record<string, number>): [string, number][] {
   return Object.entries(scores).filter(([code]) => (ALL_SCALE_CODES as string[]).includes(code))
 }

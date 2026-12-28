@@ -4,7 +4,7 @@ import { useIsHydrated } from '@letar/hooks'
 import { useLocale, useTranslations } from 'next-intl'
 import { useState } from 'react'
 import { createPortal } from 'react-dom'
-import { EXPERIMENTAL_SCALES, type PersonalityTypeCode, type ScaleCode } from '../_data/personality-types'
+import { type ScaleCode } from '../_data/personality-types'
 import { QUESTION_BANK_VERSION } from '../_data/question-bank-version'
 import {
   ATTENTION_CODES,
@@ -14,9 +14,9 @@ import {
   getTriadCodesByScore,
   isFocusScale,
   isPreliminaryScale,
-  PROFILE_SECTIONS,
+  RESULT_SECTIONS,
 } from '../_lib/profile-sections'
-import { groupRadarAxes, radarSectorArc } from '../_lib/radar-sectors'
+import { groupRadarAxes, radarAxisLabel, radarSectorArc } from '../_lib/radar-sectors'
 import {
   buildResultReport,
   type ReportMethodology,
@@ -33,15 +33,11 @@ interface ResultReportProps extends Omit<ResultReportInput, 'locale'> {
   format?: 'full' | 'brief'
   subject?: string
   methodology?: ReportMethodology
-  /** Экспериментальный блок — только для кабинета, в прежних границах доступа. */
-  experimentalScores?: Partial<Record<ScaleCode, number>> | null
-  experimentalCounts?: Partial<Record<ScaleCode, number>> | null
 }
 
 /** Полный отчёт лежит вне экранных контейнеров: их overflow и скрытые вкладки не обрезают PDF. */
 export function ResultReport(
-  { id, source, format = 'full', subject, methodology, experimentalScores, experimentalCounts, ...input }:
-    ResultReportProps,
+  { id, source, format = 'full', subject, methodology, ...input }: ResultReportProps,
 ) {
   const locale = useLocale()
   const t = useTranslations('resultReport')
@@ -69,8 +65,8 @@ export function ResultReport(
   const leading = getPersonalCharacterTraits(input.scores, input.relevantCounts, input.confidence).leaders.map((
     { code },
   ) => code)
-  const rankByCode = new Map(leading.map((code, index) => [code, index + 1]))
-  const groups = PROFILE_SECTIONS.map(({ title, codes }) => ({
+  const rankByCode = new Map<ScaleCode, number>(leading.map((code, index) => [code, index + 1]))
+  const groups = RESULT_SECTIONS.map(({ title, codes }) => ({
     title,
     codes: title === 'character'
       ? [...leading, ...codes.filter((code) => !rankByCode.has(code))]
@@ -78,12 +74,11 @@ export function ResultReport(
       ? getTriadCodesByScore(input.scores, input.relevantCounts)
       : codes,
   }))
-  const detailCodes = new Set(groups.flatMap(({ codes }) => codes))
+  const detailCodes = new Set(groups.flatMap<ScaleCode>(({ codes }) => codes))
   const percent = (value: number | null) => value === null ? t('noData') : formatProfilePercent(value, locale)
   const label = (row: ResultReportRow) => isFocusScale(row.code) ? sections(`scales.${row.code}.label`) : row.label
-  const isRu = locale === 'ru'
 
-  function scaleTable(codes: readonly PersonalityTypeCode[], section?: 'character' | 'triads') {
+  function scaleTable(codes: readonly ScaleCode[], section?: 'character' | 'triads') {
     return (
       <table>
         <thead>
@@ -101,7 +96,7 @@ export function ResultReport(
             const rank = section === 'character' ? rankByCode.get(code) : undefined
             return (
               <tr key={code} data-report-summary-scale={code}>
-                <td>{code}</td>
+                <td>{radarAxisLabel(code)}</td>
                 <td>
                   {rank === undefined ? label(row) : sections('leadingRank', { rank, label: label(row) })}
                   {row.clinical && <small>{row.clinical}</small>}
@@ -196,12 +191,15 @@ export function ResultReport(
                     )}
                     {row.whenHigh && (
                       <p>
-                        <strong>{t('context')}</strong>
-                        {row.whenHigh}
+                        <strong>{t('context')}</strong> {row.whenHigh}
                       </p>
                     )}
-                    <h4>{t('practices')}</h4>
-                    <ul>{row.practices.map((practice) => <li key={practice}>{practice}</li>)}</ul>
+                    {row.practices.length > 0 && (
+                      <>
+                        <h4>{t('practices')}</h4>
+                        <ul>{row.practices.map((practice) => <li key={practice}>{practice}</li>)}</ul>
+                      </>
+                    )}
                   </>
                 )}
             </section>
@@ -209,27 +207,6 @@ export function ResultReport(
         })}
       </section>
 
-      {experimentalScores && (
-        <section className="report-experimental">
-          <h2>{t('experimentalTitle')}</h2>
-          <p>{t('experimentalNote')}</p>
-          {EXPERIMENTAL_SCALES.map((scale) => {
-            const count = experimentalCounts?.[scale.code] ?? 0
-            const value = experimentalScores[scale.code]
-            const score = count > 0 && value !== undefined && Number.isFinite(value) && value >= 0 && value <= 100
-              ? value
-              : null
-            return (
-              <section key={scale.code} className="report-scale">
-                <h3>{scale.code} · {isRu ? scale.label : scale.labelEn} — {percent(score)} · {t('beta')}</h3>
-                <p>{isRu ? scale.description : scale.descriptionEn}</p>
-                <p>{t('answered')}: {count}</p>
-                {score === null && <p>{t('noInterpretation')}</p>}
-              </section>
-            )
-          })}
-        </section>
-      )}
       <footer>{t('limits')} · archetest.letar.best</footer>
     </article>,
     document.body,
@@ -338,7 +315,7 @@ function ReportRadar({ rows, title }: { rows: ResultReportRow[]; title: string }
             <g key={row.code}>
               <line x1={center} y1={center} x2={end.x} y2={end.y} className="report-grid" />
               <text x={label.x} y={label.y} textAnchor="middle" dominantBaseline="central" className="report-axis">
-                {row.code}
+                {radarAxisLabel(row.code)}
               </text>
               {row.score !== null && (
                 <>

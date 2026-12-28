@@ -4,10 +4,10 @@ import {
   BASE_SCALE_CODES,
   DARK_TRIAD_CODES,
   DARK_TRIAD_DISPLAY,
-  EXPERIMENTAL_SCALE_CODES,
-  EXPERIMENTAL_SCALES,
+  EVERYDAY_SCALE_CODES,
+  EVERYDAY_SCALES,
   EXTENDED_SCALE_CODES,
-  getExperimentalScale,
+  getEverydayScale,
   getPersonalityType,
   getScaleDisplayCode,
   GLOBAL_MAX_SCORES,
@@ -79,29 +79,29 @@ describe('шкалы ядра (27 = 13 + 9 + 5)', () => {
   })
 })
 
-describe('экспериментальные шкалы (этап 5.5, вне ядра)', () => {
-  it('EXPERIMENTAL_SCALE_CODES — 3 кода, ни один не в ядре 27', () => {
-    expect(EXPERIMENTAL_SCALE_CODES).toEqual(['RES_PHYS', 'RES_AFF', 'SPEC_INT'])
-    for (const code of EXPERIMENTAL_SCALE_CODES) {
+describe('шкалы повседневного опыта (этап 5.5, вне ядра)', () => {
+  it('EVERYDAY_SCALE_CODES — 3 кода, ни один не в ядре 27', () => {
+    expect(EVERYDAY_SCALE_CODES).toEqual(['RES_PHYS', 'RES_AFF', 'SPEC_INT'])
+    for (const code of EVERYDAY_SCALE_CODES) {
       expect(ALL_SCALE_CODES as string[], `${code} не должен быть в ядре`).not.toContain(code)
     }
   })
 
-  it('SCORED_SCALE_CODES = ядро 27 + экспериментальные 3 = 30 уникальных', () => {
+  it('SCORED_SCALE_CODES = ядро 27 + три шкалы повседневного опыта = 30 уникальных', () => {
     expect(SCORED_SCALE_CODES).toHaveLength(30)
     expect(new Set(SCORED_SCALE_CODES).size).toBe(30)
     for (const code of ALL_SCALE_CODES) {
       expect(SCORED_SCALE_CODES).toContain(code)
     }
-    for (const code of EXPERIMENTAL_SCALE_CODES) {
+    for (const code of EVERYDAY_SCALE_CODES) {
       expect(SCORED_SCALE_CODES).toContain(code)
     }
   })
 
-  it('EXPERIMENTAL_SCALES покрывает коды 1:1 и заполнена на обоих языках', () => {
-    expect(EXPERIMENTAL_SCALES).toHaveLength(EXPERIMENTAL_SCALE_CODES.length)
-    for (const s of EXPERIMENTAL_SCALES) {
-      expect(EXPERIMENTAL_SCALE_CODES).toContain(s.code)
+  it('EVERYDAY_SCALES покрывает коды 1:1 и заполнена на обоих языках', () => {
+    expect(EVERYDAY_SCALES).toHaveLength(EVERYDAY_SCALE_CODES.length)
+    for (const s of EVERYDAY_SCALES) {
+      expect(EVERYDAY_SCALE_CODES).toContain(s.code)
       for (
         const field of [
           s.label,
@@ -125,21 +125,21 @@ describe('экспериментальные шкалы (этап 5.5, вне я
     }
   })
 
-  it('getExperimentalScale возвращает запись для каждого кода', () => {
-    for (const code of EXPERIMENTAL_SCALE_CODES) {
-      expect(getExperimentalScale(code).code).toBe(code)
+  it('getEverydayScale возвращает запись для каждого кода', () => {
+    for (const code of EVERYDAY_SCALE_CODES) {
+      expect(getEverydayScale(code).code).toBe(code)
     }
   })
 
-  it('экспериментальные шкалы не протекают в тизер, гексаграмму и состояния', () => {
-    for (const code of EXPERIMENTAL_SCALE_CODES) {
+  it('шкалы повседневного опыта не протекают в тизер, гексаграмму и состояния', () => {
+    for (const code of EVERYDAY_SCALE_CODES) {
       expect(HEXAGRAM_SCALE_CODES as string[]).not.toContain(code)
       expect(STATE_CODES as string[]).not.toContain(code)
     }
   })
 
-  it('GLOBAL_MAX_SCORES ядра не содержит экспериментальных кодов', () => {
-    for (const code of EXPERIMENTAL_SCALE_CODES) {
+  it('GLOBAL_MAX_SCORES ядра не содержит кодов повседневного опыта', () => {
+    for (const code of EVERYDAY_SCALE_CODES) {
       expect(Object.keys(GLOBAL_MAX_SCORES)).not.toContain(code)
     }
   })

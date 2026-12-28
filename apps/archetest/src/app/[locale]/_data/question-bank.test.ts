@@ -10,7 +10,7 @@ import { BANK_V3_SCORING_DATA_V2 } from '../_lib/scoring-core'
 import { buildBankUpdates, getOptionMaxima } from './bank-v4/changes'
 import { item1497 } from './bank-v4/item-1497'
 import maxScoresData from './max-scores-per-question.json'
-import { ALL_SCALE_CODES, EXPERIMENTAL_SCALE_CODES, SCORED_SCALE_CODES } from './personality-types'
+import { ALL_SCALE_CODES, EVERYDAY_SCALE_CODES, SCORED_SCALE_CODES } from './personality-types'
 import { VALIDITY_CHECKS } from './validity-checks'
 
 interface QuestionDump {
@@ -173,17 +173,17 @@ describe('банк вопросов', () => {
     )
   })
 
-  it('изоляция ядра (5.5): ни один вариант не смешивает коды ядра и экспериментальные', () => {
-    // Инвариант, гарантирующий, что экспериментальные вопросы не меняют actual_max ядра
+  it('изоляция ядра (5.5): ни один вариант не смешивает коды ядра и повседневного опыта', () => {
+    // Инвариант, гарантирующий, что вопросы повседневного опыта не меняют actual_max ядра
     // (и наоборот) → нормализация ядра сопоставима, версия банка не бампится.
     const coreSet = new Set<string>(ALL_SCALE_CODES)
-    const expSet = new Set<string>(EXPERIMENTAL_SCALE_CODES)
+    const expSet = new Set<string>(EVERYDAY_SCALE_CODES)
     for (const q of questions) {
       for (const o of JSON.parse(q.options) as OptionData[]) {
         const codes = Object.keys(o.scoring)
         const hasCore = codes.some((c) => coreSet.has(c))
         const hasExp = codes.some((c) => expSet.has(c))
-        expect(hasCore && hasExp, `вариант у ${q.id} смешивает ядро и экспериментальные шкалы`).toBe(false)
+        expect(hasCore && hasExp, `вариант у ${q.id} смешивает ядро и шкалы повседневного опыта`).toBe(false)
       }
     }
   })

@@ -4,7 +4,7 @@ import { expect, it } from 'vitest'
 import en from '../../../../messages/en.json'
 import ru from '../../../../messages/ru.json'
 import { getExperience } from '../_data/experience-chapters'
-import type { PersonalityTypeCode } from '../_data/personality-types'
+import type { ScaleCode } from '../_data/personality-types'
 import { topics } from '../_lib/experience-topics'
 import { buildPersonalBook } from '../_lib/personal-book'
 import { CHARACTER_CODES } from '../_lib/profile-sections'
@@ -46,7 +46,19 @@ it.each(['ru', 'en'] as const)('все роли, короткие фразы и 
   fireEvent.change(field, { target: { value: 'My own words' } })
   fireEvent.click(action.querySelector('button')!)
   expect(container.querySelector('#guide-card textarea')).toHaveValue('My own words')
-  const required: PersonalityTypeCode[] = ['ALX', 'AAX', 'AAV', 'PAG', 'DIR', 'HON', 'SAD', 'MAS']
+  const required: ScaleCode[] = [
+    'ALX',
+    'AAX',
+    'AAV',
+    'PAG',
+    'DIR',
+    'HON',
+    'SAD',
+    'MAS',
+    'RES_PHYS',
+    'RES_AFF',
+    'SPEC_INT',
+  ]
   for (const key of required) {
     const topic = topics.find((t) => t.codes.some((c) => c === key))!
     const chapter = getExperience(topic.id, lang)
