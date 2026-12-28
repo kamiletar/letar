@@ -1,0 +1,6 @@
+http:
+  routers:
+    www-discovery:
+      entryPoints: [discovery]
+      rule: 'Path(`/api/http/routers`) && Method(`GET`)'
+      service: api@internal

@@ -28,6 +28,8 @@ serversTransport:
     idleConnTimeout: 4s
 
 entryPoints:
+  discovery:
+    address: '127.0.0.1:9081'
   web:
     address: ':80'
     http:
@@ -58,6 +60,9 @@ entryPoints:
               - '*.letar.best'
 
 providers:
+  http:
+    endpoint: 'http://127.0.0.1:9082/www'
+    pollInterval: 15s
   docker:
     endpoint: 'unix:///var/run/docker.sock'
     exposedByDefault: false

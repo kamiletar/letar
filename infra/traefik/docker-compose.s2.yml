@@ -17,6 +17,22 @@
 # Дашборд: https://traefik.letar.best:8443 (basicAuth, см. README)
 
 services:
+  www:
+    image: node:24-alpine
+    restart: unless-stopped
+    network_mode: service:traefik
+    depends_on:
+      traefik:
+        restart: true
+    user: node
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ['no-new-privileges:true']
+    volumes:
+      - ./www.mjs:/www.mjs:ro
+    # Все публичные IPv4/IPv6 этого прокси.
+    command: ['node', '/www.mjs', '185.28.85.195']
+
   traefik:
     image: 'traefik:v3.6.25' # версия зафиксирована как на s3 — не latest, не туториальная
     container_name: traefik
