@@ -36,6 +36,9 @@ services:
   traefik:
     image: 'traefik:v3.6.25' # версия зафиксирована как на s3 — не latest, не туториальная
     container_name: traefik
+    # При изменении статического конфига меняй ревизию, чтобы Compose пересоздал прокси.
+    labels:
+      letar.traefik-config: 'www-1'
     restart: unless-stopped
     ports:
       - '80:80'
