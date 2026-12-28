@@ -1,0 +1,10 @@
+# Кеши задач и индексы Nx в локальной, production и staging сборках.
+.nx/cache
+.nx/cache-prod
+.nx/cache-staging
+.nx/workspace-data
+.nx/workspace-data-prod
+.nx/workspace-data-staging
+
+# Сохраняем standalone, static и вложенные node_modules.
+**/.next/cache
