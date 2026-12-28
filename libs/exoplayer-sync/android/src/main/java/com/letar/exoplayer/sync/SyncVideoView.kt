@@ -53,6 +53,7 @@ class SyncVideoView @JvmOverloads constructor(
     private val mainHandler = Handler(Looper.getMainLooper())
 
     // Источники медиа
+    @Volatile private var lastFrameUs = C.TIME_UNSET
     private var videoUri: Uri? = null
     private var audioUri: Uri? = null
 
@@ -164,37 +165,32 @@ class SyncVideoView @JvmOverloads constructor(
      * Установка URI видео
      */
     fun setVideoSource(uri: String?) {
-        Log.i(TAG, "setVideoSource: ${uri?.take(80)}")
-        if (uri.isNullOrEmpty()) {
-            Log.w(TAG, "setVideoSource: empty URI!")
-            videoUri = null
-            return
-        }
-
-        val newUri = Uri.parse(uri)
-        if (newUri != videoUri) {
-            videoUri = newUri
-            Log.i(TAG, "setVideoSource: calling preparePlayer()")
-            preparePlayer()
-        } else {
-            Log.i(TAG, "setVideoSource: URI unchanged, skipping")
-        }
+        pendingVideo = uri
+        applySources()
     }
 
-    /**
-     * Установка URI внешнего аудио
-     */
     fun setAudioSource(uri: String?) {
-        val newUri = if (uri.isNullOrEmpty()) null else Uri.parse(uri)
-        if (newUri != audioUri) {
-            // Сохраняем позицию до пересоздания плеера (при переключении озвучка/субтитры)
-            val savedPosition = exoPlayer?.currentPosition ?: 0L
-            audioUri = newUri
-            preparePlayer()
-            if (savedPosition > 0) {
-                exoPlayer?.seekTo(savedPosition)
-            }
+        pendingAudio = uri
+        applySources()
+    }
+
+    // RN присылает свойства в произвольном порядке. Готовим один плеер на всю транзакцию.
+    internal var pendingVideo: String? = null
+    internal var pendingAudio: String? = null
+
+    internal fun applySources() {
+        val video = pendingVideo?.takeIf { it.isNotEmpty() }?.let(Uri::parse)
+        val audio = pendingAudio?.takeIf { it.isNotEmpty() }?.let(Uri::parse)
+        if (video == videoUri && audio == audioUri) return
+        val position = if (video == videoUri) exoPlayer?.currentPosition ?: 0L else 0L
+        videoUri = video
+        audioUri = audio
+        if (video == null) {
+            releasePlayer()
+            return
         }
+        preparePlayer()
+        if (position > 0) exoPlayer?.seekTo(position)
     }
 
     /**
@@ -295,7 +291,7 @@ class SyncVideoView @JvmOverloads constructor(
             return
         }
 
-        Log.i(TAG, "preparePlayer: video=$video, audio=$audioUri, isPaused=$isPaused")
+        Log.i(TAG, "preparePlayer: externalAudio=${audioUri != null}, isPaused=$isPaused")
 
         // Освобождаем старый плеер
         releasePlayer()
@@ -312,6 +308,12 @@ class SyncVideoView @JvmOverloads constructor(
             }
 
         // Привязываем к PlayerView
+        lastFrameUs = C.TIME_UNSET
+        if (video.scheme == "content" &&
+            context.applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE != 0) {
+            // Контроль последней метки декодера без передачи каждого кадра в JS.
+            exoPlayer?.setVideoFrameMetadataListener { ptsUs, _, _, _ -> lastFrameUs = ptsUs }
+        }
         playerView.player = exoPlayer
 
         // Создаём MediaSource
@@ -342,7 +344,7 @@ class SyncVideoView @JvmOverloads constructor(
             return videoSource
         }
 
-        Log.d(TAG, "Creating MergingMediaSource with external audio: $audio")
+        Log.d(TAG, "Creating MergingMediaSource with external audio")
 
         val audioSource = ProgressiveMediaSource.Factory(dataSourceFactory)
             .createMediaSource(MediaItem.fromUri(audio))
@@ -444,6 +446,7 @@ class SyncVideoView @JvmOverloads constructor(
                     emitLoad()
                 }
                 Player.STATE_ENDED -> {
+                    Log.i(TAG, "Конец, мс: ${exoPlayer?.currentPosition}, PTS кадра, мкс: $lastFrameUs")
                     emitEnd()
                     stopProgressUpdates()
                 }
@@ -454,12 +457,17 @@ class SyncVideoView @JvmOverloads constructor(
         }
 
         override fun onPlayerError(error: PlaybackException) {
-            Log.e(TAG, "Player error: code=${error.errorCode}, message=${error.message}", error)
+            Log.e(TAG, "Player error: code=${error.errorCode}")
             emitError(error.errorCode.toString(), error.message ?: "Unknown error")
         }
 
         override fun onVideoSizeChanged(videoSize: androidx.media3.common.VideoSize) {
             Log.i(TAG, "Video size changed: ${videoSize.width}x${videoSize.height}")
+        }
+
+        override fun onTracksChanged(tracks: androidx.media3.common.Tracks) {
+            val selected = tracks.groups.filter { it.type == C.TRACK_TYPE_AUDIO && it.isSelected }
+            Log.i(TAG, "Аудиогрупп: ${selected.size}, внешний источник: ${audioUri != null}")
         }
 
         override fun onRenderedFirstFrame() {

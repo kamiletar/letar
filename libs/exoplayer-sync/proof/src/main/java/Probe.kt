@@ -74,6 +74,21 @@ class Probe : Activity() {
                         screen.addView(v,LinearLayout.LayoutParams(-1,0,1f))
                         v.setVolume(0.15f)
                         v.setAudioSource(audio[i])
+                        // Собираем пару HTTPS без запуска загрузки или сетевых запросов.
+                        if (i == 0) {
+                            val method = SyncVideoView::class.java.getDeclaredMethod("buildMediaSource", Uri::class.java)
+                                .apply { isAccessible = true }
+                            fun clips(uri: String): Boolean {
+                                val source = method.invoke(v, Uri.parse(uri))!!
+                                return source.javaClass.getDeclaredField("clipDurations")
+                                    .apply { isAccessible = true }.getBoolean(source)
+                            }
+                            check(!clips(videos[i]))
+                            v.setAudioSource("https://example.invalid/audio.m4a")
+                            check(clips("https://example.invalid/video.mp4"))
+                            v.setAudioSource(audio[i])
+                            report("Профили SAF и HTTPS проверены")
+                        }
                         v.setVideoSource(videos[i])
                         v.setPaused(false)
                         // Только тестовый хост имеет доступ к внутреннему состоянию.

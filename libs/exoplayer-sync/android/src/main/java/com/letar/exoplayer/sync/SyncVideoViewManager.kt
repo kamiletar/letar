@@ -34,12 +34,17 @@ class SyncVideoViewManager : SimpleViewManager<SyncVideoView>() {
 
     @ReactProp(name = "videoSource")
     fun setVideoSource(view: SyncVideoView, source: String?) {
-        view.setVideoSource(source)
+        view.pendingVideo = source
     }
 
     @ReactProp(name = "audioSource")
     fun setAudioSource(view: SyncVideoView, source: String?) {
-        view.setAudioSource(source)
+        view.pendingAudio = source
+    }
+
+    override fun onAfterUpdateTransaction(view: SyncVideoView) {
+        super.onAfterUpdateTransaction(view)
+        view.applySources()
     }
 
     @ReactProp(name = "paused", defaultBoolean = true)
