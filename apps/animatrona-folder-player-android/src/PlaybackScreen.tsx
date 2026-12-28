@@ -53,7 +53,10 @@ export function Watch(
       [t.title, t.language === 'und' ? '' : t.language].filter(Boolean).join(' · ') || 'Встроенный звук'
     ),
   )
-  const [menu, setMenu] = useState<'audio' | 'episode' | null>(null)
+  const [menu, setMenu] = useState<'audio' | 'episode' | 'subtitle' | null>(null)
+  const subtitles = index.subtitles.get(id) ?? []
+  const [subtitle, setSubtitle] = useState<string>()
+  const [subtitleError, setSubtitleError] = useState(false)
   const choices = [
     ...(noEmbedded ? [] : embedded.length > 1
       ? embedded.map((t, i) => ({ id: 'embedded:' + t.id, label: 'Встроенная · ' + names[i] }))
@@ -123,7 +126,7 @@ export function Watch(
     else if (key.startsWith('embedded:')) { select(undefined, key.slice(9)) }
     else { select(key) }
   }
-  function showMenu(type: 'audio' | 'episode') {
+  function showMenu(type: 'audio' | 'episode' | 'subtitle') {
     setPaused(true)
     setMenu(type)
   }
@@ -132,6 +135,12 @@ export function Watch(
       <SyncVideoPlayer
         ref={ref}
         {...localSource(id, voice)}
+        subtitleSource={subtitle}
+        onSubtitleError={(source) => {
+          if (source !== subtitle) { return }
+          setSubtitle(undefined)
+          setSubtitleError(true)
+        }}
         embeddedTrackId={voice ? undefined : track}
         onAudioTracks={(event) => {
           if (!sameSource(event, id, voice) || voice) { return }
@@ -198,6 +207,13 @@ export function Watch(
           </Text>
         )
         : null}
+      {subtitleError
+        ? (
+          <Text accessibilityRole="alert" style={styles.label}>
+            Не удалось открыть субтитры. Выберите другую дорожку.
+          </Text>
+        )
+        : null}
       {error ? <Text accessibilityRole="alert" style={styles.label}>{error}</Text> : null}
       <View style={styles.panel}>
         <Text style={styles.label}>{clock(position)}</Text>
@@ -216,6 +232,7 @@ export function Watch(
           }}
         />
         <Action label="+10 с" run={() => seek(position + 10)} />
+        {subtitles.length ? <Action label="Субтитры" active={!!subtitle} run={() => showMenu('subtitle')} /> : null}
         <Action label="Выбрать серию" run={() => showMenu('episode')} />
         {choices.length <= 2 && choices.every((t) => t.label.length < 25)
           ? choices.map((t) => (
@@ -228,6 +245,21 @@ export function Watch(
           ))
           : <Action label="Озвучки" run={() => showMenu('audio')} />}
       </ScrollView>
+      {menu === 'subtitle'
+        ? (
+          <TrackMenu
+            title="Субтитры"
+            selected={subtitle ?? 'off'}
+            options={[{ id: 'off', label: 'Выключены' }, ...subtitles]}
+            onCancel={() => setMenu(null)}
+            onSelect={(key) => {
+              setMenu(null)
+              setSubtitleError(false)
+              setSubtitle(key === 'off' ? undefined : key)
+            }}
+          />
+        )
+        : null}
       {menu === 'audio'
         ? (
           <TrackMenu

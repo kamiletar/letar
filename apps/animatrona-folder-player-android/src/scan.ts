@@ -1,5 +1,6 @@
 import { splitCollections } from '@letar/folder-scan/season'
 import { indexSeason, type MediaDocument } from './season'
+import { subtitleOptions } from './subtitles'
 import { manualVoices } from './watch'
 
 export interface Page {
@@ -14,7 +15,10 @@ interface ScanPort {
 function collectionsFor(files: MediaDocument[]) {
   return splitCollections(files).map(({ path, files: group }) => {
     const index = indexSeason(group)
-    return { path, index: { ...index, manual: manualVoices(group, index.issues) } }
+    return {
+      path,
+      index: { ...index, subtitles: subtitleOptions(group, index.tracks), manual: manualVoices(group, index.issues) },
+    }
   })
 }
 export type ScanState =
@@ -22,7 +26,7 @@ export type ScanState =
   | {
     status: 'ready'
     collections: ReturnType<typeof collectionsFor>
-    index: ReturnType<typeof indexSeason> & { manual: ReturnType<typeof manualVoices> }
+    index: ReturnType<typeof collectionsFor>[number]['index']
     skipped: number
   }
   | { status: 'cancelled' | 'error' }

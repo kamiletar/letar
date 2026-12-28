@@ -20,12 +20,13 @@ android {
         applicationId "com.letar.animatrona.player"
         minSdk rootProject.ext.minSdkVersion
         targetSdk rootProject.ext.targetSdkVersion
-        versionName "0.1.8"
+        versionName "0.1.9"
         versionCode 1
     }
 }
 dependencies {
     implementation project(':exoplayer-sync')
+    implementation project(':exoplayer-ass')
     implementation("com.facebook.react:react-android")
     implementation("com.facebook.react:hermes-android")
 }
