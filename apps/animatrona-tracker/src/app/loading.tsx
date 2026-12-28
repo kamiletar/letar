@@ -1,12 +1,10 @@
-import { Box, Center, Spinner } from '@chakra-ui/react'
+import styles from './loading.module.css'
 
-/** Глобальный loading fallback */
+// Next.js включает этот индикатор в /_global-error без корневого провайдера.
 export default function Loading() {
   return (
-    <Box minH="60vh">
-      <Center h="60vh">
-        <Spinner size="xl" colorPalette="brand" />
-      </Center>
-    </Box>
+    <div className={styles.container} role="status" aria-label="Загрузка">
+      <span className={styles.spinner} aria-hidden="true" />
+    </div>
   )
 }

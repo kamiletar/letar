@@ -1,0 +1,22 @@
+.container {
+  display: grid;
+  min-height: 60vh;
+  place-items: center;
+}
+
+.spinner {
+  width: 3rem;
+  height: 3rem;
+  border: 0.2rem solid var(--chakra-colors-brand-500, currentColor);
+  border-inline-end-color: transparent;
+  border-radius: 50%;
+  animation: spin 0.7s linear infinite;
+}
+
+@keyframes spin {
+  to { transform: rotate(1turn); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spinner { animation: none; }
+}
