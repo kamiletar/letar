@@ -1492,7 +1492,7 @@
     },
     "libs/folder-scan": {
       "name": "@letar/folder-scan",
-      "version": "0.1.3",
+      "version": "0.1.4",
       "peerDependencies": {
         "electron": "*",
       },
