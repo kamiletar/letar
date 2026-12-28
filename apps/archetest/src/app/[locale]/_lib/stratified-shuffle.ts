@@ -1,35 +1,39 @@
-import type { ScaleCode } from '../_data/personality-types'
-import { SCORED_SCALE_CODES } from '../_data/personality-types'
-import { BANK_SCORING_DATA } from './scoring-core'
+import type { PersonalityTypeCode, ScaleCode } from '../_data/personality-types'
+import { ALL_SCALE_CODES, SCORED_SCALE_CODES } from '../_data/personality-types'
+import { BANK_SCORING_DATA, type ScoringData } from './scoring-core'
 
-/**
- * Доминантная шкала вопроса по sortOrder (0-based).
- * Доминантная шкала — та, для которой вопрос даёт максимальный балл.
- * Если несколько шкал дают одинаковый макс — берём первую по порядку SCORED_SCALE_CODES.
- */
-const dominantByOrder = new Map<number, ScaleCode>()
-export function getDominantScale(sortOrder: number): ScaleCode | null {
-  const cached = dominantByOrder.get(sortOrder)
-  if (cached) { return cached }
-  const qId = String(sortOrder + 1) // sortOrder 0-based → questionNumber 1-based
-  const qMax = BANK_SCORING_DATA.perQuestionMax[qId]
-  if (!qMax) {
-    return null
-  }
+interface QuestionScales {
+  dominant: ScaleCode | null
+  axes: readonly PersonalityTypeCode[]
+}
 
-  let bestScale: ScaleCode | null = null
-  let bestScore = 0
-
-  for (const code of SCORED_SCALE_CODES) {
-    const score = qMax[code] || 0
-    if (score > bestScore) {
-      bestScore = score
-      bestScale = code
+/** Кеш принадлежит одной редакции. Одинаковая позиция в пробной выдаче не меняет рабочую. */
+export function createSelectionIndex(data: ScoringData) {
+  const cache = new Map<number, QuestionScales>()
+  return (sortOrder: number): QuestionScales => {
+    const cached = cache.get(sortOrder)
+    if (cached) { return cached }
+    const weights = data.perQuestionMax[sortOrder + 1]
+    let dominant: ScaleCode | null = null
+    let bestScore = 0
+    // При равенстве остаётся первая шкала в порядке SCORED_SCALE_CODES.
+    for (const code of SCORED_SCALE_CODES) {
+      const score = weights?.[code] ?? 0
+      if (score > bestScore) {
+        dominant = code
+        bestScore = score
+      }
     }
+    const scales = { dominant, axes: ALL_SCALE_CODES.filter((code) => weights?.[code] > 0) }
+    if (weights) { cache.set(sortOrder, scales) }
+    return scales
   }
+}
 
-  if (bestScale) { dominantByOrder.set(sortOrder, bestScale) }
-  return bestScale
+export const activeSelectionIndex = createSelectionIndex(BANK_SCORING_DATA)
+
+export function getDominantScale(sortOrder: number): ScaleCode | null {
+  return activeSelectionIndex(sortOrder).dominant
 }
 
 /** Вопрос с минимальными данными для стратификации */
@@ -52,6 +56,7 @@ export function stratifiedSelect<T extends StratifiableQuestion>(
   questions: T[],
   count: number,
   random: () => number = Math.random,
+  index = activeSelectionIndex,
 ): T[] {
   if (questions.length <= count) {
     // Все вопросы влезают — просто перемешиваем
@@ -67,7 +72,7 @@ export function stratifiedSelect<T extends StratifiableQuestion>(
   }
 
   for (const q of questions) {
-    const dominant = getDominantScale(q.sortOrder)
+    const { dominant } = index(q.sortOrder)
     if (dominant) {
       buckets.get(dominant)!.push(q)
     } else {

@@ -1,11 +1,10 @@
-import type { ZenStackClient } from '@zenstackhq/orm'
 import { createHash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import { isDeepStrictEqual } from 'node:util'
 import { buildBankUpdates, getOptionMaxima } from '../src/app/[locale]/_data/bank-v4/changes'
 import { BANK_V3_POSITION_COUNT, bankV4Changes, bankV4Replacements } from '../src/app/[locale]/_data/bank-v4/registry'
 import { BANK_V3_SCORING_DATA_V2, type QuizOptionData } from '../src/app/[locale]/_lib/scoring-core'
-import type { schema } from '../src/generated/schema'
+import type { prisma } from '../src/lib/db'
 import { isQuestionTranslated } from './audit-lib'
 
 interface BankRow {
@@ -110,7 +109,7 @@ export function planBankV4(baseline: BankRow[], current: BankRow[], direction: B
 }
 
 export async function applyBankV4(
-  db: ZenStackClient<typeof schema>,
+  db: typeof prisma,
   direction: BankDirection,
   dryRun = false,
   initializeOnly = false,
