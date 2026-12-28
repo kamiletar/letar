@@ -30,6 +30,9 @@ test('пустой список, длинные имена и выбор вто�
     Catalog({
       index: indexSeason(paths.map((relativePath, i) => ({ id: String(i), relativePath }))),
       selected: '1',
+      onWatch: (id) => {
+        selected = 'play' + id
+      },
       onSelect: (id) => {
         selected = id
       },
@@ -41,9 +44,11 @@ test('пустой список, длинные имена и выбор вто�
   expect(list.props.data).toHaveLength(25)
   const element = list.props.renderItem({ item: list.props.data[1] })
   const row = EpisodeRow(element.props)
-  row.props.onPress()
+  row.props.children[0].props.onPress()
   expect(selected).toBe('1')
-  expect(row.props.accessibilityLabel).toContain(files[1])
+  row.props.children[1].props.onPress()
+  expect(selected).toBe('play1')
+  expect(row.props.children[0].props.accessibilityLabel).toContain(files[1])
   expect(JSON.stringify(row)).toContain('IVI')
   expect(JSON.stringify(list.props.renderItem({ item: list.props.data[24] }))).toContain('Бонусы')
 })

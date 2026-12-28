@@ -5,7 +5,7 @@ import type { ScanState } from './scan'
 type Index = Extract<ScanState, { status: 'ready' }>['index']
 type Item = Index['episodes'][number]
 type Tracks = Index['tracks']
-type Selection = { selected: string | null; onSelect: (id: string) => void }
+type Selection = { onWatch: (id: string) => void; selected: string | null; onSelect: (id: string) => void }
 
 export function ScanFeedback(
   { state, onRetry, onCancel }: { state: ScanState; onRetry: () => void; onCancel: () => void },
@@ -32,57 +32,66 @@ export function ScanFeedback(
 }
 
 export function EpisodeRow(
-  { item, tracks, selected, onSelect, heading }: Selection & { item: Item; tracks: Tracks; heading?: string },
+  { item, tracks, selected, onSelect, onWatch, heading }: Selection & { item: Item; tracks: Tracks; heading?: string },
 ) {
   const expanded = item.id === selected
   const audio = tracks.filter((t) => t.kind === 'audio').length
   const info = 'Озвучки: ' + audio + '   ·   Субтитры: ' + (tracks.length - audio)
   const number = item.episodeNumber === null ? '—' : String(item.episodeNumber).padStart(2, '0')
   return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityState={{ expanded }}
-      accessibilityLabel={[
-        heading,
-        item.relativePath,
-        info,
-        ...(expanded
-          ? tracks.map((t) => t.groupName ?? t.language)
-          : []),
-      ].filter(Boolean).join(', ')}
-      onPress={() => onSelect(item.id)}
-    >
-      {heading ? <Text style={styles.section}>{heading}</Text> : null}
-      <View style={[styles.row, expanded && styles.active]}>
-        <Text style={styles.number}>{number}</Text>
-        <View style={styles.body}>
-          <Text style={styles.title} numberOfLines={expanded ? undefined : 2}>{item.relativePath}</Text>
-          <Text style={styles.meta}>{info}</Text>
-          {expanded && tracks.map((t) => (
-            <Text key={t.id} style={styles.track}>
-              {[
-                t.kind === 'audio'
-                  ? 'Звук'
-                  : t.subtitleType === 'signs'
-                  ? 'Надписи'
-                  : t.subtitleType === 'songs'
-                  ? 'Песни'
-                  : 'Субтитры',
-                t.groupName,
-                t.language === 'und' ? null : t.language,
-              ].filter(Boolean).join(' · ')}
-            </Text>
-          ))}
-          {expanded && !tracks.length ? <Text style={styles.track}>Внешних дорожек нет</Text> : null}
+    <View>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityState={{ expanded }}
+        accessibilityLabel={[
+          heading,
+          item.relativePath,
+          info,
+          ...(expanded
+            ? tracks.map((t) => t.groupName ?? t.language)
+            : []),
+        ].filter(Boolean).join(', ')}
+        onPress={() => onSelect(item.id)}
+      >
+        {heading ? <Text style={styles.section}>{heading}</Text> : null}
+        <View style={[styles.row, expanded && styles.active]}>
+          <Text style={styles.number}>{number}</Text>
+          <View style={styles.body}>
+            <Text style={styles.title} numberOfLines={expanded ? undefined : 2}>{item.relativePath}</Text>
+            <Text style={styles.meta}>{info}</Text>
+            {expanded && tracks.map((t) => (
+              <Text key={t.id} style={styles.track}>
+                {[
+                  t.kind === 'audio'
+                    ? 'Звук'
+                    : t.subtitleType === 'signs'
+                    ? 'Надписи'
+                    : t.subtitleType === 'songs'
+                    ? 'Песни'
+                    : 'Субтитры',
+                  t.groupName,
+                  t.language === 'und' ? null : t.language,
+                ].filter(Boolean).join(' · ')}
+              </Text>
+            ))}
+            {expanded && !tracks.length ? <Text style={styles.track}>Внешних дорожек нет</Text> : null}
+          </View>
+          <Text style={styles.accent}>{expanded ? '−' : '+'}</Text>
         </View>
-        <Text style={styles.accent}>{expanded ? '−' : '+'}</Text>
-      </View>
-    </Pressable>
+      </Pressable>
+      {expanded
+        ? (
+          <Pressable style={styles.action} accessibilityRole="button" onPress={() => onWatch(item.id)}>
+            <Text style={styles.accent}>Открыть серию</Text>
+          </Pressable>
+        )
+        : null}
+    </View>
   )
 }
 
 export function Catalog(
-  { index, selected, onSelect, header }: Selection & { index: Index; header: ReactElement | null },
+  { index, selected, onSelect, onWatch, header }: Selection & { index: Index; header: ReactElement | null },
 ) {
   const byVideo = new Map<string, Tracks>()
   for (const track of index.tracks) {
@@ -103,6 +112,7 @@ export function Catalog(
           item={item}
           tracks={byVideo.get(item.id) ?? []}
           selected={selected}
+          onWatch={onWatch}
           onSelect={onSelect}
           heading={item === index.bonusVideos[0]
             ? 'Бонусы'

@@ -1,6 +1,7 @@
 package com.letar.animatrona.player
 
 import android.app.Application
+import com.letar.exoplayer.sync.SyncPackage
 import com.facebook.react.PackageList
 import com.facebook.react.ReactApplication
 import com.facebook.react.ReactHost
@@ -11,7 +12,10 @@ class MainApplication : Application(), ReactApplication {
     override val reactHost: ReactHost by lazy {
         getDefaultReactHost(
             context = applicationContext,
-            packageList = PackageList(this).packages.apply { add(FolderPackage()) },
+            packageList = PackageList(this).packages.apply {
+                add(FolderPackage())
+                add(SyncPackage())
+            },
             useDevSupport = false
         )
     }

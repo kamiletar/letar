@@ -8,3 +8,6 @@ extensions.configure(com.facebook.react.ReactSettingsExtension) { ex ->
 }
 rootProject.name = 'animatrona-folder-player-android'
 include ':app'
+
+include ':exoplayer-sync'
+project(':exoplayer-sync').projectDir = file('../../../libs/exoplayer-sync/android')

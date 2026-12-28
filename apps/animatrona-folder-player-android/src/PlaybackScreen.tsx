@@ -1,0 +1,127 @@
+import { SyncVideoPlayer, type SyncVideoPlayerRef } from '@letar/exoplayer-sync'
+import { useEffect, useRef, useState } from 'react'
+import { AppState, BackHandler, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
+import type { ScanState } from './scan'
+import { localSource, playbackFailure, seekTarget } from './watch'
+
+type Index = Extract<ScanState, { status: 'ready' }>['index']
+function clock(seconds: number) {
+  return Math.floor(seconds / 60) + ':' + String(Math.floor(seconds % 60)).padStart(2, '0')
+}
+function Action({ label, run, active = false }: { label: string; run: () => void; active?: boolean }) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityState={{ selected: active }}
+      onPress={run}
+      style={[styles.button, active && styles.active]}
+    >
+      <Text style={styles.label}>{label}</Text>
+    </Pressable>
+  )
+}
+export function Watch({ index, id, close }: { index: Index; id: string; close: () => void }) {
+  const audio = index.tracks.filter((t) => t.videoId === id && t.kind === 'audio')
+  const [voice, setVoice] = useState<string | undefined>(() => audio.length === 1 ? audio[0].id : undefined)
+  const [paused, setPaused] = useState(true)
+  const [position, setPosition] = useState(0)
+  const [duration, setDuration] = useState(0)
+  const [error, setError] = useState('')
+  const ref = useRef<SyncVideoPlayerRef>(null)
+  useEffect(() => {
+    const back = BackHandler.addEventListener('hardwareBackPress', () => {
+      close()
+      return true
+    })
+    const sub = AppState.addEventListener('change', (state) => {
+      if (state !== 'active') { setPaused(true) }
+    })
+    return () => {
+      back.remove()
+      sub.remove()
+    }
+  }, [close])
+  function seek(seconds: number) {
+    const target = seekTarget(seconds, duration)
+    ref.current?.seek(target)
+  }
+  function select(next?: string) {
+    if (voice === next) { return }
+    setError('')
+    setVoice(next)
+  }
+  return (
+    <View style={styles.page}>
+      <SyncVideoPlayer
+        ref={ref}
+        {...localSource(id, voice)}
+        paused={paused}
+        style={styles.video}
+        onLoad={(e) => setDuration(Math.max(0, e.duration))}
+        onProgress={(e) => setPosition(e.currentTime)}
+        onSeek={(e) => setPosition(e.currentTime)}
+        onEnd={() => {
+          setPaused(true)
+          setPosition(duration)
+        }}
+        onError={(e) => {
+          setPaused(true)
+          setError(playbackFailure(e.code))
+        }}
+      />
+      {error ? <Text accessibilityRole="alert" style={styles.label}>{error}</Text> : null}
+      <ScrollView horizontal style={styles.strip} contentContainerStyle={styles.panel}>
+        <Action label="К сериям" run={close} />
+        <Action label="−10 с" run={() => seek(position - 10)} />
+        <Action
+          label={paused ? 'Смотреть' : 'Пауза'}
+          run={() => {
+            if (duration && position >= duration) { seek(0) }
+            setPaused(!paused)
+          }}
+        />
+        <Action label="+10 с" run={() => seek(position + 10)} />
+        <Text style={styles.label}>{clock(position)} / {clock(duration)}</Text>
+        <Pressable
+          accessibilityRole="adjustable"
+          accessibilityLabel="Позиция видео"
+          style={styles.timeline}
+          onPress={(e) => seek(duration * e.nativeEvent.locationX / 180)}
+        >
+          <View pointerEvents="none" style={styles.rail}>
+            <View style={[styles.fill, { width: duration ? seekTarget(position, duration) * 180 / duration : 0 }]} />
+          </View>
+        </Pressable>
+      </ScrollView>
+      <ScrollView horizontal style={styles.strip} contentContainerStyle={styles.panel}>
+        <Action label="Встроенный звук" active={!voice} run={() => select()} />
+        {audio.map((t, i) => (
+          <Action
+            key={t.id}
+            label={t.groupName || 'Дорожка ' + (i + 1) + ' · ' + t.language}
+            active={voice === t.id}
+            run={() => select(t.id)}
+          />
+        ))}
+      </ScrollView>
+    </View>
+  )
+}
+const styles = StyleSheet.create({
+  page: { flex: 1, paddingTop: 28, paddingBottom: 24, backgroundColor: '#10121a' },
+  video: { flex: 1 },
+  strip: { flexGrow: 0, flexShrink: 0 },
+  panel: { paddingHorizontal: 20, alignItems: 'center', gap: 10, paddingVertical: 2 },
+  button: {
+    backgroundColor: '#263654',
+    minHeight: 48,
+    paddingHorizontal: 14,
+    justifyContent: 'center',
+    borderRadius: 16,
+  },
+  active: { backgroundColor: '#375a99' },
+  label: { color: '#f7f8ff', fontWeight: '600', fontSize: 15 },
+  timeline: { width: 180, height: 48, justifyContent: 'center' },
+  rail: { height: 6, backgroundColor: '#354766', borderRadius: 3 },
+  fill: { height: 6, backgroundColor: '#aac6ff', borderRadius: 3 },
+})

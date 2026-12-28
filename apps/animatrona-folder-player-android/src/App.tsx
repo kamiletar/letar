@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { AppState, NativeModules, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { folderAction, type FolderPort } from './folder'
+import { Watch } from './PlaybackScreen'
 
 import { createScanner, type ScanState } from './scan'
 
@@ -8,6 +9,7 @@ import { Catalog, ScanFeedback } from './Catalog'
 
 export function App() {
   const [folder, setFolder] = useState<{ name: string | null; error: string }>({ name: null, error: '' })
+  const [watch, setWatch] = useState<string | null>(null)
   const [selected, setSelected] = useState<string | null>(null)
   const [busy, setBusy] = useState(true)
   const [scan, setScan] = useState<ScanState>({ status: 'reading', count: 0 })
@@ -38,10 +40,10 @@ export function App() {
   }, [])
   useEffect(() => {
     const sub = AppState.addEventListener('change', (next) => {
-      if (next === 'active' && !busy) { void run('restore') }
+      if (next === 'active' && !busy && !watch) { void run('restore') }
     })
     return () => sub.remove()
-  }, [busy, folder.name])
+  }, [busy, folder.name, watch])
   const header = (
     <View>
       <Text style={styles.brand}>ANIMATRONA / PLAYER</Text>
@@ -92,8 +94,10 @@ export function App() {
     </View>
   )
   if (folder.name && !busy && scan.status === 'ready') {
+    if (watch) { return <Watch key={watch} id={watch} index={scan.index} close={() => setWatch(null)} /> }
     return (
       <Catalog
+        onWatch={setWatch}
         header={header}
         index={scan.index}
         selected={selected}
