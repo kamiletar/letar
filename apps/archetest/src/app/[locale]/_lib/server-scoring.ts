@@ -1,13 +1,15 @@
 import type { getEnhancedPrisma } from '@/lib/db'
 import { bankV4Replacements, getBankSlot } from '../_data/bank-v4/registry'
+import { isBankV5Addition } from '../_data/bank-v5'
 import { type Evidence, selectEvidence } from './answer-evidence'
 import { appendCumulativeAnswer, type CumulativeAnswer } from './cumulative-answers'
 import { getLeadingCharacterTraits } from './profile-sections'
+import type { QuizBankVersion } from './quiz-bank-schema'
 import {
   type AnsweredQuestionInput,
-  BANK_V4_SCORING_DATA_V2,
   computeScoresCore,
   type QuizOptionData,
+  scoringByBank,
   type ScoringData,
 } from './scoring-core'
 
@@ -47,10 +49,11 @@ export async function calculateScores(
   answers: { questionId: string; selectedOption: number }[],
   db: ScoringDb,
   skipped: string[],
-  bankVersion: 3 | 4,
+  bankVersion: QuizBankVersion,
 ) {
   const ids = [...answers.map(({ questionId }) => questionId), ...skipped]
   if (new Set(ids).size !== ids.length) { return null }
+  if (bankVersion < 5 && ids.some(isBankV5Addition)) { return null }
   if (ids.some((id) => bankVersion === 3 ? getBankSlot(id) !== id : replacedOriginals.has(id))) { return null }
   const questions = await db.quizQuestion.findMany({
     where: { id: { in: ids } },
@@ -66,7 +69,7 @@ export async function calculateScores(
     if (!question?.options[selectedOption]) { return null }
     answered.push({ ...question, selectedOption })
   }
-  return computeScoresCore(answered, bankVersion === 4 ? BANK_V4_SCORING_DATA_V2 : undefined)
+  return computeScoresCore(answered, scoringByBank[bankVersion])
 }
 
 export async function readProfileInputs(db: ScoringDb, userId: string, beforeBank?: number) {

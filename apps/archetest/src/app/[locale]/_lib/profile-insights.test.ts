@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { ALL_SCALE_CODES } from '../_data/personality-types'
 import { buildGuideProfile, type GuideProfileInput } from './guide-profile'
 import { buildProfileInsights, type ProfileInsight } from './profile-insights'
-import { BANK_SCORING_DATA } from './scoring-core'
+import { BANK_SCORING_DATA, BANK_V4_SCORING_DATA_V2 } from './scoring-core'
 
 const allPairs = { SZD: 15, HYI: 15, AVD: 15, ALX: 15, MAC: 15, KAN: 15 }
 
@@ -124,9 +124,25 @@ describe('примеры сочетаний профиля', () => {
     expect(remaining?.basis.map(({ fact }) => fact?.answered)).toEqual([16, 20])
   })
 
-  const bank = { version: 4, totalRelevantByScale: BANK_SCORING_DATA.totalRelevantByScale }
+  const bank = { version: 4, totalRelevantByScale: BANK_V4_SCORING_DATA_V2.totalRelevantByScale }
 
-  it('с действующим коротким банком оставляет полную пару первой, а сочетание с HYI помечает предварительным', () => {
+  it('в банке 5 девять ответов больше не исчерпывают HYI и INA, при пятнадцати доступен полный пример', () => {
+    const current = {
+      bankVersion: 5,
+      bank: { version: 5, totalRelevantByScale: BANK_SCORING_DATA.totalRelevantByScale },
+    }
+    const compare = (n: number) => selection(buildProfileInsights(profile({ SZD: 30, HYI: n, INA: n }, current)))
+    expect(compare(9)).toEqual([{ id: 'solitude', topic: 'conversation', codes: ['SZD', 'HYI'], tentative: true }])
+    expect(compare(15)).toEqual([{
+      id: 'solitude',
+      topic: 'conversation',
+      codes: ['SZD', 'HYI', 'INA'],
+      tentative: false,
+    }])
+    expect(compare(21)).toEqual([])
+  })
+
+  it('с коротким банком 4 оставляет полную пару первой, а сочетание с HYI помечает предварительным', () => {
     const data = profile({ SZD: 30, HYI: 9, INA: 9, AVD: 15, ALX: 15 }, { bank })
     const insights = buildProfileInsights(data)
     expect(selection(insights)).toEqual([

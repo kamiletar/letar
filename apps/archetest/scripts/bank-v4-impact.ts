@@ -1,4 +1,3 @@
-import type { ZenStackClient } from '@zenstackhq/orm'
 import { createHash } from 'node:crypto'
 import { ALL_SCALE_CODES } from '../src/app/[locale]/_data/personality-types'
 import { buildProfileHistory } from '../src/app/[locale]/_lib/profile-history'
@@ -9,7 +8,7 @@ import {
 } from '../src/app/[locale]/_lib/scoring-core'
 import { changedProfileScales } from '../src/app/[locale]/_lib/scoring-notice'
 import { scoreCumulativeAnswers } from '../src/app/[locale]/_lib/server-scoring'
-import type { schema } from '../src/generated/schema'
+import type { prisma } from '../src/lib/db'
 import { loadBankV3Rows, planBankV4 } from './bank-v4-upgrade'
 
 interface SavedAnswer {
@@ -127,7 +126,7 @@ export function summarizeBankImpact(snapshot: BankAuditSnapshot) {
   }
 }
 
-export async function readBankImpact(db: ZenStackClient<typeof schema>) {
+export async function readBankImpact(db: typeof prisma) {
   return db.$transaction(async (tx) => {
     await tx.$executeRaw`SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY`
     const readSnapshot = async (): Promise<BankAuditSnapshot> => {

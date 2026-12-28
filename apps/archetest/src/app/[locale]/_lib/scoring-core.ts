@@ -10,9 +10,12 @@
  */
 import { getOptionMaxima } from '../_data/bank-v4/changes'
 import { bankV4Replacements } from '../_data/bank-v4/registry'
+import { bankV5Additions } from '../_data/bank-v5'
 import maxScoresData from '../_data/max-scores-per-question.json'
 import type { ScaleCode } from '../_data/personality-types'
 import { SCORED_SCALE_CODES } from '../_data/personality-types'
+import { QUESTION_BANK_VERSION } from '../_data/question-bank-version'
+import type { QuizBankVersion } from './quiz-bank-schema'
 
 /** Версия расчёта, которую получает потребитель API результатов. */
 export const SCORING_VERSION = 2
@@ -130,7 +133,27 @@ export const BANK_V4_SCORING_DATA_V2: ScoringData = {
   totalRelevantByScale: buildTotalRelevantByScale(activeV4Maxima),
 }
 
-export const BANK_SCORING_DATA = BANK_V4_SCORING_DATA_V2
+const additionalMaxima = Object.fromEntries(
+  bankV5Additions.map(({ sortOrder, code }) => [sortOrder + 1, { [code]: 3 }]),
+)
+
+/** В банк 5 добавлены самостоятельные места. Сохраняем максимумы обеих прежних редакций. */
+export const BANK_V5_SCORING_DATA_V2: ScoringData = {
+  perQuestionMax: { ...historicalV4Maxima, ...additionalMaxima },
+  totalRelevantByScale: buildTotalRelevantByScale({ ...activeV4Maxima, ...additionalMaxima }),
+}
+
+export const scoringByBank: Record<QuizBankVersion, ScoringData> = {
+  3: BANK_V3_SCORING_DATA_V2,
+  4: BANK_V4_SCORING_DATA_V2,
+  5: BANK_V5_SCORING_DATA_V2,
+}
+
+// При возврате выдачи к банку 4 нужны все максимумы для истории, но прежний объём активного банка.
+export const BANK_SCORING_DATA: ScoringData = {
+  perQuestionMax: BANK_V5_SCORING_DATA_V2.perQuestionMax,
+  totalRelevantByScale: scoringByBank[QUESTION_BANK_VERSION].totalRelevantByScale,
+}
 
 /** Определить уровень значимости */
 export function getScaleLevel(normalized: number): ScaleLevel {

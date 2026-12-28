@@ -89,6 +89,11 @@ describe('Завершённый результат перед входом', ()
     expect(readPendingQuiz(null)).toEqual(pending)
   })
 
+  it.each([3, 4, 5] as const)('передаёт версию %i вместе с гостевой очередью', (bankVersion) => {
+    savePendingQuiz({ ...pending, bankVersion })
+    expect(readPendingQuiz('owner')?.bankVersion).toBe(bankVersion)
+  })
+
   it('гостевые ответы доступны для привязки, личные — только своему аккаунту', () => {
     savePendingQuiz(pending)
     expect(readPendingQuiz(null)).toEqual(pending)

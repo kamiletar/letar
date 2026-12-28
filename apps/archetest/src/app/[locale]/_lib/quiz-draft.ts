@@ -1,4 +1,5 @@
 import { z } from 'zod/v4'
+import { quizBankVersionSchema } from './quiz-bank-schema'
 
 export const QUIZ_DRAFT_PREFIX = 'archetest_quiz_draft_v1:'
 export type QuizMode = 'full' | 'express'
@@ -12,7 +13,7 @@ const questionSchema = z.object({
 })
 
 const draftSchema = z.object({
-  bankVersion: z.union([z.literal(3), z.literal(4)]),
+  bankVersion: quizBankVersionSchema,
   seed: z.number().int().min(1).max(2_000_000_000),
   phase: z.enum(['guidance', 'mood', 'quiz']),
   questions: z.array(questionSchema).min(1).max(100),

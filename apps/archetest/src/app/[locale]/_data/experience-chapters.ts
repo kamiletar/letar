@@ -36,7 +36,7 @@ const chapters: Record<Theme, Chapter<Pair> | Chapter<Trio>> = {
       intro:
         'СДВГ — синдром дефицита внимания и гиперактивности. Одному человеку трудно удержать в уме все шаги дела, другому — дождаться своей очереди в беседе. Можно часами заниматься интересной задачей и забыть отправить уже написанное письмо.',
       limit:
-        'У внимания и импульсивности отдельные шкалы. В каждой по девять вопросов. Даже если ответить на все, результат остаётся предварительным. Для оценки СДВГ важны проявления с детства, в разных обстоятельствах и их влияние на жизнь.',
+        'Сейчас в тесте 20 вопросов о внимании и ещё 20 об активности и импульсивности. Ответы помогают увидеть, когда возникают трудности. Для оценки СДВГ важны также их проявления с детства, в разных обстоятельствах и влияние на жизнь.',
       title: 'Письмо в черновиках',
       example:
         'Лена открывает почту, чтобы прикрепить смету. Её зовут к телефону. Вечером она уверена, что письмо ушло. В памяти остался момент, когда всё было готово.',
@@ -90,7 +90,7 @@ const chapters: Record<Theme, Chapter<Pair> | Chapter<Trio>> = {
       intro:
         'Attention deficit hyperactivity disorder (ADHD) can involve losing track of the steps in a task, finding it hard to wait for a turn, or both. Someone can spend hours absorbed in a project and still forget to send the finished email.',
       limit:
-        'Attention and impulsivity have separate scales. Each has just nine questions, so even a full set stays preliminary. Assessment looks at patterns going back to childhood, across settings and their impact on daily life.',
+        'The test now has 20 questions about attention and 20 about activity and impulsivity. Your answers can help you spot when difficulties arise. An ADHD assessment also considers childhood experiences, different settings and the impact on daily life.',
       title: 'Still in drafts',
       example:
         'Lena opens an email to attach an estimate. Her phone rings. By evening she is sure the message went out. She remembers the moment everything was ready.',

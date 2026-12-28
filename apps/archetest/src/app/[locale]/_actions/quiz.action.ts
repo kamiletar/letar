@@ -4,13 +4,14 @@ import { getDbUser, getSession } from '@/lib/auth'
 import { getEnhancedPrisma } from '@/lib/db'
 import { createHash } from 'node:crypto'
 import { z } from 'zod/v4'
-import { matchesActiveBankV4 } from '../_data/bank-v4/registry'
+import { matchesQuizBank } from '../_data/bank-v5'
 import type { PersonalityTypeCode } from '../_data/personality-types'
 import { ALL_SCALE_CODES } from '../_data/personality-types'
 import { QUESTION_BANK_UNAVAILABLE, QUESTION_BANK_VERSION } from '../_data/question-bank-version'
 import { isValidityQuestion, VALIDITY_PER_SESSION } from '../_data/validity-checks'
 import type { Evidence } from '../_lib/answer-evidence'
 import { groupQuizCandidates, readQuizBankActivity, readQuizBankProgress } from '../_lib/quiz-bank-progress'
+import { quizBankVersionSchema } from '../_lib/quiz-bank-schema'
 import { readCoverageSlots, selectQuizPortion } from '../_lib/quiz-selection'
 import type { ReportMethodology } from '../_lib/result-report'
 import type { QuizOptionData, QuizScores } from '../_lib/scoring-core'
@@ -47,7 +48,7 @@ const AnswerSchema = z.object({
 const SubmitQuizSchema = z
   .object({
     seed: z.number().int(),
-    bankVersion: z.union([z.literal(3), z.literal(4)]).default(3),
+    bankVersion: quizBankVersionSchema.default(3),
     ownerId: z.string().min(1).optional(),
     mode: z.enum(['full', 'express']).default('full'),
     answers: z.array(AnswerSchema).min(1).max(100),
@@ -118,7 +119,7 @@ export async function getRandomQuestionsAction(count = 50): Promise<QuizQuestion
     where: { active: true },
     select: { id: true, scenario: true, scenarioEn: true, options: true, sortOrder: true },
   })
-  if (QUESTION_BANK_VERSION === 4 && !matchesActiveBankV4(questions)) {
+  if (!matchesQuizBank(questions, QUESTION_BANK_VERSION)) {
     throw new Error(QUESTION_BANK_UNAVAILABLE)
   }
 
@@ -126,7 +127,7 @@ export async function getRandomQuestionsAction(count = 50): Promise<QuizQuestion
   // повторный показ между сессиями допустим (исключения excludeIds игнорируются)
   const candidates = groupQuizCandidates(questions, activity)
   const capacity = Math.max(1, count - VALIDITY_PER_SESSION)
-  const slots = QUESTION_BANK_VERSION === 4 && capacity === 48 && activity.historyComplete && activity.answered.size
+  const slots = QUESTION_BANK_VERSION >= 4 && capacity === 48 && activity.historyComplete && activity.answered.size
     ? readCoverageSlots(questions, activity.answered)
     : null
   const previous = slots?.size ? countRelevantAnswered([...slots.values()]) : null
@@ -284,7 +285,7 @@ export async function submitQuizAction(
       sessionId: quizSession.id,
       reportMethodology: {
         bankVersion,
-        scoringVersion: bankVersion === 4 ? 2 : SCORING_VERSION,
+        scoringVersion: SCORING_VERSION,
         calculatedAt: new Date().toISOString(),
       },
       scores,

@@ -83,7 +83,7 @@ describe.skipIf(process.env.ARCHETEST_RESULTS_DB_TEST !== '1')('API резуль
     expect(response.headers.get('Cache-Control')).toBe('private, no-store')
     expect(await response.json()).toMatchObject({
       schemaVersion: 1,
-      bankVersion: 4,
+      bankVersion: 5,
       scoringVersion: 2,
       scales: expect.arrayContaining([expect.objectContaining({ code, percent: 0, relevantAnswers: 1 })]),
     })

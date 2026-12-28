@@ -9,7 +9,7 @@ interface AveragePortion {
 }
 
 export function comparableBankVersions(activeVersion: number): number[] {
-  return activeVersion === 4 ? [3, 4] : [activeVersion]
+  return activeVersion === 5 ? [3, 4, 5] : activeVersion === 4 ? [3, 4] : [activeVersion]
 }
 
 export function averageQuizPortions(
