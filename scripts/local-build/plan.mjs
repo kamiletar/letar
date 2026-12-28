@@ -83,3 +83,14 @@ export function cachedBuild(output) {
   const step = output.match(/^(#\d+) \[.*?\] RUN .*?(?:node compile\.mjs |bun build )/m)
   return Boolean(step && output.slice(step.index).split(/\r?\n/).includes(step[1] + ' CACHED'))
 }
+
+export function buildRequest(args) {
+  const flags = args.filter((arg) => arg.startsWith('--submodule='))
+  const requested = selectApps(args.filter((arg) => !arg.startsWith('--submodule=')))
+  if (!flags.length) { return { requested } }
+  const match = flags[0].match(/^--submodule=([a-z0-9-]+)@([0-9a-f]{40})$/)
+  if (flags.length !== 1 || !match || !requested.includes(match[1])) {
+    throw Error('Нужен один --submodule=имя@SHA выбранного приложения')
+  }
+  return { requested, override: { name: match[1], sha: match[2] } }
+}

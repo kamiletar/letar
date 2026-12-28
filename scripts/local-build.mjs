@@ -13,14 +13,15 @@ import {
   writeFileSync,
 } from 'node:fs'
 import { join, relative, resolve } from 'node:path'
+import { createMirror } from './local-build/blog.mjs'
 import {
+  buildRequest,
   cachedBuild,
   dependencies,
   forbidden,
   inputPath,
   runtimeRecipe,
   second,
-  selectApps,
   tools,
 } from './local-build/plan.mjs'
 import { needsPostgres, schemaRecipe, withPostgres } from './local-build/postgres.mjs'
@@ -28,7 +29,7 @@ import { snapshot } from './local-build/resources.mjs'
 import { checkCertificates, codeDirectory, dbLibs, dbTools, isSchemaInput } from './local-build/second.mjs'
 import { lockedArchive, nativeImage } from './local-build/sharp.mjs'
 
-const requested = selectApps(process.argv.slice(2))
+const { requested, override } = buildRequest(process.argv.slice(2))
 const root = resolve(import.meta.dir, '..')
 process.chdir(root)
 const scripts = join(root, 'scripts/local-build')
@@ -140,7 +141,12 @@ function sources(name, ctx) {
   const app = 'apps/' + name
   const entry = git('ls-tree', sha, app)
   const sub = entry.startsWith('160000')
-  const rev = sub ? entry.split(/\s+/)[2] : sha
+  if (override?.name === name && !sub) { throw Error('Приложение не является подмодулем') }
+  const rev = override?.name === name
+    ? git('-C', app, 'rev-parse', '--verify', override.sha + '^{commit}')
+    : sub
+    ? entry.split(/\s+/)[2]
+    : sha
   const repo = sub ? app : '.'
   const prefix = sub ? app + '/' : ''
   const names = git('-C', repo, 'ls-tree', '--name-only', sub ? rev : rev + ':' + app).split('\n')
@@ -213,7 +219,7 @@ function recipe(name, ctx, depImage) {
   ].join('\n')
 }
 
-function verify(name, image, port, db) {
+function verify(name, image, port, db, mirror) {
   const env = second.includes(name) && !['blog', 'form-example'].includes(name)
     ? [
       '-e',
@@ -226,7 +232,16 @@ function verify(name, image, port, db) {
       'AUTH_ENCRYPTION_KEY=' + randomBytes(32).toString('hex'),
     ]
     : []
-  const id = docker('run', '-d', '--network', db?.network ?? 'none', '--pull=never', ...env, image)
+  const id = docker(
+    'run',
+    '-d',
+    '--network',
+    db?.network ?? 'none',
+    '--pull=never',
+    ...env,
+    ...(mirror?.args ?? []),
+    image,
+  )
   try {
     return call('docker', [
       '--context',
@@ -288,7 +303,7 @@ for (const name of requested) {
     writeFileSync(file, contents)
     const port = contents.match(/^EXPOSE (\d+)/m)?.[1]
     if (!port) { throw Error('Не указан порт') }
-    const image = 'letar-local/' + name + ':' + short
+    const image = 'letar-local/' + name + ':' + short + (override?.name === name ? '-' + row.revision.slice(0, 12) : '')
     row.stage = 'build'
     docker(...build, '-t', image, '-f', file, ctx)
     row.cached = cachedBuild(read(log))
@@ -315,9 +330,11 @@ for (const name of requested) {
       ], read(join(scripts, 'probe-sharp.cjs')))
       console.log(name, row.sharp)
     }
+    const mirror = name === 'blog' ? createMirror(run) : undefined
+    if (mirror) { row.mirror = mirror.digest }
     const check = (db) => {
       row.stage = 'verify'
-      return verify(name, row.id, port, db)
+      return verify(name, row.id, port, db, mirror)
     }
     if (needsPostgres(name)) {
       row.stage = 'postgres'

@@ -44,6 +44,20 @@ if (agent) {
   const links = [...new Set(Array.from(html.matchAll(/(?:src|href)="(\/_next\/static\/[^"]+)"/g), (m) => m[1]))]
   if (name !== 'greenway') { assert.ok(links.some((link) => link.includes('.js')), 'Нет клиентского JS') }
   for (const path of links) { await get(path) }
+  if (name === 'blog') {
+    assert.ok(html.includes('href="/local-check/"'), 'Не найдена ссылка на тестовую публикацию')
+    for (
+      const [path, content] of [['/local-check/', 'Локальный выпуск прочитан без сети.'], [
+        '/en/local-check/',
+        'Offline mirror content loaded.',
+      ]]
+    ) {
+      const article = (await get(path)).toString()
+      assert.ok(article.includes('<p>' + content + '</p>'), 'Нет текста зеркала на ' + path)
+      assert.doesNotMatch(article, /__next_error__/)
+    }
+    console.log('Зеркало блога: статья ru/en 200')
+  }
   if (name === 'letar-landing') {
     for (const path of ['/privacy/', '/sitemap.xml', '/robots.txt', '/opengraph-image/']) {
       await get(path)

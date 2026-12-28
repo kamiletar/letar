@@ -1,8 +1,17 @@
 import { expect, test } from 'bun:test'
 import { createHash } from 'node:crypto'
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { cachedBuild, dependencies, forbidden, inputPath, runtimeRecipe, selectApps } from './local-build/plan.mjs'
+import { createMirror } from './local-build/blog.mjs'
+import {
+  buildRequest,
+  cachedBuild,
+  dependencies,
+  forbidden,
+  inputPath,
+  runtimeRecipe,
+  selectApps,
+} from './local-build/plan.mjs'
 import { needsPostgres, schemaRecipe, withPostgres } from './local-build/postgres.mjs'
 import { resources } from './local-build/resources.mjs'
 import { checkCertificates, codeDirectory } from './local-build/second.mjs'
@@ -165,8 +174,8 @@ test('исключения для исходников и CA не допуска
   expect(() => checkCertificates(crt + '\n-----BEGIN PRIVATE KEY-----')).toThrow()
 })
 
-test('изолированная БД включена только для четырёх приложений', () => {
-  expect(selectApps(['--both']).filter(needsPostgres).sort()).toEqual(['dashboard', 'flora', 'studio', 'time'])
+test('изолированная БД включена только для пяти приложений', () => {
+  expect(selectApps(['--both']).filter(needsPostgres).sort()).toEqual(['aboi', 'dashboard', 'flora', 'studio', 'time'])
   expect(schemaRecipe('dashboard')).toContain('RUN --network=none')
   expect(schemaRecipe('dashboard')).toContain('--from-empty --to-schema apps/dashboard/src/generated/schema.prisma')
   expect(schemaRecipe('dashboard')).toContain('--config apps/dashboard/prisma.config.ts')
@@ -227,4 +236,30 @@ test('только flora получает PostGIS, учитываются тол
   expect(row.postgres.image).toBe('postgis/postgis:16-3.5-alpine')
   expect(row.postgres.sessions).toBe(1)
   expect(calls.some((args) => String(args.at(-1)).includes("tableowner='smoke'"))).toBeTrue()
+})
+
+test('локальная ревизия допускается только для выбранного приложения и по полному SHA', () => {
+  const flag = '--submodule=aboi@' + 'a'.repeat(40)
+  expect(buildRequest(['aboi', 'blog', flag]).override).toEqual({ name: 'aboi', sha: 'a'.repeat(40) })
+  for (const args of [['blog', flag], ['aboi', flag, flag], ['aboi', '--submodule=aboi@HEAD']]) {
+    expect(() => buildRequest(args)).toThrow()
+  }
+})
+
+test('зеркало блога содержит две локали, проверяемый выпуск и подключается только для чтения', () => {
+  const run = mkdtempSync(join(import.meta.dir, '../.claude/artifacts/mirror-test-'))
+  try {
+    const { dir, digest, args } = createMirror(run)
+    const state = JSON.parse(readFileSync(join(dir, 'state.json'), 'utf8'))
+    const bytes = readFileSync(join(dir, 'releases', state.active, 'snapshot.json'))
+    expect(createHash('sha256').update(bytes).digest('hex')).toBe(digest)
+    expect(state.active).toBe(digest)
+    const post = JSON.parse(bytes.toString()).articles['local-check']
+    expect(post.ru.lang).toBe('ru')
+    expect(post.en.lang).toBe('en')
+    expect(args).toContain('BLOG_MIRROR_PUBLIC_DIR=/mirror')
+    expect(args).toContain('type=bind,source=' + dir + ',target=/mirror,readonly')
+  } finally {
+    rmSync(run, { recursive: true, force: true })
+  }
 })

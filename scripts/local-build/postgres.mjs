@@ -1,7 +1,7 @@
 import { randomBytes } from 'node:crypto'
 
 export function needsPostgres(name) {
-  return ['dashboard', 'flora', 'studio', 'time'].includes(name)
+  return ['aboi', 'dashboard', 'flora', 'studio', 'time'].includes(name)
 }
 
 export function schemaRecipe(name) {
