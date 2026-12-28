@@ -1,5 +1,6 @@
 import { isBonusVideo, type MediaDocument } from './episodes'
 import { AUDIO_EXTENSIONS, hasExtension, PLAYABLE_VIDEO_EXTENSIONS, SUBTITLE_EXTENSIONS } from './media-extensions'
+import { isSeasonFont } from './season-fonts'
 
 /** Отделяем соседние каталоги с видео до поиска звука по номеру серии. */
 export function splitCollections(files: readonly MediaDocument[]) {
@@ -38,6 +39,7 @@ export function splitCollections(files: readonly MediaDocument[]) {
         hasExtension(f.relativePath, AUDIO_EXTENSIONS) || hasExtension(f.relativePath, SUBTITLE_EXTENSIONS)
       )
       if (result.length === start + 1 && (bonus.length || tracks)) { result[start] = { path: base, files: items } }
+      else if (result.length === start + 1) { result[start].files.push(...local.filter(isSeasonFont)) }
       else if (bonus.length) { result.push({ path: base, files: local }) }
     }
   }
