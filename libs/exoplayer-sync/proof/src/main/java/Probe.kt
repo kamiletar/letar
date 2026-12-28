@@ -117,7 +117,12 @@ class Probe : Activity() {
                                         if (view !== v) return@postDelayed
                                         report("Пауза ${player().currentPosition - pos} мс")
                                         v.seek(3f)
+                                        val before = player()
                                         v.setAudioSource(other)
+                                        check(player() === before && !player().playWhenReady) {
+                                            "Смена звука пересоздала плеер или сбросила паузу"
+                                        }
+                                        check(kotlin.math.abs(player().currentPosition - 3000L) < 1000L)
                                         report("Смена A → B, позиция ${player().currentPosition}")
                                         v.setPaused(false)
                                     },500)

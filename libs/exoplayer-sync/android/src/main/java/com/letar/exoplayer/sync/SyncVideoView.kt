@@ -182,13 +182,24 @@ class SyncVideoView @JvmOverloads constructor(
         val video = pendingVideo?.takeIf { it.isNotEmpty() }?.let(Uri::parse)
         val audio = pendingAudio?.takeIf { it.isNotEmpty() }?.let(Uri::parse)
         if (video == videoUri && audio == audioUri) return
-        val position = if (video == videoUri) exoPlayer?.currentPosition ?: 0L else 0L
+        val sameVideo = video == videoUri
         videoUri = video
         audioUri = audio
         if (video == null) {
             releasePlayer()
             return
         }
+        val current = exoPlayer
+        if (sameVideo && video.scheme == "content" && current != null) {
+            // Оставляем поверхность и последний кадр до готовности новой озвучки.
+            // Начальную позицию передаём сразу, чтобы не показать начало серии.
+            playerView.setKeepContentOnPlayerReset(true)
+            current.setMediaSource(buildMediaSource(video), current.currentPosition)
+            current.prepare()
+            if (!isPaused) startProgressUpdates()
+            return
+        }
+        val position = if (sameVideo) current?.currentPosition ?: 0L else 0L
         preparePlayer()
         if (position > 0) exoPlayer?.seekTo(position)
     }
@@ -293,6 +304,7 @@ class SyncVideoView @JvmOverloads constructor(
 
         Log.i(TAG, "preparePlayer: externalAudio=${audioUri != null}, isPaused=$isPaused")
 
+        playerView.setKeepContentOnPlayerReset(false)
         // Освобождаем старый плеер
         releasePlayer()
 
