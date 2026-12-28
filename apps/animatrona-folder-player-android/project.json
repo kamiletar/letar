@@ -56,7 +56,7 @@
       "executor": "nx:run-commands",
       "cache": false,
       "options": {
-        "command": "pwsh -NoProfile -NonInteractive -File tools/android-signing/keys.ps1 -Action Build -App player"
+        "command": "pwsh -NoProfile -NonInteractive -File tools/android-signing/keys.ps1 -Action Build -App player && bun apps/animatrona-folder-player-android/scripts/verify-apk.mjs"
       }
     }
   }

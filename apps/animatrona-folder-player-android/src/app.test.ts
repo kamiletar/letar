@@ -19,6 +19,7 @@ test('Релиз собирается без кэша Nx и без подмен�
   const target = JSON.parse(readFileSync('project.json', 'utf8')).targets['apk-release']
   expect(target?.cache).toBe(false)
   expect(target?.options.command).toContain('keys.ps1 -Action Build -App player')
+  expect(target?.options.command).toContain('&& bun apps/animatrona-folder-player-android/scripts/verify-apk.mjs')
   const gradle = readFileSync('../../tools/android-signing/release.gradle', 'utf8')
   expect(gradle).toContain('signingConfig signingConfigs.release')
   expect(gradle).not.toContain('signingConfigs.debug')
