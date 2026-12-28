@@ -2,6 +2,8 @@ import { prisma } from '@/lib/db'
 import { cached } from '@/lib/redis'
 import { HomePageClient } from './_components/home-page-client'
 
+export const dynamic = 'force-dynamic'
+
 /** Тип для счётчика жанров */
 export interface GenreCount {
   genre: string

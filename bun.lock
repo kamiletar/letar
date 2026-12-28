@@ -513,7 +513,7 @@
     },
     "apps/animatrona-tracker": {
       "name": "@letar/animatrona-tracker",
-      "version": "0.13.5",
+      "version": "0.13.6",
       "dependencies": {
         "@letar/animatrona-franchise-graph": "workspace:*",
         "@letar/animatrona-types": "workspace:*",
@@ -1423,7 +1423,7 @@
     },
     "libs/email": {
       "name": "@letar/email",
-      "version": "0.7.1",
+      "version": "0.7.2",
       "dependencies": {
         "imapflow": "^2.15.2",
         "nodemailer": "^11.4.1",

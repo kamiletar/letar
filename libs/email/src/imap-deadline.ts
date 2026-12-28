@@ -9,7 +9,11 @@
  * `client.close()` после гонки.
  */
 
-import type { ImapFlow } from 'imapflow'
+// Разные версии ImapFlow совместимы по этим двум операциям.
+interface ImapDeadlineClient {
+  on(event: 'error', listener: (error: unknown) => void): unknown
+  close(): void
+}
 
 /**
  * @param client Уже созданный (но ещё не подключённый) клиент — сюда навешивается слушатель `'error'`.
@@ -21,7 +25,7 @@ import type { ImapFlow } from 'imapflow'
  *   Получает последнюю известную ошибку клиента (если она подоспела раньше таймера).
  */
 export async function withImapDeadline<T>(
-  client: ImapFlow,
+  client: ImapDeadlineClient,
   work: (getClientError: () => Error | null) => Promise<T>,
   opts: {
     timeoutMs: number
