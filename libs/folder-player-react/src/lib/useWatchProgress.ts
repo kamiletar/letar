@@ -3,6 +3,7 @@
  * Используется в папочном режиме плеера (без БД)
  */
 
+import { resumeSeconds, WATCH_POLICY } from '@letar/folder-scan/season'
 import { useCallback, useEffect, useRef, useState } from 'react'
 
 import type { FolderPlayerStorage } from './host'
@@ -11,17 +12,12 @@ import type { WatchProgressEntry, WatchProgressStorage } from './types'
 /** Ключ хранилища */
 const STORAGE_KEY = 'animatrona-folder-player-progress'
 
-/** Интервал автосохранения (мс) */
-const SAVE_INTERVAL = 5000
-
-/** Максимальный возраст записи (30 дней в мс) */
-const MAX_AGE = 30 * 24 * 60 * 60 * 1000
-
-/** Минимальный процент для показа "продолжить с места" */
-const MIN_PROGRESS_PERCENT = 2
-
-/** Максимальный процент для показа "продолжить с места" (если почти досмотрел — начать сначала) */
-const MAX_PROGRESS_PERCENT = 95
+const {
+  saveInterval: SAVE_INTERVAL,
+  positionAge: MAX_AGE,
+  minimumPercent: MIN_PROGRESS_PERCENT,
+  completedPercent: MAX_PROGRESS_PERCENT,
+} = WATCH_POLICY
 
 /**
  * Хук для управления прогрессом просмотра
@@ -195,13 +191,7 @@ export function useWatchProgress(storage: FolderPlayerStorage) {
         return 0
       }
 
-      const percent = (entry.time / entry.duration) * 100
-      // Если почти досмотрел — начать сначала
-      if (percent > MAX_PROGRESS_PERCENT) {
-        return 0
-      }
-
-      return entry.time
+      return resumeSeconds(entry.time, entry.duration)
     },
     [getProgress],
   )

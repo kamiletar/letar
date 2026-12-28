@@ -3,6 +3,7 @@
  * Используется в папочном режиме плеера
  */
 
+import { WATCH_POLICY } from '@letar/folder-scan/season'
 import { useCallback, useEffect, useState } from 'react'
 
 import type { FolderPlayerStorage } from './host'
@@ -11,11 +12,7 @@ import type { FolderHistoryEntry, FolderHistoryStorage } from './types'
 /** Ключ хранилища */
 const STORAGE_KEY = 'animatrona-folder-history'
 
-/** Максимальное количество папок в истории */
-const MAX_FOLDERS = 10
-
-/** Максимальный возраст записи (90 дней в мс) */
-const MAX_AGE = 90 * 24 * 60 * 60 * 1000
+const { folderLimit: MAX_FOLDERS, folderAge: MAX_AGE } = WATCH_POLICY
 
 /**
  * Хук для управления историей папок
