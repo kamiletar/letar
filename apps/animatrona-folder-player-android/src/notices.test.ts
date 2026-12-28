@@ -1,6 +1,9 @@
+import renderer from '@letar/exoplayer-ass/android/src/main/assets/animatrona-ass.json'
 import { expect, test } from 'bun:test'
 import { dependencies } from '../package.json'
-import notices from './notices.json'
+import local from './notices.json'
+
+const notices = [...local, ...renderer]
 
 test('уведомления соответствуют прямым сторонним зависимостям', () => {
   for (const name of Object.keys(dependencies)) {
@@ -16,6 +19,8 @@ test('тексты для рендерера и движков доступны 
   for (
     const name of [
       'libass',
+      'libass-android',
+      'libass-cmake',
       'FreeType',
       'Fontconfig',
       'FriBidi',

@@ -53,7 +53,10 @@ export function About() {
                     историю» удалит все позиции и настройки и отзовёт доступ ко всем папкам. Исходные файлы сохранятся.
                   </Text>
                   <Text accessibilityRole="header" style={s.heading}>Лицензии компонентов</Text>
-                  {(require('./notices.json') as Notice[]).map((item) => (
+                  {([
+                    ...require('./notices.json'),
+                    ...require('@letar/exoplayer-ass/android/src/main/assets/animatrona-ass.json'),
+                  ] as Notice[]).map((item) => (
                     <Pressable
                       accessibilityRole="button"
                       key={item.name}
