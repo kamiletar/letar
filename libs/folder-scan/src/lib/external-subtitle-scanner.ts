@@ -10,11 +10,13 @@
 
 import { readdir } from 'fs/promises'
 import path from 'path'
-import { scanDirectoryRecursive } from './fs-utils'
+import { bracketGroup, type TrackIssue } from './matcher'
+import { scanTrackFiles } from './track-files'
+export { fuzzyMatchToVideo, normalizeLanguageCode } from './matcher'
 import { createModuleLogger } from './logger'
 import { FONT_EXTENSIONS, SUBTITLE_EXTENSIONS } from './media-extensions'
 import { getSubtitleInfo } from './subtitle-parser'
-import { detectSubtitleType, type SubtitleType } from './subtitle-type'
+import type { SubtitleType } from './subtitle-type'
 
 const log = createModuleLogger('SubtitleScanner')
 
@@ -45,6 +47,8 @@ export type { SubtitleType }
 
 /** Результат матчинга субтитра */
 export interface ExternalSubtitleMatch {
+  /** Точная привязка для серий с одинаковым номером. */
+  videoPath?: string
   /** Путь к файлу субтитров */
   filePath: string
   /** Код языка (ru, en, ja, und) */
@@ -78,160 +82,9 @@ export interface ExternalSubtitleScanResult {
   subtitles: ExternalSubtitleMatch[]
   /** Несматченные файлы (для warning в UI) */
   unmatchedFiles: string[]
+  issues?: TrackIssue[]
 }
 
-/**
- * Извлечь номер эпизода из имени файла
- *
- * Паттерны:
- * - [01], [12], [001]
- * - E01, EP01, Ep12
- * - -01-, _12_
- * - episode 01
- * - S01E05
- */
-function _extractEpisodeNumber(fileName: string): number | null {
-  const baseName = path.basename(fileName, path.extname(fileName))
-
-  const patterns = [
-    // [01], [001], [12] — минимум 2 цифры (исключает [2] в названии типа "Black Butler 2")
-    /\[(\d{2,3})\]/,
-    // [OVA1], [OVA01] — специальный паттерн для OVA
-    /\[OVA(\d{1,2})\]/i,
-    // S01E05, S1E12
-    /s\d{1,2}e(\d{1,3})/i,
-    // E01, EP01, Ep12
-    /[eе]p?(\d{1,3})/i,
-    // -01-, _12_, .01.
-    /[-_.](\d{2,3})[-_.]/,
-    // episode 01, Episode 12
-    /episode\s*(\d{1,3})/i,
-    // Просто число в конце: filename 01
-    /\s(\d{2,3})$/,
-  ]
-
-  for (const pattern of patterns) {
-    const match = baseName.match(pattern)
-    if (match) {
-      return parseInt(match[1], 10)
-    }
-  }
-
-  return null
-}
-
-/** Результат матчинга с опциональным суффиксом */
-interface MatchResult {
-  episodeNumber: number
-  /** Суффикс из имени файла (.jp_netflix → { lang: 'jp', group: 'netflix' }) */
-  suffix?: { lang: string; group: string }
-}
-
-/**
- * Нормализовать код языка в ISO 639-1 (2 буквы)
- * ru, rus → ru | en, eng → en | ja, jp, jpn → ja
- */
-export function normalizeLanguageCode(code: string): string {
-  const lower = code.toLowerCase()
-
-  // Русский
-  if (lower === 'ru' || lower === 'rus') {
-    return 'ru'
-  }
-  // Английский
-  if (lower === 'en' || lower === 'eng') {
-    return 'en'
-  }
-  // Японский
-  if (lower === 'ja' || lower === 'jp' || lower === 'jpn') {
-    return 'ja'
-  }
-
-  return lower.slice(0, 2) // Вернуть первые 2 символа как есть
-}
-
-/**
- * Match субтитра к видеофайлу
- *
- * Алгоритм:
- * 1. Точный матч по basename (без расширения)
- * 2. Fallback: убрать суффикс .lang_group и попробовать снова
- *
- * Это предотвращает ложные матчи OVA субтитров к обычным эпизодам
- * когда OVA видео не выбраны пользователем.
- *
- * Суффикс формата `.jp_netflix` содержит язык и источник субтитров.
- */
-export function fuzzyMatchToVideo(
-  subtitleFileName: string,
-  videoFiles: Array<{ path: string; episodeNumber: number }>,
-): MatchResult | null {
-  const subBaseName = path.basename(subtitleFileName, path.extname(subtitleFileName)).toLowerCase()
-
-  // 0. Если один видеофайл (фильм) — все субтитры относятся к нему
-  if (videoFiles.length === 1) {
-    const suffixMatch = subBaseName.match(/\.([a-z]{2,3})_([^.]+)$/i)
-    return {
-      episodeNumber: videoFiles[0].episodeNumber,
-      suffix: suffixMatch ? { lang: suffixMatch[1].toLowerCase(), group: suffixMatch[2] } : undefined,
-    }
-  }
-
-  // 1. Точный матч по имени файла (без расширения)
-  for (const video of videoFiles) {
-    const videoBaseName = path.basename(video.path, path.extname(video.path)).toLowerCase()
-    if (subBaseName === videoBaseName) {
-      return { episodeNumber: video.episodeNumber }
-    }
-  }
-
-  // 2. Fallback: попробовать убрать суффикс .lang_group
-  // Паттерн: .{lang}_{group} где lang = 2-3 буквы, group = любое название.
-  // Обязательно ДО общего prefix-матча (шаг 3) — иначе subBaseName вида
-  // "<videoBaseName>.jp_netflix" матчится как startsWith на шаге 3 раньше, чем код
-  // успевает разобрать суффикс, и язык/группа субтитра из имени файла теряются.
-  const suffixMatch = subBaseName.match(/\.([a-z]{2,3})_([^.]+)$/i)
-  if (suffixMatch) {
-    const strippedName = subBaseName.replace(/\.[a-z]{2,3}_[^.]+$/i, '')
-
-    for (const video of videoFiles) {
-      const videoBaseName = path.basename(video.path, path.extname(video.path)).toLowerCase()
-      if (strippedName === videoBaseName) {
-        return {
-          episodeNumber: video.episodeNumber,
-          suffix: { lang: suffixMatch[1].toLowerCase(), group: suffixMatch[2] },
-        }
-      }
-    }
-  }
-
-  // 3. Prefix-матч в обе стороны (тэги вида "ep01 [Audio]" ↔ "ep01 [BDRip][1080p]")
-  for (const video of videoFiles) {
-    const videoBaseName = path.basename(video.path, path.extname(video.path)).toLowerCase()
-    if (subBaseName.startsWith(videoBaseName) || videoBaseName.startsWith(subBaseName)) {
-      return { episodeNumber: video.episodeNumber }
-    }
-  }
-
-  // 4. Fallback по номеру эпизода: если имена не совпадают по строке,
-  // извлекаем номер из обоих имён и ищем единственный видеофайл с тем же номером.
-  // Это покрывает случаи разного форматирования тегов (напр., "ep01 [Audio]" vs "ep01 [BDRip][1080p]")
-  const subEpisodeNumber = _extractEpisodeNumber(subtitleFileName)
-  if (subEpisodeNumber !== null) {
-    const candidates = videoFiles.filter((v) => v.episodeNumber === subEpisodeNumber)
-    // Матчим только если совпадение однозначное (один кандидат)
-    if (candidates.length === 1) {
-      return { episodeNumber: candidates[0].episodeNumber }
-    }
-  }
-
-  // Не нашли матч → unmatched
-  return null
-}
-
-/**
- * Проверить является ли директория папкой субтитров
- */
 export function isSubtitleFolder(dirName: string): boolean {
   const lower = dirName.toLowerCase()
   return SUBTITLE_FOLDER_PATTERNS.some((pattern) => lower.includes(pattern))
@@ -340,9 +193,9 @@ export function extractGroupNameFromSubsDir(subsDir: string): string | undefined
 
   // Ищем квадратные скобки в частях пути (от конца к началу)
   for (let i = parts.length - 1; i >= 0; i--) {
-    const match = parts[i].match(/\[([^\]]+)\]/)
+    const match = bracketGroup(parts[i])
     if (match) {
-      return match[1].trim()
+      return match
     }
   }
 
@@ -359,192 +212,41 @@ export async function scanForExternalSubtitles(
   videoFolderPath: string,
   videoFiles: Array<{ path: string; episodeNumber: number }>,
 ): Promise<ExternalSubtitleScanResult> {
-  log.info('Scanning for external subtitles', { path: videoFolderPath, videoCount: videoFiles.length })
-
-  const result: ExternalSubtitleScanResult = {
-    subsDirs: [],
-    fontsDirs: [],
-    subtitles: [],
-    unmatchedFiles: [],
+  const { tracks, dirs, issues, unmatchedFiles } = await scanTrackFiles(
+    videoFolderPath,
+    videoFiles,
+    SUBTITLE_EXTENSIONS,
+  )
+  const roots = new Set([path.resolve(videoFolderPath)])
+  for (const dir of dirs) {
+    let current = path.resolve(dir)
+    while (!roots.has(current) && current !== path.dirname(current)) {
+      roots.add(current)
+      current = path.dirname(current)
+    }
   }
-
-  try {
-    // 1. Найти папки субтитров (до 2 уровней вложенности) + субтитры рядом с видео
-    const entries = await readdir(videoFolderPath, { withFileTypes: true })
-
-    // Субтитры рядом с видео (в той же папке)
-    const rootSubtitleFiles: string[] = []
-
-    for (const entry of entries) {
-      if (entry.isFile()) {
-        const ext = path.extname(entry.name).toLowerCase()
-        if (SUBTITLE_EXTENSIONS.has(ext)) {
-          rootSubtitleFiles.push(path.join(videoFolderPath, entry.name))
-        }
-        continue
-      }
-
-      if (!entry.isDirectory()) {
-        continue
-      }
-
-      if (isSubtitleFolder(entry.name)) {
-        const subsDir = path.join(videoFolderPath, entry.name)
-        result.subsDirs.push(subsDir)
-        log.info('Found subtitles directory', { name: entry.name })
-
-        // Найти папки шрифтов внутри
-        const fontDirs = await findFontFolders(subsDir)
-        result.fontsDirs.push(...fontDirs)
-      } else {
-        // Проверить подпапки (для структур типа "RUS Sound/надписи/")
-        try {
-          const subEntries = await readdir(path.join(videoFolderPath, entry.name), { withFileTypes: true })
-          for (const subEntry of subEntries) {
-            if (subEntry.isDirectory() && isSubtitleFolder(subEntry.name)) {
-              const subsDir = path.join(videoFolderPath, entry.name, subEntry.name)
-              result.subsDirs.push(subsDir)
-              log.info('Found subtitles directory (nested)', { parent: entry.name, name: subEntry.name })
-
-              const fontDirs = await findFontFolders(subsDir)
-              result.fontsDirs.push(...fontDirs)
-            }
-          }
-        } catch {
-          // Ошибка чтения подпапки — пропускаем
-        }
-      }
-    }
-
-    if (result.subsDirs.length === 0 && rootSubtitleFiles.length === 0) {
-      log.info('No subtitle folders or files found')
-      return result
-    }
-
-    // Обработать субтитры из корневой папки (рядом с видео)
-    if (rootSubtitleFiles.length > 0) {
-      log.info('Found subtitle files alongside video', { count: rootSubtitleFiles.length })
-
-      // Шрифты могут быть в корневой папке
-      const rootFontDirs = await findFontFolders(videoFolderPath)
-      result.fontsDirs.push(...rootFontDirs)
-    }
-
-    // 2. Собрать все шрифты
-    const availableFonts = await collectFonts(result.fontsDirs)
-    log.info('Fonts collected', { count: availableFonts.size })
-
-    // 3. Обработать субтитры из корневой папки (рядом с видео)
-    for (const subPath of rootSubtitleFiles) {
-      const subFileName = path.basename(subPath)
-      const matchResult = fuzzyMatchToVideo(subFileName, videoFiles)
-
-      if (matchResult === null) {
-        result.unmatchedFiles.push(subPath)
-        log.debug('Unmatched root subtitle file', { file: subFileName })
-        continue
-      }
-
-      const subInfo = getSubtitleInfo(subPath)
-      const finalLanguage = matchResult.suffix?.lang ? normalizeLanguageCode(matchResult.suffix.lang) : subInfo.language
-      const finalTitle = matchResult.suffix?.group || subInfo.title
-      const subtitleType = detectSubtitleType({ filePath: subPath, title: finalTitle })
-      const matchedFonts = subInfo.format === 'ass' || subInfo.format === 'ssa'
-        ? matchFontsToFiles(subInfo.fontNames, availableFonts)
-        : []
-
-      result.subtitles.push({
-        filePath: subPath,
-        language: finalLanguage,
-        title: finalTitle,
-        format: subInfo.format as 'ass' | 'srt' | 'vtt' | 'ssa',
-        episodeNumber: matchResult.episodeNumber,
-        fontNames: subInfo.fontNames,
-        matchedFonts,
-        subtitleType,
+  const fontsDirs = (await Promise.all([...roots].map(findFontFolders))).flat()
+  const fonts = await collectFonts(fontsDirs)
+  const subtitles: ExternalSubtitleMatch[] = []
+  for (const track of tracks) {
+    try {
+      const info = getSubtitleInfo(track.id)
+      subtitles.push({
+        filePath: track.id,
+        videoPath: track.videoId,
+        episodeNumber: track.episodeNumber,
+        groupName: track.groupName,
+        language: track.language === 'und' ? info.language : track.language,
+        title: track.suffix?.group || info.title,
+        format: info.format as ExternalSubtitleMatch['format'],
+        subtitleType: track.subtitleType ?? 'full',
+        fontNames: info.fontNames,
+        matchedFonts: info.format === 'ass' || info.format === 'ssa' ? matchFontsToFiles(info.fontNames, fonts) : [],
       })
-
-      log.info('Root subtitle matched', {
-        file: subFileName,
-        episode: matchResult.episodeNumber,
-        language: finalLanguage,
-        title: finalTitle,
-        fonts: matchedFonts.length,
-        subtitleType,
-      })
+    } catch (error) {
+      unmatchedFiles.push(track.id)
+      log.warn('Не удалось прочитать субтитры', { error: String(error) })
     }
-
-    // 4. Сканировать каждую папку субтитров (рекурсивно до глубины 3)
-    for (const subsDir of result.subsDirs) {
-      // Извлекаем имя группы из квадратных скобок в пути к папке
-      const groupName = extractGroupNameFromSubsDir(subsDir)
-
-      try {
-        // Используем рекурсивный сканер для поиска субтитров в подпапках
-        for await (const subPath of scanDirectoryRecursive(subsDir, SUBTITLE_EXTENSIONS, 3)) {
-          const subFileName = path.basename(subPath)
-
-          // Матчим к эпизоду
-          const matchResult = fuzzyMatchToVideo(subFileName, videoFiles)
-
-          if (matchResult === null) {
-            result.unmatchedFiles.push(subPath)
-            log.debug('Unmatched subtitle file', { file: subFileName })
-            continue
-          }
-
-          // Получаем информацию о субтитрах
-          const subInfo = getSubtitleInfo(subPath)
-
-          // Если из суффикса имени файла извлечены язык и группа — используем их
-          // Иначе используем данные из файла субтитров
-          const finalLanguage = matchResult.suffix?.lang
-            ? normalizeLanguageCode(matchResult.suffix.lang)
-            : subInfo.language
-          const finalTitle = matchResult.suffix?.group || subInfo.title
-
-          // Определяем тип субтитров по названию дорожки, имени файла и пути
-          const subtitleType = detectSubtitleType({ filePath: subPath, title: finalTitle })
-
-          // Матчим шрифты для ASS
-          const matchedFonts = subInfo.format === 'ass' || subInfo.format === 'ssa'
-            ? matchFontsToFiles(subInfo.fontNames, availableFonts)
-            : []
-
-          result.subtitles.push({
-            filePath: subPath,
-            language: finalLanguage,
-            title: finalTitle,
-            format: subInfo.format as 'ass' | 'srt' | 'vtt' | 'ssa',
-            episodeNumber: matchResult.episodeNumber,
-            fontNames: subInfo.fontNames,
-            matchedFonts,
-            groupName,
-            subtitleType,
-          })
-
-          log.info('Subtitle matched', {
-            file: subFileName,
-            episode: matchResult.episodeNumber,
-            language: finalLanguage,
-            title: finalTitle,
-            fonts: matchedFonts.length,
-            groupName,
-            subtitleType,
-          })
-        }
-      } catch (e) {
-        log.warn('Cannot read subs directory', { dir: subsDir, error: String(e) })
-      }
-    }
-
-    log.info('Subtitle scan complete', {
-      matched: result.subtitles.length,
-      unmatched: result.unmatchedFiles.length,
-    })
-  } catch (e) {
-    log.error('Subtitle scan error', { error: String(e) })
   }
-
-  return result
+  return { subsDirs: dirs, fontsDirs, subtitles, issues, unmatchedFiles }
 }

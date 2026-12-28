@@ -1,6 +1,6 @@
 {
   "name": "@letar/folder-scan",
-  "version": "0.1.2",
+  "version": "0.1.3",
   "main": "./src/index.ts",
   "types": "./src/index.ts",
   "exports": {
@@ -14,7 +14,12 @@
       "import": "./src/lib/media-extensions.ts",
       "default": "./src/lib/media-extensions.ts"
     },
-    "./package.json": "./package.json"
+    "./package.json": "./package.json",
+    "./season": {
+      "types": "./src/lib/season.ts",
+      "import": "./src/lib/season.ts",
+      "default": "./src/lib/season.ts"
+    }
   },
   "peerDependencies": {
     "electron": "*"
