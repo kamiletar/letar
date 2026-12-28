@@ -84,6 +84,28 @@ bun scripts/check-lock-workspace-versions.mjs --ref=L
 отправка родительского диапазона блокируется проверкой pre-push.
 При отклонении non-fast-forward обнови refs и повтори сверку перед обычным push.
 
+### Проверка pre-push без отправки из PowerShell 7
+
+При прямом вызове `bash .git/hooks/pre-push` системный Bash на Windows может не найти
+Bun, а лишний CR в конце входной строки меняет последний SHA. В таком запуске хук
+сообщил о пропуске проверки версий и пустом диапазоне, но вернул код 0.
+Для существующей ветки main запусти установленный хук через Git с одним LF в конце.
+Сначала сверь актуальность origin/main и убедись, что диапазон непустой.
+
+```powershell
+$local = git rev-parse --verify 'main^{commit}'
+$remote = git rev-parse --verify 'origin/main^{commit}'
+if (!$local -or !$remote -or $local -eq $remote) { throw 'Проверь вершины main' }
+$file = ".claude/artifacts/pre-push-$([guid]::NewGuid()).txt"
+"refs/heads/main $local refs/heads/main $remote`n" | Set-Content -NoNewline -Encoding utf8NoBOM $file
+git hook run --to-stdin=$file pre-push -- origin
+if ($LASTEXITCODE -ne 0) { throw 'Проверка pre-push не прошла' }
+```
+
+Сверь число проверенных подмодулей и отдельно выполни проверку версий выше.
+На снимке с расхождением версии workspace хук вернул 1, после исправления одной
+строки lock вернул 0. Эта проверка не подтверждает права на запись в GitHub.
+
 ### Версии workspace
 
 1. Разбери `git diff -- bun.lock` и `git diff --cached -- bun.lock`. Раздели версии
