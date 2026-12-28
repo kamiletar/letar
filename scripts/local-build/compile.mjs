@@ -19,6 +19,10 @@ writeFileSync(
   JSON.stringify({ name, targets: { build: { executor: 'nx:run-commands', options: { cwd, command } } } }),
 )
 const run = (bin, args) => execFileSync(bin, args, { cwd, stdio: 'inherit' })
+if (existsSync('generate.mjs')) {
+  const { generate } = await import('./generate.mjs')
+  generate(name, project, run)
+}
 if (name === 'pravda') {
   run('node', ['scripts/update-sw-version.mjs'])
   run('tsx', ['scripts/generate-og-images.ts'])

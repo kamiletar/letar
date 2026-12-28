@@ -2,10 +2,14 @@ export const apps =
   'letar-landing greenway mera pravda starter-docs form-docs dashboard-agent aira-web animatrona-landing kami-key-the-landing'
     .split(' ')
 
+export const second = 'aboi archetest auth-hub blog dashboard flora form-example mugcup notebook studio time'.split(' ')
+const both = [...apps, ...second]
 export function selectApps(args) {
+  if (args.length === 1 && args[0] === '--second') { return second }
+  if (args.length === 1 && args[0] === '--both') { return both }
   if (args.length === 1 && args[0] === '--all') { return apps }
-  if (!args.length || args.some((name) => !apps.includes(name))) {
-    throw Error('Укажите --all или имена из списка: ' + apps.join(', '))
+  if (!args.length || args.some((name) => !both.includes(name))) {
+    throw Error('Укажите --all, --second, --both или имена из списка: ' + both.join(', '))
   }
   return [...new Set(args)]
 }
@@ -66,7 +70,11 @@ export const tools =
   ('next nx @nx/nx-linux-x64-gnu @next/swc-linux-x64-gnu typescript @types/node @types/react @types/react-dom react react-dom @emotion/react @emotion/cache @chakra-ui/react @babel/runtime @sentry/browser @sentry/node @tanstack/react-query date-fns lucide-react next-themes nextjs-toploader react-icons yet-another-react-lightbox core-js sharp next-intl react-markdown remark-gfm framer-motion @next/mdx @mdx-js/loader @mdx-js/react @types/mdx fuse.js satori tsx @dnd-kit/core @dnd-kit/sortable @dnd-kit/utilities @tanstack/react-form @tanstack/react-table @tanstack/react-virtual @tanstack/table-core @tiptap/extension-image @tiptap/extension-link @tiptap/extension-placeholder @tiptap/extension-underline @tiptap/pm @tiptap/react @tiptap/starter-kit @uiw/react-json-view idb-keyval zod fumadocs-core fumadocs-mdx fumadocs-ui @tailwindcss/postcss tailwindcss')
     .split(' ')
 
-export function runtimeRecipe(recipe) {
+export function runtimeRecipe(recipe, native) {
+  if (/^FROM letar-node-runtime:24(?: |$)/m.test(recipe)) {
+    if (!native) { throw Error('Нет сборки sharp для musl') }
+    recipe += '\nCOPY --from=' + native + ' /modules/ /app/node_modules/@img/\n'
+  }
   return recipe.replace(/^COPY ((?:--chown=\S+ )?)(apps\/\S+) /gm, 'COPY --from=compiler $1/work/$2 ')
 }
 

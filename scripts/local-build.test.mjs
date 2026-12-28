@@ -1,11 +1,16 @@
 import { expect, test } from 'bun:test'
+import { createHash } from 'node:crypto'
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { cachedBuild, dependencies, forbidden, inputPath, runtimeRecipe, selectApps } from './local-build/plan.mjs'
 import { resources } from './local-build/resources.mjs'
+import { checkCertificates, codeDirectory } from './local-build/second.mjs'
+import { archive, binding, lockedArchive, vips } from './local-build/sharp.mjs'
 
 test('явная очередь без произвольных путей и повторов', () => {
   expect(selectApps(['--all'])).toHaveLength(10)
   expect(selectApps(['mera', 'mera'])).toEqual(['mera'])
-  for (const x of [[], ['../apps'], ['--all', 'mera'], ['constructor'], ['mugcup']]) {
+  for (const x of [[], ['../apps'], ['--all', 'mera'], ['constructor'], ['other']]) {
     expect(() => selectApps(x)).toThrow()
   }
 })
@@ -104,3 +109,57 @@ test('проверка отклоняет подмену JS страницей �
     server.stop(true)
   }
 }, 30000)
+test('обе очереди доступны отдельно и вместе', () => {
+  expect(selectApps(['--second'])).toHaveLength(11)
+  expect(selectApps(['--both'])).toEqual([...selectApps(['--all']), ...selectApps(['--second'])])
+  expect(selectApps(['mugcup'])).toEqual(['mugcup'])
+})
+test('добавляет нативные модули только в Alpine с Next.js', () => {
+  const alpine = 'FROM letar-node-runtime:24 AS runner\nCOPY apps/a/.next/standalone ./'
+  expect(runtimeRecipe(alpine, 'local-native:1')).toContain(
+    'COPY --from=local-native:1 /modules/ /app/node_modules/@img/',
+  )
+  expect(() => runtimeRecipe(alpine)).toThrow()
+  for (const base of ['node:24-slim', 'nginx:alpine']) {
+    expect(runtimeRecipe('FROM ' + base, 'local-native:1')).not.toContain('local-native')
+  }
+})
+
+test('версии musl должны совпадать с зависимостями sharp и libvips', () => {
+  const packages = {
+    sharp: ['sharp@1', '', { optionalDependencies: { [binding]: '1.2.3' } }],
+    [binding]: [binding + '@1.2.3', '', { optionalDependencies: { [vips]: '4.5.6' } }],
+    [vips]: [vips + '@4.5.6'],
+  }
+  expect(archive(packages, binding).url).toBe(
+    'https://registry.npmjs.org/@img/sharp-linuxmusl-x64/-/sharp-linuxmusl-x64-1.2.3.tgz',
+  )
+  expect(archive(packages, vips).url).toContain('4.5.6.tgz')
+  packages[vips][0] = vips + '@9.0.0'
+  expect(() => archive(packages, vips)).toThrow()
+  expect(() => archive({ xlsx: ['xlsx@https://example.invalid/a.tgz'] }, 'xlsx')).toThrow()
+})
+test('повреждённый архив в кеше отклоняется без обращения к сети', async () => {
+  const dir = join(import.meta.dir, '../.claude/artifacts')
+  mkdirSync(dir, { recursive: true })
+  const cache = mkdtempSync(join(dir, 'sharp-test-'))
+  const hash = 'sha512-' + createHash('sha512').update('expected').digest('base64')
+  const packages = { xlsx: ['xlsx@https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz', {}, hash] }
+  try {
+    writeFileSync(join(cache, createHash('sha256').update(hash).digest('hex') + '.tgz'), 'bad')
+    await expect(lockedArchive(packages, 'xlsx', cache)).rejects.toThrow('SHA-512')
+  } finally {
+    rmSync(cache, { recursive: true, force: true })
+  }
+})
+test('исключения для исходников и CA не допускают ключи, ссылки или вложения', () => {
+  const path = 'apps/mugcup/src/lib/uploads'
+  const code = { name: 'index.ts', isFile: () => true }
+  expect(codeDirectory(path, [code])).toBeTrue()
+  expect(codeDirectory(path, [{ ...code, name: 'image.jpg' }])).toBeFalse()
+  expect(codeDirectory(path, [{ ...code, isFile: () => false }])).toBeFalse()
+  expect(codeDirectory('apps/mugcup/uploads', [code])).toBeFalse()
+  const crt = '-----BEGIN CERTIFICATE-----\nAA==\n-----END CERTIFICATE-----'
+  expect(() => checkCertificates(crt)).not.toThrow()
+  expect(() => checkCertificates(crt + '\n-----BEGIN PRIVATE KEY-----')).toThrow()
+})

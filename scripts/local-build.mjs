@@ -1,6 +1,6 @@
 #!/usr/bin/env bun
 import { spawnSync } from 'node:child_process'
-import { createHash } from 'node:crypto'
+import { createHash, randomBytes } from 'node:crypto'
 import {
   appendFileSync,
   cpSync,
@@ -12,17 +12,20 @@ import {
   rmSync,
   writeFileSync,
 } from 'node:fs'
-import { join, resolve } from 'node:path'
+import { join, relative, resolve } from 'node:path'
 import {
   cachedBuild,
   dependencies,
   forbidden,
   inputPath,
   runtimeRecipe,
+  second,
   selectApps,
   tools,
 } from './local-build/plan.mjs'
 import { snapshot } from './local-build/resources.mjs'
+import { checkCertificates, codeDirectory, dbLibs, dbTools, isSchemaInput } from './local-build/second.mjs'
+import { lockedArchive, nativeImage } from './local-build/sharp.mjs'
 
 const requested = selectApps(process.argv.slice(2))
 const root = resolve(import.meta.dir, '..')
@@ -38,9 +41,10 @@ function call(bin, args, input) {
   const output = (result.stdout ?? '') + (result.stderr ?? '')
   if (bin === 'docker') { appendFileSync(log, output) }
   if (result.status !== 0) {
-    const clue = output.split('\n').find((line) =>
-      /TS\d{4}:|Module not found|Error: |not found in|failed to fetch/i.test(line)
-    )
+    const lines = output.split('\n')
+    const clue = lines.find((line) =>
+      /AssertionError|Could not load the "sharp"|Can't reach database server/.test(line)
+    ) ?? lines.find((line) => /TS\d{4}:|Module not found|Error: |not found in|failed to fetch/i.test(line))
     throw result.error ?? Error([bin, clue, output.trim().split('\n').at(-1)].filter(Boolean).join(' — ').slice(0, 800))
   }
   return result.stdout.trim()
@@ -54,18 +58,39 @@ const short = sha.slice(0, 12)
 console.log('Снимок', sha, 'отчёт', run)
 const base = 'node:24.24.0-bookworm'
 const build = ['build', '--progress=plain', '--pull=false']
+const source = Bun.JSONC.parse(git('show', sha + ':bun.lock'))
+const cache = join(home, 'resources')
+let native
 const images = new Map()
 function prepare(name) {
-  const profile = name === 'greenway' ? 'greenway' : ['starter-docs', 'aira-web'].includes(name) ? 'spec' : 'next'
+  const profile = second.includes(name) && name !== 'blog'
+    ? 'db'
+    : name === 'greenway'
+    ? 'greenway'
+    : ['starter-docs', 'aira-web'].includes(name)
+    ? 'spec'
+    : 'next'
   if (images.has(profile)) { return images.get(profile) }
   const dir = join(run, 'deps-' + profile)
   mkdirSync(dir, { recursive: true })
-  const source = Bun.JSONC.parse(git('show', sha + ':bun.lock'))
+
   const sub = profile === 'greenway'
     ? greenwayDependencies(source)
-    : dependencies(source, profile === 'spec' ? [...tools, 'vitest'] : tools)
+    : dependencies(
+      source,
+      profile === 'db' ? [...tools, ...dbTools] : profile === 'spec' ? [...tools, 'vitest'] : tools,
+    )
   const lock = JSON.stringify(sub, null, 2)
-  const recipe = join(scripts, 'deps.Dockerfile')
+  let recipe = join(scripts, 'deps.Dockerfile')
+  if (profile === 'db') {
+    const original = read(recipe)
+    recipe = join(dir, 'Dockerfile')
+    writeFileSync(
+      recipe,
+      original
+        + '\nRUN node node_modules/@prisma/engines/scripts/postinstall.js && test -x node_modules/@prisma/engines/schema-engine-debian-openssl-3.0.x\n',
+    )
+  }
   const image = 'letar-local-deps:' + createHash('sha256').update(lock).update(read(recipe)).digest('hex').slice(0, 16)
   writeFileSync(join(dir, 'bun.lock'), lock)
   writeFileSync(join(dir, 'package.json'), JSON.stringify({ ...sub.workspaces[''], private: true }, null, 2))
@@ -115,14 +140,19 @@ function sources(name, ctx) {
   const repo = sub ? app : '.'
   const prefix = sub ? app + '/' : ''
   const names = git('-C', repo, 'ls-tree', '--name-only', sub ? rev : rev + ':' + app).split('\n')
-  const paths = names.filter((x) => inputPath(x) || inputPath(x + '/index') || x === 'build' && name === 'pravda')
+  const paths = names.filter((x) =>
+    second.includes(name) && isSchemaInput(x) || inputPath(x) || inputPath(x + '/index')
+    || x === 'build' && name === 'pravda'
+  )
+  if (name === 'archetest') { paths.push('docs/art-direction/lake.webp', 'docs/art-direction/lake-mobile.webp') }
   extract(ctx, repo, rev, prefix, paths.map((x) => sub ? x : app + '/' + x))
-  const libs = name === 'dashboard-agent'
+  const libs = second.includes(name) && name !== 'blog' ? dbLibs : name === 'dashboard-agent'
     ? 'email glitchtip redis-client'
     : 'analytics ui hooks chakra-provider glitchtip theme-check seo github-releases semver-compare format-utils'
   const files = libs.split(' ').map((x) => 'libs/' + x)
+  if (name === 'flora') { files.push('libs/yandex-metrika') }
   if (name === 'aira-web') { files.push('libs/i18n-proxy') }
-  if (['form-docs', 'mera'].includes(name)) {
+  if (['form-docs', 'mera', 'blog'].includes(name)) {
     files.push('libs/forms', 'libs/forms-core', 'libs/forms-react', 'libs/env-load', 'libs/eager-jsx-check')
   }
   if (name === 'form-docs') {
@@ -139,7 +169,20 @@ function sources(name, ctx) {
   }
   extract(ctx, '.', sha, '', ['tsconfig.base.json', 'tsconfig.next-app.json', ...files])
   for (const item of readdirSync(ctx, { recursive: true, withFileTypes: true })) {
+    if (item.name === 'uploads' && item.isDirectory()) {
+      const path = join(item.parentPath, item.name)
+      if (
+        codeDirectory(relative(ctx, path).replaceAll('\\', '/'), readdirSync(path, { withFileTypes: true }))
+      ) { continue }
+    }
     if (item.isSymbolicLink() || forbidden(item.name)) { throw Error('Запрещённый вход сборки: ' + item.name) }
+  }
+  if (name === 'studio') {
+    const cert = 'certs/russian-trusted-ca.pem'
+    const pem = git('-C', repo, 'show', rev + ':' + (sub ? '' : app + '/') + cert)
+    checkCertificates(pem)
+    mkdirSync(join(ctx, app, 'certs'))
+    writeFileSync(join(ctx, app, cert), pem + '\n')
   }
   return rev
 }
@@ -150,6 +193,9 @@ function recipe(name, ctx, depImage) {
     return original.replace('RUN bun build', 'RUN --network=none bun build')
   }
   cpSync(join(scripts, 'compile.mjs'), join(ctx, 'compile.mjs'))
+  if (second.includes(name) && name !== 'blog') {
+    cpSync(join(scripts, 'generate.mjs'), join(ctx, 'generate.mjs'))
+  }
   const offline = existsSync(join(ctx, 'responses.json'))
   if (offline) { cpSync(join(scripts, 'offline.cjs'), join(ctx, 'offline.cjs')) }
   return [
@@ -158,12 +204,24 @@ function recipe(name, ctx, depImage) {
     ...(offline ? ['ENV NODE_OPTIONS="--max-old-space-size=3584 --require=/work/offline.cjs"'] : []),
     'RUN --network=none --mount=type=cache,sharing=locked,id=letar-next-' + name + ',target=/work/apps/' + name
     + '/.next/cache node compile.mjs ' + name,
-    runtimeRecipe(original),
+    runtimeRecipe(original, native),
   ].join('\n')
 }
 
 function verify(name, image, port) {
-  const id = docker('run', '-d', '--network', 'none', '--pull=never', image)
+  const env = second.includes(name) && !['blog', 'form-example'].includes(name)
+    ? [
+      '-e',
+      'DATABASE_URL=postgresql://test:test@127.0.0.1:1/test',
+      '-e',
+      'BETTER_AUTH_URL=http://127.0.0.1:' + port,
+      '-e',
+      'BETTER_AUTH_SECRET=' + randomBytes(32).toString('hex'),
+      '-e',
+      'AUTH_ENCRYPTION_KEY=' + randomBytes(32).toString('hex'),
+    ]
+    : []
+  const id = docker('run', '-d', '--network', 'none', '--pull=never', ...env, image)
   try {
     return call('docker', [
       '--context',
@@ -214,8 +272,12 @@ for (const name of requested) {
   try {
     const depImage = name === 'dashboard-agent' ? undefined : prepare(name)
     row.revision = sources(name, ctx)
+    if (name === 'studio') { writeFileSync(join(ctx, 'xlsx.tgz'), await lockedArchive(source.packages, 'xlsx', cache)) }
     row.warnings = await snapshot(name, ctx, join(home, 'resources'))
     for (const warning of row.warnings) { console.warn(warning) }
+    if (!['dashboard-agent', 'pravda', 'time'].includes(name)) {
+      native ??= await nativeImage(source.packages, cache, run, docker)
+    }
     const file = join(run, name + '.Dockerfile')
     const contents = recipe(name, ctx, depImage)
     writeFileSync(file, contents)
@@ -228,6 +290,26 @@ for (const name of requested) {
     row.image = image
     row.id = docker('image', 'inspect', image, '--format', '{{.Id}}')
     row.bytes = Number(docker('image', 'inspect', image, '--format', '{{.Size}}'))
+    if (!['dashboard-agent', 'pravda'].includes(name)) {
+      row.stage = 'sharp'
+      row.sharp = call('docker', [
+        '--context',
+        'desktop-linux',
+        'run',
+        '--rm',
+        '-i',
+        '--network',
+        'none',
+        '--pull=never',
+        '--entrypoint',
+        'node',
+        '-w',
+        '/app/apps/' + name,
+        row.id,
+        '-',
+      ], read(join(scripts, 'probe-sharp.cjs')))
+      console.log(name, row.sharp)
+    }
     row.stage = 'verify'
     row.check = verify(name, row.id, port)
     row.stage = 'done'
@@ -243,6 +325,8 @@ for (const name of requested) {
     console.log(name, row.ok ? 'OK' : 'ОШИБКА', row.seconds, 'с', row.cached ? 'кеш' : '', row.check ?? '')
   }
 }
+const probes = summary.filter((row) => row.sharp || row.stage === 'sharp')
+console.log('Проверка sharp: ' + probes.filter((row) => row.sharp).length + '/' + probes.length)
 const failures = summary.filter((row) => !row.ok)
 console.log('Проверено успешно: ' + (summary.length - failures.length) + '/' + summary.length)
 for (const row of failures) { console.error(row.name + ' (' + row.stage + ') — ' + join(run, row.name + '.log')) }
