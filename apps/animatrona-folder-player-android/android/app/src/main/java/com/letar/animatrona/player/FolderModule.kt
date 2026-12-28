@@ -14,12 +14,14 @@ class FolderPackage : ReactPackage {
     override fun createViewManagers(reactContext: ReactApplicationContext) = emptyList<ViewManager<*, *>>()
 }
 
-/** Единственное сохранённое дерево. JS получает только название папки. */
+/** Единственное сохранённое дерево. Обход читает только метаданные документов. */
 class FolderModule(private val context: ReactApplicationContext) : ReactContextBaseJavaModule(context) {
     private val resolver = context.contentResolver
     private val io = Executors.newSingleThreadExecutor()
     private val read = Intent.FLAG_GRANT_READ_URI_PERMISSION
     private var pending: Promise? = null
+    private val settings = context.getSharedPreferences("season", 0)
+    @Volatile private var reader: TreeReader? = null
     private val request = 4812
     private val listener = object : BaseActivityEventListener() {
         override fun onActivityResult(activity: Activity, requestCode: Int, resultCode: Int, data: Intent?) {
@@ -35,6 +37,7 @@ class FolderModule(private val context: ReactApplicationContext) : ReactContextB
                 val name = folderName(uri)
                 resolver.takePersistableUriPermission(uri, read)
                 saved().filter { it != uri }.forEach { resolver.releasePersistableUriPermission(it, read) }
+                settings.edit().putBoolean("chosen", true).apply()
                 name
             }
         }
@@ -54,7 +57,7 @@ class FolderModule(private val context: ReactApplicationContext) : ReactContextB
             ?.use { if (it.moveToFirst()) it.getString(0) else null } ?: error("Папка недоступна")
     }
 
-    private fun resolve(promise: Promise, work: () -> String?) {
+    private fun resolve(promise: Promise, work: () -> Any?) {
         io.execute {
             try {
                 promise.resolve(work())
@@ -67,11 +70,44 @@ class FolderModule(private val context: ReactApplicationContext) : ReactContextB
     }
 
     @ReactMethod
-    fun restore(promise: Promise) = resolve(promise) { saved().firstOrNull()?.let(::folderName) }
+    fun restore(promise: Promise) = resolve(promise) { restoreName() }
+
+    private fun restoreName(): String? {
+        val tree = saved().firstOrNull()
+        if (tree == null) {
+            if (settings.getBoolean("chosen", false)) throw SecurityException()
+            return null
+        }
+        val name = folderName(tree)
+        settings.edit().putBoolean("chosen", true).apply()
+        return name
+    }
+
+    @ReactMethod
+    fun nextPage(token: Int, first: Boolean, promise: Promise) = resolve(promise) {
+        if (first) {
+            reader?.close()
+            reader = TreeReader(token, resolver, saved().firstOrNull() ?: throw SecurityException())
+        }
+        val active = reader?.takeIf { it.token == token } ?: error("Обход завершён")
+        active.page()
+    }
+
+    @ReactMethod
+    fun cancelScan(token: Int) {
+        reader?.takeIf { it.token == token }?.signal?.cancel()
+        io.execute {
+            if (reader?.token == token) {
+                reader?.close()
+                reader = null
+            }
+        }
+    }
 
     @ReactMethod
     fun forget(promise: Promise) = resolve(promise) {
         saved().forEach { resolver.releasePersistableUriPermission(it, read) }
+        settings.edit().remove("chosen").apply()
         null
     }
 
@@ -96,6 +132,8 @@ class FolderModule(private val context: ReactApplicationContext) : ReactContextB
 
     override fun invalidate() {
         context.removeActivityEventListener(listener)
+        reader?.signal?.cancel()
+        io.execute { reader?.close() }
         io.shutdown()
         super.invalidate()
     }

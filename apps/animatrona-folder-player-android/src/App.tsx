@@ -1,11 +1,35 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { AppState, NativeModules, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { folderAction, type FolderPort } from './folder'
+
+import { createScanner, type ScanState } from './scan'
+
+function summary(state: ScanState) {
+  if (state.status === 'reading') { return 'Сканируем папку… Файлов: ' + state.count }
+  if (state.status === 'error') { return 'Не удалось прочитать папку. Проверьте доступ и повторите.' }
+  if (state.status !== 'ready') { return 'Сканирование остановлено' }
+  const { episodes, tracks, issues, bonusVideos } = state.index
+  const audio = tracks.filter((t) => t.kind === 'audio').length
+  return [
+    episodes.length ? 'Серий и спецвыпусков: ' + episodes.length : 'Серии не найдены',
+    bonusVideos.length ? 'Бонусов: ' + bonusVideos.length : '',
+    'Внешний звук: ' + audio + ' · Субтитры: ' + (tracks.length - audio),
+    issues.length ? 'Требуют проверки: ' + issues.length : '',
+    state.skipped ? 'Часть папки пропущена. Проверьте доступ и обновите список.' : '',
+  ].filter(Boolean).join('\n')
+}
 
 export function App() {
   const [folder, setFolder] = useState<{ name: string | null; error: string }>({ name: null, error: '' })
   const [busy, setBusy] = useState(true)
+  const [scan, setScan] = useState<ScanState>({ status: 'reading', count: 0 })
+  const scanner = useMemo(() => createScanner(NativeModules.SeasonFolder, setScan), [])
+  useEffect(() => {
+    if (folder.name && !busy) { void scanner.start() }
+    return scanner.dispose
+  }, [folder, busy, scanner])
   async function run(action: keyof FolderPort) {
+    scanner.dispose()
     setBusy(true)
     setFolder(await folderAction(NativeModules.SeasonFolder, action, folder.name))
     setBusy(false)
@@ -38,9 +62,18 @@ export function App() {
       <Text style={styles.title}>{folder.name ?? 'Папка сезона'}</Text>
       <Text accessibilityLiveRegion="polite" style={styles.description}>
         {folder.error || (folder.name
-          ? 'Папка подключена. Доступ только для чтения.'
+          ? summary(scan)
           : 'Выберите папку с сериями, озвучкой и субтитрами. Если Android не даёт выбрать «Загрузки», откройте в них папку сезона.')}
       </Text>
+      {folder.name && !busy && (
+        <Pressable
+          accessibilityRole="button"
+          style={styles.secondary}
+          onPress={() => scan.status === 'reading' ? scanner.cancel() : void run('restore')}
+        >
+          <Text style={styles.brand}>{scan.status === 'reading' ? 'Остановить' : 'Обновить список'}</Text>
+        </Pressable>
+      )}
       <Pressable
         disabled={busy}
         accessibilityRole="button"

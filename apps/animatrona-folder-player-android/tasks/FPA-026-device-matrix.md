@@ -12,6 +12,7 @@ blocked_by:
   - FPA-025
   - FPA-029
   - FPA-043
+  - FPA-008
 owner: ""
 stage: ""
 source: План первого выпуска в RuStore, FPA-001
