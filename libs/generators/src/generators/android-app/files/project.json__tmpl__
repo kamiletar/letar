@@ -1,0 +1,49 @@
+{
+  "name": "@letar/<%= name %>",
+  "projectType": "application",
+  "sourceRoot": "apps/<%= name %>/src",
+  "targets": {
+    "format": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "bunx dprint fmt \"src/**/*.{ts,tsx}\" index.js",
+        "cwd": "apps/<%= name %>"
+      }
+    },
+    "lint": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "bunx oxlint src index.js",
+        "cwd": "apps/<%= name %>"
+      }
+    },
+    "typecheck:tsgo": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "bunx --package typescript@7.1.2 tsc --noEmit -p tsconfig.json",
+        "cwd": "apps/<%= name %>"
+      }
+    },
+    "test": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "bun test ./src",
+        "cwd": "apps/<%= name %>"
+      }
+    },
+    "debug": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "node_modules\\@react-native\\gradle-plugin\\gradlew.bat -p android :app:assembleDebug",
+        "cwd": "apps/<%= name %>"
+      }
+    },
+    "start": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "node_modules\\@react-native\\gradle-plugin\\gradlew.bat -p android :app:installDebug && adb shell am start -n <%= applicationId %>/.MainActivity",
+        "cwd": "apps/<%= name %>"
+      }
+    }
+  }
+}

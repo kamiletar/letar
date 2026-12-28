@@ -1,0 +1,17 @@
+{
+  "name": "@letar/<%= name %>",
+  "private": true,
+  "version": "0.1.0",
+  "main": "index.js",
+  "dependencies": {
+    "react": "<%= react %>",
+    "react-native": "<%= rn %>"
+  },
+  "devDependencies": {
+    "@react-native/codegen": "<%= rn %>",
+    "@react-native/gradle-plugin": "<%= rn %>",
+    "@react-native/community-cli-plugin": "<%= rn %>",
+    "@react-native/babel-preset": "<%= rn %>",
+    "@react-native/metro-config": "<%= rn %>"
+  }
+}
