@@ -100,7 +100,7 @@ const mockAgent = (data: unknown) => vi.mocked(agentRequest).mockResolvedValue({
 
 async function callStatus(args: Record<string, unknown>) {
   const { client } = await connect()
-  const result = await client.callTool({ name: 'deploy_status', arguments: { server: 's1', deployId: 'd1', ...args } })
+  const result = await client.callTool({ name: 'deploy_status', arguments: { server: 's2', deployId: 'd1', ...args } })
   return { result, out: textOf(result) }
 }
 
@@ -113,7 +113,7 @@ describe('deploy_status — без фильтров', () => {
     const data = snapshot(['строка 1', 'строка 2'])
     mockAgent(data)
     const { out } = await callStatus({ sinceLine: 0 })
-    expect(out).toBe(`## Деплой на s1\n\n${pretty(data)}`)
+    expect(out).toBe(`## Деплой на s2\n\n${pretty(data)}`)
   })
 
   it('output не массив строк (дрейф версий агента) — прежний формат, без падения', async () => {
@@ -121,7 +121,7 @@ describe('deploy_status — без фильтров', () => {
     mockAgent(data)
     const { out, result } = await callStatus({ routeTable: true })
     expect(result.isError).toBe(false)
-    expect(out).toBe(`## Деплой на s1\n\n${pretty(data)}`)
+    expect(out).toBe(`## Деплой на s2\n\n${pretty(data)}`)
   })
 
   it('огромный лог с sinceLine: 0 обрезается по бюджету, начало + подсказка продолжения', async () => {
@@ -181,7 +181,7 @@ describe('deploy_status — grep', () => {
   it('фильтр не уходит агенту: grep/routeTable — забота deploy-mcp, а не dashboard-agent', async () => {
     mockAgent(snapshot(['a']))
     await callStatus({ grep: 'a', context: 1, routeTable: true, sinceLine: 5 })
-    expect(agentRequest).toHaveBeenCalledWith('s1', { path: '/api/deploy/status?deployId=d1&sinceLine=5' })
+    expect(agentRequest).toHaveBeenCalledWith('s2', { path: '/api/deploy/status?deployId=d1&sinceLine=5' })
   })
 
   it('по умолчанию подстрока без учёта регистра; спецсимволы regex воспринимаются буквально', async () => {
@@ -258,7 +258,7 @@ describe('deploy_status — grep', () => {
     const { client } = await connect()
     const result = await client.callTool({
       name: 'deploy_status',
-      arguments: { server: 's1', grep: '(unclosed', regex: true },
+      arguments: { server: 's2', grep: '(unclosed', regex: true },
     })
     expect(result.isError).toBe(true)
     expect(textOf(result)).toContain('некорректное регулярное выражение')
@@ -270,7 +270,7 @@ describe('deploy_status — grep', () => {
     ['context', { context: 2 }],
   ])('%s без grep — ошибка, а не молчаливое игнорирование', async (_name, args) => {
     const { client } = await connect()
-    const result = await client.callTool({ name: 'deploy_status', arguments: { server: 's1', ...args } })
+    const result = await client.callTool({ name: 'deploy_status', arguments: { server: 's2', ...args } })
     expect(result.isError).toBe(true)
     expect(textOf(result)).toContain('только вместе с grep')
     expect(agentRequest).not.toHaveBeenCalled()
@@ -284,7 +284,7 @@ describe('deploy_status — grep', () => {
     ['grep не строка', { grep: 5 }],
   ])('%s — ошибка валидации без запроса к агенту', async (_name, args) => {
     const { client } = await connect()
-    await expectValidationError(client, 'deploy_status', { server: 's1', ...args })
+    await expectValidationError(client, 'deploy_status', { server: 's2', ...args })
     expect(agentRequest).not.toHaveBeenCalled()
   })
 })
@@ -363,7 +363,7 @@ describe('deploy_status — routeTable', () => {
     const data = snapshot(['a', 'b'])
     mockAgent(data)
     const { out } = await callStatus({ routeTable: false })
-    expect(out).toBe(`## Деплой на s1\n\n${pretty(data)}`)
+    expect(out).toBe(`## Деплой на s2\n\n${pretty(data)}`)
   })
 
   it('вместе с grep: оба раздела в одном ответе', async () => {

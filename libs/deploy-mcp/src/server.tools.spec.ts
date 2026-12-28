@@ -40,73 +40,73 @@ const infraConfig = (lists: { build?: string[]; e2e?: string[] } = {}) =>
     '',
   ].join('\n')
 
-describe('run_e2e — фильтры прогона', () => {
+describe('режим без staging', () => {
   beforeEach(() => {
-    vi.mocked(agentRequest).mockResolvedValue({
-      success: true,
-      data: { runId: 'run-1', app: 'svoichuzhie', started: true },
-    })
+    vi.mocked(agentRequest).mockReset()
   })
-
-  it('передаёт project/grep/workers в тело запроса к dashboard-agent', async () => {
+  it.each(['agent_health', 'git_status', 'deploy_status', 'deploy_wait', 'deploy_cancel', 'deploy_infra'])(
+    '%s отвергает выведенный сервер до транспорта',
+    async (tool) => {
+      const { client } = await connect()
+      await expectValidationError(client, tool, {
+        server: 's1',
+        ...(tool === 'deploy_infra' ? { service: 'traefik' } : {}),
+      })
+      expect(agentRequest).not.toHaveBeenCalled()
+    },
+  )
+  it('не запускает E2E ни на одном сервере', async () => {
     const { client } = await connect()
-    await client.callTool({
-      name: 'run_e2e',
-      arguments: {
-        app: 'svoichuzhie',
-        baseUrl: 'https://svoichuzhie-stage.s1.letar.best',
-        project: 'chromium',
-        grep: '07-blog',
-        workers: 1,
-      },
-    })
-    expect(agentRequest).toHaveBeenCalledWith('s1', {
-      method: 'POST',
-      path: '/api/e2e/run',
-      body: {
-        app: 'svoichuzhie',
-        baseUrl: 'https://svoichuzhie-stage.s1.letar.best',
-        project: 'chromium',
-        grep: '07-blog',
-        workers: 1,
-      },
-    })
-  })
-
-  // Регрессия 2026-09-19: вызывающий передал несуществующий `extraArgs`, zod молча выбросил
-  // неизвестный ключ, и прогон пошёл по всему набору (58 тестов) вместо точечного.
-  it('отвергает неизвестный аргумент (extraArgs), а не молча запускает весь набор', async () => {
-    const { client } = await connect()
-    await expectValidationError(client, 'run_e2e', {
-      app: 'svoichuzhie',
-      baseUrl: 'https://svoichuzhie-stage.s1.letar.best',
-      extraArgs: '--project=chromium --grep 07-blog',
-    })
+    const args = { app: 'aboi', baseUrl: 'https://stage.example.org', workers: 1 }
+    await expectValidationError(client, 'run_e2e', { ...args, extraArgs: [] })
+    const result = await client.callTool({ name: 'run_e2e', arguments: args })
+    expect(result.isError).toBe(true)
+    expect(textOf(result)).toMatch(/staging/i)
     expect(agentRequest).not.toHaveBeenCalled()
   })
-
-  it('в ответе видно, какие фильтры реально применены', async () => {
+  it('список серверов не предлагает выведенный сервер', async () => {
     const { client } = await connect()
-    const result = await client.callTool({
-      name: 'run_e2e',
-      arguments: {
-        app: 'svoichuzhie',
-        baseUrl: 'https://svoichuzhie-stage.s1.letar.best',
-        project: 'chromium',
-        grep: '07-blog',
-      },
-    })
-    expect(textOf(result)).toContain('project=chromium')
-    expect(textOf(result)).toContain('grep=07-blog')
+    expect(textOf(await client.callTool({ name: 'list_servers', arguments: {} }))).not.toContain('s1')
   })
-
-  it('без фильтров в ответе прямо сказано, что идёт весь набор', async () => {
+  it.each([{ timestamp: 'invalid' }, { commitSha: 'broken' }, { passed: 'true' }])(
+    'отклоняет повреждённое подтверждение E2E %j',
+    async (bad) => {
+      vi.mocked(agentRequest).mockResolvedValue({
+        success: true,
+        data: {
+          lastStatus: { commitSha: ORIGIN_SHA, passed: true, timestamp: new Date().toISOString(), ...bad },
+        },
+      })
+      const { client } = await connect()
+      const result = await client.callTool({ name: 'deploy_app', arguments: { app: E2E_GATED_APPS[0] } })
+      expect(result.isError).toBe(true)
+      expect(agentRequest).toHaveBeenCalledTimes(1)
+      expect(agentRequest).toHaveBeenCalledWith(
+        's2',
+        expect.objectContaining({ path: expect.stringContaining('/api/e2e/status?') }),
+      )
+    },
+  )
+  it('для приложения с гейтом читает статус и отправляет только проверенный SHA', async () => {
+    const app = 'pilot-app'
+    vi.mocked(infraConfigAtRevision).mockReturnValue(infraConfig({ build: [app], e2e: [app] }))
+    vi.mocked(agentRequest).mockResolvedValueOnce({
+      success: true,
+      data: {
+        lastStatus: { commitSha: ORIGIN_SHA, passed: true, timestamp: new Date().toISOString() },
+      },
+    }).mockResolvedValueOnce({ success: true, data: {} })
     const { client } = await connect()
-    const result = await client.callTool({
-      name: 'run_e2e',
-      arguments: { app: 'svoichuzhie', baseUrl: 'https://svoichuzhie-stage.s1.letar.best' },
+    const result = await client.callTool({ name: 'deploy_app', arguments: { app } })
+    expect(result.isError).toBeFalsy()
+    expect(infraConfigAtRevision).toHaveBeenCalledWith(ORIGIN_SHA)
+    expect(agentRequest).toHaveBeenCalledTimes(2)
+    expect(agentRequest).toHaveBeenNthCalledWith(1, 's2', { path: '/api/e2e/status?app=pilot-app', timeoutMs: 10000 })
+    expect(agentRequest).toHaveBeenNthCalledWith(2, 's2', {
+      method: 'POST',
+      path: productionPath,
+      body: { appName: app, targetSha: ORIGIN_SHA, staging: false, seed: false },
     })
-    expect(textOf(result)).toContain('весь набор')
   })
 })
 
@@ -150,13 +150,13 @@ describe('e2e_wait — long-poll', () => {
     vi.mocked(agentRequest).mockResolvedValue({ success: true, data: { run: null, lastStatus: null } })
   })
 
-  it('ходит на /api/e2e/wait на s1 с курсором и увеличенным таймаутом клиента', async () => {
+  it('ходит на /api/e2e/wait на s2 с курсором и увеличенным таймаутом клиента', async () => {
     const { client } = await connect()
     await client.callTool({
       name: 'e2e_wait',
       arguments: { app: 'aboi', runId: 'run-1', sinceLine: 42, waitSeconds: 90 },
     })
-    expect(agentRequest).toHaveBeenCalledWith('s1', {
+    expect(agentRequest).toHaveBeenCalledWith('s2', {
       path: '/api/e2e/wait?app=aboi&runId=run-1&sinceLine=42&waitSeconds=90',
       timeoutMs: 105_000,
     })
@@ -165,7 +165,7 @@ describe('e2e_wait — long-poll', () => {
   it('без waitSeconds таймаут клиента покрывает серверный дефолт 60с', async () => {
     const { client } = await connect()
     await client.callTool({ name: 'e2e_wait', arguments: { app: 'aboi' } })
-    expect(agentRequest).toHaveBeenCalledWith('s1', { path: '/api/e2e/wait?app=aboi', timeoutMs: 75_000 })
+    expect(agentRequest).toHaveBeenCalledWith('s2', { path: '/api/e2e/wait?app=aboi', timeoutMs: 75_000 })
   })
 
   it('waitSeconds больше 120 отвергается схемой', async () => {
@@ -181,13 +181,13 @@ describe('e2e_wait — long-poll', () => {
 // валидный вызов плюс лишний ключ: должна быть ошибка валидации, а не запрос к dashboard-agent.
 describe('строгие входные схемы — неизвестный аргумент отвергается', () => {
   const cases: Array<[tool: string, args: Record<string, unknown>]> = [
-    ['agent_health', { server: 's1' }],
-    ['git_status', { server: 's1' }],
-    ['deploy_status', { server: 's1', deployId: 'd1' }],
-    ['deploy_wait', { server: 's1', waitSeconds: 5 }],
-    ['deploy_cancel', { server: 's1' }],
+    ['agent_health', { server: 's2' }],
+    ['git_status', { server: 's2' }],
+    ['deploy_status', { server: 's2', deployId: 'd1' }],
+    ['deploy_wait', { server: 's2', waitSeconds: 5 }],
+    ['deploy_cancel', { server: 's2' }],
     ['deploy_app', { app: 'svoichuzhie', target: 'staging' }],
-    ['deploy_infra', { service: 'traefik', server: 's1' }],
+    ['deploy_infra', { service: 'traefik', server: 's2' }],
     ['e2e_status', { app: 'svoichuzhie' }],
     ['e2e_wait', { app: 'svoichuzhie', sinceLine: 3, waitSeconds: 5 }],
   ]
@@ -217,15 +217,10 @@ describe('строгие входные схемы — неизвестный а
   })
 })
 
-// Регрессия 2026-09-22 (mandala, пилот 3 §157): приложение добавили в BUILD_ON_S1_APPS уже после
-// старта процесса MCP, и `deploy_app` отправил бы сборку на s2 (прод-хост) вместо s1 — список
-// вычислялся один раз при импорте. Сервер здесь создаётся ОДИН РАЗ, файл со списком правится
-// между вызовами того же клиента — ровно как живёт процесс `letar` у deploy-agent-dev.
 describe('deploy_app — BUILD_ON_S1_APPS перечитывается при каждом вызове', () => {
   const dir = mkdtempSync(join(tmpdir(), 'deploy-mcp-tools-'))
   afterAll(() => rmSync(dir, { recursive: true, force: true }))
 
-  // Не входит ни в реальный BUILD_ON_S1_APPS, ни в e2e-гейты — маршрут определяется только списком.
   const app = 'pilot-app'
   const list = (...apps: string[]) => infraConfig({ build: apps })
   const lastServer = () => vi.mocked(agentRequest).mock.calls.at(-1)?.[0]
@@ -233,34 +228,6 @@ describe('deploy_app — BUILD_ON_S1_APPS перечитывается при к
   beforeEach(() => {
     vi.mocked(agentRequest).mockReset()
     vi.mocked(agentRequest).mockResolvedValue({ success: true, data: { deployId: 'd-1' } })
-  })
-
-  it('добавление в список после старта сервера: следующий вызов идёт на s1, а не на s2', async () => {
-    const file = join(dir, 'add.ts')
-    writeFileSync(file, list('letar-landing'))
-    const { client } = await connectedClient(() => createDeployMcpServer({ infraConfigPath: file }))
-
-    await client.callTool({ name: 'deploy_app', arguments: { app } })
-    expect(lastServer()).toBe('s2')
-
-    writeFileSync(file, list('letar-landing', app))
-    const result = await client.callTool({ name: 'deploy_app', arguments: { app } })
-    expect(lastServer()).toBe('s1')
-    expect(textOf(result)).toContain('запущен на **s1**')
-    expect(textOf(result)).toContain('теперь в списке')
-  })
-
-  it('откат (имя убрали из списка): следующий вызов снова идёт по SERVER_APPS/s2', async () => {
-    const file = join(dir, 'remove.ts')
-    writeFileSync(file, list(app))
-    const { client } = await connectedClient(() => createDeployMcpServer({ infraConfigPath: file }))
-
-    await client.callTool({ name: 'deploy_app', arguments: { app } })
-    expect(lastServer()).toBe('s1')
-
-    writeFileSync(file, list())
-    await client.callTool({ name: 'deploy_app', arguments: { app } })
-    expect(lastServer()).toBe('s2')
   })
 
   it('без расхождения с памятью процесса заметки о перечитывании нет', async () => {
@@ -296,23 +263,14 @@ describe('deploy_app — BUILD_ON_S1_APPS перечитывается при к
     expect(agentRequest).not.toHaveBeenCalled()
   })
 
-  it('staging идёт на s1 даже при нечитаемом файле — список ему не нужен', async () => {
-    const { client } = await connectedClient(() =>
-      createDeployMcpServer({ infraConfigPath: join(dir, 'нет-такого-файла.ts') })
-    )
-    const result = await client.callTool({ name: 'deploy_app', arguments: { app, target: 'staging' } })
-    expect(result.isError).toBeFalsy()
-    expect(lastServer()).toBe('s1')
-  })
-
   // Путь по умолчанию — реальный libs/infra-config/src/index.ts, тот же файл, что импортирует процесс.
   const listedApp = BUILD_ON_S1_APPS.find((a) => !E2E_GATED_APPS.includes(a))
   it.skipIf(listedApp === undefined)(
-    'по умолчанию читается реальный файл: приложение из списка идёт на s1',
+    'по умолчанию читается реальный файл: приложение из списка идёт на s2',
     async () => {
       const { client } = await connect()
       await client.callTool({ name: 'deploy_app', arguments: { app: listedApp } })
-      expect(lastServer()).toBe('s1')
+      expect(lastServer()).toBe('s2')
     },
   )
 
@@ -331,7 +289,7 @@ describe('deploy_app — BUILD_ON_S1_APPS перечитывается при к
     await client.callTool({ name: 'deploy_app', arguments: { app } })
     await client.callTool({ name: 'deploy_app', arguments: { app } })
 
-    expect(agentRequest).toHaveBeenNthCalledWith(1, 's1', {
+    expect(agentRequest).toHaveBeenNthCalledWith(1, 's2', {
       method: 'POST',
       path: productionPath,
       body: { appName: app, staging: false, seed: false, targetSha: ORIGIN_SHA },
@@ -353,9 +311,6 @@ describe('deploy_app — BUILD_ON_S1_APPS перечитывается при к
   })
 })
 
-// Тот же класс регресса для e2e-гейта: `E2E_GATED_APPS` вычислялся при импорте, и процесс MCP,
-// запущенный до появления приложения в списке, деплоил его вообще без гейта (fail-open) —
-// хуже, чем s2 вместо s1: там неверен маршрут, здесь пропущена блокирующая проверка.
 describe('deploy_app — E2E_GATED_APPS перечитывается при каждом вызове', () => {
   const dir = mkdtempSync(join(tmpdir(), 'deploy-mcp-gates-'))
   afterAll(() => rmSync(dir, { recursive: true, force: true }))
@@ -371,7 +326,7 @@ describe('deploy_app — E2E_GATED_APPS перечитывается при ка
     vi.mocked(originMainSha).mockReturnValue(ORIGIN_SHA)
     vi.mocked(isAffectedSince).mockReturnValue(true)
     vi.mocked(changedPathsSince).mockReturnValue([])
-    // e2e-статуса на s1 нет — для gated приложения это причина отказа; сам деплой агент принимает.
+    // e2e-статуса на s2 нет — для gated приложения это причина отказа; сам деплой агент принимает.
     vi.mocked(agentRequest).mockImplementation(async (_server, req) =>
       isDeploy(req?.path)
         ? { success: true, data: { deployId: 'd-1' } }
@@ -450,15 +405,14 @@ describe('deploy_app — E2E_GATED_APPS перечитывается при ка
     expect(agentRequest).not.toHaveBeenCalled()
   })
 
-  it('staging не читает файл и не гейтится — нечитаемый файл ему не мешает', async () => {
+  it('staging отклоняется без чтения конфигурации и без транспорта', async () => {
     const { client } = await serverFor(join(dir, 'нет-такого-файла.ts'))
     const result = await client.callTool({ name: 'deploy_app', arguments: { app, target: 'staging' } })
-    expect(result.isError).toBeFalsy()
-    expect(deployCalls()).toHaveLength(1)
+    expect(result.isError).toBe(true)
+    expect(textOf(result)).toMatch(/staging/i)
+    expect(agentRequest).not.toHaveBeenCalled()
   })
 
-  // Описание регистрируется один раз при старте: перечисленный в нём список устарел бы так же, как
-  // устаревал сам массив. Имена берутся из реального файла — тест не привязан к конкретным приложениям.
   it('описание инструмента не зашивает список E2E_GATED_APPS, вычисленный при старте', async () => {
     const { client } = await connect()
     const { tools } = await client.listTools()

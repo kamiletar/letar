@@ -76,8 +76,7 @@ export const SERVERS: Record<InfraServer, ServerInfo> = {
 /**
  * Канонический маппинг «production-приложение → сервер».
  *
- * s1 сюда НЕ входит: это не сервер приложений, а staging-раннер. Резолвинг на s1
- * происходит по target='staging' в `resolveDeployServer()`, а не по этому маппингу.
+ * Staging недоступен. Архивная конфигурация s1 не участвует в выборе сервера.
  */
 export const SERVER_APPS: Record<string, InfraServer> = {
   'dashboard-agent': 's2',
@@ -262,6 +261,7 @@ export function getCurrentServer(): InfraServer {
  * себя по каналу деплоя), `umami` (стоковый образ `ghcr.io/umami-software/umami`, у нас нет
  * своего `Dockerfile.production` — переносить нечего).
  */
+/** Архивный список. Маршрут Deploy MCP от него не зависит. */
 export const BUILD_ON_S1_APPS: string[] = [
   'letar-landing',
   'time',
@@ -299,21 +299,19 @@ export function isBuiltOnS1(app: string, buildOnS1Apps: readonly string[] = BUIL
 /** Цель деплоя: боевой сервер или staging. */
 export type DeployTarget = 'production' | 'staging'
 
-/**
- * Резолвит сервер, КОТОРОМУ отправляется запрос деплоя, с учётом target.
- * staging → всегда s1; production → s1 для приложений из `BUILD_ON_S1_APPS` (там идёт сборка и
- * оттуда запускается релиз на s2), иначе сервер приложения из SERVER_APPS.
- * `buildOnS1Apps` — см. `isBuiltOnS1`.
- */
+/** В режиме только s2 прежний список сборки оставлен для совместимости вызовов. */
 export function resolveDeployServer(
   app: string,
   target: DeployTarget = 'production',
-  buildOnS1Apps: readonly string[] = BUILD_ON_S1_APPS,
-): InfraServer {
-  if (target === 'staging' || isBuiltOnS1(app, buildOnS1Apps)) {
-    return 's1'
+  _buildOnS1Apps?: readonly string[],
+): 's2' {
+  if (target !== 'production') {
+    throw new Error('Staging недоступен. Перенос на production запрещён.')
   }
-  return getServerForApp(app)
+  if (getServerForApp(app) !== 's2') {
+    throw new Error('Для приложения нет доступного production-сервера.')
+  }
+  return 's2'
 }
 
 /**

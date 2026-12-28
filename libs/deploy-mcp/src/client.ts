@@ -100,6 +100,9 @@ export async function agentRequest<T = unknown>(
   server: InfraServer,
   { method = 'GET', path, body, auth = true, timeoutMs = 30000 }: RequestOptions,
 ): Promise<AgentResponse<T>> {
+  if (server !== 's2' || (method !== 'GET' && path.startsWith('/api/e2e/'))) {
+    throw new Error('Доступен только s2. Для E2E разрешено лишь чтение статуса.')
+  }
   await ensureTunnel(server)
   const { tunnelPort } = serverConnection(server)
 

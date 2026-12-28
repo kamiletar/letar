@@ -2,54 +2,38 @@
 
 MCP-сервер: структурированный слой над REST API dashboard-agent для управления деплоем.
 
-Даёт агентам (в первую очередь **BlackCove**) деплой через типизированные инструменты
+Даёт агентам (в первую очередь **deploy-agent-dev**) деплой через типизированные инструменты
 вместо сырого SSH + ручного парсинга stdout. Вся деплой-логика остаётся в
 `deploy-affected.sh` и `dashboard-agent` — здесь только тонкие HTTP-обёртки поверх
 уже существующего API, через SSH-туннель.
 
 ## Инструменты
 
-| Инструмент                                                                               | Действие                                                                                                                                                                                                    | Эндпоинт агента           |
-| ---------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------- |
-| `list_servers()`                                                                         | Серверы + маппинг «приложение → сервер» (статика из `@letar/infra-config`)                                                                                                                                  | —                         |
-| `agent_health({ server })`                                                               | Health-check (отличает «сервер недоступен» от «токен неверный»)                                                                                                                                             | `GET /health`             |
-| `git_status({ server })`                                                                 | Ветка, незапушенные/входящие коммиты — проверять перед деплоем                                                                                                                                              | `GET /api/git/status`     |
-| `deploy_status({ server, deployId?, sinceLine?, grep?, regex?, context?, routeTable? })` | Статус деплоя + инкрементальные логи по курсору `sinceLine`; включает `phases[]`/`stalled`; `grep`/`routeTable` — поиск по логу, ответ ограничен ~30 тыс. символов ([ниже](#поиск-по-большому-логу-деплоя)) | `GET /api/deploy/status`  |
-| `deploy_wait({ server, deployId?, waitSeconds? })`                                       | Long-poll вместо ручного опроса по таймеру — отпускает раньше `waitSeconds` (≤120с) при терминальном статусе/смене фазы/смене `stalled`                                                                     | `GET /api/deploy/wait`    |
-| `deploy_cancel({ server })`                                                              | Отмена текущего деплоя (SIGTERM)                                                                                                                                                                            | `POST /api/deploy/cancel` |
-| `deploy_app({ app, target, seed?, seedArgs? })`                                          | Запуск деплоя (`target`: `production`\|`staging`, `seed`: `--seed`, `seedArgs`: [аргументы сида](#аргументы-сида-seedargs)) + fail-closed e2e-gate для `E2E_GATED_APPS`                                     | `POST /api/deploy/app`    |
-| `deploy_infra({ service, server })`                                                      | Деплой `infra/<service>` (Traefik, acme-dns, ...) — расшифровка `secrets/deploy.conf` + `docker compose up -d`, без e2e-gate (§18.8.1)                                                                      | `POST /api/deploy/infra`  |
-| `run_e2e({ app, baseUrl, project?, grep?, workers? })`                                   | Запуск Playwright e2e на s1 против `baseUrl`; `grep` — точечный прогон. Схема строгая: неизвестные аргументы (`extraArgs`) отвергаются                                                                      | `POST /api/e2e/run`       |
-| `e2e_status({ app?, runId?, sinceLine? })`                                               | Статус e2e-прогона + персистентный `lastStatus` (что читает gate)                                                                                                                                           | `GET /api/e2e/status`     |
-| `e2e_wait({ app?, runId?, sinceLine?, waitSeconds? })`                                   | Long-poll вместо серии быстрых `e2e_status` — отпускает раньше `waitSeconds` (по умолчанию 60, ≤120с) при новых строках лога после `sinceLine` или завершении прогона; ответ как у `e2e_status`             | `GET /api/e2e/wait`       |
+| Инструмент                                                                               | Действие                                                                                                                                                                                                    | Эндпоинт агента               |
+| ---------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------- |
+| `list_servers()`                                                                         | Серверы + маппинг «приложение → сервер» (статика из `@letar/infra-config`)                                                                                                                                  | —                             |
+| `agent_health({ server })`                                                               | Health-check (отличает «сервер недоступен» от «токен неверный»)                                                                                                                                             | `GET /health`                 |
+| `git_status({ server })`                                                                 | Ветка, незапушенные/входящие коммиты — проверять перед деплоем                                                                                                                                              | `GET /api/git/status`         |
+| `deploy_status({ server, deployId?, sinceLine?, grep?, regex?, context?, routeTable? })` | Статус деплоя + инкрементальные логи по курсору `sinceLine`; включает `phases[]`/`stalled`; `grep`/`routeTable` — поиск по логу, ответ ограничен ~30 тыс. символов ([ниже](#поиск-по-большому-логу-деплоя)) | `GET /api/deploy/status`      |
+| `deploy_wait({ server, deployId?, waitSeconds? })`                                       | Long-poll вместо ручного опроса по таймеру — отпускает раньше `waitSeconds` (≤120с) при терминальном статусе/смене фазы/смене `stalled`                                                                     | `GET /api/deploy/wait`        |
+| `deploy_cancel({ server })`                                                              | Отмена текущего деплоя (SIGTERM)                                                                                                                                                                            | `POST /api/deploy/cancel`     |
+| `deploy_app({ app, target, seed?, seedArgs? })`                                          | Запуск деплоя (`target`: `production`\|`staging`, `seed`: `--seed`, `seedArgs`: [аргументы сида](#аргументы-сида-seedargs)) + fail-closed e2e-gate для `E2E_GATED_APPS`                                     | `POST /api/deploy/app/pinned` |
+| `deploy_infra({ service, server })`                                                      | Деплой `infra/<service>` (Traefik, acme-dns, ...) — расшифровка `secrets/deploy.conf` + `docker compose up -d`, без e2e-gate (§18.8.1)                                                                      | `POST /api/deploy/infra`      |
+| `run_e2e`                                                                                | Отклоняется до обращения к агенту, пока staging недоступен                                                                                                                                                  | —                             |
+| `e2e_status({ app?, runId?, sinceLine? })`                                               | Статус e2e-прогона + персистентный `lastStatus` (что читает gate)                                                                                                                                           | `GET /api/e2e/status`         |
+| `e2e_wait({ app?, runId?, sinceLine?, waitSeconds? })`                                   | Long-poll вместо серии быстрых `e2e_status` — отпускает раньше `waitSeconds` (по умолчанию 60, ≤120с) при новых строках лога после `sinceLine` или завершении прогона; ответ как у `e2e_status`             | `GET /api/e2e/wait`           |
 
-`server` — `s2` (прод, по умолчанию) или `s1` (staging). Значение `s3` отвергается: настоящий s3 —
-хранилище без dashboard-agent, deploy-инструменты на него не ходят. В `deploy_app` сервер резолвится
-автоматически из `app` + `target` (staging → всегда s1). `run_e2e`/`e2e_status`/`e2e_wait` всегда ходят
-на s1 — это единственный e2e-раннер (см. `e2e-testing.md`). `deploy_infra` не резолвит сервер
-автоматически — в отличие от приложений, у infra-сервисов нет единого маппинга «сервис →
-сервер» (`traefik` живёт на s1, `acme-dns` — на s2), `server` в `deploy_infra` обязателен.
+Доступен только сервер `s2`. У `deploy_infra` сервер обязателен. Запросы staging и запуск
+E2E отклоняются до подключения. Статус можно только прочитать через `e2e_status` и `e2e_wait`.
 
-### Куда пойдёт production-деплой и есть ли гейт: два списка перечитываются каждый раз
+### Production и обязательные проверки
 
-`deploy_app` с `target: "production"` сначала получает SHA `origin/main`, затем читает
-`libs/infra-config/src/index.ts` **из этой ревизии** через `git show`. `BUILD_ON_S1_APPS` и
-`E2E_GATED_APPS` из неё задают маршрут и staging-гейт для запроса.
-Приложение, добавленное в список (или убранное — откат пилота) после запуска MCP, действует
-со следующего вызова, **перезапуск не нужен**. Если результат по актуальному списку отличается от того, что
-процесс помнил при старте, ответ начинается со строки «<СПИСОК> перечитан из файла…» (в том числе в отказе
-гейта).
-
-- ⛔ Файл не читается, объявления нет или массив записан не литералом строк (spread, константа,
-  вычисление) — `deploy_app` отказывает с причиной и **не обращается к агенту**. Молчаливого отката на s2 и
-  молчаливого «гейта нет» нет: сборка на прод-хосте вместо s1 и деплой gated-приложения без e2e — именно
-  те дефекты, которые это чинит. Формат записи — контракт, он назван комментарием у `BUILD_ON_S1_APPS`;
-  охранный тест `build-on-s1.spec.ts` сверяет разбор реального файла с двумя импортированными константами.
-- `target: "staging"` списки не читает (всегда s1, без гейта) и битым файлом не блокируется.
-- Запрос production передаёт `targetSha` маршруту `/api/deploy/app/pinned`. После `git pull`
-  `deploy-affected.sh` сверяет HEAD с этим SHA до установки зависимостей. Если ветка успела
-  продвинуться, запрос нужно повторить. Перед обновлением MCP обновите dashboard-agent на s1 и s2
-  до версии с этим маршрутом. Старый агент отвечает 404, MCP завершает запрос с ошибкой.
+- `deploy_app` получает SHA `origin/main` после fetch и читает конфигурацию из этой ревизии.
+  Список `BUILD_ON_S1_APPS` остаётся в формате файла для совместимости и не меняет маршрут.
+  При ошибке чтения или разбора запрос блокируется.
+- `E2E_GATED_APPS` определяет, для каких приложений нужно проверить записанный результат.
+- На s2 уходит запрос `POST /api/deploy/app/pinned` с тем же SHA. Старый агент без этого
+  маршрута отклонит вызов. При изменении ветки требуется повторная проверка.
 - Не перечитываются остальные константы `infra-config` (`SERVERS`, `SERVER_APPS`) — они фиксируются при
   старте процесса. Сам код `deploy-mcp` подхватывается перезапуском.
 - Описание инструмента `deploy_app` не перечисляет gated-приложения: оно регистрируется один раз при
@@ -61,7 +45,7 @@ MCP-сервер: структурированный слой над REST API da
 ### e2e-gate в deploy_app(production)
 
 Перед запуском production-деплоя (`target` не `"staging"`) `deploy_app` читает
-`.last-e2e-status/<app>.json` на s1 (через `agent_health`-туннель) и собирает причины, если:
+`.last-e2e-status/<app>.json` на s2 (через `agent_health`-туннель) и собирает причины, если:
 данных нет; последний прогон упал; прогонялся на другом коммите, чем деплоится; старше 24ч;
 статус записан фильтрованным прогоном (`grep`/`project`, поле `filtered: true`); или сам запрос
 статуса не удался (сеть/туннель).
@@ -72,7 +56,7 @@ dashboard-agent (с 0.18.4) зелёный итог фильтрованного
 `filtered` (записанные раньше) читаются как полный прогон. Инцидент — domwellbes, 2026-09-23:
 прогон одного теста записал `passed: true`.
 
-Сравнивается коммит e2e-прогона (s1) с `origin/main` чекаута deploy-mcp после `git fetch` —
+Сравнивается коммит e2e-прогона с `origin/main` чекаута deploy-mcp после `git fetch` —
 локальный `HEAD` и непушнутые коммиты не участвуют. Отказ/предупреждение печатает блок «Что
 сравнивалось»: оба полных SHA, источник каждого, число и первые пути изменённых файлов и команду
 `git diff --stat`.
@@ -89,24 +73,6 @@ dashboard-agent (с 0.18.4) зелёный итог фильтрованного
 договорились, что у нас теперь всё HARD_GATED_APPS без исключений» — раз ни одно приложение не
 должно годами сидеть в warn-only, держать для этого отдельный список смысла не было, только риск
 рассинхрона (история — комментарий у `E2E_GATED_APPS` в `infra-config`).
-
-Типичный staging-пайплайн (реальный HTTPS-домен — максимально близко к прод-окружению, `localhost`
-не годится для проверки cookie/CORS/OIDC-редиректов):
-
-```
-deploy_app({ app: "grandslamcup", target: "staging" })                              // → образ на s1
-run_e2e({ app: "grandslamcup", baseUrl: "https://grandslamcup-stage.s1.letar.best" }) // → nx e2e против staging
-e2e_wait({ app: "grandslamcup", sinceLine: 0 })                                      // long-poll: повторяй с sinceLine = run.totalLines, пока run.running: true
-e2e_status({ app: "grandslamcup" })                                                  // мгновенный снапшот + финальный lastStatus
-deploy_app({ app: "grandslamcup" })                                                  // production — гейт проверит зелёный прогон
-```
-
-`baseUrl` — явный параметр (не выводится автоматически): единая конвенция
-`https://<app>-stage.s1.letar.best` (один лейбл — попадает под существующий DNS wildcard
-`*.s1 CNAME s1.letar.best`) → NPM proxy host на s1 (TLS через обычный Let's Encrypt HTTP-01) →
-форвард на хостовый порт staging-контейнера через docker-хост-гейтвей — инфраструктурная задача,
-выполняется через BlackCove/владельца. Данные staging-БД — анонимизированный снепшот прод
-(`apps/<app>/scripts/anonymize-staging-db.ts`), не пустая/seed-БД — подробности в `deployment.md`.
 
 ### Типичный воркфлоу деплоя
 
@@ -125,21 +91,13 @@ deploy_wait({ server: "s2", deployId, waitSeconds: 90 })  // ждёт смены
 
 ⚠️ Внутри `letar` вызов идёт через in-memory клиент с таймаутом 10 мин (`INTERNAL_CALL_OPTIONS`); до 2026-09-21 там стояли дефолтные 60с и `waitSeconds` > ~55 обрывался с «Request timed out» — [разбор](/.claude/docs/mcp-servers.md#internal-client-timeout).
 
-`e2e_wait` — то же для e2e (60+ тестов у aboi идут 4–5 минут, лог растёт по строке на тест): вместо
-десятков быстрых `e2e_status` держит запрос и возвращает снапшот, как только после `sinceLine`
-появились новые строки или прогон завершился (`run.running: false`, `lastStatus` уже записан).
-Следующий `sinceLine` — `run.totalLines` из ответа. В отличие от `deploy_wait`, `output` — не хвост, а
-все строки от курсора (как у `e2e_status`). Тишина дольше `waitSeconds` (кап 120с на сервере — те же
-Fastify/nginx-таймауты на туннеле) — вернётся тот же снапшот без новых строк. Эндпоинт
-`/api/e2e/wait` живёт в `dashboard-agent` на s1 — после правки нужен деплой агента.
-
 `deploy_status({ server, deployId, sinceLine })` остаётся для точечного снапшота и полного
 курсорного чтения лога — `sinceLine` возвращает только новые строки начиная с этого номера
 (в ответе `totalLines`/`fromLine`). Экономит контекст при явном поллинге длинного деплоя.
 
 ### Поиск по большому логу деплоя
 
-Лог деплоя с s1-сборкой (`BUILD_ON_S1_APPS`, PLAN-INFRA-6.md §157) — ~2000 строк, ~250 тыс.
+Лог деплоя со сборкой — ~2000 строк, ~250 тыс.
 символов (у kami — 2170 строк). Целиком он не влезает в ответ MCP-инструмента: раньше
 `deploy_status({ sinceLine: 0 })` падал с «exceeds maximum allowed tokens». Поэтому:
 
@@ -165,8 +123,8 @@ Fastify/nginx-таймауты на туннеле) — вернётся тот 
 Проверки пилотов §157 одним вызовом каждая:
 
 ```
-deploy_status({ server: "s1", deployId, routeTable: true })
-deploy_status({ server: "s1", deployId, grep: "ECONNREFUSED|P1001|No pending migrations", regex: true, context: 2 })
+deploy_status({ server: "s2", deployId, routeTable: true })
+deploy_status({ server: "s2", deployId, grep: "ECONNREFUSED|P1001|No pending migrations", regex: true, context: 2 })
 ```
 
 Схема строгая: `regex`/`context` без `grep` — ошибка (а не молчаливо проигнорированный фильтр),
@@ -223,13 +181,12 @@ deploy_app({ app, seed: true, seedArgs: ["--sync-texts"] })                // 2)
 ## Соединение и безопасность
 
 - **SSH-туннель.** Клиент поднимает `ssh -L <localPort>:localhost:3100 -N deploy@<host>`
-  (s2 → локальный порт 13100, s1 → 13101) и ходит на `127.0.0.1:<localPort>`. Туннель
+  (s2 → локальный порт 13100) и ходит на `127.0.0.1:<localPort>`. Туннель
   поднимается лениво при первом обращении и переиспользуется. Порт агента 3100 не обязан
   быть открыт в интернет.
 - **Bearer-токен** читается из `apps/dashboard-agent/.env.docker` (или расшифровывается из
   `.env.docker.enc` через `sops`, нужен `SOPS_AGE_KEY_FILE`) — **не хранится в `.mcp.json`**,
-  по аналогии с `.claude/mcp/pg-wrapper.mjs`. s1 использует отдельный `AGENT_TOKEN_S1`, если
-  задан.
+  по аналогии с `.claude/mcp/pg-wrapper.mjs`.
 
 ## Диагностика
 
@@ -253,10 +210,5 @@ Env-override `DEPLOY_MCP_REPO_ROOT` — если cwd не корень репо.
 
 - **Модель доверия процедурная.** `.mcp.json` общий для всех сессий, поэтому `deploy_app`
   технически вызываем из любой сессии — как и SSH-ключ сегодня. По конвенции деплоит только
-  BlackCove ([deploy-coordination](/.claude/rules/deploy-coordination.md)).
-- **`run_e2e`/`e2e_status` требуют живого dashboard-agent на s1** — до тех пор возвращают ошибку
-  туннеля/недоступности; для `E2E_GATED_APPS` недоступность s1 блокирует `deploy_app(production)`
-  (fail-closed).
-- **`run_e2e` таймаут 15 мин** (`apps/dashboard-agent/src/routes/e2e.ts`) — зависший Playwright-
-  прогон останавливается (SIGTERM → SIGKILL) и явно пишется как `passed:false`, иначе гейт читал
-  бы устаревший «зелёный» статус, не зная о зависшем прогоне.
+  deploy-agent-dev ([deploy-coordination](/.claude/rules/deploy-coordination.md)).
+- Запуск E2E отключён. При отсутствии обязательного подтверждения выпуск блокируется.

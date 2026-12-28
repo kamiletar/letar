@@ -1386,7 +1386,7 @@
     },
     "libs/deploy-mcp": {
       "name": "@letar/deploy-mcp",
-      "version": "0.8.1",
+      "version": "0.8.2",
       "dependencies": {
         "@letar/infra-config": "workspace:*",
         "@letar/mcp-server-kit": "workspace:*",
@@ -1782,7 +1782,7 @@
     },
     "libs/infra-config": {
       "name": "@letar/infra-config",
-      "version": "0.3.10",
+      "version": "0.3.11",
     },
     "libs/ipfs-kubo-core": {
       "name": "@letar/ipfs-kubo-core",

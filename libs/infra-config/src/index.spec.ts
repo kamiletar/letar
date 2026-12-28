@@ -41,56 +41,18 @@ describe('E2E_GATED_APPS', () => {
 })
 
 describe('resolveDeployServer', () => {
-  it('gated приложение вне BUILD_ON_S1_APPS остаётся на SERVER_APPS до отдельного решения', () => {
-    // Две независимые оси: E2E_GATED_APPS — только про обязательный зелёный e2e перед прод-деплоем
-    // (читает libs/deploy-mcp отдельно от resolveDeployServer). BUILD_ON_S1_APPS — только про то, ГДЕ
-    // собирается образ. С 2026-09-22 они пересекаются (grandslamcup/time/aira-web/domwellbes/kami/
-    // driving-school/mandala — в обоих: прошли отдельный пилот тиража §157 ДО расширения e2e-гейта) —
-    // это не отменяет защиту, а значит она применима только к тем gated приложениям, для которых
-    // перенос сборки на s1 ещё не согласован владельцем отдельно.
-    for (const app of E2E_GATED_APPS) {
-      if (BUILD_ON_S1_APPS.includes(app)) {
-        continue
-      }
-      expect(resolveDeployServer(app, 'production')).toBe(SERVER_APPS[app])
+  it('production на s2 независимо от архивного списка и гейта', () => {
+    for (const app of [...Object.keys(SERVER_APPS), ...E2E_GATED_APPS, 'pilot-app']) {
+      expect(resolveDeployServer(app)).toBe('s2')
+      expect(resolveDeployServer(app, 'production', [app])).toBe('s2')
+      expect(resolveDeployServer(app, 'production', [])).toBe('s2')
     }
-  })
-
-  it('staging всегда резолвится на s1, независимо от production-сервера приложения', () => {
-    for (const app of E2E_GATED_APPS) {
-      expect(resolveDeployServer(app, 'staging')).toBe('s1')
-    }
-  })
-
-  it('неизвестное приложение падает на s2 (fallback)', () => {
-    expect(getServerForApp('несуществующее-приложение')).toBe('s2')
-    expect(resolveDeployServer('несуществующее-приложение')).toBe('s2')
-  })
-
-  it('production резолвится на s1 ровно для приложений из BUILD_ON_S1_APPS', () => {
-    for (const app of Object.keys(SERVER_APPS)) {
-      const expected = BUILD_ON_S1_APPS.includes(app) ? 's1' : SERVER_APPS[app]
-      expect(resolveDeployServer(app, 'production')).toBe(expected)
-      expect(isBuiltOnS1(app)).toBe(BUILD_ON_S1_APPS.includes(app))
-    }
-  })
-
-  // Долгоживущий процесс (MCP letar) передаёт свежепрочитанный список — он важнее значения, вычисленного
-  // при импорте модуля (libs/deploy-mcp/src/build-on-s1.ts).
-  it('явно переданный список перекрывает BUILD_ON_S1_APPS в isBuiltOnS1 и resolveDeployServer', () => {
     expect(isBuiltOnS1('pilot-app', ['pilot-app'])).toBe(true)
-    expect(resolveDeployServer('pilot-app', 'production', ['pilot-app'])).toBe('s1')
-    expect(resolveDeployServer('pilot-app', 'production', [])).toBe('s2')
-    const [listed] = BUILD_ON_S1_APPS
-    if (listed) {
-      expect(resolveDeployServer(listed, 'production', [])).toBe(SERVER_APPS[listed])
-    }
   })
 
-  it('staging не зависит от переданного списка', () => {
-    expect(resolveDeployServer('pilot-app', 'staging', [])).toBe('s1')
+  it('staging недоступен даже для приложения из архивного списка', () => {
+    expect(() => resolveDeployServer('pilot-app', 'staging', ['pilot-app'])).toThrow(/staging/i)
   })
-
   it('сборка на s1 не меняет сервер, где приложение ЗАПУСКАЕТСЯ (getServerForApp)', () => {
     for (const app of BUILD_ON_S1_APPS) {
       expect(getServerForApp(app)).toBe('s2')
