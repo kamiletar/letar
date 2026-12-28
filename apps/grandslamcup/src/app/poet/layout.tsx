@@ -4,6 +4,8 @@ import type { ReactNode } from 'react'
 import { PoetHeader } from './_components/poet-header'
 import { PoetSidebar } from './_components/poet-sidebar'
 
+export const dynamic = 'force-dynamic'
+
 export const metadata = {
   title: 'Кабинет поэта — Grand Slam Cup',
 }

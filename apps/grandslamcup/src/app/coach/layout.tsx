@@ -4,6 +4,8 @@ import type { ReactNode } from 'react'
 import { CoachHeader } from './_components/coach-header'
 import { CoachSidebar } from './_components/coach-sidebar'
 
+export const dynamic = 'force-dynamic'
+
 export const metadata = {
   title: 'Кабинет тренера — Grand Slam Cup',
 }

@@ -6,6 +6,8 @@ import type { ReactNode } from 'react'
 import { AdminHeader } from './_components/admin-header'
 import { AdminSidebar } from './_components/admin-sidebar'
 
+export const dynamic = 'force-dynamic'
+
 export const metadata = {
   title: 'Админ-панель — Grand Slam Cup',
 }
