@@ -1,6 +1,7 @@
 import { Film } from 'lucide-react-native'
 import { useEffect, useState } from 'react'
 import { Image, NativeModules, StyleSheet, Text, View } from 'react-native'
+import { accent } from './brand'
 import { clock } from './continuation'
 import type { Tile } from './grid'
 
@@ -74,5 +75,5 @@ const styles = StyleSheet.create({
     paddingVertical: 1,
     borderRadius: 3,
   },
-  progress: { position: 'absolute', bottom: 0, left: 0, height: 3, backgroundColor: '#ff721a' },
+  progress: { position: 'absolute', bottom: 0, left: 0, height: 3, backgroundColor: accent },
 })

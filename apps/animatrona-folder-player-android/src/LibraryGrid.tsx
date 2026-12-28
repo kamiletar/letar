@@ -24,6 +24,7 @@ import {
   useWindowDimensions,
   View,
 } from 'react-native'
+import { accent } from './brand'
 import { clock } from './continuation'
 import { gridColumns, gridFolders, gridVideos, searchGrid, type Tile, videoCount } from './grid'
 import type { History } from './history'
@@ -42,7 +43,6 @@ type Props = {
   play: (path: string, id: string, restart?: boolean) => void
 }
 
-const accent = '#e55a0c'
 const ink = '#25262b'
 const muted = '#666972'
 
@@ -178,7 +178,7 @@ export function LibraryGrid(p: Props) {
           ? <IconButton label="Назад" action={back} icon={ArrowLeft} />
           : (
             <View style={styles.mark}>
-              <Folder color="#5366ed" fill="#5366ed" size={29} />
+              <Folder color={accent} fill={accent} size={29} />
               <Play size={12} color="#fff" fill="#fff" style={styles.markPlay} />
             </View>
           )}
@@ -258,7 +258,7 @@ export function LibraryGrid(p: Props) {
             style={styles.nav}
           >
             <Icon color={active ? accent : muted} size={22} />
-            <Text numberOfLines={1} style={[styles.navText, active && styles.orange]}>{name}</Text>
+            <Text numberOfLines={1} style={[styles.navText, active && styles.activeLabel]}>{name}</Text>
           </Pressable>
         ))}
       </View>
@@ -288,7 +288,7 @@ const styles = StyleSheet.create({
     borderRadius: 28,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#ff6c10',
+    backgroundColor: accent,
   },
   footer: {
     flexDirection: 'row',
@@ -300,6 +300,6 @@ const styles = StyleSheet.create({
   },
   nav: { flex: 1, minHeight: 55, alignItems: 'center', justifyContent: 'center', gap: 3 },
   navText: { fontSize: 12, color: muted },
-  orange: { color: accent, fontWeight: '700' },
+  activeLabel: { color: accent, fontWeight: '700' },
   empty: { textAlign: 'center', padding: 25, color: muted, fontSize: 16 },
 })
