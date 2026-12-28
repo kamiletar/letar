@@ -14,7 +14,7 @@ class FolderPackage : ReactPackage {
     override fun createViewManagers(reactContext: ReactApplicationContext) = emptyList<ViewManager<*, *>>()
 }
 
-/** Единственное сохранённое дерево. Обход читает только метаданные документов. */
+/** История разрешённых деревьев. Обход читает только метаданные документов. */
 class FolderModule(private val context: ReactApplicationContext) : ReactContextBaseJavaModule(context) {
     private val resolver = context.contentResolver
     private val io = Executors.newSingleThreadExecutor()
@@ -36,8 +36,7 @@ class FolderModule(private val context: ReactApplicationContext) : ReactContextB
             resolve(promise) {
                 val name = folderName(uri)
                 resolver.takePersistableUriPermission(uri, read)
-                saved().filter { it != uri }.forEach { resolver.releasePersistableUriPermission(it, read) }
-                settings.edit().putBoolean("chosen", true).apply()
+                activate(uri, name)
                 name
             }
         }
@@ -50,6 +49,82 @@ class FolderModule(private val context: ReactApplicationContext) : ReactContextB
     private fun saved() = resolver.persistedUriPermissions
         .filter { it.isReadPermission && Docs.isTreeUri(it.uri) }
         .sortedByDescending { it.persistedTime }.map { it.uri }
+
+    // Все операции сериализованы на io. Токен защищает от записи из закрытого сеанса.
+    private var generation = 0
+    private var revision = 0
+
+    private fun active(): Uri? {
+        val key = settings.getString("active", null) ?: return saved().firstOrNull()
+        return key.takeIf { it.isNotEmpty() }?.let(Uri::parse)
+    }
+
+    private fun activate(tree: Uri, name: String) {
+        generation++
+        settings.edit().putString("active", tree.toString()).putBoolean("chosen", true)
+            .putLong("time:$tree", System.currentTimeMillis()).putString("name:$tree", name).apply()
+    }
+
+    private fun remove(tree: Uri) {
+        if (tree in saved()) resolver.releasePersistableUriPermission(tree, read)
+        val edit = settings.edit().remove("time:$tree").remove("name:$tree").remove("state:$tree")
+        if (active() == tree) edit.putString("active", "").remove("chosen")
+        edit.apply()
+    }
+
+    @ReactMethod
+    fun openRecent(key: String, promise: Promise) = resolve(promise) {
+        val tree = saved().firstOrNull { it.toString() == key } ?: throw SecurityException()
+        val name = folderName(tree)
+        activate(tree, name)
+        name
+    }
+
+    @ReactMethod
+    fun history(limit: Int, age: Double, promise: Promise) = resolve(promise) {
+        val tree = active()
+        val now = System.currentTimeMillis()
+        val recent = Arguments.createArray()
+        val known = settings.all.keys.filter { it.startsWith("time:") }
+            .map { Uri.parse(it.removePrefix("time:")) }.filter { it != tree }
+            .sortedByDescending { settings.getLong("time:$it", 0) }
+        known.forEachIndexed { index, uri ->
+            if (index >= limit - (if (tree == null) 0 else 1) || now - settings.getLong("time:$uri", 0) >= age) {
+                remove(uri)
+            } else {
+                recent.pushMap(Arguments.createMap().apply {
+                    putString("tree", uri.toString())
+                    putString("name", settings.getString("name:$uri", "Папка"))
+                })
+            }
+        }
+        revision = 0
+        generation++
+        Arguments.createMap().apply {
+            putArray("recent", recent)
+            putInt("token", generation)
+            putString("tree", tree?.toString())
+            putString("raw", settings.getString("state:$tree", ""))
+        }
+    }
+
+    @ReactMethod
+    fun saveHistory(token: Int, sequence: Int, raw: String, promise: Promise) = resolve(promise) {
+        if (token != generation || sequence <= revision) return@resolve false
+        val tree = active() ?: return@resolve false
+        if (tree !in saved()) throw SecurityException()
+        check(settings.edit().putString("state:$tree", raw).commit())
+        revision = sequence
+        true
+    }
+
+    @ReactMethod
+    fun clearHistory(promise: Promise) = resolve(promise) {
+        generation++
+        saved().forEach { resolver.releasePersistableUriPermission(it, read) }
+        check(settings.edit().clear().commit())
+        null
+    }
 
     private fun folderName(tree: Uri): String {
         val root = Docs.buildDocumentUriUsingTree(tree, Docs.getTreeDocumentId(tree))
@@ -73,13 +148,13 @@ class FolderModule(private val context: ReactApplicationContext) : ReactContextB
     fun restore(promise: Promise) = resolve(promise) { restoreName() }
 
     private fun restoreName(): String? {
-        val tree = saved().firstOrNull()
+        val tree = active()
         if (tree == null) {
             if (settings.getBoolean("chosen", false)) throw SecurityException()
             return null
         }
         val name = folderName(tree)
-        settings.edit().putBoolean("chosen", true).apply()
+        activate(tree, name)
         return name
     }
 
@@ -87,7 +162,7 @@ class FolderModule(private val context: ReactApplicationContext) : ReactContextB
     fun nextPage(token: Int, first: Boolean, promise: Promise) = resolve(promise) {
         if (first) {
             reader?.close()
-            reader = TreeReader(token, resolver, saved().firstOrNull() ?: throw SecurityException())
+            reader = TreeReader(token, resolver, active() ?: throw SecurityException())
         }
         val active = reader?.takeIf { it.token == token } ?: error("Обход завершён")
         active.page()
@@ -106,8 +181,9 @@ class FolderModule(private val context: ReactApplicationContext) : ReactContextB
 
     @ReactMethod
     fun forget(promise: Promise) = resolve(promise) {
-        saved().forEach { resolver.releasePersistableUriPermission(it, read) }
-        settings.edit().remove("chosen").apply()
+        generation++
+        active()?.let { remove(it) }
+        settings.edit().putString("active", "").remove("chosen").apply()
         null
     }
 

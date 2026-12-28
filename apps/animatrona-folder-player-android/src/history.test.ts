@@ -1,0 +1,73 @@
+import { expect, test } from 'bun:test'
+import { openHistory } from './history'
+const track = { id: 'a', videoId: 'v', kind: 'audio' as const, language: 'ru', groupName: 'IVI', episodeNumber: 1 }
+test('Две папки хранят одноимённые серии независимо и более свежая запись побеждает', () => {
+  const a = openHistory('one'), b = openHistory('two')
+  a.save('v', 50, 100, 100)
+  b.save('v', 70, 100, 110)
+  a.save('v', 20, 100, 90)
+  expect(a.resume('v', 110)).toBe(50)
+  expect(b.resume('v', 110)).toBe(70)
+  expect(a.resume('v', 100 + 31 * 86400000)).toBe(0)
+  a.save('v', 96, 100, 120)
+  expect(a.resume('v', 130)).toBe(0)
+})
+test('Старое состояние, частичная запись и очистка', () => {
+  const a = openHistory(
+    'one',
+    JSON.stringify({ version: 1, positions: { v: { time: 45, duration: 60, updatedAt: 100 }, bad: { time: 4 } } }),
+    110,
+  )
+  expect(a.resume('v', 110)).toBe(45)
+  expect(a.resume('bad', 110)).toBe(0)
+  expect(openHistory('one', '{').resume('v')).toBe(0)
+  expect(openHistory('two', a.serialize(), 110).resume('v', 110)).toBe(0)
+  expect(openHistory('one').resume('v')).toBe(0)
+})
+test('Озвучка переносится на другую серию, ручной выбор привязан к одной', () => {
+  const a = openHistory('one')
+  a.choose('v', 'a', [track])
+  a.choose('other', 'manual', [])
+  const b = openHistory('one', a.serialize())
+  expect(b.voice('v2', [{ ...track, id: 'b', videoId: 'v2' }], [])).toBe('b')
+  expect(b.voice('other', [], ['manual'])).toBe('manual')
+  expect(b.voice('other', [], [])).toBeUndefined()
+  b.choose('v', undefined, [track], 'ja')
+  expect(b.voice('v', [track], [])).toBeUndefined()
+  expect(openHistory('one', b.serialize()).embedded('v')).toBe('ja')
+})
+
+test('Потеря доступа и очистка истории исключают позднее сохранение', async () => {
+  const { library } = await import('./library')
+  let token = 1, raw = '', allowed = true, sequence = 0
+  const port = {
+    restore: async () => {
+      if (!allowed) { throw { code: 'denied' } }
+      return 'Сезон'
+    },
+    choose: async () => null,
+    forget: async () => null,
+    openRecent: async () => 'Другой сезон',
+    history: async () => ({ token: ++token, tree: allowed ? 'tree' : null, raw, recent: [] }),
+    clearHistory: async () => {
+      allowed = false
+      raw = ''
+      return null
+    },
+    saveHistory: async (t: number, n: number, s: string) => {
+      if (t !== token || sequence >= n) { return false }
+      sequence = n
+      raw = s
+      return true
+    },
+  }
+  const old = await library(port, 'restore', null)
+  old.history?.save('v', 40, 100)
+  expect(await old.persist()).toBe(true)
+  const cleared = await library(port, 'clear', 'Сезон')
+  expect(cleared.history).toBeNull()
+  expect(await old.persist()).toBe(false)
+  expect(raw).toBe('')
+
+  expect((await library(port, 'restore', null)).folder.error).toContain('Нет доступа')
+})

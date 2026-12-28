@@ -1,6 +1,8 @@
 import { type AudioTrack, SyncVideoPlayer, type SyncVideoPlayerRef } from '@letar/exoplayer-sync'
+import { WATCH_POLICY } from '@letar/folder-scan/season'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { AppState, BackHandler, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
+import type { History } from './history'
 import type { ScanState } from './scan'
 import { localSource, playbackFailure, sameSource, seekTarget, voiceLabels } from './watch'
 
@@ -20,14 +22,26 @@ function Action({ label, run, active = false }: { label: string; run: () => void
     </Pressable>
   )
 }
-export function Watch({ index, id, close }: { index: Index; id: string; close: () => void }) {
+export function Watch(
+  { index, id, close, history, persist }: {
+    history?: History | null
+    persist?: () => Promise<boolean>
+    index: Index
+    id: string
+    close: () => void
+  },
+) {
   const audio = index.tracks.filter((t) => t.videoId === id && t.kind === 'audio')
   const candidates = useMemo(() => index.manual.get(id), [index, id])
   const [voice, setVoice] = useState<string | undefined>(() =>
-    audio.length === 1 && !candidates.length ? audio[0].id : undefined
+    history
+      ? history.voice(id, audio, candidates.map((t) => t.id))
+      : audio.length === 1 && !candidates.length
+      ? audio[0].id
+      : undefined
   )
   const [embedded, setEmbedded] = useState<AudioTrack[]>([])
-  const [track, setTrack] = useState<string>()
+  const [track, setTrack] = useState<string | undefined>(() => history?.embedded(id))
   const labels = voiceLabels(audio.map((t, i) => t.groupName || 'Дорожка ' + (i + 1) + ' · ' + t.language))
   const names = voiceLabels(
     embedded.map((t) =>
@@ -38,14 +52,31 @@ export function Watch({ index, id, close }: { index: Index; id: string; close: (
   const [position, setPosition] = useState(0)
   const [duration, setDuration] = useState(0)
   const [error, setError] = useState('')
+  const restored = useRef(false)
+  const latest = useRef({ time: 0, duration: 0, savedAt: 0 })
+  function checkpoint(time: number, force = false) {
+    const value = latest.current
+    value.time = time
+    if (!history || !persist || (!force && Date.now() - value.savedAt < WATCH_POLICY.saveInterval)) { return }
+    value.savedAt = Date.now()
+    if (value.duration > 0) { history.save(id, time, value.duration, value.savedAt) }
+    void persist().catch(() => setError('Не удалось сохранить позицию просмотра.'))
+  }
+  function leave() {
+    checkpoint(latest.current.time, true)
+    close()
+  }
   const ref = useRef<SyncVideoPlayerRef>(null)
   useEffect(() => {
     const back = BackHandler.addEventListener('hardwareBackPress', () => {
-      close()
+      leave()
       return true
     })
     const sub = AppState.addEventListener('change', (state) => {
-      if (state !== 'active') { setPaused(true) }
+      if (state !== 'active') {
+        checkpoint(latest.current.time, true)
+        setPaused(true)
+      }
     })
     return () => {
       back.remove()
@@ -58,6 +89,8 @@ export function Watch({ index, id, close }: { index: Index; id: string; close: (
   }
   function select(next?: string, embeddedId = track) {
     if (voice === next && embeddedId === track) { return }
+    history?.choose(id, next, audio, embeddedId)
+    checkpoint(latest.current.time, true)
     setTrack(embeddedId)
     setError('')
     setVoice(next)
@@ -74,11 +107,32 @@ export function Watch({ index, id, close }: { index: Index; id: string; close: (
         }}
         paused={paused}
         style={styles.video}
-        onLoad={(e) => setDuration(Math.max(0, e.duration))}
-        onProgress={(e) => setPosition(e.currentTime)}
-        onSeek={(e) => setPosition(e.currentTime)}
+        onLoad={(e) => {
+          if (e.duration <= 0) { return }
+          setDuration(e.duration)
+          latest.current.duration = e.duration
+          if (!restored.current) {
+            restored.current = true
+            const resume = history?.resume(id) ?? 0
+            if (resume > 0 && resume < e.duration) {
+              latest.current.time = resume
+              ref.current?.seek(resume)
+            }
+          }
+        }}
+        onProgress={(e) => {
+          if (restored.current) {
+            setPosition(e.currentTime)
+            checkpoint(e.currentTime)
+          }
+        }}
+        onSeek={(e) => {
+          setPosition(e.currentTime)
+          checkpoint(e.currentTime, true)
+        }}
         onEnd={() => {
           setPaused(true)
+          checkpoint(duration, true)
           setPosition(duration)
         }}
         onError={(e) => {
@@ -89,12 +143,13 @@ export function Watch({ index, id, close }: { index: Index; id: string; close: (
       />
       {error ? <Text accessibilityRole="alert" style={styles.label}>{error}</Text> : null}
       <ScrollView horizontal style={styles.strip} contentContainerStyle={styles.panel}>
-        <Action label="К сериям" run={close} />
+        <Action label="К сериям" run={leave} />
         <Action label="−10 с" run={() => seek(position - 10)} />
         <Action
           label={paused ? 'Смотреть' : 'Пауза'}
           run={() => {
             if (duration && position >= duration) { seek(0) }
+            if (!paused) { checkpoint(latest.current.time, true) }
             setPaused(!paused)
           }}
         />

@@ -1,13 +1,20 @@
 import { useEffect, useMemo, useState } from 'react'
-import { AppState, NativeModules, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
-import { folderAction, type FolderPort } from './folder'
+import { Alert, AppState, NativeModules, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { Watch } from './PlaybackScreen'
 
 import { createScanner, type ScanState } from './scan'
 
 import { Catalog, ScanFeedback } from './Catalog'
 
+import { library, type LibraryAction } from './library'
+const port = NativeModules.SeasonFolder
 export function App() {
+  const [session, setSession] = useState<Awaited<ReturnType<typeof library>> | null>(null)
+  function apply(value: Awaited<ReturnType<typeof library>>) {
+    setFolder(value.folder)
+    setSession(value)
+    setBusy(false)
+  }
   const [folder, setFolder] = useState<{ name: string | null; error: string }>({ name: null, error: '' })
   const [watch, setWatch] = useState<string | null>(null)
   const [selected, setSelected] = useState<string | null>(null)
@@ -18,20 +25,18 @@ export function App() {
     if (folder.name && !busy) { void scanner.start() }
     return scanner.dispose
   }, [folder, busy, scanner])
-  async function run(action: keyof FolderPort) {
+  async function run(action: LibraryAction, tree?: string) {
     scanner.dispose()
     setScan({ status: 'reading', count: 0 })
     if (action !== 'restore') { setSelected(null) }
     setBusy(true)
-    setFolder(await folderAction(NativeModules.SeasonFolder, action, folder.name))
-    setBusy(false)
+    apply(await library(port, action, folder.name, tree))
   }
   useEffect(() => {
     let active = true
-    void folderAction(NativeModules.SeasonFolder, 'restore', null).then((restored) => {
+    void library(port, 'restore', null).then((restored) => {
       if (active) {
-        setFolder(restored)
-        setBusy(false)
+        apply(restored)
       }
     })
     return () => {
@@ -91,10 +96,49 @@ export function App() {
           )
           : null}
       </View>
+      {!busy
+        && session?.recent.map((item, i) => (
+          <Pressable
+            accessibilityRole="button"
+            key={item.tree}
+            style={styles.secondary}
+            onPress={() => void run('recent', item.tree)}
+          >
+            <Text style={styles.brand}>Недавние · {i + 1} · {item.name}</Text>
+          </Pressable>
+        ))}
+      {!busy && session && (session.recent.length > 0 || session.history) && (
+        <Pressable
+          accessibilityRole="button"
+          style={styles.secondary}
+          onPress={() =>
+            Alert.alert(
+              'Очистить историю?',
+              'Позиции и настройки будут удалены, доступ к папкам будет отозван. Медиафайлы останутся на месте.',
+              [{ text: 'Отмена', style: 'cancel' }, {
+                text: 'Очистить',
+                onPress: () => void run('clear'),
+              }],
+            )}
+        >
+          <Text style={styles.brand}>Очистить историю</Text>
+        </Pressable>
+      )}
     </View>
   )
   if (folder.name && !busy && scan.status === 'ready') {
-    if (watch) { return <Watch key={watch} id={watch} index={scan.index} close={() => setWatch(null)} /> }
+    if (watch) {
+      return (
+        <Watch
+          history={session?.history}
+          persist={session?.persist}
+          key={watch}
+          id={watch}
+          index={scan.index}
+          close={() => setWatch(null)}
+        />
+      )
+    }
     return (
       <Catalog
         onWatch={setWatch}
