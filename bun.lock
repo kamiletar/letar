@@ -444,8 +444,9 @@
     },
     "apps/animatrona-folder-player-android": {
       "name": "@letar/animatrona-folder-player-android",
-      "version": "0.1.0",
+      "version": "0.1.1",
       "dependencies": {
+        "@letar/folder-scan": "workspace:*",
         "react": "^19.3.1",
         "react-native": "0.89.1",
       },
@@ -1480,7 +1481,7 @@
     },
     "libs/folder-player-react": {
       "name": "@letar/folder-player-react",
-      "version": "0.1.2",
+      "version": "0.1.3",
       "peerDependencies": {
         "@chakra-ui/react": "^3.0.0",
         "@letar/folder-scan": "workspace:*",
@@ -1491,7 +1492,7 @@
     },
     "libs/folder-scan": {
       "name": "@letar/folder-scan",
-      "version": "0.1.2",
+      "version": "0.1.3",
       "peerDependencies": {
         "electron": "*",
       },
