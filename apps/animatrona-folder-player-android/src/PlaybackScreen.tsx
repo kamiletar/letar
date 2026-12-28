@@ -138,6 +138,11 @@ export function Watch(
         {...localSource(id, voice)}
         subtitleSource={subtitle}
         subtitleFps={fps}
+        onInterrupted={(time) => {
+          setPaused(true)
+          setPosition(time)
+          checkpoint(time, true)
+        }}
         onSubtitleError={(source) => {
           if (source !== subtitle) { return }
           setSubtitle(undefined)

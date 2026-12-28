@@ -12,6 +12,12 @@ react {
     debuggableVariants = []
     autolinkLibrariesWithApp()
 }
+def playerVersion = new groovy.json.JsonSlurper().parse(file("../../package.json")).version
+def parts = playerVersion.tokenize(".").collect { it.toInteger() }
+if (parts.size() != 3 || parts.any { it < 0 || it > 999 }) {
+    throw new GradleException("Ожидается числовая версия приложения major.minor.patch")
+}
+
 android {
     namespace "com.letar.animatrona.player"
     compileSdk rootProject.ext.compileSdkVersion
@@ -20,8 +26,8 @@ android {
         applicationId "com.letar.animatrona.player"
         minSdk rootProject.ext.minSdkVersion
         targetSdk rootProject.ext.targetSdkVersion
-        versionName "0.1.9"
-        versionCode 1
+        versionName playerVersion
+        versionCode (parts[0] * 1000000 + parts[1] * 1000 + parts[2])
     }
 }
 dependencies {

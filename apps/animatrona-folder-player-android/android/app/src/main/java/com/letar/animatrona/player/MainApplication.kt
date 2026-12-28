@@ -14,7 +14,7 @@ class MainApplication : Application(), ReactApplication {
             context = applicationContext,
             packageList = PackageList(this).packages.apply {
                 add(FolderPackage())
-                add(SyncPackage(::LocalAssOverlay))
+                add(SyncPackage(::LocalAssOverlay, manageAudioFocus = true))
             },
             useDevSupport = false
         )
