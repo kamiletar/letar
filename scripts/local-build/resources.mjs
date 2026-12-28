@@ -23,14 +23,15 @@ export function resources(name) {
   if (!prefixes[name]) { return [] }
   const base = 'https://api.github.com/repos/kamiletar/'
   if (name === 'aira-web') { return [{ url: base + 'aira/releases/latest' }] }
-  return (name === 'animatrona-landing' ? [30, 10] : [30]).map((count) => ({
-    url: base + 'letar/releases?per_page=' + count,
+  return [1, 2, 3].map((page) => ({
+    url: base + 'letar/releases?per_page=100&page=' + page,
   }))
 }
 
 export async function snapshot(name, dir, cache) {
   const responses = {}
   const warnings = []
+  const missing = new Set(prefixes[name] ?? [])
   for (const { url, hash } of resources(name)) {
     mkdirSync(cache, { recursive: true })
     const file = join(cache, hash ?? createHash('sha256').update(url).digest('hex'))
@@ -48,13 +49,6 @@ export async function snapshot(name, dir, cache) {
     }
     if (hash) {
       if (createHash('sha256').update(bytes).digest('hex') !== hash) { throw Error('Изменился шрифт ' + url) }
-    } else {
-      const data = [JSON.parse(bytes.toString())].flat()
-      for (const prefix of prefixes[name]) {
-        if (
-          !data.some((release) => !release.draft && !release.prerelease && release.tag_name.startsWith(prefix))
-        ) { warnings.push('Нет ' + prefix + ' в ' + url) }
-      }
     }
     if (!fresh) {
       const tmp = file + '.' + process.pid
@@ -62,7 +56,15 @@ export async function snapshot(name, dir, cache) {
       renameSync(tmp, file)
     }
     responses[url] = bytes.toString('base64')
+    if (!hash) {
+      const data = [JSON.parse(bytes.toString())].flat()
+      for (const prefix of missing) {
+        if (data.some((r) => !r.draft && !r.prerelease && r.tag_name.startsWith(prefix))) { missing.delete(prefix) }
+      }
+      if (data.length < 100) { break }
+    }
   }
   if (Object.keys(responses).length) { writeFileSync(join(dir, 'responses.json'), JSON.stringify(responses)) }
+  for (const prefix of missing) { warnings.push('Нет опубликованного релиза ' + prefix + ' в снимке GitHub') }
   return warnings
 }

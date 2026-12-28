@@ -13,7 +13,7 @@ import {
   selectApps,
 } from './local-build/plan.mjs'
 import { needsPostgres, schemaRecipe, withPostgres } from './local-build/postgres.mjs'
-import { resources } from './local-build/resources.mjs'
+import { resources, snapshot } from './local-build/resources.mjs'
 import { checkCertificates, codeDirectory } from './local-build/second.mjs'
 import { archive, binding, lockedArchive, vips } from './local-build/sharp.mjs'
 
@@ -261,5 +261,28 @@ test('зеркало блога содержит две локали, прове
     expect(args).toContain('type=bind,source=' + dir + ',target=/mirror,readonly')
   } finally {
     rmSync(run, { recursive: true, force: true })
+  }
+})
+
+test('снимки GitHub учитывают теги со второй страницы и останавливаются на короткой', async () => {
+  mkdirSync(join(import.meta.dir, '../.claude/artifacts'), { recursive: true })
+  const dir = mkdtempSync(join(import.meta.dir, '../.claude/artifacts/lt539-'))
+  const original = globalThis.fetch
+  const calls = []
+  try {
+    globalThis.fetch = async (url) => {
+      calls.push(url)
+      return Response.json(
+        url.endsWith('&page=1') ? Array(100).fill({ tag_name: 'other' }) : [{ tag_name: 'kami-key-the-v1' }],
+      )
+    }
+    expect(await snapshot('kami-key-the-landing', dir, dir)).toEqual([])
+    expect(calls).toEqual(
+      [1, 2].map((n) => 'https://api.github.com/repos/kamiletar/letar/releases?per_page=100&page=' + n),
+    )
+    expect(Object.keys(JSON.parse(readFileSync(join(dir, 'responses.json'), 'utf8')))).toEqual(calls)
+  } finally {
+    globalThis.fetch = original
+    rmSync(dir, { recursive: true, force: true })
   }
 })
