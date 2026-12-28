@@ -22,7 +22,7 @@ export interface FolderEpisode extends MediaFileInfo {
   isBonus: boolean
 }
 
-export type BonusCategory = 'op' | 'ed' | 'pv' | 'other'
+export { BONUS_PATTERNS, type BonusCategory, detectBonusCategory, isBonusVideo } from '@letar/folder-scan/season'
 
 export interface ExternalTracksInfo {
   audio: ExternalAudioMatch[]
@@ -91,23 +91,3 @@ export interface FolderHistoryEntry {
   lastOpenedAt: number
 }
 export type FolderHistoryStorage = FolderHistoryEntry[]
-
-export const BONUS_PATTERNS = {
-  op: /\b(?:creditless|clean|nc|nced|op(?:ening)?)\b/i,
-  ed: /\b(?:creditless|clean|nc|nced|ed(?:ing)?)\b/i,
-  pv: /\b(?:pv|trailer|preview|cm|teaser|promo)\b/i,
-  bonusFolder: /\b(?:bonus|extra|special|omake|specials|extras)\b/i,
-}
-
-export function detectBonusCategory(filePath: string): BonusCategory | null {
-  const lowerPath = filePath.toLowerCase()
-  if (BONUS_PATTERNS.op.test(lowerPath) && /\bop/i.test(lowerPath)) { return 'op' }
-  if (BONUS_PATTERNS.ed.test(lowerPath) && /\bed/i.test(lowerPath)) { return 'ed' }
-  if (BONUS_PATTERNS.pv.test(lowerPath)) { return 'pv' }
-  if (BONUS_PATTERNS.bonusFolder.test(lowerPath)) { return 'other' }
-  return null
-}
-
-export function isBonusVideo(filePath: string): boolean {
-  return detectBonusCategory(filePath) !== null
-}

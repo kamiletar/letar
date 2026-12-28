@@ -5,11 +5,10 @@
 
 import { useCallback, useState } from 'react'
 
+import { listEpisodes } from '@letar/folder-scan/season'
 import type { FolderPlayerHost } from './host'
-import { parseEpisodeInfo } from './parse-filename'
 import { getCachedProbe } from './probe-cache'
 import type { EmbeddedTracksInfo, ExternalTracksInfo, FolderEpisode, FolderPlayerState } from './types'
-import { isBonusVideo } from './types'
 
 /** Начальное состояние */
 const initialState: FolderPlayerState = {
@@ -89,15 +88,13 @@ export function useFolderPlayer(host: FolderPlayerHost) {
         ])
 
         // Фильтруем внешние дорожки для текущего эпизода
-        // Для фильмов (episodeNumber === null) берём все дорожки без фильтрации
-        const episodeNum = episode.episodeNumber
+        const belongsToEpisode = (track: { videoPath?: string; episodeNumber: number | null }) =>
+          track.videoPath !== undefined
+            ? track.videoPath === episode.path
+            : episode.episodeNumber === null || track.episodeNumber === episode.episodeNumber
         const externalTracks: ExternalTracksInfo = {
-          audio: episodeNum !== null
-            ? audioResult.audioTracks.filter((t) => t.episodeNumber === episodeNum)
-            : audioResult.audioTracks,
-          subtitles: episodeNum !== null
-            ? subsResult.subtitles.filter((t) => t.episodeNumber === episodeNum)
-            : subsResult.subtitles,
+          audio: audioResult.audioTracks.filter(belongsToEpisode),
+          subtitles: subsResult.subtitles.filter(belongsToEpisode),
           audioScanResult: audioResult,
           subtitleScanResult: subsResult,
         }
@@ -181,44 +178,9 @@ export function useFolderPlayer(host: FolderPlayerHost) {
           return false
         }
 
-        // Парсим и разделяем на эпизоды и бонусы
-        const episodes: FolderEpisode[] = []
-        const bonusVideos: FolderEpisode[] = []
-
-        for (const file of files) {
-          const episodeInfo = parseEpisodeInfo(file.name)
-          const isBonus = isBonusVideo(file.path)
-
-          const episode: FolderEpisode = {
-            ...file,
-            episodeNumber: episodeInfo?.number ?? null,
-            episodeType: episodeInfo?.type ?? 'regular',
-            isBonus,
-          }
-
-          if (isBonus) {
-            bonusVideos.push(episode)
-          } else {
-            episodes.push(episode)
-          }
-        }
-
-        // Сортируем эпизоды по номеру (null в конец)
-        episodes.sort((a, b) => {
-          if (a.episodeNumber === null && b.episodeNumber === null) {
-            return 0
-          }
-          if (a.episodeNumber === null) {
-            return 1
-          }
-          if (b.episodeNumber === null) {
-            return -1
-          }
-          return a.episodeNumber - b.episodeNumber
-        })
-
-        // Сортируем бонусы по имени
-        bonusVideos.sort((a, b) => a.name.localeCompare(b.name))
+        const { episodes, bonusVideos } = listEpisodes(
+          files.map((file) => ({ ...file, id: file.path, relativePath: file.path.slice(folderPath.length) })),
+        )
 
         setState((s) => ({
           ...s,

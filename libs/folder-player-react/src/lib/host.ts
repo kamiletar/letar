@@ -25,6 +25,7 @@ export interface FileFilter {
 
 /** Результат матчинга внешнего субтитра */
 export interface ExternalSubtitleMatch {
+  videoPath?: string
   filePath: string
   language: string
   title: string
@@ -46,6 +47,7 @@ export interface ExternalSubtitleScanResult {
 
 /** Результат матчинга внешнего аудио */
 export interface ExternalAudioMatch {
+  videoPath?: string
   filePath: string
   episodeNumber: number | null
   language: string

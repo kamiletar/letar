@@ -23,6 +23,7 @@ export default defineConfig({
   },
   resolve: {
     alias: {
+      '@letar/folder-scan/season': resolve(import.meta.dirname, '../folder-scan/src/lib/season.ts'),
       '@letar/folder-scan': resolve(import.meta.dirname, '../folder-scan/src/index.ts'),
     },
   },
