@@ -5,7 +5,7 @@ import { mkdirSync, readFileSync, unlinkSync, writeFileSync } from 'node:fs'
 
 export function generate(name, project, run) {
   const cwd = 'apps/' + name
-  if (name === 'studio') {
+  if (['studio', 'driving-school', 'domwellbes'].includes(name)) {
     mkdirSync('node_modules/xlsx', { recursive: true })
     execFileSync('tar', ['-xzf', 'xlsx.tgz', '-C', 'node_modules/xlsx', '--strip-components=1'])
     unlinkSync('xlsx.tgz')
@@ -22,6 +22,10 @@ export function generate(name, project, run) {
   run('prisma', ['generate'])
   // Не запускаем произвольные shell-команды из project.json.
   for (const cmd of project.targets['zenstack:generate']?.options?.commands?.slice(2) ?? []) {
+    if (name === 'driving-school' && cmd.includes('../../libs/driving-school-db/src/generated/prisma/index.ts')) {
+      writeFileSync('libs/driving-school-db/src/generated/prisma/index.ts', "export * from './client'\n")
+      continue
+    }
     if (cmd === 'node scripts/write-prisma-index.mjs') {
       run('node', ['scripts/write-prisma-index.mjs'])
       continue

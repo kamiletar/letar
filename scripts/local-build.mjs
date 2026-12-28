@@ -22,6 +22,7 @@ import {
   inputPath,
   runtimeRecipe,
   second,
+  third,
   tools,
 } from './local-build/plan.mjs'
 import { needsPostgres, schemaRecipe, withPostgres } from './local-build/postgres.mjs'
@@ -67,8 +68,12 @@ const source = Bun.JSONC.parse(git('show', sha + ':bun.lock'))
 const cache = join(home, 'resources')
 let native
 const images = new Map()
+const thirdTools =
+  'tus-js-client typograf zxing-wasm @modelcontextprotocol/server pdfjs-dist adm-zip iconv-lite web-ifc @gltf-transform/core @gltf-transform/extensions @gltf-transform/functions @google/model-viewer meshoptimizer three polygon-clipping @types/three next-mdx-remote butterchurn butterchurn-presets hydra-synth shiki'
+    .split(' ')
+const withSchema = (name) => third.includes(name) || second.includes(name) && name !== 'blog'
 function prepare(name) {
-  const profile = second.includes(name) && name !== 'blog'
+  const profile = third.includes(name) ? 'third' : withSchema(name)
     ? 'db'
     : name === 'greenway'
     ? 'greenway'
@@ -83,11 +88,17 @@ function prepare(name) {
     ? greenwayDependencies(source)
     : dependencies(
       source,
-      profile === 'db' ? [...tools, ...dbTools] : profile === 'spec' ? [...tools, 'vitest'] : tools,
+      profile === 'third'
+        ? [...tools, ...dbTools, ...thirdTools]
+        : profile === 'db'
+        ? [...tools, ...dbTools]
+        : profile === 'spec'
+        ? [...tools, 'vitest']
+        : tools,
     )
   const lock = JSON.stringify(sub, null, 2)
   let recipe = join(scripts, 'deps.Dockerfile')
-  if (profile === 'db') {
+  if (profile === 'db' || profile === 'third') {
     const original = read(recipe)
     recipe = join(dir, 'Dockerfile')
     writeFileSync(
@@ -151,16 +162,43 @@ function sources(name, ctx) {
   const prefix = sub ? app + '/' : ''
   const names = git('-C', repo, 'ls-tree', '--name-only', sub ? rev : rev + ':' + app).split('\n')
   const paths = names.filter((x) =>
-    second.includes(name) && isSchemaInput(x) || inputPath(x) || inputPath(x + '/index')
+    withSchema(name) && isSchemaInput(x) || inputPath(x) || inputPath(x + '/index')
     || x === 'build' && name === 'pravda'
   )
+  if (name === 'svoichuzhie') { paths.push('PLAN.md', 'CLIENT_TODO.md') }
   if (name === 'archetest') { paths.push('docs/art-direction/lake.webp', 'docs/art-direction/lake-mobile.webp') }
   extract(ctx, repo, rev, prefix, paths.map((x) => sub ? x : app + '/' + x))
-  const libs = second.includes(name) && name !== 'blog' ? dbLibs : name === 'dashboard-agent'
+  const libs = withSchema(name) ? dbLibs : name === 'dashboard-agent'
     ? 'email glitchtip redis-client'
     : 'analytics ui hooks chakra-provider glitchtip theme-check seo github-releases semver-compare format-utils'
   const files = libs.split(' ').map((x) => 'libs/' + x)
-  if (name === 'flora') { files.push('libs/yandex-metrika') }
+  if (third.includes(name)) {
+    files.push('libs/url-query-state', 'libs/data-export')
+  }
+  if (name === 'animatrona-tracker') {
+    files.push(
+      'libs/animatrona-ui',
+      'libs/animatrona-franchise-graph',
+      'libs/animatrona-types',
+      'libs/animatrona-utils',
+      'libs/video-player-react',
+    )
+  }
+  if (name === 'driving-school') {
+    files.push('libs/contract-generator', 'libs/validation-utils')
+    const db = 'libs/driving-school-db'
+    extract(ctx, db, git('rev-parse', sha + ':' + db), db + '/', [
+      'package.json',
+      'src',
+      'tsconfig.json',
+      'tsconfig.lib.json',
+    ])
+  }
+  if (['flora', 'dsperevod', 'domwellbes', 'driving-school', 'kami'].includes(name)) {
+    files.push(
+      'libs/yandex-metrika',
+    )
+  }
   if (name === 'aira-web') { files.push('libs/i18n-proxy') }
   if (['form-docs', 'mera', 'blog'].includes(name)) {
     files.push('libs/forms', 'libs/forms-core', 'libs/forms-react', 'libs/env-load', 'libs/eager-jsx-check')
@@ -203,7 +241,7 @@ function recipe(name, ctx, depImage) {
     return original.replace('RUN bun build', 'RUN --network=none bun build')
   }
   cpSync(join(scripts, 'compile.mjs'), join(ctx, 'compile.mjs'))
-  if (second.includes(name) && name !== 'blog') {
+  if (withSchema(name)) {
     cpSync(join(scripts, 'generate.mjs'), join(ctx, 'generate.mjs'))
   }
   const offline = existsSync(join(ctx, 'responses.json'))
@@ -220,7 +258,7 @@ function recipe(name, ctx, depImage) {
 }
 
 function verify(name, image, port, db, mirror) {
-  const env = second.includes(name) && !['blog', 'form-example'].includes(name)
+  const env = withSchema(name) && name !== 'form-example'
     ? [
       '-e',
       'DATABASE_URL=' + (db?.url ?? 'postgresql://test:test@127.0.0.1:1/test'),
@@ -292,7 +330,9 @@ for (const name of requested) {
   try {
     const depImage = name === 'dashboard-agent' ? undefined : prepare(name)
     row.revision = sources(name, ctx)
-    if (name === 'studio') { writeFileSync(join(ctx, 'xlsx.tgz'), await lockedArchive(source.packages, 'xlsx', cache)) }
+    if (['studio', 'driving-school', 'domwellbes'].includes(name)) {
+      writeFileSync(join(ctx, 'xlsx.tgz'), await lockedArchive(source.packages, 'xlsx', cache))
+    }
     row.warnings = await snapshot(name, ctx, join(home, 'resources'))
     for (const warning of row.warnings) { console.warn(warning) }
     if (!['dashboard-agent', 'pravda', 'time'].includes(name)) {

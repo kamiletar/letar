@@ -3,13 +3,17 @@ export const apps =
     .split(' ')
 
 export const second = 'aboi archetest auth-hub blog dashboard flora form-example mugcup notebook studio time'.split(' ')
+export const third =
+  'aprel8008 driving-school mandala svoichuzhie animatrona-tracker domwellbes dsperevod grandslamcup kami'.split(' ')
 const both = [...apps, ...second]
+const supported = [...both, ...third]
 export function selectApps(args) {
+  if (args.length === 1 && args[0] === '--third') { return third }
   if (args.length === 1 && args[0] === '--second') { return second }
   if (args.length === 1 && args[0] === '--both') { return both }
   if (args.length === 1 && args[0] === '--all') { return apps }
-  if (!args.length || args.some((name) => !both.includes(name))) {
-    throw Error('Укажите --all, --second, --both или имена из списка: ' + both.join(', '))
+  if (!args.length || args.some((name) => !supported.includes(name))) {
+    throw Error('Укажите --all, --second, --both, --third или имена из списка: ' + supported.join(', '))
   }
   return [...new Set(args)]
 }

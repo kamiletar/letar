@@ -12,6 +12,9 @@ export function checkCertificates(pem) {
   }
 }
 export function codeDirectory(path, entries) {
+  if (path === 'apps/dsperevod/src/app/api/uploads') {
+    return entries.length === 1 && entries[0].isFile() && entries[0].name === 'route.ts'
+  }
   return path === 'apps/mugcup/src/lib/uploads' && entries.length > 0
     && entries.every((x) => x.isFile() && x.name.endsWith('.ts'))
 }

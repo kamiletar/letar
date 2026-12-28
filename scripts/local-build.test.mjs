@@ -165,6 +165,12 @@ test('повреждённый архив в кеше отклоняется б�
 test('исключения для исходников и CA не допускают ключи, ссылки или вложения', () => {
   const path = 'apps/mugcup/src/lib/uploads'
   const code = { name: 'index.ts', isFile: () => true }
+  const route = 'apps/dsperevod/src/app/api/uploads'
+  const handler = { ...code, name: 'route.ts' }
+  expect(codeDirectory(route, [handler])).toBeTrue()
+  expect(codeDirectory(route, [handler, code])).toBeFalse()
+  expect(codeDirectory(route, [code])).toBeFalse()
+  expect(codeDirectory(route, [{ ...handler, isFile: () => false }])).toBeFalse()
   expect(codeDirectory(path, [code])).toBeTrue()
   expect(codeDirectory(path, [{ ...code, name: 'image.jpg' }])).toBeFalse()
   expect(codeDirectory(path, [{ ...code, isFile: () => false }])).toBeFalse()
@@ -285,4 +291,14 @@ test('снимки GitHub учитывают теги со второй стра
     globalThis.fetch = original
     rmSync(dir, { recursive: true, force: true })
   }
+})
+
+test('третья очередь доступна отдельно, без изменения --both', () => {
+  const third = selectApps(['--third'])
+  expect(third).toEqual(
+    'aprel8008 driving-school mandala svoichuzhie animatrona-tracker domwellbes dsperevod grandslamcup kami'.split(' '),
+  )
+  expect(new Set([...selectApps(['--both']), ...third]).size).toBe(30)
+  expect(selectApps(['kami', 'driving-school'])).toEqual(['kami', 'driving-school'])
+  expect(() => selectApps(['--third', 'time'])).toThrow()
 })
