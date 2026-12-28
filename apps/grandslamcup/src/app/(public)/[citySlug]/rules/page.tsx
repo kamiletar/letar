@@ -6,7 +6,7 @@
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 
-import { getCities, getCityBySlug } from '@/lib/city'
+import { getCityBySlug } from '@/lib/city'
 
 type Params = Promise<{ citySlug: string }>
 
@@ -14,11 +14,6 @@ type Params = Promise<{ citySlug: string }>
 const contentMap: Record<string, () => Promise<{ default: React.ComponentType }>> = {
   moskva: () => import('./_content/moskva.mdx'),
   spb: () => import('./_content/spb.mdx'),
-}
-
-export async function generateStaticParams() {
-  const cities = await getCities()
-  return cities.filter((city) => city.slug in contentMap).map((city) => ({ citySlug: city.slug }))
 }
 
 export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {

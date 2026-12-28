@@ -3,16 +3,11 @@
  */
 
 import { NewsContent } from '@/app/_components/news-content'
-import { getCities, getCityBySlug } from '@/lib/city'
+import { getCityBySlug } from '@/lib/city'
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 
 type Params = Promise<{ citySlug: string }>
-
-export async function generateStaticParams() {
-  const cities = await getCities()
-  return cities.map((city) => ({ citySlug: city.slug }))
-}
 
 export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
   const { citySlug } = await params

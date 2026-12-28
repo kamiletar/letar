@@ -1,6 +1,8 @@
 import { prisma } from '@/lib/db'
 import type { MetadataRoute } from 'next'
 
+export const dynamic = 'force-dynamic'
+
 const BASE_URL = process.env.NEXT_PUBLIC_APP_URL ?? 'https://grandslamcup.letar.best'
 
 /** Динамический sitemap — все публичные страницы */

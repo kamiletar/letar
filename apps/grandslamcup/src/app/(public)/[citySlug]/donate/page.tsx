@@ -3,7 +3,7 @@
  */
 
 import { EmptyState } from '@/app/_components/empty-state'
-import { getCities, getCityBySlug } from '@/lib/city'
+import { getCityBySlug } from '@/lib/city'
 import { prisma } from '@/lib/db'
 import { Box, Button, Card, Grid, Heading, Text, VStack } from '@chakra-ui/react'
 import type { Metadata } from 'next'
@@ -11,11 +11,6 @@ import { notFound } from 'next/navigation'
 import { LuExternalLink, LuHeart } from 'react-icons/lu'
 
 type Params = Promise<{ citySlug: string }>
-
-export async function generateStaticParams() {
-  const cities = await getCities()
-  return cities.map((city) => ({ citySlug: city.slug }))
-}
 
 export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
   const { citySlug } = await params

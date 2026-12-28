@@ -9,6 +9,8 @@ import { Box, Container, Flex } from '@chakra-ui/react'
 import { PublicHeader } from '../_components/header'
 import { PublicFooter } from '../_components/public-footer'
 
+export const dynamic = 'force-dynamic'
+
 export default async function MyLayout({ children }: { children: React.ReactNode }) {
   const cities = await getCities()
   const cityTelegramMap = Object.fromEntries(cities.filter((c) => c.telegramLink).map((c) => [c.slug, c.telegramLink!]))

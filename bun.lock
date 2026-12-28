@@ -905,7 +905,7 @@
     },
     "apps/grandslamcup": {
       "name": "@letar/grandslamcup",
-      "version": "3.42.6",
+      "version": "3.42.7",
       "dependencies": {
         "@letar/api-server": "workspace:*",
         "@letar/email-auth": "workspace:*",

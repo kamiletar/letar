@@ -10,6 +10,8 @@ import { Box, Container, Flex } from '@chakra-ui/react'
 import { PublicHeader } from '../_components/header'
 import { PublicFooter } from '../_components/public-footer'
 
+export const dynamic = 'force-dynamic'
+
 export default async function PublicLayout({ children }: { children: React.ReactNode }) {
   const cities = await getCities()
   // Маппинг slug → telegramLink для footer
