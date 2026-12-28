@@ -39,10 +39,14 @@ export function openHistory(tree: string, raw = '', now = Date.now()) {
   }
   const choices = new Map<string, Choice>()
   for (const [key, value] of Object.entries(record(data.choices))) {
-    const { language, groupName } = record(value)
+    const { language, groupName, subtitleType } = record(value)
     if (value === 'off') { choices.set(key, value) }
     else if (typeof language === 'string' && (typeof groupName === 'string' || groupName === undefined)) {
-      choices.set(key, { language, groupName })
+      if (
+        subtitleType === undefined || subtitleType === 'full' || subtitleType === 'signs' || subtitleType === 'songs'
+      ) {
+        choices.set(key, { language, groupName, subtitleType })
+      }
     }
   }
   const pref = (collection: string) =>
@@ -78,6 +82,29 @@ export function openHistory(tree: string, raw = '', now = Date.now()) {
     resume(id: string, at = Date.now()) {
       const e = positions.get(id)
       return e && at - e.updatedAt < WATCH_POLICY.positionAge ? resumeSeconds(e.time, e.duration) : 0
+    },
+    latest<T extends { id: string }>(episodes: readonly T[], at = Date.now()) {
+      let match: T | undefined
+      let updated = -Infinity
+      for (const episode of episodes) {
+        const e = positions.get(episode.id)
+        if (
+          e && e.updatedAt > updated && at - e.updatedAt < WATCH_POLICY.positionAge
+          && resumeSeconds(e.time, e.duration) > 0
+        ) {
+          match = episode
+          updated = e.updatedAt
+        }
+      }
+      return match
+    },
+    chooseSubtitle(id: string, file: string | undefined, tracks: Track[], collection = '') {
+      const chosen = tracks.find((t) => t.id === file && t.kind === 'subtitle' && t.videoId === id)
+      pref(collection).choose('subtitle', chosen ?? 'off')
+    },
+    subtitle(id: string, tracks: Track[], collection = '') {
+      const choice = pref(collection).resolve(id, tracks).subtitle
+      return choice.status === 'selected' ? choice.track.id : undefined
     },
     resetManual: (id: string) => manual.delete(id),
     choose(id: string, audio: string | undefined, tracks: Track[], embedded?: string, collection = '') {

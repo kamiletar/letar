@@ -2,14 +2,13 @@ import { type AudioTrack, SeekBar, SyncVideoPlayer, type SyncVideoPlayerRef, Tra
 import { WATCH_POLICY } from '@letar/folder-scan/season'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { AppState, BackHandler, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
+import { clock, countdown, NEXT_SECONDS, nextEpisode } from './continuation'
 import type { History } from './history'
 import type { ScanState } from './scan'
 import { audioFallback, localSource, playbackFailure, sameSource, seekTarget, voiceLabels } from './watch'
 
 type Index = Extract<ScanState, { status: 'ready' }>['index']
-function clock(seconds: number) {
-  return Math.floor(seconds / 60) + ':' + String(Math.floor(seconds % 60)).padStart(2, '0')
-}
+
 function Action({ label, run, active = false }: { label: string; run: () => void; active?: boolean }) {
   return (
     <Pressable
@@ -22,9 +21,31 @@ function Action({ label, run, active = false }: { label: string; run: () => void
     </Pressable>
   )
 }
+function NextPrompt({ play, cancel, number }: { play: () => void; cancel: () => void; number: number }) {
+  const [seconds, setSeconds] = useState(NEXT_SECONDS)
+  const action = useRef(play)
+  useEffect(() => {
+    action.current = play
+  }, [play])
+  useEffect(() =>
+    countdown(() => {
+      if (AppState.currentState === 'active') { action.current() }
+    }, setSeconds), [])
+  return (
+    <TrackMenu
+      title={'Серия ' + number + ' через ' + seconds + ' с'}
+      options={[{ id: 'next', label: 'Смотреть сейчас' }]}
+      selected={null}
+      onCancel={cancel}
+      onSelect={play}
+    />
+  )
+}
+
 export function Watch(
-  { index, id, close, history, persist, collection, changeEpisode }: {
-    changeEpisode: (id: string) => void
+  { index, id, close, history, persist, collection, changeEpisode, startMode }: {
+    startMode: 'manual' | 'continue' | 'restart' | 'next'
+    changeEpisode: (id: string, auto?: boolean) => void
     collection: string
     history?: History | null
     persist?: () => Promise<boolean>
@@ -55,7 +76,9 @@ export function Watch(
   )
   const [menu, setMenu] = useState<'audio' | 'episode' | 'subtitle' | 'fps' | null>(null)
   const subtitles = index.subtitles.get(id) ?? []
-  const [subtitle, setSubtitle] = useState<string>()
+  const [subtitle, setSubtitle] = useState<string | undefined>(() => history?.subtitle(id, index.tracks, collection))
+  const next = useMemo(() => nextEpisode(index.episodes, id), [index, id])
+  const [ended, setEnded] = useState(false)
   const [fps, setFps] = useState<History['assFps']>(history?.assFps ?? 0)
   const [subtitleError, setSubtitleError] = useState(false)
   const choices = [
@@ -93,6 +116,7 @@ export function Watch(
     })
     const sub = AppState.addEventListener('change', (state) => {
       if (state !== 'active') {
+        setEnded(false)
         checkpoint(latest.current.time, true)
         setPaused(true)
       }
@@ -178,11 +202,12 @@ export function Watch(
           latest.current.duration = e.duration
           if (!restored.current) {
             restored.current = true
-            const resume = history?.resume(id) ?? 0
+            const resume = startMode === 'restart' ? 0 : history?.resume(id) ?? 0
             if (resume > 0 && resume < e.duration) {
               latest.current.time = resume
               ref.current?.seek(resume)
             }
+            if (startMode !== 'manual' && AppState.currentState === 'active') { setPaused(false) }
           }
         }}
         onProgress={(e) => {
@@ -199,6 +224,7 @@ export function Watch(
           setPaused(true)
           checkpoint(duration, true)
           setPosition(duration)
+          if (next && !paused && AppState.currentState === 'active') { setEnded(true) }
         }}
         onError={(e) => {
           if (!sameSource(e, id, voice)) { return }
@@ -253,6 +279,13 @@ export function Watch(
           ))
           : <Action label="Озвучки" run={() => showMenu('audio')} />}
       </ScrollView>
+      {ended && next && next.episodeNumber !== null && (
+        <NextPrompt
+          number={next.episodeNumber}
+          cancel={() => setEnded(false)}
+          play={() => changeEpisode(next.id, true)}
+        />
+      )}
       {menu === 'subtitle'
         ? (
           <TrackMenu
@@ -270,7 +303,10 @@ export function Watch(
                 return
               }
               setSubtitleError(false)
-              setSubtitle(key === 'off' ? undefined : key)
+              const file = key === 'off' ? undefined : key
+              setSubtitle(file)
+              history?.chooseSubtitle(id, file, index.tracks, collection)
+              checkpoint(latest.current.time, true)
             }}
           />
         )

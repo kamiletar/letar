@@ -10,6 +10,7 @@ import {
   Text,
   View,
 } from 'react-native'
+import { clock } from './continuation'
 import { Watch } from './PlaybackScreen'
 
 import { createScanner, type ScanState } from './scan'
@@ -29,6 +30,7 @@ export function App() {
   const [folder, setFolder] = useState<{ name: string | null; error: string }>({ name: null, error: '' })
   const [manage, setManage] = useState(false)
   const [path, setPath] = useState<string | null>(null)
+  const [startMode, setStartMode] = useState<'manual' | 'continue' | 'restart' | 'next'>('manual')
   const [watch, setWatch] = useState<string | null>(null)
   const [selected, setSelected] = useState<string | null>(null)
   const [busy, setBusy] = useState(true)
@@ -82,6 +84,36 @@ export function App() {
     return () => handler.remove()
   }, [multiple, current, watch])
   const compact = !!folder.name && !busy && scan.status === 'ready'
+  const recent = scan.status === 'ready' && !watch && !manage
+    ? session?.history?.latest(
+      current ? current.index.episodes : scan.collections.flatMap((group) => group.index.episodes),
+    )
+    : undefined
+  const resume = recent ? Math.floor(session?.history?.resume(recent.id) ?? 0) : 0
+  function openRecent(mode: 'continue' | 'restart') {
+    if (!recent || scan.status !== 'ready') { return }
+    const group = scan.collections.find((item) => item.index.episodes.some((e) => e.id === recent.id))
+    if (!group) { return }
+    setStartMode(mode)
+    setPath(group.path)
+    setSelected(recent.id)
+    setWatch(recent.id)
+  }
+  const continueCard = recent && resume > 0
+    ? (
+      <View style={styles.resume}>
+        <Text numberOfLines={1} style={styles.brand}>{recent.relativePath}</Text>
+        <View style={styles.actions}>
+          <Pressable accessibilityRole="button" style={styles.secondary} onPress={() => openRecent('continue')}>
+            <Text style={styles.brand}>Продолжить с {clock(resume)}</Text>
+          </Pressable>
+          <Pressable accessibilityRole="button" style={styles.secondary} onPress={() => openRecent('restart')}>
+            <Text style={styles.brand}>С начала</Text>
+          </Pressable>
+        </View>
+      </View>
+    )
+    : null
   const header = (
     <View>
       {compact
@@ -99,6 +131,7 @@ export function App() {
           </View>
         )
         : <Text style={styles.brand}>ANIMATRONA / PLAYER</Text>}
+      {continueCard}
       {!folder.name && (
         <View style={styles.folder}>
           <View style={styles.tab} />
@@ -202,7 +235,9 @@ export function App() {
     if (watch) {
       return (
         <Watch
-          changeEpisode={(id) => {
+          startMode={startMode}
+          changeEpisode={(id, auto) => {
+            setStartMode(auto ? 'next' : 'manual')
             setSelected(id)
             setWatch(id)
           }}
@@ -218,7 +253,10 @@ export function App() {
     }
     return (
       <Catalog
-        onWatch={setWatch}
+        onWatch={(id) => {
+          setStartMode('manual')
+          setWatch(id)
+        }}
         header={multiple
           ? (
             <View>
@@ -226,6 +264,7 @@ export function App() {
                 <Text style={styles.brand}>‹ Все сериалы</Text>
               </Pressable>
               <Text style={styles.title}>{current.path || 'Видео в корне'}</Text>
+              {continueCard}
             </View>
           )
           : header}
@@ -238,6 +277,7 @@ export function App() {
   return <ScrollView contentContainerStyle={styles.page}>{header}</ScrollView>
 }
 const styles = StyleSheet.create({
+  resume: { backgroundColor: '#1d2943', paddingHorizontal: 16, paddingTop: 14, borderRadius: 18, marginTop: 14 },
   bar: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   heading: { flex: 1, fontSize: 23, color: '#f7f8ff', fontWeight: '700' },
   actions: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between' },
