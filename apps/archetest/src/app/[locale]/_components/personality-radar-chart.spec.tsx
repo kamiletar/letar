@@ -4,7 +4,7 @@ import { NextIntlClientProvider } from 'next-intl'
 import { cloneElement, isValidElement, type ReactNode, useState } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import ruMessages from '../../../../messages/ru.json'
-import { PROFILE_SECTIONS } from '../_lib/profile-sections'
+import { RESULT_SECTIONS } from '../_lib/profile-sections'
 import { buildResultReport } from '../_lib/result-report'
 import { PersonalityRadarChart } from './personality-radar-chart'
 import { ReportCharts } from './report-charts'
@@ -82,7 +82,7 @@ describe('PersonalityRadarChart: расшифровка сокращений', (
     )
     const legend = container.querySelector('[data-scope="collapsible"][data-part="root"]')!
     const items = [...legend.querySelectorAll('li[data-radar-scale]')]
-    expect(new Set(items.map((item) => item.getAttribute('data-radar-scale'))).size).toBe(27)
+    expect(new Set(items.map((item) => item.getAttribute('data-radar-scale'))).size).toBe(30)
     expect(legend).not.toHaveTextContent('Скрытый клинический ярлык')
     expect(legend.querySelector('[data-radar-scale="PAR"]')).toHaveTextContent(/0%.*Ответов: 2/)
     expect(legend.querySelector('[data-radar-scale="MAC"]')).toHaveTextContent(/Нет данных.*Ответов: 0/)
@@ -243,7 +243,7 @@ describe('PersonalityRadarChart: доступ с клавиатуры', () => {
 describe('ReportCharts: разделы радара', () => {
   function TestReport({ measuredStates }: { measuredStates: boolean }) {
     const [active, setActive] = useState('PAR')
-    const [section, setSection] = useState<'all' | typeof PROFILE_SECTIONS[number]['title']>('all')
+    const [section, setSection] = useState<'all' | typeof RESULT_SECTIONS[number]['title']>('all')
     const scores = { PAR: 54, INA: 0, ASD: 36, MAC: 95, NAR: 30, BAR: 0 }
     const relevantCounts = { PAR: 4, INA: 5, ASD: 4, MAC: 0, NAR: 5, HYI: 0, BAR: measuredStates ? 5 : 0 }
     const data = buildResultReport({ locale: 'ru', scores, relevantCounts }).map((row) => ({
@@ -295,8 +295,12 @@ describe('ReportCharts: разделы радара', () => {
     const filter = within(radar).getByRole('group', { name: 'Раздел радара' })
     const all = within(filter).getByRole('button', { name: 'Все шкалы', pressed: true })
     const allAxes = axes()
-    expect(allAxes).toHaveLength(27)
-    for (const { title, codes } of PROFILE_SECTIONS) {
+    expect(allAxes).toHaveLength(30)
+    for (const label of radar.querySelectorAll('text[data-radar-scale]')) {
+      expect(label.lastChild?.textContent?.length).toBeLessThanOrEqual(3)
+    }
+    expect(scaleSelect.querySelector('option[value="RES_PHYS"]')).toHaveTextContent('PHY · Физическая броня')
+    for (const { title, codes } of RESULT_SECTIONS) {
       if (title === 'states') { continue }
       const name = title === 'triads' ? ruMessages.radar.triadScales : ruMessages.profileSections[title]
       const button = within(filter).getByRole('button', { name, exact: true })
@@ -315,7 +319,8 @@ describe('ReportCharts: разделы радара', () => {
     expect(radar.querySelector('.recharts-wrapper')).not.toBeInTheDocument()
     fireEvent.click(view.getByRole('button', { name: 'Радар', pressed: false }))
     expect(radar).toBeVisible()
-    expect(within(filter).getByRole('button', { name: 'Другие шкалы', pressed: true })).toBeVisible()
+    expect(within(filter).getByRole('button', { name: ruMessages.profileSections.everyday, pressed: true }))
+      .toBeVisible()
     fireEvent.click(all)
     expect(axes()).toEqual(allAxes)
   })

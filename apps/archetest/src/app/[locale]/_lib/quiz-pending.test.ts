@@ -19,6 +19,12 @@ const pending = {
   previewScores: { PAR: 50 },
 }
 
+it('после F5 в гостевом профиле остаются все счётчики общего вопроса', () => {
+  const previewRelevantCounts = { PAR: 1, RES_PHYS: 1, RES_AFF: 1, SPEC_INT: 0 }
+  savePendingQuiz({ ...pending, previewRelevantCounts })
+  expect(readPendingQuiz(null)?.previewRelevantCounts).toEqual(previewRelevantCounts)
+})
+
 beforeEach(() => {
   sessionStorage.clear()
   localStorage.clear()

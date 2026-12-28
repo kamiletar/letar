@@ -2,9 +2,9 @@ import { describe, expect, it } from 'vitest'
 import { buildResultReport } from './result-report'
 
 describe('Полный отчёт результатов', () => {
-  it('включает все 27 шкал и отличает отсутствие ответов от честного нуля', () => {
+  it('включает все 30 шкал и отличает отсутствие ответов от честного нуля', () => {
     const rows = buildResultReport({ scores: { INA: 0, HYI: 70 }, relevantCounts: { INA: 3, HYI: 0 }, locale: 'ru' })
-    expect(rows).toHaveLength(27)
+    expect(rows).toHaveLength(30)
     expect(rows.find((r) => r.code === 'INA')).toMatchObject({ score: 0, answered: 3 })
     expect(rows.find((r) => r.code === 'HYI')).toMatchObject({ score: null, answered: 0, practices: [] })
     expect(rows.find((r) => r.code === 'HON')?.score).toBeNull()

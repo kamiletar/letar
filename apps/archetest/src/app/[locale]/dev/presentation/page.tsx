@@ -2,7 +2,7 @@
 
 import { Badge, Box, Container, Heading, HStack, SimpleGrid, Table, Text, VStack } from '@chakra-ui/react'
 import { HexagramChart } from '../../_components/hexagram-chart'
-import { CORE_SCALE_COUNT, TOTAL_QUESTIONS } from '../../_data/bank-stats'
+import { PROFILE_SCALE_COUNT, TOTAL_QUESTIONS } from '../../_data/bank-stats'
 import type { PersonalityTypeCode } from '../../_data/personality-types'
 import { SCALE_PROTOTYPES } from '../../_data/scale-prototypes'
 
@@ -34,7 +34,7 @@ export default function PresentationDevPage() {
         {/* ── Слайд 1: Титул ─────────────────────────────────────────────── */}
         <Slide number="01 · Что это">
           <Heading size="3xl" lineHeight="shorter">
-            Архетест — карта личности из {CORE_SCALE_COUNT} шкал
+            Архетест — карта личности из {PROFILE_SCALE_COUNT} шкал
           </Heading>
           <Text fontSize="lg" color="fg.muted">
             Инструмент самопознания и развития: структурированная отправная точка для работы психолога с клиентом. Не
@@ -43,7 +43,7 @@ export default function PresentationDevPage() {
           <SimpleGrid columns={{ base: 1, md: 3 }} gap={4} w="100%" pt={2}>
             <Stat value={String(TOTAL_QUESTIONS)} label="ситуационных вопросов — жизненные сцены, не само-ярлыки" />
             <Stat
-              value={String(CORE_SCALE_COUNT)}
+              value={String(PROFILE_SCALE_COUNT)}
               label="шкалы: DSM-5 кластеры A/B/C, триады, деструктивные паттерны, спектр развития"
             />
             <Stat value="10–15 мин" label="одна порция вопросов, с возможностью продолжить позже" />
@@ -53,9 +53,8 @@ export default function PresentationDevPage() {
         {/* ── Слайд 2: Научный фундамент ─────────────────────────────────── */}
         <Slide number="02 · Научный фундамент" title="Шкалы не изобретены с нуля">
           <Text>
-            {CORE_SCALE_COUNT - 1} из {CORE_SCALE_COUNT} шкал опираются на валидированные инструменты —{' '}
-            <b>на уровне конструктов, не пунктов</b>: каждая формулировка archetest авторская и ситуационная. Это
-            лицензионная чистота плюс связь с накопленной научной базой.
+            Вопросы Архетеста авторские. Ниже приведены связанные исследовательские модели. Их измерительные свойства
+            нельзя автоматически переносить на этот тест.
           </Text>
           <Table.Root size="sm" w="100%">
             <Table.Body>
@@ -68,9 +67,8 @@ export default function PresentationDevPage() {
             </Table.Body>
           </Table.Root>
           <Text fontSize="sm" color="fg.muted">
-            Честное разделение: единственный авторский конструкт без прототипа — MAS («Мазохизм»), он везде помечен
-            «бета». Профиль читается и категориально (кластеры A/B/C), и дименсионально (AMPD/PID-5, HiTOP, пять доменов
-            МКБ-11).
+            В общий профиль входят также физическая броня, аффективный резонанс и специальные интересы. Для чтения
+            результатов важны содержание вопросов и число ответов.
           </Text>
         </Slide>
 
@@ -175,7 +173,7 @@ export default function PresentationDevPage() {
             <Stat value="Черновик" label="ответы на уже загруженную порцию сохраняются на устройстве" />
             <Stat
               value="QR"
-              label={`в раздатке: тест характера (${CORE_SCALE_COUNT} шкалы) и страница для психологов`}
+              label={`в раздатке: тест характера (${PROFILE_SCALE_COUNT} шкал) и страница для психологов`}
             />
           </SimpleGrid>
           <Bullet>

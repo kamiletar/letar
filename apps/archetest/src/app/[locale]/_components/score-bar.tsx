@@ -19,7 +19,7 @@ interface ScoreBarProps extends Omit<BoxProps, 'children'> {
  * Полоса балла: трек + заполнение по значению в процентах.
  *
  * Вынесена из трёх мест с одинаковой разметкой (`dark-core-block`,
- * `experimental-scales-block`, `rank-badge`) — порог «три повторения» пройден.
+ * `everyday-scales-block`, `rank-badge`) — порог «три повторения» пройден.
  *
  * В `libs/ui` намеренно не вынесена: сама разметка тривиальна, а ценность
  * здесь в общем зажиме значения и единой геометрии внутри archetest. Другим

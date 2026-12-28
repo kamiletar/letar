@@ -13,7 +13,7 @@ import { ProfileDetails } from '../../_components/profile-details'
 import { ReportPdfButton } from '../../_components/report-pdf-button'
 import { ResultReport } from '../../_components/result-report'
 import {
-  EXPERIMENTAL_SCALE_CODES,
+  EVERYDAY_SCALE_CODES,
   formatArchetypeName,
   HEXAGRAM_SCALE_CODES,
   PERSONALITY_TYPES,
@@ -24,7 +24,7 @@ import { computeIpsativeRanking } from '../../_lib/ipsative'
 import { ClientMessages } from './_components/client-messages'
 import { DarkCoreBlock } from './_components/dark-core-block'
 import { DarkCoreDynamicsChart } from './_components/dark-core-dynamics-chart'
-import { ExperimentalScalesBlock } from './_components/experimental-scales-block'
+import { EverydayScalesBlock } from './_components/everyday-scales-block'
 import { PsychologistNotes } from './_components/psychologist-notes'
 import { SessionDynamicsChart } from './_components/session-dynamics-chart'
 import { StabilityMapBlock } from './_components/stability-map-block'
@@ -174,8 +174,6 @@ export default function ClientDetailPage({ params }: { params: Promise<{ clientI
             confidence={detail.scoreConfidence}
             relevantCounts={detail.scoreRelevantCounts}
             showClinical
-            experimentalScores={detail.cumulativeScores}
-            experimentalCounts={detail.scoreRelevantCounts}
           />
         )}
 
@@ -255,12 +253,12 @@ export default function ClientDetailPage({ params }: { params: Promise<{ clientI
         )}
 
         {
-          /* Экспериментальные шкалы (этап 5.5) — только если клиент отвечал на их вопросы.
+          /* Повседневный опыт — только если клиент отвечал на их вопросы.
             Измеренность считаем по числу ответов: балл 0 бывает и при отсутствии данных */
         }
         {detail.cumulativeScores
-          && EXPERIMENTAL_SCALE_CODES.some((code) => (detail.scoreRelevantCounts?.[code] ?? 0) > 0) && (
-          <ExperimentalScalesBlock
+          && EVERYDAY_SCALE_CODES.some((code) => (detail.scoreRelevantCounts?.[code] ?? 0) > 0) && (
+          <EverydayScalesBlock
             scores={detail.cumulativeScores}
             relevantCounts={detail.scoreRelevantCounts ?? undefined}
           />

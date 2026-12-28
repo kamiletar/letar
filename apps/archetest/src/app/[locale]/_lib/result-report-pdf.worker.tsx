@@ -12,6 +12,7 @@ const sectorColors: Record<string, string> = {
   triads: '#7e51aa',
   states: '#b05216',
   other: muted,
+  everyday: '#b83265',
 }
 const styles = StyleSheet.create({
   page: { paddingTop: 40, paddingHorizontal: 43, paddingBottom: 45, fontFamily: family, fontSize: 10, color: ink },
@@ -180,6 +181,16 @@ function renderBlock(node: ReportPdfElement, key: number): ReactNode {
   if (tag === 'footer') { return <Text key={key} style={styles.footer}>{inline(node.children)}</Text> }
   if (className === 'report-cover') { return <View key={key} wrap={false} style={styles.cover}>{content()}</View> }
   if (className === 'report-scale') { return <View key={key} wrap={false} style={styles.scale}>{content()}</View> }
+  // Короткую таблицу не отделяем от заголовка при переносе на новую страницу.
+  if (className === 'report-table-section') {
+    const [heading, table, ...others] = elements(node)
+    if (heading?.tag === 'h2' && table?.tag === 'table' && !others.length) {
+      const body = elements(table).find((child) => child.tag === 'tbody')
+      if (body && elements(body).length <= 4) {
+        return <View key={key} wrap={false} style={styles.section}>{content()}</View>
+      }
+    }
+  }
   if (className === 'report-radar-section') {
     return <View key={key} wrap={false} style={styles.section}>{content()}</View>
   }

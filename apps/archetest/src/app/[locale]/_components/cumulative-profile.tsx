@@ -6,8 +6,8 @@ import { useLocale, useTranslations } from 'next-intl'
 import { LuTrendingUp } from 'react-icons/lu'
 import type { QuizProgress } from '../_actions/quiz.action'
 import { getGrowthPractices } from '../_data/growth-practices'
-import { formatArchetypeName, PERSONALITY_TYPES } from '../_data/personality-types'
-import { getPersonalCharacterTraits, getProfileScale } from '../_lib/profile-sections'
+import { getPersonalCharacterTraits } from '../_lib/profile-sections'
+import { buildResultReport } from '../_lib/result-report'
 import { Hero as TogetherHero } from '../together/ui'
 import { CoverageSummary, useGuideForecast } from './guide-progress'
 import { ProfileDetails } from './profile-details'
@@ -49,16 +49,20 @@ export function CumulativeProfile(
   const traits = getPersonalCharacterTraits(scores, cumulative?.relevantCounts, cumulative?.confidence)
   const hasPractices = traits.leaders.some(({ code }) => getGrowthPractices(code).length > 0)
 
-  const chartData = PERSONALITY_TYPES.map((type) => {
-    const scale = getProfileScale(type.code, scores, cumulative?.relevantCounts)
-    return {
-      type: type.code,
-      label: formatArchetypeName(type, isRu),
-      clinicalLabel: isRu ? type.clinical : type.clinicalEn,
-      value: scale.score,
-      answered: scale.answered,
-    }
+  const chartData = buildResultReport({
+    scores,
+    relevantCounts: cumulative?.relevantCounts,
+    confidence: cumulative?.confidence,
+    locale: isRu ? 'ru' : 'en',
+    showClinical: true,
   })
+    .map((row) => ({
+      type: row.code,
+      label: row.label,
+      clinicalLabel: row.clinical ?? undefined,
+      value: row.score,
+      answered: row.answered,
+    }))
 
   return (
     <>
@@ -102,6 +106,7 @@ export function CumulativeProfile(
           <ReportReadingLayout summaryId="profile-summary" hasDetails={!!cumulative} hasPractices={hasPractices}>
             {cumulative && (
               <ProfileDetails
+                everyday
                 scores={cumulative.normalized}
                 confidence={cumulative.confidence}
                 relevantCounts={cumulative.relevantCounts}

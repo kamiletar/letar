@@ -1,9 +1,9 @@
 import { z } from 'zod/v4'
-import { ALL_SCALE_CODES } from '../_data/personality-types'
+import { SCORED_SCALE_CODES } from '../_data/personality-types'
 import { evidenceSchema } from './answer-evidence'
 import { EXPRESS_RESULT_KEY, PENDING_QUIZ_KEY } from './storage-keys'
 
-const previewRelevantCountsSchema = z.partialRecord(z.enum(ALL_SCALE_CODES), z.number().int().min(0))
+const previewRelevantCountsSchema = z.partialRecord(z.enum(SCORED_SCALE_CODES), z.number().int().min(0))
 
 const pendingSchema = z.object({
   completed: z.literal(true),

@@ -28,7 +28,7 @@ async function checkChartSwitch(page: Page, locale: 'ru' | 'en') {
   const radar = charts.locator('#quiz-result-radar')
   const triads = charts.getByRole('button', { name: locale === 'ru' ? 'Триады' : 'Triads', exact: true })
   await expect(radar.locator('.recharts-wrapper')).toHaveCount(1)
-  await expect(radar.locator('[data-radar-scale][role="button"]')).toHaveCount(27)
+  await expect(radar.locator('[data-radar-scale][role="button"]')).toHaveCount(30)
   await triads.click()
   await expect(triads).toHaveAttribute('aria-pressed', 'true')
   await expect(radar).toBeHidden()

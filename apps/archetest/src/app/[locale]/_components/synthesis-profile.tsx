@@ -4,7 +4,12 @@ import { useLocale, useTranslations } from 'next-intl'
 import dynamic from 'next/dynamic'
 import { type ReactNode, useState } from 'react'
 import { LuArrowLeft, LuArrowRight, LuChevronRight } from 'react-icons/lu'
-import { formatArchetypeName, getPersonalityType, type PersonalityTypeCode } from '../_data/personality-types'
+import {
+  formatArchetypeName,
+  getPersonalityType,
+  isEverydayScale,
+  type PersonalityTypeCode,
+} from '../_data/personality-types'
 import { QUESTION_BANK_VERSION } from '../_data/question-bank-version'
 import { topics } from '../_lib/experience-topics'
 import { buildGuideProfile } from '../_lib/guide-profile'
@@ -304,7 +309,7 @@ function ReadingProfile({ children, work, together, changes, cover, guest = fals
             const related = insights.find((item) => item.basis.some((axis) => axis.code === key))
             return (
               <div className="hz-row">
-                {charts.scores && CHARACTER_CODES.includes(key) && (
+                {charts.scores && !isEverydayScale(key) && CHARACTER_CODES.includes(key) && (
                   <a href={'#trait-' + key} className="hz-link">
                     {traitName(key, ru)} · {ru ? 'Разобрать черту' : 'Explore trait'} <LuArrowRight aria-hidden />
                   </a>

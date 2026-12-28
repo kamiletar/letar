@@ -28,15 +28,9 @@ export type PersonalityTypeCode =
   | 'AAV'
   | 'HON'
 
-/**
- * Код экспериментальной шкалы (этап 5.5): авторские/прототипные конструкты ВНЕ ядра 27.
- * В топ-черт и ipsative-ранжирование не участвуют,
- * отображаются ТОЛЬКО в кабинете психолога с обязательной пометкой «бета».
- */
-export type ExperimentalScaleCode = 'RES_PHYS' | 'RES_AFF' | 'SPEC_INT'
-
-/** Любой скоримый код шкалы: ядро 27 + экспериментальные */
-export type ScaleCode = PersonalityTypeCode | ExperimentalScaleCode
+/** Отдельная семья рабочих шкал личного результата. Ранжирование черт остаётся прежним. */
+export type EverydayScaleCode = 'RES_PHYS' | 'RES_AFF' | 'SPEC_INT'
+export type ScaleCode = PersonalityTypeCode | EverydayScaleCode
 
 /** Кластер/группа шкалы */
 export type PersonalityCluster =
@@ -720,15 +714,12 @@ export function getScaleDisplayCode(code: PersonalityTypeCode, options: { triadA
  */
 export const HEXAGRAM_SCALE_CODES: PersonalityTypeCode[] = [...LIGHT_TRIAD_CODES, ...DARK_TRIAD_CODES, 'SAD', 'MAS']
 
-/**
- * Экспериментальная шкала (этап 5.5): вне ядра 27 — отдельный интерфейс, а не запись
- * PERSONALITY_TYPES, чтобы ядро (ipsative, топ-черт, полнота
- * growth-practices/positive-profiles) структурно не могло затянуть эти коды.
- * Вопросы экспериментальных шкал скорят ТОЛЬКО экспериментальные коды — actual_max
- * ядра не меняется, поэтому их добавление НЕ инкрементирует QUESTION_BANK_VERSION.
- */
-export interface ExperimentalScale {
-  code: ExperimentalScaleCode
+/** Для каждой шкалы отделяем тему наблюдения от рекомендаций и объёма банка. */
+export interface EverydayScale {
+  size: number
+  step: string
+  stepEn: string
+  code: EverydayScaleCode
   /** Мягкое название */
   label: string
   labelEn: string
@@ -751,83 +742,97 @@ export interface ExperimentalScale {
   prototypeEn: string
 }
 
-/** Экспериментальные шкалы (этап 5.5) — всегда «бета», только кабинет психолога */
-export const EXPERIMENTAL_SCALES: ExperimentalScale[] = [
+/** Вопросы редакции 4. Ограничения и источники описаны в docs/everyday-scales.md. */
+export const EVERYDAY_SCALES: EverydayScale[] = [
   {
     code: 'RES_PHYS',
-    label: 'Выносливая',
-    labelEn: 'Enduring',
-    clinical: 'Физическая броня (авторский конструкт)',
-    clinicalEn: 'Physical Armor (author’s construct)',
+    label: 'Физическая броня',
+    labelEn: 'Physical armour',
+    clinical: 'Продолжение дел при дискомфорте',
+    clinicalEn: 'Carrying on through discomfort',
     archetype: 'Крепость',
     archetypeEn: 'Fortress',
     description:
-      'Тело выдерживает многое и не жалуется: усталость, дискомфорт, недосып, боль переносятся без драмы. В марафонских нагрузках и кризисах это делает вас опорой — вы продолжаете действовать там, где другие уже сошли с дистанции.',
+      'Как вы замечаете усталость, голод или боль и когда решаете сделать паузу. Ответы зависят и от того, можно ли прервать работу. Шкала не измеряет здоровье, болевой порог или запас сил.',
     descriptionEn:
-      'The body endures a lot without complaint: fatigue, discomfort, sleep loss, and pain are carried without drama. In marathon workloads and crises this makes you an anchor — you keep acting where others have already dropped out.',
+      'How you notice fatigue, hunger or pain and when you pause. Your answers also reflect whether you can take a break. This scale cannot measure health, pain thresholds or physical endurance.',
     whenHigh:
-      'Высокий балл означает, что телесные сигналы приглушены: усталость, боль и болезнь замечаются поздно, когда ресурс уже на нуле. Броня защищает, но она же скрывает износ. Точка роста: регулярные «техосмотры» — сон, чек-апы, телесные практики — не дожидаясь, пока тело перейдёт на крик.',
+      'В ответах встречается продолжение дел при дискомфорте. Что влияет на решение сильнее — поздний сигнал, срочная задача или отсутствие подмены?',
     whenHighEn:
-      'A high score means bodily signals are muted: fatigue, pain, and illness get noticed late, when reserves are already empty. Armor protects — and hides wear. Growth point: regular “maintenance checks” — sleep, check-ups, body practices — without waiting for the body to start screaming.',
+      'Some answers describe carrying on through discomfort. What matters most here — noticing late, a deadline or lack of cover?',
+    step:
+      'Перед длинной задачей запланируйте паузу и договоритесь о подмене. При ухудшении самочувствия можно остановиться раньше.',
+    stepEn: 'Before a long task, plan a break and arrange cover. Stop sooner if you feel worse.',
+    prototype:
+      'Авторские вопросы о реакции на сигналы тела и условиях работы. Смежные темы в MAIA-2 и исследованиях работы во время болезни.',
+    prototypeEn:
+      'Original items about bodily cues and work constraints. Related topics include MAIA-2 and research on working while ill.',
     color: '#9C4221',
-    prototype: 'Авторский конструкт (валидированного прототипа нет)',
-    prototypeEn: 'Author’s construct (no validated prototype)',
+    size: 10,
   },
   {
     code: 'RES_AFF',
-    label: 'Резонирующий',
-    labelEn: 'Resonant',
-    clinical: 'Аффективный резонанс',
-    clinicalEn: 'Affective Resonance',
+    label: 'Аффективный резонанс',
+    labelEn: 'Affective resonance',
+    clinical: 'Эмоциональный отклик и напряжение',
+    clinicalEn: 'Emotional response and distress',
     archetype: 'Камертон',
     archetypeEn: 'Tuning Fork',
     description:
-      'Чужие состояния и атмосфера помещения отзываются в вас почти телесно: напряжение в комнате вы ловите раньше, чем прозвучат слова. Этот радар делает вас тонким собеседником — люди чувствуют, что их состояние замечено без объяснений.',
+      'Как на вас отражаются чужое напряжение и тяжёлые разговоры. Спокойная практическая помощь тоже бывает заботой. Балл не показывает, насколько точно вы понимаете людей.',
     descriptionEn:
-      'Other people’s states and the room’s atmosphere resonate in you almost physically: you catch tension before a word is spoken. This radar makes you a finely tuned interlocutor — people feel their state is noticed without explanation.',
+      'How other people’s distress and difficult conversations affect you. Quiet practical help can also express care. The score cannot tell how accurately you understand others.',
     whenHigh:
-      'Высокий балл означает, что чужое переживается как своё — вплоть до личного дистресса: после тяжёлых разговоров вы разряжены, а от чужой боли хочется не помочь, а сбежать. Точка роста: различать «моё/чужое», дозировать эмоционально насыщенные контексты и планировать восстановление как рабочую задачу.',
+      'Обратите внимание, в каких ситуациях чужое переживание остаётся с вами надолго. Заметить эмоцию, разделить её и захотеть помочь можно по отдельности.',
     whenHighEn:
-      'A high score means others’ experiences are lived as your own — up to personal distress: heavy conversations drain you, and others’ pain can trigger flight rather than help. Growth point: telling “mine” from “theirs”, dosing emotionally loaded contexts, and scheduling recovery as a real task.',
+      'Notice when other people’s experiences stay with you. Recognising a feeling, sharing it and wanting to help can happen separately.',
+    step: 'После разговора назовите собственное чувство. Если хотите помочь, уточните, что сейчас нужно собеседнику.',
+    stepEn: 'After a conversation, name your own feeling. If you want to help, ask what the other person needs.',
+    prototype:
+      'Авторские вопросы. Смежные темы в QCAE и шкале эмоционального заражения. Пять ситуаций общие с физической бронёй.',
+    prototypeEn:
+      'Original items related to the QCAE and Emotional Contagion Scale. Five situations overlap with physical armour.',
     color: '#00A3C4',
-    prototype: 'IRI Personal Distress (Davis, 1980) / HSP Scale (Aron & Aron, 1997) — на уровне конструкта',
-    prototypeEn: 'IRI Personal Distress (Davis, 1980) / HSP Scale (Aron & Aron, 1997) — construct level',
+    size: 15,
   },
   {
     code: 'SPEC_INT',
-    label: 'Погружённый',
-    labelEn: 'Immersed',
-    clinical: 'Специальные интересы (авторский конструкт)',
-    clinicalEn: 'Special Interests (author’s construct)',
+    label: 'Специальные интересы',
+    labelEn: 'Special interests',
+    clinical: 'Погружение и переключение внимания',
+    clinicalEn: 'Immersion and switching attention',
     archetype: 'Хранитель огня',
     archetypeEn: 'Keeper of the Flame',
     description:
-      'Интерес захватывает вас целиком: в своей теме вы знаете «всё» и способны говорить о ней часами, теряя счёт времени. Такая глубина погружения — редкий когнитивный ресурс: там, где нужен настоящий эксперт, вы незаменимы.',
+      'Что происходит, когда тема вас увлекает. Вопросы касаются глубины интереса, общения и переключения между занятиями. По этому баллу нельзя определить нейротип.',
     descriptionEn:
-      'An interest absorbs you completely: within your topic you know “everything” and can talk about it for hours, losing track of time. This depth of immersion is a rare cognitive resource: where a true expert is needed, you are irreplaceable.',
+      'What happens when a subject absorbs you. Items cover depth of interest, conversation and switching tasks. The score cannot identify a neurotype.',
     whenHigh:
-      'Высокий балл означает, что интерес может вытеснять остальные сферы: сон, быт, отношения подстраиваются под тему. Сам интерес — не проблема, проблема — монополия. Точка роста: договорённости с близкими о «времени темы» и мостики от интереса к людям — делиться, преподавать, находить сообщество.',
+      'Вспомните, что даёт вам погружение и в какой момент становится трудно остановиться. Удовольствие от занятия и трудности с переключением могут сосуществовать.',
     whenHighEn:
-      'A high score means the interest can crowd out other spheres: sleep, daily life, and relationships bend around the topic. The interest itself is not the problem — its monopoly is. Growth point: agreements with loved ones about “topic time” and bridges from the interest to people — sharing, teaching, finding a community.',
-    color: '#B83280',
-    prototype: 'Авторский конструкт; ориентир — клинические описания specific/circumscribed interests',
-    prototypeEn: 'Author’s construct; informed by clinical descriptions of specific/circumscribed interests',
+      'Consider what immersion gives you and when stopping gets difficult. Enjoyment and difficulty switching can coexist.',
+    step: 'Перед перерывом оставьте себе заметку о следующем шаге. Так легче вернуться к любимому занятию.',
+    stepEn: 'Before pausing, leave yourself a note about the next step so you can return to something you enjoy.',
+    prototype: 'Авторские вопросы о вовлечённости и смене занятий. Смежные исследования интересов и гиперфокуса.',
+    prototypeEn:
+      'Original items about engagement and changing activities. Related research on interests and hyperfocus.',
+    color: '#805AD5',
+    size: 11,
   },
 ]
 
-/** Экспериментальные коды; состав выводится из описаний, чтобы не расходились */
-export const EXPERIMENTAL_SCALE_CODES: ExperimentalScaleCode[] = EXPERIMENTAL_SCALES.map((scale) => scale.code)
+export const EVERYDAY_SCALE_CODES: EverydayScaleCode[] = EVERYDAY_SCALES.map((scale) => scale.code)
 
-/**
- * Все скоримые шкалы: ядро 27 + экспериментальные. По этому списку идут скоринг
- * (raw/normalized/confidence/relevantCounts) и стратификация выборки вопросов.
- * Интерпретация (топ-черт, ipsative, ачивки) — только по ALL_SCALE_CODES.
- */
-export const SCORED_SCALE_CODES: ScaleCode[] = [...ALL_SCALE_CODES, ...EXPERIMENTAL_SCALE_CODES]
+export function isEverydayScale(code: string): code is EverydayScaleCode {
+  return EVERYDAY_SCALE_CODES.some((c) => c === code)
+}
 
-/** Получить экспериментальную шкалу по коду */
-export function getExperimentalScale(code: ExperimentalScaleCode): ExperimentalScale {
-  return EXPERIMENTAL_SCALES.find((s) => s.code === code)!
+/** Все шкалы для подсчёта, личного радара и полного отчёта. Внешние снимки и ранги сохраняют свой контракт. */
+export const SCORED_SCALE_CODES: ScaleCode[] = [...ALL_SCALE_CODES, ...EVERYDAY_SCALE_CODES]
+
+/** Получить шкалу повседневного опыта по коду */
+export function getEverydayScale(code: EverydayScaleCode): EverydayScale {
+  return EVERYDAY_SCALES.find((s) => s.code === code)!
 }
 
 /** Получить тип по коду */

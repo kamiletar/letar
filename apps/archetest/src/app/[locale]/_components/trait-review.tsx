@@ -5,7 +5,12 @@ import { useEffect, useState } from 'react'
 import { LuArrowDown, LuArrowRight, LuMoon, LuRadar, LuSun } from 'react-icons/lu'
 import { getCharacterReading } from '../_data/character-readings'
 import { getGrowthPractices } from '../_data/growth-practices'
-import { formatArchetypeName, getPersonalityType, type PersonalityTypeCode } from '../_data/personality-types'
+import {
+  formatArchetypeName,
+  getPersonalityType,
+  type PersonalityTypeCode,
+  type ScaleCode,
+} from '../_data/personality-types'
 import { QUESTION_BANK_VERSION } from '../_data/question-bank-version'
 import type { Evidence } from '../_lib/answer-evidence'
 import type { GuideForecast } from '../_lib/guide-forecast'
@@ -13,8 +18,8 @@ import { buildInstructionDraft } from '../_lib/instruction-draft'
 import {
   formatProfilePercent,
   type getLeadingCharacterTraits,
-  PROFILE_SECTIONS,
   type ProfileSection,
+  RESULT_SECTIONS,
 } from '../_lib/profile-sections'
 import type { ReportMethodology } from '../_lib/result-report'
 import { CONFIDENCE_THRESHOLDS, type ScaleConfidence, SCORING_VERSION } from '../_lib/scoring-core'
@@ -36,11 +41,11 @@ export interface ReviewParts {
 }
 
 export interface TraitReviewProps extends ReturnType<typeof getLeadingCharacterTraits> {
-  confidence?: Partial<Record<PersonalityTypeCode, ScaleConfidence>> | null
+  confidence?: Partial<Record<ScaleCode, ScaleConfidence>> | null
   userId?: string | null
   evidence?: Evidence
   layout?: (parts: ReviewParts) => React.ReactNode
-  onRead?: (code: PersonalityTypeCode) => React.ReactNode
+  onRead?: (code: ScaleCode) => React.ReactNode
   demo?: boolean
   charts: ReportChartsProps
   instruction?: { source: 'session' | 'cumulative'; methodology?: ReportMethodology; forecast?: GuideForecast | null }
@@ -73,7 +78,7 @@ export function TraitReview(
   }, [charts.radar.data])
   function chooseStoryAxis(code: PersonalityTypeCode | undefined) {
     setAxis(code)
-    const group = PROFILE_SECTIONS.find(({ title }) => title === section)
+    const group = RESULT_SECTIONS.find(({ title }) => title === section)
     if (code && group && !group.codes.some((candidate) => candidate === code)) { setSection('all') }
   }
   function chooseTrait(code: PersonalityTypeCode | undefined) {

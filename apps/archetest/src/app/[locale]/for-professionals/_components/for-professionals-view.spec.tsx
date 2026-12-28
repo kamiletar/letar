@@ -5,7 +5,8 @@ import type { ReactNode } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import enMessages from '../../../../../messages/en.json'
 import ruMessages from '../../../../../messages/ru.json'
-import { CORE_SCALE_COUNT, TOTAL_QUESTIONS } from '../../_data/bank-stats'
+import { PROFILE_SCALE_COUNT, TOTAL_QUESTIONS } from '../../_data/bank-stats'
+import { EVERYDAY_SCALES } from '../../_data/personality-types'
 import { ForProfessionalsView } from './for-professionals-view'
 
 vi.mock('@/i18n/navigation', () => ({
@@ -73,6 +74,10 @@ describe('ForProfessionalsView: строки из messages', () => {
   it.each(['ru', 'en'] as const)('%s: ни одного отсутствующего ключа или ошибки ICU', (locale) => {
     const { onError, container } = renderView(locale)
     expect(onError).not.toHaveBeenCalled()
+    expect(container.textContent).toContain(
+      EVERYDAY_SCALES.map((scale) => locale === 'ru' ? scale.label : scale.labelEn).join(', '),
+    )
+    expect(container.textContent).not.toMatch(/экспериментальные шкалы|experimental scales/i)
     // Сырой ключ next-intl выводит как «forProfessionals.x.y»
     expect(container.textContent).not.toMatch(/forProfessionals\./)
   })
@@ -80,8 +85,8 @@ describe('ForProfessionalsView: строки из messages', () => {
   it('RU: заголовки, подстановки чисел, списки, ссылка из t.rich', () => {
     renderView('ru')
     expect(screen.getByRole('heading', { name: 'Если вы психолог' })).toBeTruthy()
-    expect(screen.getByText(new RegExp(`${TOTAL_QUESTIONS} вопросов, ${CORE_SCALE_COUNT} шкал`))).toBeTruthy()
-    expect(screen.getByText(new RegExp(`Общий профиль включает ${CORE_SCALE_COUNT} шкал`)))
+    expect(screen.getByText(new RegExp(`${TOTAL_QUESTIONS} вопросов, ${PROFILE_SCALE_COUNT} шкал`))).toBeTruthy()
+    expect(screen.getByText(new RegExp(`Общий профиль включает ${PROFILE_SCALE_COUNT} шкал`)))
       .toBeTruthy()
     expect(screen.getByText('• Отстранённость — SZD, AVD, PAR')).toBeTruthy()
     expect(screen.getByText('• Личным заметкам о клиенте (видны только вам)')).toBeTruthy()
@@ -92,7 +97,7 @@ describe('ForProfessionalsView: строки из messages', () => {
   it('EN: те же места на английском', () => {
     renderView('en')
     expect(screen.getByRole('heading', { name: 'For Clinicians' })).toBeTruthy()
-    expect(screen.getByText(new RegExp(`${TOTAL_QUESTIONS} items, ${CORE_SCALE_COUNT} scales`))).toBeTruthy()
+    expect(screen.getByText(new RegExp(`${TOTAL_QUESTIONS} items, ${PROFILE_SCALE_COUNT} scales`))).toBeTruthy()
     expect(screen.getByText('• Detachment — SZD, AVD, PAR')).toBeTruthy()
     expect(screen.getByRole('link', { name: 'cabinet page' }).getAttribute('href')).toBe('/cabinet')
     expect(screen.getByText('Hilbig et al., 2021 (reply)')).toBeTruthy()

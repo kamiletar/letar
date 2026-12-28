@@ -483,12 +483,13 @@ export const everydayChapters = {
         'Empathic concern and the desire to help',
         'https://pubmed.ncbi.nlm.nih.gov/29202653/',
       ],
+      ['The QCAE: A Questionnaire of Cognitive and Affective Empathy', 'https://pubmed.ncbi.nlm.nih.gov/21184334/'],
     ],
     ru: {
       intro:
         'В комнате кто-то заплакал. Можно тоже почувствовать ком в горле, понять возможную причину слёз или предложить помощь. Каждое из этих событий может произойти отдельно.',
       limit:
-        'Здесь 15 вопросов об отклике на чужое состояние. Сила отклика не показывает, насколько точно вы понимаете другого и как поступите.',
+        'Из 15 вопросов пять общие с «Физической бронёй». В этих ситуациях баллы идут только в одну из двух шкал. Вопросов о тяжёлых переживаниях больше, чем о радости.',
       title: 'На кухне после гостей',
       example:
         'После тяжёлого разговора с другом у Веры всё ещё дрожат руки. Она открывает окно, наливает воды, а потом уточняет, нужен ли ему звонок утром.',
@@ -532,13 +533,14 @@ export const everydayChapters = {
       reasons: [
         'Переживание, понимание и сострадание.',
         'Почему беспокойство и желание помочь изучают отдельно.',
+        'Как исследователи различают понимание другого и собственный эмоциональный отклик.',
       ],
     },
     en: {
       intro:
         'When someone cries, you might feel a lump in your throat, guess what happened or offer help. Each can happen on its own.',
       limit:
-        'Fifteen items explore how others’ states resonate with you. Intensity tells us little about accuracy or what you will do.',
+        'Five of the 15 items also appear in Physical armour. An answer can score on only one of the two scales. Distress features more often than joy.',
       title: 'After the guests leave',
       example:
         'Vera’s hands still shake after a difficult conversation. She opens a window, pours water and asks whether her friend wants a call tomorrow.',
@@ -581,6 +583,7 @@ export const everydayChapters = {
       reasons: [
         'Sharing emotions, understanding and compassion.',
         'Why concern and willingness to help are studied separately.',
+        'How researchers distinguish understanding another person from sharing a feeling.',
       ],
     },
   },
@@ -598,12 +601,16 @@ export const everydayChapters = {
         'Special Interests in Autism',
         'https://pubmed.ncbi.nlm.nih.gov/42557913/',
       ],
+      [
+        'Access Points: Understanding Special Interests Through Autistic Narratives',
+        'https://pmc.ncbi.nlm.nih.gov/articles/PMC11937755/',
+      ],
     ],
     ru: {
       intro:
         'Изучать маршруты трамваев можно ради удовольствия, ясности или общения с такими же увлечёнными людьми. У любимой темы есть ценность, даже если она никогда не станет профессией.',
       limit:
-        'В авторской шкале 11 вопросов о погружении и переключении. Результат всегда предварительный. По увлечению нельзя определить нейротип.',
+        'В шкале 11 вопросов. Один из них, про пропущенную еду, входит и в «Физическую броню». Даже после всех ответов оценка остаётся предварительной.',
       title: 'Карта на всю стену',
       example:
         'Даша рисует исчезнувшие остановки на старой карте. После шумной смены линии успокаивают. В воскресенье ей особенно приятно, когда дедушка узнаёт на карте свой двор.',
@@ -648,13 +655,14 @@ export const everydayChapters = {
       reasons: [
         'Интересы и благополучие в самоотчётах аутичных взрослых.',
         'Функции увлечений, включая отдых и обучение.',
+        'Как общее увлечение помогает знакомиться и поддерживать связь. Рассказы аутичных людей.',
       ],
     },
     en: {
       intro:
         'Mapping tram routes can bring pleasure, structure or company. A favourite subject has value even if it never becomes a career.',
       limit:
-        'This custom scale has eleven items about immersion and switching tasks. Results remain preliminary. A hobby cannot identify a neurotype.',
+        'Of the 11 items on immersion and switching tasks, one about missing a meal also appears in Physical armour. Even after all 11 answers, the result remains preliminary.',
       title: 'A map across the wall',
       example:
         'Daria traces disused stops on an old map. The lines soothe her after a noisy shift. On Sunday her grandfather recognises his childhood street.',
@@ -697,6 +705,7 @@ export const everydayChapters = {
       reasons: [
         'Interests and wellbeing reported by autistic adults.',
         'Functions of interests including coping and learning.',
+        'Autistic people describe how a shared interest can help them connect.',
       ],
     },
   },
@@ -952,12 +961,13 @@ export const everydayChapters = {
         'NIOSH · Fatigue',
         'https://www.cdc.gov/niosh/work-hour-training-for-nurses/longhours/mod2/23.html',
       ],
+      ['Going to work ill', 'https://pubmed.ncbi.nlm.nih.gov/26550958/'],
     ],
     ru: {
       intro:
         '«Могу продолжать» и «мне сейчас безопасно продолжать» — разные вопросы. Можно закончить смену и только дома заметить, насколько трудно было сосредоточиться в последний час.',
       limit:
-        'Физическая броня — образ для десяти авторских вопросов. Результат всегда предварительный. Ответы о сне, боли и привычке откладывать отдых не измеряют запас здоровья или болевой порог.',
+        'В пяти из десяти вопросов один из вариантов даёт баллы за эмоциональный отклик. Даже после всех десяти ответов оценка остаётся предварительной.',
       title: 'Последний рейс',
       example:
         'После длинной смены Миша дважды перечитывает номер заказа. Он собирался сесть за руль, но замечает сонливость. Машина остаётся на стоянке, домой он едет на такси.',
@@ -1004,13 +1014,14 @@ export const everydayChapters = {
       reasons: [
         'Боль как личное переживание и различие порога и переносимости.',
         'Усталость и ошибки при самооценке работоспособности.',
+        'Как правила на работе и возможность взять больничный влияют на решение продолжать дела.',
       ],
     },
     en: {
       intro:
         'Being able to continue and being safe to continue are different questions. You might finish a shift and only later notice how hard it was to concentrate in the last hour.',
       limit:
-        'Physical armour is a metaphor for ten custom items. Results remain preliminary. Answers about sleep, pain and delaying rest cannot measure health reserves or pain thresholds.',
+        'In five of the ten items, one choice scores towards emotional resonance. Even after all ten answers, the result remains preliminary.',
       title: 'Last trip',
       example:
         'After a long shift Mike reads the same order number twice. He had planned to drive but notices he’s sleepy. He leaves the car and takes a taxi.',
@@ -1053,6 +1064,7 @@ export const everydayChapters = {
       reasons: [
         'Pain as a personal experience, threshold and tolerance.',
         'Fatigue and errors in judging performance.',
+        'How workplace rules and access to sick leave can shape a decision to keep working.',
       ],
     },
   },

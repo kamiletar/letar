@@ -5,12 +5,12 @@ import type { ReactElement } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import enMessages from '../../../../../../messages/en.json'
 import ruMessages from '../../../../../../messages/ru.json'
-import { CORE_SCALE_COUNT } from '../../../_data/bank-stats'
+import { PROFILE_SCALE_COUNT } from '../../../_data/bank-stats'
 import { ALL_SCALE_CODES, type ScaleCode } from '../../../_data/personality-types'
 import { computeDarkCore } from '../../../_lib/dark-core'
 import type { IpsativeScale } from '../../../_lib/ipsative'
 import { DarkCoreBlock } from './dark-core-block'
-import { ExperimentalScalesBlock } from './experimental-scales-block'
+import { EverydayScalesBlock } from './everyday-scales-block'
 import { StabilityMapBlock } from './stability-map-block'
 
 /** Нарциссизм выше остальных → анализ чувствительности; ranking → абзац «внутри профиля» */
@@ -50,7 +50,7 @@ describe('кабинет: строки блоков из messages', () => {
   it.each(['ru', 'en'] as const)('%s: блоки без MISSING_MESSAGE и сырых ключей', (locale) => {
     const blocks = [
       <DarkCoreBlock key="dark" index={index} />,
-      <ExperimentalScalesBlock key="exp" scores={{} as Record<ScaleCode, number>} />,
+      <EverydayScalesBlock key="exp" scores={{} as Record<ScaleCode, number>} />,
     ]
     for (const ui of blocks) {
       const { onError, container, unmount } = renderIn(locale, ui)
@@ -70,7 +70,7 @@ describe('кабинет: строки блоков из messages', () => {
       .toBeTruthy()
   })
 
-  it('EN: тёмное ядро и экспериментальные шкалы', () => {
+  it('EN: тёмное ядро и шкалы повседневного опыта', () => {
     renderIn('en', <DarkCoreBlock index={index} />)
     expect(screen.getByRole('heading', { name: 'Dark core' })).toBeTruthy()
     const direction = index.profile!.coreVsProfile >= 0 ? 'above' : 'below'
@@ -78,16 +78,16 @@ describe('кабинет: строки блоков из messages', () => {
     expect(screen.getAllByText(/high item coverage/).length).toBeGreaterThan(0)
   })
 
-  it('экспериментальные шкалы: подстановка числа шкал ядра', () => {
-    renderIn('ru', <ExperimentalScalesBlock scores={{} as Record<ScaleCode, number>} />)
-    expect(screen.getByRole('heading', { name: 'Экспериментальные шкалы' })).toBeTruthy()
-    expect(screen.getByText(new RegExp(`вне ядра из ${CORE_SCALE_COUNT} шкал`))).toBeTruthy()
+  it('шкалы повседневного опыта: подстановка числа шкал ядра', () => {
+    renderIn('ru', <EverydayScalesBlock scores={{} as Record<ScaleCode, number>} />)
+    expect(screen.getByRole('heading', { name: 'Повседневный опыт' })).toBeTruthy()
+    expect(screen.getByText(new RegExp(`в личный профиль из ${PROFILE_SCALE_COUNT} шкал`))).toBeTruthy()
   })
 
   it.each(['ru', 'en'] as const)('%s: новый пакет различает честный ноль и отсутствие ответов', (locale) => {
     const { container, onError } = renderIn(
       locale,
-      <ExperimentalScalesBlock
+      <EverydayScalesBlock
         scores={{ RES_PHYS: 0, RES_AFF: 100 } as Record<ScaleCode, number>}
         relevantCounts={{ RES_PHYS: 10, RES_AFF: 0 }}
       />,

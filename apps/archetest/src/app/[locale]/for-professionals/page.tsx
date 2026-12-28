@@ -1,6 +1,6 @@
 import type { Metadata } from 'next'
 import { getTranslations, setRequestLocale } from 'next-intl/server'
-import { CORE_SCALE_COUNT } from '../_data/bank-stats'
+import { PROFILE_SCALE_COUNT } from '../_data/bank-stats'
 import { getPublicPageMetadata } from '../_lib/public-page-metadata'
 import { ForProfessionalsView } from './_components/for-professionals-view'
 
@@ -8,7 +8,7 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
   const { locale } = await params
   const tm = await getTranslations({ locale, namespace: 'forProfessionals.meta' })
   const title = tm('title')
-  const description = tm('description', { coreScales: CORE_SCALE_COUNT })
+  const description = tm('description', { coreScales: PROFILE_SCALE_COUNT })
 
   return getPublicPageMetadata('/for-professionals', locale, title, description, 'article')
 }

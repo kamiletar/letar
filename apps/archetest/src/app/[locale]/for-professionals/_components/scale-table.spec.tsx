@@ -5,6 +5,7 @@ import type { ReactNode } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import enMessages from '../../../../../messages/en.json'
 import ruMessages from '../../../../../messages/ru.json'
+import { PROFILE_SCALE_COUNT } from '../../_data/bank-stats'
 import { ForProfessionalsView } from './for-professionals-view'
 
 vi.mock('@/i18n/navigation', () => ({
@@ -32,7 +33,7 @@ describe('Таблица соответствия шкал', () => {
     act(() => region.focus())
     expect(region).toHaveFocus()
     const table = within(region).getByRole('table')
-    expect(within(table).getAllByRole('row')).toHaveLength(28)
+    expect(within(table).getAllByRole('row')).toHaveLength(PROFILE_SCALE_COUNT + 1)
     expect(within(table).getByRole('columnheader', { name: labels.cluster })).toBeVisible()
   })
 })

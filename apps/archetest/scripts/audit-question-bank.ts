@@ -29,7 +29,7 @@
 import { readdirSync, readFileSync, writeFileSync } from 'fs'
 import { join } from 'path'
 import { TOTAL_QUESTIONS } from '../src/app/[locale]/_data/bank-stats'
-import { ALL_SCALE_CODES, EXPERIMENTAL_SCALE_CODES } from '../src/app/[locale]/_data/personality-types'
+import { ALL_SCALE_CODES, EVERYDAY_SCALE_CODES } from '../src/app/[locale]/_data/personality-types'
 import { VALIDITY_CHECKS } from '../src/app/[locale]/_data/validity-checks'
 import { CONFIDENCE_THRESHOLDS } from '../src/app/[locale]/_lib/scoring-core'
 import { collapseRanges, contentStems, isUntranslated, jaccard, normalizeText, trigrams } from './audit-lib'
@@ -140,7 +140,7 @@ interface MaxJsonShape {
 const maxJson = JSON.parse(readFileSync(MAXJSON, 'utf-8')) as MaxJsonShape
 
 const validitySortOrders = new Set(VALIDITY_CHECKS.map((c) => c.sortOrder))
-const scoredCodes: string[] = [...ALL_SCALE_CODES, ...EXPERIMENTAL_SCALE_CODES]
+const scoredCodes: string[] = [...ALL_SCALE_CODES, ...EVERYDAY_SCALE_CODES]
 
 // ── Самопроверки входных данных (fail-fast: аудит на битых данных бессмыслен) ──
 

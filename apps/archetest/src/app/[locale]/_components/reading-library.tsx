@@ -60,7 +60,7 @@ export function ReadingLibrary({ model }: { model: PersonalBook }) {
   }
   const suggestions: Choice[] = model.roles.map(trait)
   for (const c of model.strong) {
-    // Главы о состоянии и экспериментальных шкалах доступны для самостоятельного выбора.
+    // Главы о состоянии и повседневных наблюдениях можно выбрать в общем каталоге.
     const topic = topics.find((t) =>
       t.codes.some((k) => k === c) && !['rhythm', 'energy', 'interest', 'limits', 'light', 'dark'].includes(t.id)
     )

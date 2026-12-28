@@ -71,13 +71,13 @@ export const topics = [
   },
   {
     id: 'resonance',
-    codes: [],
+    codes: ['RES_AFF'],
     ru: ['Аффективный резонанс', 'Как помочь, когда меня тоже захлестнули чувства?'],
     en: ['Affective resonance', 'How can I help when I feel overwhelmed too?'],
   },
   {
     id: 'interests',
-    codes: [],
+    codes: ['SPEC_INT'],
     ru: ['Специальные интересы', 'Что даёт мне погружение в любимую тему?'],
     en: ['Special interests', 'What do I get from going deep into a favourite subject?'],
   },
@@ -95,7 +95,7 @@ export const topics = [
   },
   {
     id: 'body',
-    codes: [],
+    codes: ['RES_PHYS'],
     ru: ['Физическая броня', 'Когда пора прерваться, даже если я ещё справляюсь?'],
     en: ['Physical armour', 'When do I need a break even if I can keep going?'],
   },

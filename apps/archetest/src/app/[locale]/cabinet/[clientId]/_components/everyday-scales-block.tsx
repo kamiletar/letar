@@ -1,62 +1,47 @@
 'use client'
 
-import { Badge, Box, Card, Heading, HStack, Text, VStack } from '@chakra-ui/react'
+import { Box, Card, Heading, HStack, Text, VStack } from '@chakra-ui/react'
 import { useLocale, useTranslations } from 'next-intl'
 import { ScoreBar } from '../../../_components/score-bar'
-import { CORE_SCALE_COUNT } from '../../../_data/bank-stats'
-import { EXPERIMENTAL_SCALES, type ScaleCode } from '../../../_data/personality-types'
+import { PROFILE_SCALE_COUNT } from '../../../_data/bank-stats'
+import { EVERYDAY_SCALES, type ScaleCode } from '../../../_data/personality-types'
 import { computeArmorRadar } from '../../../_lib/armor-radar'
+import { formatProfilePercent, getProfileScale, isPreliminaryScale } from '../../../_lib/profile-sections'
 
-interface ExperimentalScalesBlockProps {
-  /** Кумулятивные баллы клиента (включают экспериментальные шкалы 5.5) */
-  scores: Record<ScaleCode, number>
+interface EverydayScalesBlockProps {
+  /** Кумулятивные баллы клиента (включают шкалы повседневного опыта 5.5) */
+  scores: Partial<Record<ScaleCode, number>>
   /**
    * Число отвеченных релевантных вопросов по шкалам. Нужно, чтобы отличить
    * «шкала не отвечена» от честного нуля: по баллу это неразличимо.
    */
-  relevantCounts?: Record<ScaleCode, number>
+  relevantCounts?: Partial<Record<ScaleCode, number>>
 }
 
-/**
- * Блок экспериментальных шкал (этап 5.5) — ТОЛЬКО кабинет психолога.
- * Три бета-шкалы (RES_PHYS/RES_AFF/SPEC_INT) + кросс-индекс «Броня и Радар».
- * Вне ядра 22: пользователь эти шкалы не видит, поэтому здесь показываем
- * конструктные названия и прототипы открыто, но с обязательной пометкой «бета».
- */
-export function ExperimentalScalesBlock({ scores, relevantCounts }: ExperimentalScalesBlockProps) {
+/** Те же показатели, что у клиента. Совместный индекс остаётся только в кабинете специалиста. */
+export function EverydayScalesBlock({ scores, relevantCounts }: EverydayScalesBlockProps) {
   const isRu = useLocale() === 'ru'
-  const t = useTranslations('cabinet.experimental')
+  const t = useTranslations('cabinet.everyday')
 
-  const phys = scores.RES_PHYS ?? 0
-  const aff = scores.RES_AFF ?? 0
-
-  // Индекс «Броня и Радар» — только когда обе оси измерены. Измеренность считаем
-  // по числу ответов, а не по «балл > 0»: честный ноль по броне тоже осмысленный
-  // результат и не должен молча прятать индекс. Без relevantCounts — старое
-  // поведение (вызовы без этого пропа остаются рабочими).
-  const measured = relevantCounts
-    ? (relevantCounts.RES_PHYS ?? 0) > 0 && (relevantCounts.RES_AFF ?? 0) > 0
-    : phys > 0 && aff > 0
-  const armorRadar = measured ? computeArmorRadar(phys, aff) : null
+  const phys = getProfileScale('RES_PHYS', scores, relevantCounts).score
+  const aff = getProfileScale('RES_AFF', scores, relevantCounts).score
+  const armorRadar = phys !== null && aff !== null ? computeArmorRadar(phys, aff) : null
 
   return (
     <Card.Root w="100%" variant="outline" borderColor="brand.border">
       <Card.Body>
         <HStack mb={1} gap={2}>
           <Heading size="md">{t('title')}</Heading>
-          <Badge colorPalette="brand" variant="subtle" size="sm">
-            {t('beta')}
-          </Badge>
         </HStack>
         <Text fontSize="xs" color="fg.subtle" mb={4}>
-          {t('intro', { coreScales: CORE_SCALE_COUNT })}
+          {t('intro', { coreScales: PROFILE_SCALE_COUNT })}
         </Text>
 
         <VStack gap={4} align="stretch">
-          {EXPERIMENTAL_SCALES.map((scale) => {
-            const value = scores[scale.code] ?? 0
-            const count = relevantCounts?.[scale.code] ?? 0
-            const hasAnswers = count > 0
+          {EVERYDAY_SCALES.map((scale) => {
+            const scaleValue = getProfileScale(scale.code, scores, relevantCounts)
+            const { score: value, answered: count } = scaleValue
+            const hasAnswers = value !== null
             return (
               <Box key={scale.code}>
                 <HStack justify="space-between" mb={1}>
@@ -64,21 +49,19 @@ export function ExperimentalScalesBlock({ scores, relevantCounts }: Experimental
                     <Text fontWeight="bold" fontSize="sm">
                       {isRu ? scale.label : scale.labelEn} · {isRu ? scale.clinical : scale.clinicalEn}
                     </Text>
-                    <Badge colorPalette="brand" variant="outline" size="xs">
-                      β
-                    </Badge>
                   </HStack>
                   <Text fontWeight="bold" fontSize="sm" color="fg.muted">
-                    {hasAnswers ? `${value}%` : t('noData')}
+                    {hasAnswers ? formatProfilePercent(value, isRu ? 'ru' : 'en') : t('noData')}
                   </Text>
                 </HStack>
                 {/* Полоса балла */}
                 {hasAnswers && <ScoreBar value={value} color={scale.color} mb={2} />}
                 <Text fontSize="xs" color="fg.subtle" mb={2}>
-                  {t('answered', { count })}
+                  {t('answered', { count: count ?? '—' })}
+                  {hasAnswers && isPreliminaryScale(scaleValue) && ' · ' + t('preliminary')}
                 </Text>
                 <Text fontSize="xs" color="fg.muted">
-                  {!hasAnswers ? t('notInterpreted') : value >= 50
+                  {!hasAnswers ? t('notInterpreted') : value >= 40 && !isPreliminaryScale(scaleValue)
                     ? isRu
                       ? scale.whenHigh
                       : scale.whenHighEn
