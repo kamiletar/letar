@@ -1,14 +1,20 @@
 package com.letar.exoplayer.sync
 
 import androidx.media3.common.Player
+import com.facebook.react.bridge.LifecycleEventListener
 
 /** Только явное нажатие «Смотреть» разрешает запуск после прерывания. */
-class PlaybackInterruption(private val pause: () -> Unit) : Player.Listener {
+class PlaybackInterruption(private val pause: () -> Unit) : Player.Listener, LifecycleEventListener {
     private var requested = false
 
     fun setPlaying(value: Boolean) {
         requested = value
     }
+
+    // В фоне React может отложить применение paused до возвращения на экран.
+    override fun onHostPause() = interrupt()
+    override fun onHostResume() = Unit
+    override fun onHostDestroy() = Unit
 
     private fun interrupt() {
         if (!requested) return

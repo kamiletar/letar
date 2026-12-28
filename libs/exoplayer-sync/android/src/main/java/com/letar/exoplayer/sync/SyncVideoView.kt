@@ -779,7 +779,13 @@ class SyncVideoView @JvmOverloads constructor(
         playerView.player = null
     }
 
+    override fun onAttachedToWindow() {
+        super.onAttachedToWindow()
+        if (manageAudioFocus) (context as? ReactContext)?.addLifecycleEventListener(interruption)
+    }
+
     override fun onDetachedFromWindow() {
+        if (manageAudioFocus) (context as? ReactContext)?.removeLifecycleEventListener(interruption)
         super.onDetachedFromWindow()
         releasePlayer()
     }

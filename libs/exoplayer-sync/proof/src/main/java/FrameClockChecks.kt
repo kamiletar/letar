@@ -25,6 +25,12 @@ fun checkFrameClock() {
     guard.setPlaying(true)
     interrupt(Player.PLAY_WHEN_READY_CHANGE_REASON_AUDIO_FOCUS_LOSS)
     check(pauses == 3)
+    guard.setPlaying(true)
+    guard.onHostPause()
+    guard.onHostPause()
+    guard.onHostResume()
+    interrupt(Player.PLAY_WHEN_READY_CHANGE_REASON_AUDIO_FOCUS_LOSS)
+    check(pauses == 4)
     for (fps in listOf(23.976, 60.0)) {
         val limit = SubtitleCadence(longArrayOf())
         val flash = SubtitleCadence(longArrayOf(80, 120))
