@@ -13,7 +13,7 @@ kotlin {
 
 android {
     namespace = "com.letar.exoplayer.sync"
-    compileSdk = 35
+    compileSdk = 36
 
     defaultConfig {
         minSdk = 24
