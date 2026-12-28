@@ -1,0 +1,49 @@
+import { expect, mock, test } from 'bun:test'
+import { indexSeason } from './season'
+mock.module(
+  'react-native',
+  () => ({
+    FlatList: 'FlatList',
+    Text: 'Text',
+    View: 'View',
+    Pressable: 'Pressable',
+    StyleSheet: { create: (s: unknown) => s },
+  }),
+)
+const { Catalog, EpisodeRow, ScanFeedback } = await import('./Catalog')
+test('прогресс, отмена, ошибка и повтор', () => {
+  let clicked = 0
+  const action = () => {
+    clicked++
+  }
+  for (const state of [{ status: 'reading', count: 12 }, { status: 'error' }, { status: 'cancelled' }] as const) {
+    const node = ScanFeedback({ state, onRetry: action, onCancel: action })
+    expect(JSON.stringify(node)).toContain(state.status === 'reading' ? '12' : 'Обновить')
+    node.props.children[1].props.onPress()
+  }
+  expect(clicked).toBe(3)
+})
+test('пустой список, длинные имена и выбор второй из 24 серий', () => {
+  const prefix = 'Длинное название '.repeat(8)
+  const files = Array.from({ length: 24 }, (_, i) => prefix + 'S01E' + String(i + 1).padStart(2, '0'))
+  const render = (paths: string[]) =>
+    Catalog({
+      index: indexSeason(paths.map((relativePath, i) => ({ id: String(i), relativePath }))),
+      selected: '1',
+      onSelect: (id) => {
+        selected = id
+      },
+      header: null,
+    })
+  let selected = ''
+  expect(JSON.stringify(render([]).props.ListEmptyComponent)).toContain('Серии не найдены')
+  const list = render([...files.map((f) => f + '.mkv'), files[1] + '.IVI.mka', 'OP01.mkv'])
+  expect(list.props.data).toHaveLength(25)
+  const element = list.props.renderItem({ item: list.props.data[1] })
+  const row = EpisodeRow(element.props)
+  row.props.onPress()
+  expect(selected).toBe('1')
+  expect(row.props.accessibilityLabel).toContain(files[1])
+  expect(JSON.stringify(row)).toContain('IVI')
+  expect(JSON.stringify(list.props.renderItem({ item: list.props.data[24] }))).toContain('Бонусы')
+})

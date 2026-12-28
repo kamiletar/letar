@@ -4,23 +4,11 @@ import { folderAction, type FolderPort } from './folder'
 
 import { createScanner, type ScanState } from './scan'
 
-function summary(state: ScanState) {
-  if (state.status === 'reading') { return 'Сканируем папку… Файлов: ' + state.count }
-  if (state.status === 'error') { return 'Не удалось прочитать папку. Проверьте доступ и повторите.' }
-  if (state.status !== 'ready') { return 'Сканирование остановлено' }
-  const { episodes, tracks, issues, bonusVideos } = state.index
-  const audio = tracks.filter((t) => t.kind === 'audio').length
-  return [
-    episodes.length ? 'Серий и спецвыпусков: ' + episodes.length : 'Серии не найдены',
-    bonusVideos.length ? 'Бонусов: ' + bonusVideos.length : '',
-    'Внешний звук: ' + audio + ' · Субтитры: ' + (tracks.length - audio),
-    issues.length ? 'Требуют проверки: ' + issues.length : '',
-    state.skipped ? 'Часть папки пропущена. Проверьте доступ и обновите список.' : '',
-  ].filter(Boolean).join('\n')
-}
+import { Catalog, ScanFeedback } from './Catalog'
 
 export function App() {
   const [folder, setFolder] = useState<{ name: string | null; error: string }>({ name: null, error: '' })
+  const [selected, setSelected] = useState<string | null>(null)
   const [busy, setBusy] = useState(true)
   const [scan, setScan] = useState<ScanState>({ status: 'reading', count: 0 })
   const scanner = useMemo(() => createScanner(NativeModules.SeasonFolder, setScan), [])
@@ -30,6 +18,8 @@ export function App() {
   }, [folder, busy, scanner])
   async function run(action: keyof FolderPort) {
     scanner.dispose()
+    setScan({ status: 'reading', count: 0 })
+    if (action !== 'restore') { setSelected(null) }
     setBusy(true)
     setFolder(await folderAction(NativeModules.SeasonFolder, action, folder.name))
     setBusy(false)
@@ -52,54 +42,69 @@ export function App() {
     })
     return () => sub.remove()
   }, [busy, folder.name])
-  return (
-    <ScrollView contentContainerStyle={styles.page}>
+  const header = (
+    <View>
       <Text style={styles.brand}>ANIMATRONA / PLAYER</Text>
-      <View style={styles.folder}>
-        <View style={styles.tab} />
-        <View style={styles.play} />
-      </View>
-      <Text style={styles.title}>{folder.name ?? 'Папка сезона'}</Text>
-      <Text accessibilityLiveRegion="polite" style={styles.description}>
-        {folder.error || (folder.name
-          ? summary(scan)
-          : 'Выберите папку с сериями, озвучкой и субтитрами. Если Android не даёт выбрать «Загрузки», откройте в них папку сезона.')}
-      </Text>
-      {folder.name && !busy && (
-        <Pressable
-          accessibilityRole="button"
-          style={styles.secondary}
-          onPress={() => scan.status === 'reading' ? scanner.cancel() : void run('restore')}
-        >
-          <Text style={styles.brand}>{scan.status === 'reading' ? 'Остановить' : 'Обновить список'}</Text>
-        </Pressable>
+      {!folder.name && (
+        <View style={styles.folder}>
+          <View style={styles.tab} />
+          <View style={styles.play} />
+        </View>
       )}
-      <Pressable
-        disabled={busy}
-        accessibilityRole="button"
-        onPress={() => void run('choose')}
-        style={({ pressed }) => [styles.primary, { opacity: busy || pressed ? 0.65 : 1 }]}
-      >
-        <Text style={styles.button}>
-          {busy ? 'Проверяем доступ…' : folder.name ? 'Сменить папку' : 'Выбрать папку'}
-        </Text>
-      </Pressable>
-      {(folder.name || folder.error)
+      <Text style={styles.title}>{folder.name ?? 'Папка сезона'}</Text>
+      {folder.error || !folder.name
         ? (
-          <Pressable
-            accessibilityRole="button"
-            disabled={busy}
-            onPress={() => void run('forget')}
-            style={styles.secondary}
-          >
-            <Text style={styles.brand}>Забыть папку</Text>
-          </Pressable>
+          <Text accessibilityLiveRegion="polite" style={styles.description}>
+            {folder.error
+              || 'Выберите папку с сериями, озвучкой и субтитрами. Если Android не даёт выбрать «Загрузки», откройте в них папку сезона.'}
+          </Text>
         )
         : null}
-    </ScrollView>
+      {folder.name && !busy
+        ? <ScanFeedback state={scan} onCancel={scanner.cancel} onRetry={() => void run('restore')} />
+        : null}
+      <View style={folder.name ? styles.actions : undefined}>
+        <Pressable
+          disabled={busy}
+          accessibilityRole="button"
+          onPress={() => void run('choose')}
+          style={(
+            { pressed },
+          ) => [folder.name ? styles.secondary : styles.primary, { opacity: busy || pressed ? 0.65 : 1 }]}
+        >
+          <Text style={folder.name ? styles.brand : styles.button}>
+            {busy ? 'Проверяем доступ…' : folder.name ? 'Сменить папку' : 'Выбрать папку'}
+          </Text>
+        </Pressable>
+        {(folder.name || folder.error)
+          ? (
+            <Pressable
+              accessibilityRole="button"
+              disabled={busy}
+              onPress={() => void run('forget')}
+              style={styles.secondary}
+            >
+              <Text style={styles.brand}>Забыть папку</Text>
+            </Pressable>
+          )
+          : null}
+      </View>
+    </View>
   )
+  if (folder.name && !busy && scan.status === 'ready') {
+    return (
+      <Catalog
+        header={header}
+        index={scan.index}
+        selected={selected}
+        onSelect={(id) => setSelected((current) => current === id ? null : id)}
+      />
+    )
+  }
+  return <ScrollView contentContainerStyle={styles.page}>{header}</ScrollView>
 }
 const styles = StyleSheet.create({
+  actions: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between' },
   page: {
     flexGrow: 1,
     justifyContent: 'center',
@@ -107,8 +112,8 @@ const styles = StyleSheet.create({
     paddingVertical: 72,
     backgroundColor: '#10121a',
   },
-  brand: { color: '#aac6ff', fontWeight: '600', letterSpacing: 1.5, fontSize: 14 },
-  title: { fontSize: 32, color: '#f7f8ff', fontWeight: '700' },
+  brand: { color: '#aac6ff', fontWeight: '600', letterSpacing: 0.6, fontSize: 14 },
+  title: { marginTop: 14, fontSize: 27, color: '#f7f8ff', fontWeight: '700' },
   description: { fontSize: 17, lineHeight: 25, color: '#c0c5d5', marginTop: 14, marginBottom: 30, maxWidth: 490 },
   primary: {
     paddingVertical: 16,
@@ -119,7 +124,7 @@ const styles = StyleSheet.create({
     maxWidth: 490,
   },
   button: { color: '#152547', fontSize: 17, fontWeight: '700' },
-  secondary: { alignItems: 'center', padding: 18, maxWidth: 490 },
+  secondary: { alignItems: 'center', paddingVertical: 16, paddingHorizontal: 4, maxWidth: 490 },
   folder: {
     width: 88,
     height: 59,
