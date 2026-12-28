@@ -2,6 +2,7 @@ import renderer from '@letar/exoplayer-ass/android/src/main/assets/animatrona-as
 import { expect, test } from 'bun:test'
 import { dependencies } from '../package.json'
 import local from './notices.json'
+import { rendererRelease } from './rendererRelease'
 
 const notices = [...local, ...renderer]
 
@@ -42,4 +43,9 @@ test('тексты для рендерера и движков доступны 
     expect(entry.text).not.toMatch(/<html|�/i)
   }
   expect(notices.find((entry) => entry.name === 'FriBidi')?.text).toContain('END OF TERMS AND CONDITIONS')
+})
+
+test('ссылка ведёт на выпуск установленной библиотеки', () => {
+  const { version } = require('@letar/exoplayer-ass/package.json')
+  expect(rendererRelease).toBe('https://github.com/kamiletar/letar/releases/tag/exoplayer-ass-v' + version)
 })

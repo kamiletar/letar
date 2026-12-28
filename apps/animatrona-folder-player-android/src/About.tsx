@@ -1,5 +1,6 @@
 import { useState } from 'react'
-import { Modal, Pressable, ScrollView, StatusBar, StyleSheet, Text, View } from 'react-native'
+import { Alert, Linking, Modal, Pressable, ScrollView, StatusBar, StyleSheet, Text, View } from 'react-native'
+import { rendererRelease } from './rendererRelease'
 
 const { version } = require('../package.json') as { version: string }
 type Notice = { name: string; version: string; text: string; source?: string; android?: string[] }
@@ -52,6 +53,22 @@ export function About() {
                     В разделе «Ещё» нажмите «Забыть папку», чтобы удалить её настройки и отозвать доступ. «Очистить
                     историю» удалит все позиции и настройки и отзовёт доступ ко всем папкам. Исходные файлы сохранятся.
                   </Text>
+                  <Text accessibilityRole="header" style={s.heading}>Исходный код libass</Text>
+                  <Pressable
+                    accessibilityRole="link"
+                    style={s.row}
+                    onPress={() => {
+                      Linking.openURL(rendererRelease).catch(() => {
+                        Alert.alert(
+                          'Не удалось открыть GitHub',
+                          'Скопируйте адрес под ссылкой и откройте его в браузере.',
+                        )
+                      })
+                    }}
+                  >
+                    <Text style={s.link}>Открыть комплект libass на GitHub ↗</Text>
+                  </Pressable>
+                  <Text selectable style={s.text}>{rendererRelease}</Text>
                   <Text accessibilityRole="header" style={s.heading}>Лицензии компонентов</Text>
                   {([
                     ...require('./notices.json'),
