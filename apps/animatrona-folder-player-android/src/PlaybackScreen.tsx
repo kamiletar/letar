@@ -1,5 +1,6 @@
 import {
   type AudioTrack,
+  GestureOverlay,
   PlayerControls,
   SeekBar,
   SkipActions,
@@ -8,6 +9,8 @@ import {
   TrackMenu,
   TrackSheet,
   useControlsVisibility,
+  usePlayerBars,
+  usePlayerLevels,
 } from '@letar/exoplayer-sync'
 import { skipActions, WATCH_POLICY } from '@letar/folder-scan/season'
 import { Lock } from 'lucide-react-native'
@@ -112,6 +115,8 @@ export function Watch(
     ...candidates.map((t) => ({ id: t.id, label: 'Проверить · ' + t.relativePath })),
   ]
   const selected = voice ?? (embedded.length > 1 ? 'embedded:' + embedded.find((t) => t.selected)?.id : 'embedded')
+  const levels = usePlayerLevels()
+  const [zoom, setZoom] = useState({ scale: 1, x: 0, y: 0 })
   const [muted, setMuted] = useState(false)
   const [paused, setPaused] = useState(true)
   const [panelHeight, setPanelHeight] = useState(0)
@@ -120,6 +125,7 @@ export function Watch(
   const [cover, setCover] = useState(false)
   const [speed, setSpeed] = useState(1)
   const controls = useControlsVisibility({ isPaused: paused, isLocked: locked })
+  const safe = usePlayerBars(!locked && controls.visible)
   const [position, setPosition] = useState(0)
   const [duration, setDuration] = useState(0)
   const reference = next
@@ -162,6 +168,11 @@ export function Watch(
       sub.remove()
     }
   }, [close])
+  function togglePlay() {
+    if (duration && position >= duration) { seek(0) }
+    if (!paused) { checkpoint(latest.current.time, true) }
+    setPaused(!paused)
+  }
   function seek(seconds: number) {
     const target = seekTarget(seconds, duration)
     ref.current?.seek(target)
@@ -200,7 +211,6 @@ export function Watch(
         <SyncVideoPlayer
           ref={ref}
           {...localSource(id, voice)}
-          onTap={locked ? undefined : controls.toggle}
           rate={speed}
           resizeMode={cover ? 'cover' : 'contain'}
           subtitleBottomFraction={internal && controls.visible && !locked && videoHeight
@@ -240,8 +250,12 @@ export function Watch(
             }
           }}
           muted={muted}
+          volumeBoost={levels.volumeBoost}
           paused={paused}
-          style={styles.video}
+          style={{
+            ...styles.video,
+            transform: [{ scale: zoom.scale }, { translateX: zoom.x }, { translateY: zoom.y }],
+          }}
           onLoad={(e) => {
             if (e.duration <= 0) { return }
             if (voice) {
@@ -284,6 +298,27 @@ export function Watch(
             setError(playbackFailure(e.code) + (voice && !noEmbedded ? ' Выберите встроенный звук.' : ''))
           }}
         />
+        {!locked && !menu && !ended && (
+          <GestureOverlay
+            formatDuration={clock}
+            onStart={levels.refresh}
+            volume={levels.volume}
+            volumeBoost={levels.volumeBoost}
+            onVolumeChange={levels.setVolume}
+            onVolumeBoostChange={levels.setVolumeBoost}
+            brightness={levels.brightness}
+            onBrightnessChange={levels.setBrightness}
+            zoomScale={zoom.scale}
+            onZoomChange={(scale, x, y) => setZoom({ scale, x, y })}
+            playbackSpeed={speed}
+            onSpeedChange={setSpeed}
+            currentTime={position}
+            duration={duration}
+            onSeek={seek}
+            onTogglePlay={togglePlay}
+            onToggleControls={controls.toggle}
+          />
+        )}
         {noEmbedded && !voice && !error
           ? (
             <Text accessibilityRole="alert" style={styles.label}>
@@ -316,6 +351,7 @@ export function Watch(
           : (
             <PlayerControls
               visible={controls.visible}
+              safe={safe}
               onPanelHeight={setPanelHeight}
               title={collection || episode?.relativePath || 'Animatrona Player'}
               subtitle={episode && episode.episodeNumber !== null
@@ -331,11 +367,7 @@ export function Watch(
               back={leave}
               lock={() => setLocked(true)}
               playing={!paused}
-              play={() => {
-                if (duration && position >= duration) { seek(0) }
-                if (!paused) { checkpoint(latest.current.time, true) }
-                setPaused(!paused)
-              }}
+              play={togglePlay}
               jump={(delta) => {
                 controls.show()
                 seek(position + delta)
@@ -345,6 +377,7 @@ export function Watch(
               tracks={() => showMenu('tracks')}
               cover={cover}
               resize={() => {
+                setZoom({ scale: 1, x: 0, y: 0 })
                 setCover(!cover)
                 controls.show()
               }}
@@ -470,7 +503,7 @@ export function Watch(
 }
 const styles = StyleSheet.create({
   background: { flex: 1, backgroundColor: '#000' },
-  page: { flex: 1, marginTop: 28, marginBottom: 24, backgroundColor: '#000' },
+  page: { flex: 1, backgroundColor: '#000' },
   video: { flex: 1 },
   unlock: {
     position: 'absolute',

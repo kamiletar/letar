@@ -156,8 +156,12 @@ internal class Segments(private val resolver: ContentResolver) {
         val extractor = MediaExtractor()
         try {
             extractor.setDataSource(fd.fileDescriptor)
-            val index = (0 until extractor.trackCount).firstOrNull {
+            // Для поиска повторов предпочитаем оригинал. Звук воспроизведения не меняется.
+            val index = (0 until extractor.trackCount).filter {
                 extractor.getTrackFormat(it).getString(MediaFormat.KEY_MIME)?.startsWith("audio/") == true
+            }.minByOrNull {
+                val language = extractor.getTrackFormat(it).getString(MediaFormat.KEY_LANGUAGE)?.lowercase()
+                if (language == "ja" || language == "jpn") 0 else 1
             } ?: return null
             val format = extractor.getTrackFormat(index)
             val duration = format.getLong(MediaFormat.KEY_DURATION) / 1e6
