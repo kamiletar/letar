@@ -23,6 +23,7 @@ import {
   selectApps,
   tools,
 } from './local-build/plan.mjs'
+import { needsPostgres, schemaRecipe, withPostgres } from './local-build/postgres.mjs'
 import { snapshot } from './local-build/resources.mjs'
 import { checkCertificates, codeDirectory, dbLibs, dbTools, isSchemaInput } from './local-build/second.mjs'
 import { lockedArchive, nativeImage } from './local-build/sharp.mjs'
@@ -50,7 +51,10 @@ function call(bin, args, input) {
   return result.stdout.trim()
 }
 const git = (...args) => call('git', args)
-const docker = (...args) => call('docker', ['--context', 'desktop-linux', ...args])
+const docker = (...args) => {
+  const input = typeof args.at(-1) === 'object' ? args.pop().input : undefined
+  return call('docker', ['--context', 'desktop-linux', ...args], input)
+}
 const revision = process.env.LETAR_BUILD_REVISION ?? 'HEAD'
 if (revision !== 'HEAD' && !/^[0-9a-f]{40}$/.test(revision)) { throw Error('Нужен полный SHA') }
 const sha = git('rev-parse', '--verify', revision + '^{commit}')
@@ -204,15 +208,16 @@ function recipe(name, ctx, depImage) {
     ...(offline ? ['ENV NODE_OPTIONS="--max-old-space-size=3584 --require=/work/offline.cjs"'] : []),
     'RUN --network=none --mount=type=cache,sharing=locked,id=letar-next-' + name + ',target=/work/apps/' + name
     + '/.next/cache node compile.mjs ' + name,
+    ...(needsPostgres(name) ? [schemaRecipe(name)] : []),
     runtimeRecipe(original, native),
   ].join('\n')
 }
 
-function verify(name, image, port) {
+function verify(name, image, port, db) {
   const env = second.includes(name) && !['blog', 'form-example'].includes(name)
     ? [
       '-e',
-      'DATABASE_URL=postgresql://test:test@127.0.0.1:1/test',
+      'DATABASE_URL=' + (db?.url ?? 'postgresql://test:test@127.0.0.1:1/test'),
       '-e',
       'BETTER_AUTH_URL=http://127.0.0.1:' + port,
       '-e',
@@ -221,7 +226,7 @@ function verify(name, image, port) {
       'AUTH_ENCRYPTION_KEY=' + randomBytes(32).toString('hex'),
     ]
     : []
-  const id = docker('run', '-d', '--network', 'none', '--pull=never', ...env, image)
+  const id = docker('run', '-d', '--network', db?.network ?? 'none', '--pull=never', ...env, image)
   try {
     return call('docker', [
       '--context',
@@ -230,7 +235,7 @@ function verify(name, image, port) {
       '--rm',
       '-i',
       '--network',
-      'container:' + id,
+      db?.network ?? 'container:' + id,
       '--pull=never',
       base,
       'node',
@@ -310,8 +315,16 @@ for (const name of requested) {
       ], read(join(scripts, 'probe-sharp.cjs')))
       console.log(name, row.sharp)
     }
-    row.stage = 'verify'
-    row.check = verify(name, row.id, port)
+    const check = (db) => {
+      row.stage = 'verify'
+      return verify(name, row.id, port, db)
+    }
+    if (needsPostgres(name)) {
+      row.stage = 'postgres'
+      const dir = join(run, name + '-db')
+      docker(...build, '--target', 'database', '-o', dir, '-f', file, ctx)
+      row.check = withPostgres(docker, read(join(dir, 'init.sql')), row, check)
+    } else { row.check = check() }
     row.stage = 'done'
     row.ok = true
   } catch (error) {

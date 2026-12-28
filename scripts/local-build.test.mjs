@@ -3,6 +3,7 @@ import { createHash } from 'node:crypto'
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { cachedBuild, dependencies, forbidden, inputPath, runtimeRecipe, selectApps } from './local-build/plan.mjs'
+import { needsPostgres, schemaRecipe, withPostgres } from './local-build/postgres.mjs'
 import { resources } from './local-build/resources.mjs'
 import { checkCertificates, codeDirectory } from './local-build/second.mjs'
 import { archive, binding, lockedArchive, vips } from './local-build/sharp.mjs'
@@ -162,4 +163,68 @@ test('исключения для исходников и CA не допуска
   const crt = '-----BEGIN CERTIFICATE-----\nAA==\n-----END CERTIFICATE-----'
   expect(() => checkCertificates(crt)).not.toThrow()
   expect(() => checkCertificates(crt + '\n-----BEGIN PRIVATE KEY-----')).toThrow()
+})
+
+test('изолированная БД включена только для четырёх приложений', () => {
+  expect(selectApps(['--both']).filter(needsPostgres).sort()).toEqual(['dashboard', 'flora', 'studio', 'time'])
+  expect(schemaRecipe('dashboard')).toContain('RUN --network=none')
+  expect(schemaRecipe('dashboard')).toContain('--from-empty --to-schema apps/dashboard/src/generated/schema.prisma')
+  expect(schemaRecipe('dashboard')).toContain('--config apps/dashboard/prisma.config.ts')
+  expect(schemaRecipe('dashboard')).toContain('test -s /init.sql')
+  expect(() => schemaRecipe('../prod')).toThrow()
+})
+test('при ошибке проверки временная БД удаляется, адрес задан только внутри контейнера', () => {
+  const calls = []
+  const docker = (...args) => {
+    calls.push(args)
+    if (args[0] === 'run') { return 'pg-id' }
+    return '5'
+  }
+  expect(() =>
+    withPostgres(docker, 'CREATE TABLE t(id int)', {}, ({ url, network }) => {
+      expect(url).toMatch(/^postgresql:\/\/smoke:[\da-f]+@127\.0\.0\.1:5432\/smoke$/)
+      expect(network).toBe('container:pg-id')
+      throw Error('HTTP failed')
+    })
+  ).toThrow('HTTP failed')
+  const start = calls.find((args) => args[0] === 'run')
+  expect(start).toContain('none')
+  expect(start).toContain('--tmpfs')
+  expect(start).not.toContain('-p')
+  expect(calls.at(-1)).toEqual(['rm', '-f', '-v', 'pg-id'])
+})
+
+test('не засчитывает пустую схему или HTTP без подключений к БД', () => {
+  for (const tables of ['0', '5']) {
+    const calls = []
+    const docker = (...args) => {
+      calls.push(args)
+      if (args[0] === 'run') { return 'pg-test' }
+      return tables
+    }
+    expect(() => withPostgres(docker, '', {}, () => 'HTTP 200')).toThrow(
+      tables === '0' ? 'Не созданы таблицы' : 'Нет подключений',
+    )
+    expect(calls.at(-1)).toEqual(['rm', '-f', '-v', 'pg-test'])
+  }
+})
+
+test('только flora получает PostGIS, учитываются только таблицы роли приложения', () => {
+  const row = { name: 'flora' }
+  const calls = []
+  let count = 0
+  withPostgres(
+    (...args) => {
+      calls.push(args)
+      if (args[0] === 'run') { return 'pg-test' }
+      if (String(args.at(-1)).includes('SELECT sessions')) { return String(++count) }
+      return '5'
+    },
+    'sql',
+    row,
+    () => true,
+  )
+  expect(row.postgres.image).toBe('postgis/postgis:16-3.5-alpine')
+  expect(row.postgres.sessions).toBe(1)
+  expect(calls.some((args) => String(args.at(-1)).includes("tableowner='smoke'"))).toBeTrue()
 })
