@@ -45,9 +45,10 @@
       }
     },
     "build-android-release": {
-      "command": "gradlew.bat assembleRelease --no-daemon",
+      "executor": "nx:run-commands",
+      "cache": false,
       "options": {
-        "cwd": "apps/animatrona-mobile/android"
+        "command": "pwsh -NoProfile -NonInteractive -File tools/android-signing/keys.ps1 -Action Build -App mobile"
       }
     },
     "clean": {

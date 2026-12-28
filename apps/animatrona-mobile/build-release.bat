@@ -1,6 +1,4 @@
 @echo off
-set JAVA_HOME=C:\Program Files\JetBrains\WebStorm2025.1\jbr
-set PATH=%JAVA_HOME%\bin;%PATH%
-cd /d C:\web\letar\apps\animatrona-mobile\android
-call .\gradlew.bat assembleRelease
-echo Build finished with error level %ERRORLEVEL%
+cd /d "%~dp0..\.."
+call nx run animatrona-mobile:build-android-release
+exit /b %errorlevel%

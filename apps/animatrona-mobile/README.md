@@ -193,7 +193,7 @@ cd apps/animatrona-mobile/android
 
 ### Подпись APK
 
-Release APK подписывается автоматически ключом из `android/app/animatrona-mobile-release.keystore`. Конфигурация — в `android/app/build.gradle` секция `signingConfigs`.
+Выполните `nx run animatrona-mobile:build-android-release` из корня на Windows. Для сборки нужен личный доступ к отдельному ключу этого приложения. [Подпись и резервные копии Android](/tools/android-signing/README.md).
 
 ## Roadmap
 
