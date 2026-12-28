@@ -32,25 +32,9 @@ import { NativeAssView } from '@letar/exoplayer-ass'
 />
 ```
 
-## Зависимости
-
-- **libass** — библиотека рендеринга ASS (подключается через FFmpeg Kit)
-- **react-native-video** — для синхронизации с видео
-
 ## Сборка нативных библиотек
 
-### Вариант A: FFmpeg Kit (рекомендуется)
-
-```groovy
-// android/build.gradle.kts
-dependencies {
-    implementation("com.arthenica:ffmpeg-kit-full:6.0-2")
-}
-```
-
-### Вариант B: Ручная сборка libass
-
-См. `apps/animatrona/ass-subtitles-android-guide.md`
+Player, Mobile и TV используют [общую сборку libass](native/README.md) и JNI-мост Media3.
 
 ## Структура файлов
 
@@ -67,6 +51,7 @@ libs/exoplayer-ass/
 │   │   │   └── CMakeLists.txt
 │   │   └── jniLibs/
 │   │       ├── arm64-v8a/               # 64-bit ARM библиотеки
+│   │       ├── x86_64/                  # 64-bit x86 библиотеки
 │   │       └── armeabi-v7a/             # 32-bit ARM библиотеки
 │   └── build.gradle.kts
 ├── src/
