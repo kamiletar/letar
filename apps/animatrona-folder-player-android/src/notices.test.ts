@@ -1,0 +1,34 @@
+import { expect, test } from 'bun:test'
+import { dependencies } from '../package.json'
+import notices from './notices.json'
+
+test('уведомления соответствуют прямым сторонним зависимостям', () => {
+  for (const name of Object.keys(dependencies)) {
+    if (name.startsWith('@letar/')) { continue }
+    const item = notices.find((entry) => entry.name === name)
+    expect(item?.version).toBe(require(name + '/package.json').version)
+  }
+})
+
+test('тексты для рендерера и движков доступны без сети', () => {
+  const names = notices.map((entry) => entry.name)
+  expect(new Set(names).size).toBe(names.length)
+  for (
+    const name of [
+      'libass',
+      'FreeType',
+      'Fontconfig',
+      'FriBidi',
+      'HarfBuzz',
+      'libunibreak',
+      'Expat',
+      'Media3',
+      'Hermes',
+    ]
+  ) { expect(names).toContain(name) }
+  for (const entry of notices) {
+    expect(entry.text.length).toBeGreaterThan(500)
+    expect(entry.text).not.toMatch(/<html|�/i)
+  }
+  expect(notices.find((entry) => entry.name === 'FriBidi')?.text).toContain('END OF TERMS AND CONDITIONS')
+})

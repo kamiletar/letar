@@ -11,6 +11,7 @@ import {
   useWindowDimensions,
   View,
 } from 'react-native'
+import { About } from './About'
 import { clock } from './continuation'
 import { LibraryGrid } from './LibraryGrid'
 import { Watch } from './PlaybackScreen'
@@ -204,6 +205,7 @@ export function App() {
               )
               : null}
           </View>
+          <About />
           {!busy
             && session?.recent.map((item, i) => (
               <Pressable
