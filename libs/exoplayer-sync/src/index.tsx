@@ -89,6 +89,10 @@ export const SyncVideoPlayer = React.forwardRef<SyncVideoPlayerRef, SyncVideoPla
       videoSource,
       audioSource,
       embeddedTrackId,
+      embeddedSubtitleId,
+      subtitleBottomFraction,
+      rate,
+      onTap,
       subtitleSource,
       subtitleFormat,
       subtitleFps,
@@ -198,6 +202,10 @@ export const SyncVideoPlayer = React.forwardRef<SyncVideoPlayerRef, SyncVideoPla
         videoSource={videoSource}
         audioSource={audioSource}
         embeddedTrackId={embeddedTrackId}
+        embeddedSubtitleId={embeddedSubtitleId}
+        subtitleBottomFraction={subtitleBottomFraction}
+        rate={rate}
+        onSyncVideoTap={onTap}
         subtitleSource={subtitleSource}
         subtitleFormat={subtitleFormat}
         subtitleFps={subtitleFps}
@@ -232,3 +240,6 @@ const styles = StyleSheet.create({
 export default SyncVideoPlayer
 
 export { SeekBar, TrackMenu, type TrackOption } from './controls'
+
+export { PlayerControls } from './PlayerControls'
+export { useControlsVisibility } from './useControlsVisibility'

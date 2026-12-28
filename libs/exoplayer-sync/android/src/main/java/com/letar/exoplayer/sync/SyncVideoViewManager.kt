@@ -45,6 +45,12 @@ class SyncVideoViewManager @JvmOverloads constructor(
         view.pendingFormat = format
     }
 
+    @ReactProp(name = "subtitleBottomFraction", defaultFloat = 0.08f)
+    fun setTextBottom(view: SyncVideoView, fraction: Float) { view.setTextBottom(fraction) }
+
+    @ReactProp(name = "embeddedSubtitleId")
+    fun setEmbeddedSubtitle(view: SyncVideoView, id: String?) { view.embeddedSubtitleId = id }
+
     @ReactProp(name = "subtitleSource")
     fun setSubtitleSource(view: SyncVideoView, uri: String?) {
         view.pendingSubtitle = uri

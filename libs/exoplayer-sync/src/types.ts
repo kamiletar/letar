@@ -38,6 +38,7 @@ export interface AudioTracksEvent {
   videoSource: string
   audioSource: string | null
   tracks: AudioTrack[]
+  subtitles?: AudioTrack[]
 }
 
 /** Информация об ошибке */
@@ -64,6 +65,9 @@ export interface SyncVideoPlayerProps {
   videoSource: string
   /** URI внешнего аудио файла (опционально) */
   audioSource?: string | null
+  rate?: number
+  subtitleBottomFraction?: number
+  embeddedSubtitleId?: string
   embeddedTrackId?: string
   subtitleSource?: string
   subtitleFormat?: 'ass' | 'srt' | 'vtt'
@@ -89,6 +93,7 @@ export interface SyncVideoPlayerProps {
   /** Callback при ошибке */
   onError?: (data: OnErrorData) => void
   /** Callback при окончании воспроизведения */
+  onTap?: () => void
   onEnd?: () => void
   /** Callback при выполнении seek */
   onSeek?: (data: OnSeekData) => void
@@ -108,6 +113,9 @@ export interface SyncVideoPlayerRef {
 export interface NativeSyncVideoViewProps {
   videoSource: string
   audioSource?: string | null
+  rate?: number
+  subtitleBottomFraction?: number
+  embeddedSubtitleId?: string
   embeddedTrackId?: string
   subtitleSource?: string
   subtitleFormat?: 'ass' | 'srt' | 'vtt'
@@ -123,6 +131,7 @@ export interface NativeSyncVideoViewProps {
   onSyncVideoLoad?: (event: { nativeEvent: OnLoadData }) => void
   onSyncVideoProgress?: (event: { nativeEvent: OnProgressData }) => void
   onSyncVideoError?: (event: { nativeEvent: OnErrorData }) => void
+  onSyncVideoTap?: () => void
   onSyncVideoEnd?: (event: { nativeEvent: Record<string, never> }) => void
   onSyncVideoSeek?: (event: { nativeEvent: OnSeekData }) => void
 }

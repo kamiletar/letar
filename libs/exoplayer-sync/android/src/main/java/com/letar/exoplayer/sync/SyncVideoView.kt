@@ -63,6 +63,12 @@ class SyncVideoView @JvmOverloads constructor(
     fun upcomingSubtitleFrame(): SubtitleFrame? = if (isPaused) null else frameClock?.upcoming()
 
     internal var pendingFormat: String? = null
+    // Сдвигаем только реплики без заданной позиции. Якоря внешнего ASS не меняются.
+    internal fun setTextBottom(fraction: Float) {
+        playerView.subtitleView?.setBottomPaddingFraction(fraction.coerceIn(0.08f, 0.6f))
+    }
+
+    internal var embeddedSubtitleId: String? = null
     internal var pendingSubtitle: String? = null
     private var subtitleLayer: SubtitleLayer? = null
 
@@ -74,6 +80,7 @@ class SyncVideoView @JvmOverloads constructor(
 
     internal fun applySubtitle() {
         subtitleLayer?.setSource(pendingSubtitle, pendingFormat)
+        exoPlayer?.let { selectText(it.currentTracks) }
     }
 
     fun subtitleError(uri: String) {
@@ -272,16 +279,44 @@ class SyncVideoView @JvmOverloads constructor(
         }
     }
 
-    private fun emitAudioTracks(tracks: Tracks) {
-        if (context !is ReactContext || videoUri?.scheme != "content" || tracks.groups.isEmpty()) return
+    // MergingMediaSource добавляет префикс к группе при смене озвучки.
+    private fun textKey(group: Tracks.Group, index: Int): String {
+        val format = group.getTrackFormat(index)
+        return listOf(format.id, format.language, format.label, index).joinToString("|")
+    }
+
+    private fun selectText(tracks: Tracks) {
+        val player = exoPlayer ?: return
+        if (subtitleLayer == null || tracks.groups.isEmpty()) return
+        val id = embeddedSubtitleId.takeIf { pendingSubtitle.isNullOrEmpty() }
+        var target: TrackSelectionOverride? = null
+        if (id != null) {
+            for (group in tracks.groups.filter { it.type == C.TRACK_TYPE_TEXT }) {
+                val index = (0 until group.length).firstOrNull { group.isTrackSupported(it) && textKey(group, it) == id } ?: continue
+                target = TrackSelectionOverride(group.mediaTrackGroup, index)
+                break
+            }
+        }
+        val current = player.trackSelectionParameters
+        val builder = current.buildUpon().clearOverridesOfType(C.TRACK_TYPE_TEXT)
+            .setTrackTypeDisabled(C.TRACK_TYPE_TEXT, target == null)
+        if (target != null) builder.setOverrideForType(target)
+        val next = builder.build()
+        if (current != next) {
+            playerView.subtitleView?.setCues(emptyList())
+            player.trackSelectionParameters = next
+        }
+    }
+
+    private fun trackItems(tracks: Tracks, type: Int): com.facebook.react.bridge.WritableArray {
         val items = Arguments.createArray()
-        if (audioUri == null) {
-            for (group in tracks.groups.filter { it.type == C.TRACK_TYPE_AUDIO }) {
+        if (type != C.TRACK_TYPE_AUDIO || audioUri == null) {
+            for (group in tracks.groups.filter { it.type == type }) {
                 for (i in 0 until group.length) {
                     if (!group.isTrackSupported(i)) continue
                     val format = group.getTrackFormat(i)
                     items.pushMap(Arguments.createMap().apply {
-                        putString("id", trackKey(group, i))
+                        putString("id", if (type == C.TRACK_TYPE_TEXT) textKey(group, i) else trackKey(group, i))
                         putString("language", format.language ?: "und")
                         putString("title", format.label ?: "")
                         putBoolean("selected", group.isTrackSelected(i))
@@ -289,10 +324,16 @@ class SyncVideoView @JvmOverloads constructor(
                 }
             }
         }
+        return items
+    }
+
+    private fun emitAudioTracks(tracks: Tracks) {
+        if (context !is ReactContext || videoUri?.scheme != "content" || tracks.groups.isEmpty()) return
         sendEvent("onSyncAudioTracks", Arguments.createMap().apply {
             putString("videoSource", videoUri.toString())
             putString("audioSource", audioUri?.toString())
-            putArray("tracks", items)
+            putArray("tracks", trackItems(tracks, C.TRACK_TYPE_AUDIO))
+            putArray("subtitles", trackItems(tracks, C.TRACK_TYPE_TEXT))
         })
     }
 
@@ -638,6 +679,7 @@ class SyncVideoView @JvmOverloads constructor(
 
         override fun onTracksChanged(tracks: androidx.media3.common.Tracks) {
             selectEmbedded(tracks)
+            selectText(tracks)
             emitAudioTracks(tracks)
             val selected = tracks.groups.filter { it.type == C.TRACK_TYPE_AUDIO && it.isSelected }
             Log.i(TAG, "Аудиогрупп: ${selected.size}, внешний источник: ${audioUri != null}")
