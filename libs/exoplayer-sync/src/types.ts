@@ -78,6 +78,7 @@ export interface SyncVideoPlayerProps {
   /** Стиль контейнера */
   style?: ViewStyle
 
+  onInterrupted?: (time: number) => void
   onSubtitleError?: (source: string) => void
   onAudioTracks?: (event: AudioTracksEvent) => void
   /** Callback при загрузке медиа */
@@ -114,6 +115,7 @@ export interface NativeSyncVideoViewProps {
   muted: boolean
   resizeMode: ResizeMode
   style?: ViewStyle
+  onSyncInterrupted?: (event: { nativeEvent: { currentTime: number } }) => void
   onSyncSubtitleError?: (event: { nativeEvent: { source: string } }) => void
   onSyncAudioTracks?: (event: { nativeEvent: AudioTracksEvent }) => void
   onSyncVideoLoad?: (event: { nativeEvent: OnLoadData }) => void

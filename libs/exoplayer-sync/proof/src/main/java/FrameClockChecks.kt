@@ -1,11 +1,30 @@
 package com.letar.syncproof
 
 import androidx.media3.common.C
+import androidx.media3.common.Player
+import com.letar.exoplayer.sync.PlaybackInterruption
 import com.letar.exoplayer.sync.FrameClock
 import com.letar.exoplayer.sync.SubtitleCadence
 
 /** Проверяем независимость медиавремени от частоты выдачи кадров. */
 fun checkFrameClock() {
+    var pauses = 0
+    val guard = PlaybackInterruption { pauses++ }
+    fun interrupt(reason: Int) = guard.onPlayWhenReadyChanged(false, reason)
+    interrupt(Player.PLAY_WHEN_READY_CHANGE_REASON_AUDIO_BECOMING_NOISY)
+    check(pauses == 0)
+    guard.setPlaying(true)
+    guard.onPlaybackSuppressionReasonChanged(Player.PLAYBACK_SUPPRESSION_REASON_TRANSIENT_AUDIO_FOCUS_LOSS)
+    guard.onPlaybackSuppressionReasonChanged(Player.PLAYBACK_SUPPRESSION_REASON_NONE)
+    interrupt(Player.PLAY_WHEN_READY_CHANGE_REASON_AUDIO_FOCUS_LOSS)
+    check(pauses == 1)
+    guard.setPlaying(true)
+    interrupt(Player.PLAY_WHEN_READY_CHANGE_REASON_AUDIO_BECOMING_NOISY)
+    interrupt(Player.PLAY_WHEN_READY_CHANGE_REASON_AUDIO_BECOMING_NOISY)
+    check(pauses == 2)
+    guard.setPlaying(true)
+    interrupt(Player.PLAY_WHEN_READY_CHANGE_REASON_AUDIO_FOCUS_LOSS)
+    check(pauses == 3)
     for (fps in listOf(23.976, 60.0)) {
         val limit = SubtitleCadence(longArrayOf())
         val flash = SubtitleCadence(longArrayOf(80, 120))

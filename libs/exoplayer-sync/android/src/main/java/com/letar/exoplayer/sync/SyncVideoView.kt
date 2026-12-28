@@ -41,7 +41,8 @@ import com.facebook.react.uimanager.events.RCTEventEmitter
 class SyncVideoView @JvmOverloads constructor(
     context: Context,
     attrs: AttributeSet? = null,
-    defStyleAttr: Int = 0
+    defStyleAttr: Int = 0,
+    private val manageAudioFocus: Boolean = false
 ) : FrameLayout(context, attrs, defStyleAttr) {
 
     companion object {
@@ -332,14 +333,23 @@ class SyncVideoView @JvmOverloads constructor(
     /**
      * Пауза/воспроизведение
      */
+    private val interruption = PlaybackInterruption {
+        val time = exoPlayer?.currentPosition ?: 0L
+        setPaused(true)
+        sendEvent("onSyncInterrupted", Arguments.createMap().apply {
+            putDouble("currentTime", time / 1000.0)
+        })
+    }
+
     fun setPaused(paused: Boolean) {
+        interruption.setPlaying(!paused)
         if (paused && !isPaused) subtitleFrame()
         isPaused = paused
         exoPlayer?.playWhenReady = !paused
 
-        if (!paused && !isProgressUpdating) {
+        if (!isPaused && !isProgressUpdating) {
             startProgressUpdates()
-        } else if (paused) {
+        } else if (isPaused) {
             stopProgressUpdates()
         }
     }
@@ -438,10 +448,17 @@ class SyncVideoView @JvmOverloads constructor(
 
         // Создаём ExoPlayer
         exoPlayer = ExoPlayer.Builder(context)
+            .apply {
+                if (manageAudioFocus) {
+                    setAudioAttributes(androidx.media3.common.AudioAttributes.DEFAULT, true)
+                    setHandleAudioBecomingNoisy(true)
+                }
+            }
             .build()
             .apply {
                 // Слушатель событий
                 addListener(playerListener)
+                if (manageAudioFocus) addListener(interruption)
                 if (subtitleLayer != null) {
                     trackSelectionParameters = trackSelectionParameters.buildUpon()
                         .setTrackTypeDisabled(C.TRACK_TYPE_TEXT, true).build()
@@ -562,6 +579,10 @@ class SyncVideoView @JvmOverloads constructor(
      * Слушатель событий плеера
      */
     private val playerListener = object : Player.Listener {
+        override fun onIsPlayingChanged(isPlaying: Boolean) {
+            if (manageAudioFocus) keepScreenOn = isPlaying
+        }
+
         override fun onPlaybackStateChanged(state: Int) {
             val stateName = when (state) {
                 Player.STATE_IDLE -> "IDLE"
@@ -699,12 +720,14 @@ class SyncVideoView @JvmOverloads constructor(
     // ==================== Lifecycle ====================
 
     private fun releasePlayer() {
+        if (manageAudioFocus) keepScreenOn = false
         subtitleLayer?.setSource(null)
         detachClock()
         stopProgressUpdates()
         releaseLoudnessEnhancer()
         exoPlayer?.apply {
             removeListener(playerListener)
+            if (manageAudioFocus) removeListener(interruption)
             stop()
             release()
         }

@@ -12,7 +12,10 @@ import com.facebook.react.uimanager.SimpleViewManager
 import com.facebook.react.uimanager.ThemedReactContext
 import com.facebook.react.uimanager.annotations.ReactProp
 
-class SyncVideoViewManager @JvmOverloads constructor(private val subtitles: SubtitleFactory? = null) : SimpleViewManager<SyncVideoView>() {
+class SyncVideoViewManager @JvmOverloads constructor(
+    private val subtitles: SubtitleFactory? = null,
+    private val manageAudioFocus: Boolean = false
+) : SimpleViewManager<SyncVideoView>() {
 
     companion object {
         const val REACT_CLASS = "SyncVideoView"
@@ -27,7 +30,7 @@ class SyncVideoViewManager @JvmOverloads constructor(private val subtitles: Subt
     override fun getName(): String = REACT_CLASS
 
     override fun createViewInstance(context: ThemedReactContext): SyncVideoView {
-        return SyncVideoView(context).also { it.installSubtitles(subtitles) }
+        return SyncVideoView(context, manageAudioFocus = manageAudioFocus).also { it.installSubtitles(subtitles) }
     }
 
     // ==================== Props ====================
@@ -145,6 +148,7 @@ class SyncVideoViewManager @JvmOverloads constructor(private val subtitles: Subt
 
     override fun getExportedCustomDirectEventTypeConstants(): Map<String, Any> {
         return MapBuilder.builder<String, Any>()
+            .put("onSyncInterrupted", MapBuilder.of("registrationName", "onSyncInterrupted"))
             .put("onSyncSubtitleError", MapBuilder.of("registrationName", "onSyncSubtitleError"))
             .put("onSyncAudioTracks", MapBuilder.of("registrationName", "onSyncAudioTracks"))
             .put("onSyncVideoLoad", MapBuilder.of("registrationName", "onSyncVideoLoad"))

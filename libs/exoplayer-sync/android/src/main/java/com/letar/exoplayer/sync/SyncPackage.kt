@@ -17,12 +17,15 @@ fun interface SubtitleFactory {
     fun create(view: SyncVideoView, host: android.widget.FrameLayout): SubtitleLayer
 }
 
-class SyncPackage @JvmOverloads constructor(private val subtitles: SubtitleFactory? = null) : ReactPackage {
+class SyncPackage @JvmOverloads constructor(
+    private val subtitles: SubtitleFactory? = null,
+    private val manageAudioFocus: Boolean = false
+) : ReactPackage {
     override fun createNativeModules(reactContext: ReactApplicationContext): List<NativeModule> {
         return emptyList()
     }
 
     override fun createViewManagers(reactContext: ReactApplicationContext): List<ViewManager<*, *>> {
-        return listOf(SyncVideoViewManager(subtitles))
+        return listOf(SyncVideoViewManager(subtitles, manageAudioFocus))
     }
 }
