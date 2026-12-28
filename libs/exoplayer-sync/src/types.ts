@@ -76,6 +76,7 @@ export interface SyncVideoPlayerProps {
   paused?: boolean
   /** Громкость (0.0 - 1.0) */
   volume?: number
+  volumeBoost?: number
   /** Отключить звук */
   muted?: boolean
   /** Режим масштабирования */
@@ -122,6 +123,7 @@ export interface NativeSyncVideoViewProps {
   subtitleFps?: 0 | 15 | 30 | 60
   paused: boolean
   volume: number
+  volumeBoost?: number
   muted: boolean
   resizeMode: ResizeMode
   style?: ViewStyle

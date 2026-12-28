@@ -21,6 +21,7 @@ import { GradientOverlay } from './GradientOverlay'
 type Action = () => void
 interface Controls {
   visible: boolean
+  safe: { top: number; left: number; right: number; bottom: number }
   title: string
   subtitle: string
   seekBar: ReactNode
@@ -67,7 +68,8 @@ function Button({ label, action, children, style = styles.vlcButton }: {
 /** Панели Animatrona Mobile. Источники данных и команды остаются у приложения. */
 export function PlayerControls(p: Controls) {
   const { width } = useWindowDimensions()
-  const narrow = width < (p.language || p.pip ? 720 : 620)
+  const sides = { paddingLeft: p.safe.left, paddingRight: p.safe.right }
+  const narrow = width - p.safe.left - p.safe.right < (p.language || p.pip ? 720 : 620)
   const controls = (
     <View style={styles.vlcControlsCenter}>
       <Button label="Предыдущая серия" action={p.previous}>
@@ -91,7 +93,7 @@ export function PlayerControls(p: Controls) {
   )
   return (
     <FadeView visible={p.visible} style={{ zIndex: 200 }} pointerEvents="box-none">
-      <View style={styles.headerWrapper}>
+      <View style={[styles.headerWrapper, sides, { paddingTop: p.safe.top }]}>
         <GradientOverlay position="top" />
         <View style={styles.header}>
           <Button label="К сериям" action={p.back} style={styles.backButton}>
@@ -107,7 +109,7 @@ export function PlayerControls(p: Controls) {
         </View>
       </View>
       <View
-        style={styles.bottomWrapper}
+        style={[styles.bottomWrapper, sides, { paddingBottom: p.safe.bottom }]}
         onLayout={p.onPanelHeight
           ? (e) => p.onPanelHeight?.(e.nativeEvent.layout.height)
           : undefined}

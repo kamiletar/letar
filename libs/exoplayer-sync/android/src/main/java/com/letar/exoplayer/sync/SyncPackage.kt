@@ -23,7 +23,7 @@ class SyncPackage @JvmOverloads constructor(
     private val manageAudioFocus: Boolean = false
 ) : ReactPackage {
     override fun createNativeModules(reactContext: ReactApplicationContext): List<NativeModule> {
-        return emptyList()
+        return listOf(PlayerBars(reactContext), PlayerLevels(reactContext))
     }
 
     override fun createViewManagers(reactContext: ReactApplicationContext): List<ViewManager<*, *>> {

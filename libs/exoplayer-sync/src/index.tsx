@@ -214,6 +214,7 @@ export const SyncVideoPlayer = React.forwardRef<SyncVideoPlayerRef, SyncVideoPla
         onSyncAudioTracks={onAudioTracks ? (e) => onAudioTracks(e.nativeEvent) : undefined}
         paused={paused}
         volume={volume}
+        volumeBoost={props.volumeBoost}
         muted={muted}
         resizeMode={resizeMode}
         style={StyleSheet.flatten([styles.container, style]) ?? undefined}
@@ -244,5 +245,8 @@ export { SeekBar, TrackMenu, type TrackOption } from './controls'
 export { PlayerControls } from './PlayerControls'
 export { useControlsVisibility } from './useControlsVisibility'
 
+export { GestureOverlay } from './GestureOverlay'
 export { SkipActions } from './SkipActions'
 export { TrackSheet } from './TrackSheet'
+export { usePlayerBars } from './usePlayerBars'
+export { usePlayerLevels } from './usePlayerLevels'
