@@ -28,7 +28,7 @@ const draft: QuizDraft = {
 beforeEach(() => localStorage.clear())
 
 describe('Локальный черновик квиза', () => {
-  it.each([3, 4] as const)('сохраняет исходную версию банка %i при переносе в аккаунт', (bankVersion) => {
+  it.each([3, 4, 5] as const)('сохраняет исходную версию банка %i при переносе в аккаунт', (bankVersion) => {
     saveQuizDraft('full', null, { ...draft, bankVersion })
     expect(restoreQuizDraft('full', 'owner')).toEqual({ ...draft, bankVersion })
   })

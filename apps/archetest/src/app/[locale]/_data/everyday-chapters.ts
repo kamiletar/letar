@@ -139,7 +139,7 @@ export const everydayChapters = {
       intro:
         'Можно беспокоиться, что связь ослабла, и в то же время отступать, когда разговор становится очень личным. Здесь два вопроса. Насколько пугает возможная потеря связи? Каково вам, когда другой подходит ближе?',
       limit:
-        'Каждая шкала включает десять вопросов об одной выбранной безопасной связи за полгода. Обе остаются предварительными. По ним нельзя определить ваш стиль во всех отношениях. Дистанция при угрозе требует отдельного рассмотрения.',
+        'Сейчас в каждой из двух шкал по 20 вопросов. Вспомните одни безопасные близкие отношения за последние полгода. В другой связи вы можете чувствовать себя иначе. Если рядом с человеком небезопасно, дистанция может быть способом себя защитить.',
       title: 'Один пропущенный звонок',
       example:
         'Илья весь вечер проверял телефон. Когда Лиза перезвонила и спросила, что он чувствовал, ему захотелось закончить разговор. Ему хватило бы сейчас просто услышать её голос.',
@@ -190,7 +190,7 @@ export const everydayChapters = {
       intro:
         'You can worry about losing touch and pull back when a conversation gets intimate. How worrying is a possible loss of connection? What happens when someone draws closer?',
       limit:
-        'Each scale has ten items about one safe relationship over six months. Both remain preliminary. They cannot describe every relationship. Keeping a distance when unsafe needs separate consideration.',
+        'Each of these two scales now has 20 questions. Think about one safe, close relationship over the past six months. You may feel differently in other relationships. When you feel unsafe, keeping your distance can help protect you.',
       title: 'One missed call',
       example:
         'Eli checked his phone all evening. When Lisa called back and asked how he had felt, he wanted to hang up. For now it was enough to hear her voice.',
@@ -489,7 +489,7 @@ export const everydayChapters = {
       intro:
         'В комнате кто-то заплакал. Можно тоже почувствовать ком в горле, понять возможную причину слёз или предложить помощь. Каждое из этих событий может произойти отдельно.',
       limit:
-        'Из 15 вопросов пять общие с «Физической бронёй». В этих ситуациях баллы идут только в одну из двух шкал. Вопросов о тяжёлых переживаниях больше, чем о радости.',
+        'В этой шкале сейчас 20 вопросов. Пять ситуаций общие с «Физической бронёй». В них один ответ даёт баллы только по одной из двух шкал. Можно по-разному откликаться на чужую радость и чужое горе.',
       title: 'На кухне после гостей',
       example:
         'После тяжёлого разговора с другом у Веры всё ещё дрожат руки. Она открывает окно, наливает воды, а потом уточняет, нужен ли ему звонок утром.',
@@ -540,7 +540,7 @@ export const everydayChapters = {
       intro:
         'When someone cries, you might feel a lump in your throat, guess what happened or offer help. Each can happen on its own.',
       limit:
-        'Five of the 15 items also appear in Physical armour. An answer can score on only one of the two scales. Distress features more often than joy.',
+        'This scale now has 20 questions. Five situations also appear in Physical armour. In those situations, an answer can score on only one of the two scales. Your response to joy may differ from your response to distress.',
       title: 'After the guests leave',
       example:
         'Vera’s hands still shake after a difficult conversation. She opens a window, pours water and asks whether her friend wants a call tomorrow.',
@@ -610,7 +610,7 @@ export const everydayChapters = {
       intro:
         'Изучать маршруты трамваев можно ради удовольствия, ясности или общения с такими же увлечёнными людьми. У любимой темы есть ценность, даже если она никогда не станет профессией.',
       limit:
-        'В шкале 11 вопросов. Один из них, про пропущенную еду, входит и в «Физическую броню». Даже после всех ответов оценка остаётся предварительной.',
+        'В этой шкале сейчас 20 вопросов. Вопрос о пропущенной еде входит и в «Физическую броню». Полезно отдельно заметить, как много вам даёт увлечение и насколько легко переключиться, когда это нужно.',
       title: 'Карта на всю стену',
       example:
         'Даша рисует исчезнувшие остановки на старой карте. После шумной смены линии успокаивают. В воскресенье ей особенно приятно, когда дедушка узнаёт на карте свой двор.',
@@ -662,7 +662,7 @@ export const everydayChapters = {
       intro:
         'Mapping tram routes can bring pleasure, structure or company. A favourite subject has value even if it never becomes a career.',
       limit:
-        'Of the 11 items on immersion and switching tasks, one about missing a meal also appears in Physical armour. Even after all 11 answers, the result remains preliminary.',
+        'This scale now has 20 questions. One about missing a meal also appears in Physical armour. Consider what your interest gives you and how easily you can switch tasks when you need to.',
       title: 'A map across the wall',
       example:
         'Daria traces disused stops on an old map. The lines soothe her after a noisy shift. On Sunday her grandfather recognises his childhood street.',
@@ -728,7 +728,7 @@ export const everydayChapters = {
       intro:
         'В общем проекте можно честно назвать свой вклад, заметить чужую работу и договориться о деньгах. Искренность, справедливость, отношение к привилегиям и скромность проявляются в разных решениях.',
       limit:
-        'Здесь 15 авторских вопросов за полгода. Это одна шкала. Она не даёт четырёх отдельных оценок или свидетельства порядочности и отличается от HEXACO.',
+        'Эта шкала объединяет 20 авторских вопросов о последних шести месяцах. Суммарный балл не позволяет оценить четыре грани HEXACO по отдельности или судить о порядочности человека.',
       title: 'Подпись под фотографией',
       example:
         'Лена сняла серию портретов. Съёмку придумал Игорь, а место нашла Яна. В журнале под снимками осталось одно имя. Лена предлагает подписать, кто что сделал.',
@@ -777,7 +777,7 @@ export const everydayChapters = {
       intro:
         'In a shared project you can name your contribution, recognise others and discuss pay. Sincerity, fairness, attitudes to privilege and modesty can show up in different decisions.',
       limit:
-        'Fifteen custom items cover six months. This single score cannot rate four facets separately or certify integrity. It differs from HEXACO.',
+        'This scale combines 20 original questions about the past six months into one score. It cannot rate the four HEXACO facets separately or certify someone’s integrity.',
       title: 'A photo credit',
       example:
         'Lena took the portraits. Igor proposed the shoot and Jana found the location. Only one name appeared in print. Lena suggests listing what each person did.',
@@ -967,7 +967,7 @@ export const everydayChapters = {
       intro:
         '«Могу продолжать» и «мне сейчас безопасно продолжать» — разные вопросы. Можно закончить смену и только дома заметить, насколько трудно было сосредоточиться в последний час.',
       limit:
-        'В пяти из десяти вопросов один из вариантов даёт баллы за эмоциональный отклик. Даже после всех десяти ответов оценка остаётся предварительной.',
+        'В этой шкале сейчас 20 вопросов. В пяти из них один из вариантов даёт баллы за эмоциональный отклик. Обратите внимание, когда вы замечаете усталость и что помогает или мешает сделать паузу.',
       title: 'Последний рейс',
       example:
         'После длинной смены Миша дважды перечитывает номер заказа. Он собирался сесть за руль, но замечает сонливость. Машина остаётся на стоянке, домой он едет на такси.',
@@ -1021,7 +1021,7 @@ export const everydayChapters = {
       intro:
         'Being able to continue and being safe to continue are different questions. You might finish a shift and only later notice how hard it was to concentrate in the last hour.',
       limit:
-        'In five of the ten items, one choice scores towards emotional resonance. Even after all ten answers, the result remains preliminary.',
+        'This scale now has 20 questions. In five of them, one choice scores towards emotional resonance. Notice when you first feel tired and what makes it easier or harder to take a break.',
       title: 'Last trip',
       example:
         'After a long shift Mike reads the same order number twice. He had planned to drive but notices he’s sleepy. He leaves the car and takes a taxi.',

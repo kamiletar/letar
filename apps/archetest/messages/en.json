@@ -672,7 +672,7 @@
     "portions": {
       "p3": "The client answers or skips the items in a portion and then receives an updated profile. A skipped item is not counted as a zero response. Data coverage depends on how many relevant items remain and how many the person answers.",
       "p2": "Stratification is particularly important for supplementary scales (BAR, PAG, DPR), which have a smaller question pool. Without stratification, early batches could contain no BAR items, delaying BOR/BAR differential diagnosis until later stages of completion.",
-      "p1": "The test is taken in portions of 50 items. Two places are reserved for validity checks; the rest are distributed across scales, with at least one item for each available scale. Once its items are exhausted, later portions do not repeat them: accumulated answers remain, but that scale receives no further new information. INA and HYI currently have nine items each, covering the first nine portions.",
+      "p1": "A standard batch contains up to 50 questions, including two attention checks. The remaining places are shared across available scales, taking account of gaps in coverage. Once a scale runs out of questions, its result stays available. Timing depends on question order and skips.",
       "title": "Portioned Completion and Stratification"
     },
     "domains": {
@@ -719,7 +719,7 @@
       "title": "Reading results",
       "percent": "A percentage is the share of the maximum available score for answered items on that scale. It is not a percentile, a diagnostic probability or a comparison with other people. Scores across scales do not add up to 100%.",
       "missing": "Counts show answered items relevant to each scale. Skips are excluded from the denominator. Coverage reflects answer counts, not validated diagnostic accuracy; unavailable metadata is marked “Unknown”.",
-      "newScales": "The main profile includes INA and HYI (attention, activity and impulses; 9 items each), AAX and AAV (anxiety and avoidance in a chosen safe close relationship; 10 each), and HON (honesty and humility; 15). These are author-developed scales, not ASRS, ECR-R or HEXACO. Once a scale’s items run out, its result remains available, but later portions no longer refine it."
+      "newScales": "In version 5 of the test, five scales in the shared profile have 20 questions each. INA and HYI cover attention, activity and impulsivity. AAX and AAV cover anxiety and avoidance in one chosen close relationship. HON covers honesty and humility. These are original items. The reliability of the expanded scales still needs to be assessed."
     },
     "export": {
       "title": "PDF report",
@@ -840,7 +840,7 @@
     "everyday": "Everyday experience",
     "otherDescriptions": {
       "RES_PHYS": "How you notice fatigue, hunger or pain and when you pause. Your answers also reflect whether you can take a break. This scale cannot measure health, pain thresholds or physical endurance.",
-      "RES_AFF": "How other people’s distress and difficult conversations affect you. Quiet practical help can also express care. The score cannot tell how accurately you understand others.",
+      "RES_AFF": "How you respond to other people’s joy, calm or distress. Quiet practical help can also express care. The score cannot tell how accurately you understand others.",
       "SPEC_INT": "What happens when a subject absorbs you. Items cover depth of interest, conversation and switching tasks. The score cannot identify a neurotype.",
       "BAR": "Changes in energy, activity, and mood across different periods.",
       "PAG": "A tendency to express disagreement indirectly, such as through delay or sarcasm.",

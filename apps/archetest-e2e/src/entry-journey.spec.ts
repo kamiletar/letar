@@ -239,7 +239,7 @@ for (const locale of ['ru', 'en'] as const) {
       await page.getByRole('radio', { name: copy.print[format], exact: true }).check()
       await expect(report).toHaveAttribute('data-report-format', format)
       await expect(report.locator('[data-report-methodology]')).toContainText(
-        locale === 'ru' ? /Банк вопросов 4.*Расчёт 2/ : /Question bank 4.*Scoring 2/,
+        locale === 'ru' ? /Банк вопросов 5.*Расчёт 2/ : /Question bank 5.*Scoring 2/,
       )
       if (format === 'full') {
         await expect(report.locator('[data-report-scale]')).toHaveCount(30)

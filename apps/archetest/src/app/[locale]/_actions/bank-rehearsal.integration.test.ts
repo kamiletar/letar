@@ -2,7 +2,9 @@
 import { afterAll, describe, expect, it, vi } from 'vitest'
 import { readBankImpact } from '../../../../scripts/bank-v4-impact'
 import { applyBankV4 } from '../../../../scripts/bank-v4-upgrade'
+import { applyBankV5 } from '../../../../scripts/bank-v5-upgrade'
 import { bankV4Replacements } from '../_data/bank-v4/registry'
+import { bankV5Additions } from '../_data/bank-v5'
 import { buildResultReport } from '../_lib/result-report'
 import type { QuizOptionData } from '../_lib/scoring-core'
 
@@ -20,13 +22,13 @@ vi.mock('@/lib/prisma', async () => {
   return { prismaAuth: new PrismaClient({ adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL }) }) }
 })
 
-describe.skipIf(process.env.ARCHETEST_REHEARSAL_TEST !== '1')('локальная репетиция банка 4', () => {
+describe.skipIf(process.env.ARCHETEST_REHEARSAL_TEST !== '1')('локальная репетиция банков 3, 4 и 5', () => {
   afterAll(async () => {
     const { prismaAuth } = await import('@/lib/prisma')
     await prismaAuth.$disconnect()
   })
 
-  it('сверяет интерфейсы, API, профиль после новой редакции и возврат базы к банку 3', async () => {
+  it('сверяет интерфейсы, API, профиль после новой редакции и возврат базы к банкам 3 и 4', async () => {
     const { prisma } = await import('@/lib/db')
     const actions = await import('./quiz.action')
     const { getResultHistoryAction } = await import('./result-history.action')
@@ -75,13 +77,26 @@ describe.skipIf(process.env.ARCHETEST_REHEARSAL_TEST !== '1')('локальна�
     expect(await applyBankV4(prisma, 'upgrade', true)).toMatchObject({ insert: 27, update: 27, activeCount: 2209 })
     expect(await readBankImpact(prisma)).toEqual(before)
     await applyBankV4(prisma, 'upgrade')
+    await expect(actions.getRandomQuestionsAction()).rejects.toThrow('question_bank_unavailable')
+    const oldScores = (await actions.getQuizProgressAction())?.cumulativeScores
+    const plan = { insert: 71, update: 0, activeCount: 2280 }
+    expect(await applyBankV5(prisma, 'upgrade', true)).toMatchObject(plan)
+    await expect(applyBankV5(prisma, 'upgrade', false, true)).rejects.toThrow(/явным режимом/)
+    expect(await prisma.quizQuestion.count({ where: { active: true } })).toBe(2209)
+    // Прежнюю цепочку отката проверяем до появления зависимых строк банка 5.
+    await applyBankV4(prisma, 'rollback')
+    await expect(actions.getRandomQuestionsAction()).rejects.toThrow('question_bank_unavailable')
+    await applyBankV4(prisma, 'upgrade')
+    const upgrades = await Promise.all([applyBankV5(prisma, 'upgrade'), applyBankV5(prisma, 'upgrade')])
+    expect(upgrades.map((q) => q.insert).sort((a, b) => a - b)).toEqual([0, 71])
+    expect((await actions.getQuizProgressAction())?.cumulativeScores).toEqual(oldScores)
     expect(await actions.getRandomQuestionsAction()).toHaveLength(50)
 
     const progress = await actions.getQuizProgressAction()
     expect(progress).toMatchObject({
       totalAnswered: 2,
       scoringNotice: ['BOR'],
-      reportMethodology: { bankVersion: 4, scoringVersion: 2 },
+      reportMethodology: { bankVersion: 5, scoringVersion: 2 },
       cumulativeScores: { levels: { BOR: 'insufficient_data' } },
     })
     expect(progress?.averagedScores).not.toBeNull()
@@ -126,7 +141,7 @@ describe.skipIf(process.env.ARCHETEST_REHEARSAL_TEST !== '1')('локальна�
     const pdf = buildResultReport({ locale: 'ru', scores: scores.normalized, relevantCounts: scores.relevantCounts })
     expect(await response.json()).toMatchObject({
       schemaVersion: 1,
-      bankVersion: 4,
+      bankVersion: 5,
       scoringVersion: 2,
       scales: expect.arrayContaining([
         { code: 'BOR', percent: null, relevantAnswers: 0, coverage: 0, confidence: null },
@@ -139,14 +154,42 @@ describe.skipIf(process.env.ARCHETEST_REHEARSAL_TEST !== '1')('локальна�
         orderBy: { id: 'asc' },
         include: { answers: { orderBy: { id: 'asc' } }, skippedQuestions: { orderBy: { id: 'asc' } } },
       })
+    const [first, second] = bankV5Additions
+    const next = {
+      seed: 621,
+      bankVersion: 5 as const,
+      answers: [{ questionId: first.id, selectedOption: 3 }],
+      skipped: [second.id],
+    }
+    for (const bankVersion of [3, 4] as const) {
+      expect(await actions.submitQuizAction({ ...next, bankVersion })).toEqual({ error: 'validation_error' })
+      const original = bankVersion === 3 ? revision.originalId : revision.newId
+      expect(
+        await actions.submitQuizAction({
+          ...next,
+          bankVersion,
+          answers: [{ questionId: original, selectedOption: 1 }],
+        }),
+      ).toEqual({ error: 'validation_error' })
+    }
+    const result = await actions.submitQuizAction(next)
+    expect(result.data).toMatchObject({
+      reportMethodology: { bankVersion: 5, scoringVersion: 2 },
+      scores: { normalized: { INA: 100 }, relevantCounts: { INA: 1 } },
+      progress: { totalSkipped: 1, totalQuestions: 2280 },
+    })
+    expect((await actions.submitQuizAction(next)).data?.sessionId).toBe(result.data?.sessionId)
+    const current = (await actions.getQuizProgressAction())?.cumulativeScores
+    expect((await getResultHistoryAction())?.snapshots.at(-1)?.profile?.normalized).toEqual(current?.normalized)
     const savedRows = await receipts()
-    expect(await applyBankV4(prisma, 'upgrade')).toMatchObject({ insert: 0, update: 0 })
-    await applyBankV4(prisma, 'rollback')
+    expect(await applyBankV5(prisma, 'upgrade')).toMatchObject({ insert: 0, update: 0 })
+    expect(await applyBankV5(prisma, 'rollback')).toMatchObject({ insert: 0, update: 71, activeCount: 2209 })
     await expect(actions.getRandomQuestionsAction()).rejects.toThrow('question_bank_unavailable')
     expect(await receipts()).toEqual(savedRows)
-    expect(await prisma.quizQuestion.findUnique({ where: { id: revision.newId } })).toMatchObject({ active: false })
-    await applyBankV4(prisma, 'upgrade')
+    expect(await prisma.quizQuestion.findUnique({ where: { id: first.id } })).toMatchObject({ active: false })
+    expect((await actions.getQuizProgressAction())?.cumulativeScores).toEqual(current)
+    expect(await applyBankV5(prisma, 'upgrade')).toMatchObject({ insert: 0, update: 71, activeCount: 2280 })
     expect(await receipts()).toEqual(savedRows)
-    expect((await actions.getQuizProgressAction())?.cumulativeScores?.normalized).toEqual(scores.normalized)
+    expect((await actions.getQuizProgressAction())?.cumulativeScores).toEqual(current)
   })
 })

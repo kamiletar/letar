@@ -84,11 +84,12 @@ function readPreview(page: Page) {
   return page.evaluate(() => {
     const raw = sessionStorage.getItem('quiz_pending:guest') ?? sessionStorage.getItem('quiz_pending')
     if (!raw) { return null }
-    const { previewScores, previewRelevantCounts } = JSON.parse(raw) as {
+    const { bankVersion, previewScores, previewRelevantCounts } = JSON.parse(raw) as {
+      bankVersion?: number
       previewScores?: Record<string, number>
       previewRelevantCounts?: Record<string, number>
     }
-    return { previewScores, previewRelevantCounts }
+    return { bankVersion, previewScores, previewRelevantCounts }
   })
 }
 
@@ -143,15 +144,42 @@ for (const { locale, path, messages: m, viewport } of locales) {
     const counts = result.getByRole('group', { name: m.quiz.portionSummary.title, exact: true })
     await expect(counts.getByText(m.quiz.portionSummary.answered.replace('{count}', '1'), { exact: true }))
       .toBeVisible()
-    await expect(result).toContainText(m.quiz.portionSummary.noTrait)
-    await expect(page.locator('.synthesis-traits [data-trait-code]')).toHaveCount(0)
-    await expect(page.locator('[data-profile-section="character"] [data-trait-card]')).toHaveCount(0)
+    const snapshot = await readPreview(page)
+    expect(snapshot?.bankVersion).toBe(5)
+    // Единственный ответ может затронуть одну или несколько черт либо только другие шкалы.
+    const positive = ['PAR', 'SZD', 'SZT', 'ANT', 'BOR', 'HIS', 'NAR', 'AVD', 'DEP', 'OBC'].filter(
+      (code) => (snapshot?.previewScores?.[code] ?? 0) > 0,
+    )
+    const checkLimitedResult = async () => {
+      const traits = page.locator('.synthesis-traits [data-trait-code]')
+      await expect(traits).toHaveCount(Math.min(positive.length, 3))
+      for (let i = 0; i < Math.min(positive.length, 3); i++) {
+        const trait = traits.nth(i)
+        expect(positive).toContain(await trait.getAttribute('data-trait-code'))
+        await expect(trait).toContainText(locale === 'ru' ? 'Предварительно' : 'Preliminary')
+      }
+      const tabs = page.locator('.synthesis-nav')
+      await tabs.getByRole('link', { name: locale === 'ru' ? 'Ситуации' : 'Situations', exact: true }).click()
+      const situations = page.locator('#situations')
+      if (positive.length) {
+        await expect(situations.locator('a[href="#result-story"]')).toBeVisible()
+      } else {
+        await expect(situations.getByText(m.quiz.portionSummary.noTrait, { exact: true })).toBeVisible()
+      }
+      await tabs.getByRole('link', { name: locale === 'ru' ? 'Портрет' : 'Portrait', exact: true }).click()
+      await expect(result).toBeVisible()
+    }
+    await checkLimitedResult()
+    await page.locator('.synthesis-links a[href="#full-report"]').click()
     await page.getByRole('button', { name: m.quiz.restart.repeatPortion, exact: true }).click()
     const restart = page.getByRole('dialog', { name: m.quiz.restart.title })
     await restart.getByRole('button', { name: m.quiz.restart.cancel, exact: true }).click()
+    await page.locator('#full-report .synthesis-back').click()
     await expect(result).toBeVisible()
     await page.reload()
-    await expect(result).toContainText(m.quiz.portionSummary.noTrait)
+    await expect(result).toBeVisible()
+    expect(await readPreview(page)).toEqual(snapshot)
+    await checkLimitedResult()
     await expect(result).toContainText(m.quiz.portionSummary.skipped.replace('{count}', String(total - 1)))
   })
 
@@ -174,6 +202,7 @@ for (const { locale, path, messages: m, viewport } of locales) {
     await expect(result).toContainText(m.quiz.portionSummary.answered.replace('{count}', String(total - 1)))
     await expect(result).toContainText(m.quiz.portionSummary.skipped.replace('{count}', '1'))
     const snapshot = await readPreview(page)
+    expect(snapshot?.bankVersion).toBe(5)
     expect(Object.keys(snapshot?.previewScores ?? {}).length).toBeGreaterThan(0)
     expect(Object.values(snapshot?.previewRelevantCounts ?? {}).some((count) => count > 0)).toBe(true)
     await page.reload()

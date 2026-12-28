@@ -24,9 +24,21 @@ it.each([[0, 9, 5], [3, 9, 5], [5, 9, null], [9, 9, null], [10, 10, null], [14, 
 })
 
 it('пропуск и исчерпание не побуждают повторять тест', () => {
-  expect(forecastCoverage(attention, activity(9))?.axes.INA).toMatchObject({
+  expect(forecastCoverage(attention.slice(0, 9), activity(9))?.axes.INA).toMatchObject({
     answered: 9,
     total: 9,
+    status: 'complete',
+    range: null,
+  })
+  expect(forecastCoverage(attention, activity(9))?.axes.INA).toMatchObject({
+    answered: 9,
+    total: 20,
+    missing: 6,
+    status: 'available',
+  })
+  expect(forecastCoverage(attention, activity(20))?.axes.INA).toMatchObject({
+    answered: 20,
+    total: 20,
     status: 'complete',
     range: null,
   })

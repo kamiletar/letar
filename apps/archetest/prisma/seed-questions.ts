@@ -2,17 +2,18 @@
  * Seed-скрипт: загрузка вопросов квиза из JSON-дампа (ZenStack v3 ORM).
  *
  * Запуск:
- *   npx tsx --env-file=.env.local apps/archetest/prisma/seed-questions.ts          # безопасный append
+ *   npx tsx --env-file=.env.local apps/archetest/prisma/seed-questions.ts          # инициализация пустой базы
  *   npx tsx --env-file=.env.local apps/archetest/prisma/seed-questions.ts --fresh  # полная пересборка
  *   npx tsx --env-file=.env.local apps/archetest/prisma/seed-questions.ts --sync-texts [--dry-run]
  *   nx db:seed archetest -- --upgrade-bank-v4 [--dry-run]
  *   nx db:seed archetest -- --rollback-bank-v4 [--dry-run]
+ *   nx db:seed archetest -- --upgrade-bank-v5 [--dry-run]
+ *   nx db:seed archetest -- --rollback-bank-v5 [--dry-run]
  * Или через Nx target: nx db:seed archetest [-- --sync-texts]
  *
  * Режимы:
- * - **append (по умолчанию)**: вставляет только вопросы, которых ещё нет в БД (по id).
- *   Существующие строки не трогаются → ссылки QuizAnswer/QuizSkippedQuestion сохраняются.
- *   Безопасен для ЖИВОГО прода (инкрементальное добавление батчей, напр. этап 5.5).
+ * - **по умолчанию**: инициализация пустой базы и проверка актуальной. Для обновления
+ *   заполненной базы нужен явный режим с проверкой исходной редакции.
  * - **--fresh**: удаляет все вопросы и перезаливает дамп целиком. ⚠️ ТОЛЬКО для пустой
  *   или пересобираемой базы: QuizAnswer.questionId → ON DELETE SET NULL (обнулит связи
  *   ответов), QuizSkippedQuestion.questionId → ON DELETE RESTRICT (delete упадёт при
@@ -23,7 +24,7 @@
  *   и завершается с ошибкой (баллы — решение с бампом QUESTION_BANK_VERSION, см.
  *   scripts/sync-texts-lib.ts). `--dry-run` — только отчёт. Безопасен для прода: id и связи
  *   ответов не меняются.
- * - **--upgrade-bank-v4 / --rollback-bank-v4**: проверяют снимок банка и меняют редакции
+ * - **--upgrade-bank-v4/v5 и --rollback-bank-v4/v5**: проверяют снимок банка и меняют редакции
  *   атомарно. При откате новые строки архивируются, ссылки на обе редакции сохраняются.
  */
 import { parsePostgresUrl } from '@letar/pg-url'
@@ -31,6 +32,7 @@ import { ZenStackClient } from '@zenstackhq/orm'
 import { PostgresDialect } from 'kysely'
 import { Pool } from 'pg'
 import { applyBankV4 } from '../scripts/bank-v4-upgrade'
+import { applyBankV5 } from '../scripts/bank-v5-upgrade'
 import { planTextSync } from '../scripts/sync-texts-lib'
 import { QUESTION_BANK_VERSION } from '../src/app/[locale]/_data/question-bank-version'
 import { schema } from '../src/generated/schema'
@@ -56,32 +58,6 @@ const db = new ZenStackClient(schema, {
   }) as never,
 })
 
-const BATCH_SIZE = 100
-
-/** Вставить записи батчами по 100 */
-async function insertBatched(records: QuestionDump[]) {
-  let inserted = 0
-  for (let i = 0; i < records.length; i += BATCH_SIZE) {
-    const batch = records.slice(i, i + BATCH_SIZE)
-    await db.quizQuestion.createMany({
-      data: batch.map((q) => ({
-        id: q.id,
-        scenario: q.scenario,
-        scenarioEn: q.scenarioEn,
-        options: q.options,
-        active: q.active,
-        sortOrder: q.sortOrder,
-        createdAt: new Date(q.createdAt),
-      })),
-    })
-    inserted += batch.length
-    if (inserted % 500 === 0 || inserted === records.length) {
-      console.log(`  ${inserted}/${records.length}`)
-    }
-  }
-  return inserted
-}
-
 async function syncTexts(questions: QuestionDump[], dryRun: boolean) {
   const dbRows = await db.quizQuestion.findMany({
     select: { id: true, scenario: true, scenarioEn: true, options: true },
@@ -93,7 +69,7 @@ async function syncTexts(questions: QuestionDump[], dryRun: boolean) {
       + `без изменений ${plan.unchanged}, отказов ${plan.rejects.length}, нет в БД ${plan.missingInDb.length}`,
   )
   if (plan.missingInDb.length > 0) {
-    console.log(`  нет в БД (это работа append-режима без флагов): ${plan.missingInDb.length}`)
+    console.log(`  нет в БД (сверьте исходную редакцию банка): ${plan.missingInDb.length}`)
   }
   if (plan.rejects.length > 0) {
     for (const reject of plan.rejects.slice(0, 20)) {
@@ -120,10 +96,16 @@ async function main() {
   const dryRun = process.argv.includes('--dry-run')
   const upgrade = process.argv.includes('--upgrade-bank-v4')
   const rollback = process.argv.includes('--rollback-bank-v4')
+  const upgradeV5 = process.argv.includes('--upgrade-bank-v5')
+  const rollbackV5 = process.argv.includes('--rollback-bank-v5')
   const sync = process.argv.includes('--sync-texts')
 
-  if ([fresh, sync, upgrade, rollback].filter(Boolean).length > 1) {
+  if ([fresh, sync, upgrade, rollback, upgradeV5, rollbackV5].filter(Boolean).length > 1) {
     throw new Error('Выберите только один режим загрузки банка')
+  }
+  if (upgradeV5 || rollbackV5) {
+    console.log(await applyBankV5(db, upgradeV5 ? 'upgrade' : 'rollback', dryRun))
+    return
   }
   if (upgrade || rollback) {
     const direction = upgrade ? 'upgrade' : 'rollback'
@@ -139,36 +121,14 @@ async function main() {
 
   if (fresh) {
     // ⚠️ Пересборка: удаляет всё и заливает дамп целиком. Только пустая/пересобираемая база.
-    console.log(`[--fresh] Полная пересборка: ${questions.length} вопросов`)
+    console.log(`[--fresh] Полная пересборка банка ${QUESTION_BANK_VERSION}`)
     const deleted = await db.quizQuestion.deleteMany()
     if (deleted.count > 0) {
       console.log(`Удалено ${deleted.count} старых вопросов`)
     }
-    const inserted = QUESTION_BANK_VERSION === 4
-      ? (await applyBankV4(db, 'upgrade', false, true)).insert
-      : await insertBatched(questions)
-    console.log(`Готово! Загружено ${inserted} вопросов.`)
-    return
   }
-
-  if (QUESTION_BANK_VERSION === 4) {
-    console.log(await applyBankV4(db, 'upgrade', false, true))
-    return
-  }
-
-  // Безопасный append: вставляем только отсутствующие в БД (по id), не трогая существующие.
-  const existing = await db.quizQuestion.findMany({ select: { id: true } })
-  const existingIds = new Set(existing.map((q) => q.id))
-  const toInsert = questions.filter((q) => !existingIds.has(q.id))
-
-  console.log(`В дампе ${questions.length}, в БД уже ${existingIds.size}, к вставке ${toInsert.length}`)
-  if (toInsert.length === 0) {
-    console.log('Новых вопросов нет — БД актуальна.')
-    return
-  }
-
-  const inserted = await insertBatched(toInsert)
-  console.log(`Готово! Добавлено ${inserted} новых вопросов (существующие не тронуты).`)
+  const initialize = QUESTION_BANK_VERSION === 5 ? applyBankV5 : applyBankV4
+  console.log(await initialize(db, 'upgrade', false, true))
 }
 
 main()

@@ -16,8 +16,8 @@ describe('AT-271 · отдельная редакция для интервью'
   const allAdditions = reserve.questions.slice(baseline.questions.length)
   const newOrders = allAdditions.map((q) => q.sortOrder)
 
-  it('не теряет архивные позиции, не включает P1 дважды и не расширяет рабочую выдачу', () => {
-    expect(QUESTION_BANK_VERSION).toBe(4)
+  it('не теряет архивные позиции, не включает P1 дважды и воспроизводит банк 5', () => {
+    expect(QUESTION_BANK_VERSION).toBe(5)
     expect(baseline.questions).toHaveLength(2209)
     expect(draft.questions).toHaveLength(2264)
     expect(additions).toHaveLength(61)
@@ -36,10 +36,11 @@ describe('AT-271 · отдельная редакция для интервью'
       expect(new Set(reserve.questions.map((q) => q[field])).size).toBe(reserve.questions.length)
     }
     for (const order of newOrders) {
-      expect(BANK_SCORING_DATA.perQuestionMax[order + 1]).toBeUndefined()
-      expect(getDominantScale(order)).toBeNull()
+      expect(baseline.scoring.perQuestionMax[order + 1]).toBeUndefined()
+      expect(getDominantScale(order)).toEqual(reserve.index(order).dominant)
     }
-    expect(BANK_SCORING_DATA.totalRelevantByScale).toMatchObject({
+    expect(BANK_SCORING_DATA.totalRelevantByScale).toEqual(reserve.scoring.totalRelevantByScale)
+    expect(baseline.scoring.totalRelevantByScale).toMatchObject({
       INA: 9,
       HYI: 9,
       AAX: 10,
@@ -93,7 +94,7 @@ describe('AT-271 · отдельная редакция для интервью'
     const max = computeScoresCore(additions.map((q) => ({ ...q, selectedOption: 3 })), combined.scoring)
     for (const code of SCORED_SCALE_CODES) {
       const target = depthCodes.some((c) => c === code)
-      const count = BANK_SCORING_DATA.totalRelevantByScale[code]
+      const count = baseline.scoring.totalRelevantByScale[code]
       expect(combined.scoring.totalRelevantByScale[code]).toBe(target ? 20 : count)
       expect(draft.scoring.totalRelevantByScale[code]).toBe(['INA', 'HYI'].includes(code) ? 17 : target ? 20 : count)
       expect(max.relevantCounts[code]).toBe(target ? 20 - count : 0)
@@ -110,7 +111,7 @@ describe('AT-271 · отдельная редакция для интервью'
     expect(new Set(selected.map((q) => q.id)).size).toBe(48)
     expect(new Set(selected.map((q) => combined.index(q.sortOrder).dominant))).toEqual(new Set(depthCodes))
     expect(newOrders.every((order) => baseline.index(order).dominant === null)).toBe(true)
-    expect(newOrders.every((order) => getDominantScale(order) === null)).toBe(true)
+    expect(newOrders.every((order) => getDominantScale(order) !== null)).toBe(true)
   })
 
   it('проверяет отдельный резерв и обратный ключ HON без повторной инверсии', () => {

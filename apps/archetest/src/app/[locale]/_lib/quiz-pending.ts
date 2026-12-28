@@ -1,6 +1,7 @@
 import { z } from 'zod/v4'
 import { SCORED_SCALE_CODES } from '../_data/personality-types'
 import { evidenceSchema } from './answer-evidence'
+import { quizBankVersionSchema } from './quiz-bank-schema'
 import { EXPRESS_RESULT_KEY, PENDING_QUIZ_KEY } from './storage-keys'
 
 const previewRelevantCountsSchema = z.partialRecord(z.enum(SCORED_SCALE_CODES), z.number().int().min(0))
@@ -9,7 +10,7 @@ const pendingSchema = z.object({
   completed: z.literal(true),
   userId: z.string().nullable().optional(),
   mode: z.enum(['full', 'express']).default('full'),
-  bankVersion: z.union([z.literal(3), z.literal(4)]).optional(),
+  bankVersion: quizBankVersionSchema.optional(),
   calculatedAt: z.string().datetime().optional(),
   seed: z.number().int().min(1).max(2_000_000_000),
   answers: z.array(z.object({ questionId: z.string().min(1), selectedOption: z.number().int().min(0).max(3) }))

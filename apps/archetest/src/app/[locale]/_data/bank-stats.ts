@@ -19,12 +19,13 @@
  * При следующем изменении десятка/окончания нужно снова проверить склонение.
  */
 import { SCORED_SCALE_CODES } from './personality-types'
+import { QUESTION_BANK_VERSION } from './question-bank-version'
 
 /** Все рабочие шкалы личного результата. Число осей внешнего контракта считается отдельно. */
 export const PROFILE_SCALE_COUNT = SCORED_SCALE_CODES.length
 
 /**
- * Число активных мест банка. В банке 4 каждая новая редакция занимает место
- * архивного оригинала. Реестр и тесты обновления подтверждают это равенство.
+ * Банк 5 добавляет 71 место к 2 209 активным позициям банка 4.
+ * Архивные редакции доступны только для пересчёта истории.
  */
-export const TOTAL_QUESTIONS = 2209
+export const TOTAL_QUESTIONS = QUESTION_BANK_VERSION === 5 ? 2280 : 2209

@@ -7,7 +7,7 @@ import { BANK_V3_SCORING_DATA_V2, type QuizOptionData } from '../src/app/[locale
 import type { prisma } from '../src/lib/db'
 import { isQuestionTranslated } from './audit-lib'
 
-interface BankRow {
+export interface BankRow {
   id: string
   sortOrder: number
   active: boolean
@@ -40,7 +40,7 @@ export function loadBankV3Rows(): BankRow[] {
   return parsed.map((row) => ({ ...row, createdAt: new Date(row.createdAt) }))
 }
 
-function matches(current: BankRow, expected: BankRow) {
+export function matches(current: BankRow, expected: BankRow) {
   return current.id === expected.id
     && current.active === expected.active
     && current.sortOrder === expected.sortOrder
@@ -114,13 +114,25 @@ export async function applyBankV4(
   dryRun = false,
   initializeOnly = false,
 ) {
+  return applyBankPlan(db, direction, dryRun, initializeOnly, planBankV4, '--upgrade-bank-v4')
+}
+
+/** Один снимок под блокировкой на проверку и запись всей редакции. */
+export async function applyBankPlan(
+  db: typeof prisma,
+  direction: BankDirection,
+  dryRun: boolean,
+  initializeOnly: boolean,
+  planChanges: typeof planBankV4,
+  upgradeFlag: string,
+) {
   const baseline = loadBankV3Rows()
   return db.$transaction(async (tx) => {
     await tx.$executeRaw`LOCK TABLE "QuizQuestion" IN SHARE ROW EXCLUSIVE MODE`
     const current = await tx.quizQuestion.findMany()
-    const plan = planBankV4(baseline, current, direction)
+    const plan = planChanges(baseline, current, direction)
     if (initializeOnly && current.length && (plan.insert.length || plan.update.length)) {
-      throw new Error('Существующий банк обновляется явным режимом --upgrade-bank-v4 после сверки')
+      throw new Error(`Существующий банк обновляется явным режимом ${upgradeFlag} после сверки`)
     }
     if (!dryRun) {
       for (let start = 0; start < plan.insert.length; start += 100) {
