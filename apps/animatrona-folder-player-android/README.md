@@ -52,6 +52,12 @@ Movies/
 | Графические и встроенные дорожки | В этом меню пока недоступны                                                                                         |
 | x86_64                           | Нет нативной сборки libass. Ошибка загрузки дорожки не должна останавливать видео                                   |
 
+## Значок приложения
+
+Рабочий знак Animatrona Player — папка с кнопкой воспроизведения.
+Android использует вектор `ic_player_mark.xml`. Для обновления [иконки RuStore](rustore/icon.png) запустите
+`node apps/animatrona-folder-player-android/scripts/export-icon.mjs` из корня репозитория.
+
 ## Подготовка Windows
 
 В коротком каталоге Letar нужны Node 24, Bun, Nx, JDK 17 или новее, Android SDK 37 с Build Tools 37.0.0, NDK 28.2.13676358 и CMake 3.22.1. Укажите JAVA_HOME, ANDROID_HOME и добавьте platform-tools в PATH. Ключи и local.properties в Git не добавлять. Из корня выполните `bun install`. Gradle Wrapper берётся из установленного пакета React Native.

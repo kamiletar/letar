@@ -138,12 +138,12 @@ export function App() {
           <View style={styles.play} />
         </View>
       )}
-      {!compact && <Text style={styles.title}>{folder.name ?? 'Папка сезона'}</Text>}
+      {!compact && <Text style={styles.title}>{folder.name ?? 'Аниме из папки'}</Text>}
       {folder.error || !folder.name
         ? (
           <Text accessibilityLiveRegion="polite" style={styles.description}>
             {folder.error
-              || 'Выберите папку с сериями, озвучкой и субтитрами. Если Android не даёт выбрать «Загрузки», откройте в них папку сезона.'}
+              || 'Плеер найдёт озвучку и субтитры в подпапках. Выберите папку с сериями. Если Android не даёт выбрать «Загрузки», откройте в них папку сезона.'}
           </Text>
         )
         : null}

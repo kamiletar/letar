@@ -1,0 +1,4 @@
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:drawable="@color/player_background" />
+    <item android:drawable="@drawable/ic_player_mark" />
+</layer-list>
