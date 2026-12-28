@@ -14,25 +14,8 @@
  * - Выбор скорости воспроизведения
  */
 
-import {
-  ArrowLeft,
-  Captions,
-  CaptionsOff,
-  EllipsisVertical,
-  Gauge,
-  Languages,
-  ListMusic,
-  Lock,
-  LockOpen,
-  Maximize2,
-  Minimize2,
-  Pause,
-  PictureInPicture2,
-  Play,
-  RotateCcw,
-  SkipBack,
-  SkipForward,
-} from 'lucide-react-native'
+import { PlayerControls } from '@letar/exoplayer-sync/PlayerControls'
+import { RotateCcw } from 'lucide-react-native'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { ActivityIndicator, Modal, ScrollView, StatusBar, StyleSheet, Text, TouchableOpacity, View } from 'react-native'
 
@@ -46,9 +29,7 @@ import {
   saveProgress as saveProgressToServer,
 } from '@/api'
 import { isAssFormat, NativeAssView, useAssContent } from '@/components/NativeAssView'
-import { FadeView } from '@/components/player/FadeView'
 import { GestureOverlay } from '@/components/player/GestureOverlay'
-import { GradientOverlay } from '@/components/player/GradientOverlay'
 import { LockOverlay } from '@/components/player/LockOverlay'
 import { NextEpisodeOverlay } from '@/components/player/NextEpisodeOverlay'
 import { PlayerSettingsModal } from '@/components/player/PlayerSettingsModal'
@@ -810,229 +791,83 @@ export function PlayerScreen({ navigation, route }: PlayerScreenProps) {
 
       {/* Контролы (с автоскрытием и fade-анимацией) — скрываем в PiP */}
       {!lockState.isLocked && !pip.isInPipMode && (
-        <FadeView visible={controlsVisibility.visible} style={{ zIndex: 200 }} pointerEvents="box-none">
-          {/* Header с градиентом сверху вниз */}
-          <View style={styles.headerWrapper}>
-            <GradientOverlay position="top" />
-            <View style={styles.header}>
-              <TouchableOpacity
-                style={styles.backButton}
-                onPress={() => {
-                  handleBack()
-                }}
-              >
-                <ArrowLeft size={22} color="#FFFFFF" />
-              </TouchableOpacity>
-
-              <View style={styles.headerInfo}>
-                <Text style={styles.title} numberOfLines={1}>
-                  {anime?.name}
-                </Text>
-                <Text style={styles.subtitle}>
-                  {episode?.seasonName ? `${episode.seasonName} • ` : ''}
-                  Эпизод {episode?.number}
-                  {episode?.name ? ` • ${episode.name}` : ''}
-                </Text>
-              </View>
-
-              {/* Только кнопка блокировки в header */}
-              <TouchableOpacity
-                style={[styles.headerButton, lockState.isLocked && styles.headerButtonActive]}
-                onPress={() => {
-                  Haptics.medium()
-                  lockState.toggle()
-                }}
-              >
-                {lockState.isLocked ? <Lock size={22} color="#FFFFFF" /> : <LockOpen size={22} color="#FFFFFF" />}
-              </TouchableOpacity>
-            </View>
-          </View>
-
-          {/* Нижняя панель VLC-style с градиентом снизу вверх */}
-          <View style={styles.bottomWrapper}>
-            <GradientOverlay position="bottom" />
-            <View style={styles.bottomControls}>
-              {/* Прогресс бар с drag-seek (Reanimated, UI thread) */}
-              <SeekBar currentTime={currentTime} duration={duration} onSeek={handleSeek} />
-
-              {/* Кнопки управления VLC-style */}
-              <View style={styles.vlcControls}>
-                {/* Левая группа */}
-                <View style={styles.vlcControlsGroup}>
-                  {/* Субтитры */}
-                  <TouchableOpacity
-                    style={styles.vlcButton}
-                    onPress={() => {
-                      Haptics.light()
-                      setShowSubtitleMenu(true)
-                    }}
-                    disabled={!episode || episode.subtitleTracks.length === 0}
-                  >
-                    {subtitlesEnabled
-                      ? <Captions size={22} color={episode?.subtitleTracks.length ? '#FFFFFF' : '#666'} />
-                      : <CaptionsOff size={22} color="rgba(255,255,255,0.5)" />}
-                  </TouchableOpacity>
-
-                  {/* Аудио */}
-                  <TouchableOpacity
-                    style={styles.vlcButton}
-                    onPress={() => {
-                      Haptics.light()
-                      setShowAudioMenu(true)
-                    }}
-                    disabled={!episode || episode.audioTracks.length === 0}
-                  >
-                    <ListMusic size={22} color={episode?.audioTracks.length ? '#FFFFFF' : '#666'} />
-                  </TouchableOpacity>
-
-                  {/* Режим просмотра (оригинал / озвучка) */}
-                  {episode && episode.audioTracks.length > 0 && (
-                    <TouchableOpacity
-                      style={styles.vlcButton}
-                      onPress={() => {
-                        Haptics.light()
-                        // Определяем текущий режим по фактическому аудио (viewingMode может быть null)
-                        const currentIsOriginal = selectedExternalAudio ? isOriginalAudio(selectedExternalAudio) : true
-                        const nextMode = currentIsOriginal ? 'dubbed' : 'original'
-                        setViewingMode(nextMode)
-                        applyViewingModeToEpisode(nextMode, episode)
-                      }}
-                    >
-                      <Languages
-                        size={22}
-                        color={selectedExternalAudio && isOriginalAudio(selectedExternalAudio) ? '#805AD5' : '#FFFFFF'}
-                      />
-                    </TouchableOpacity>
-                  )}
-
-                  {/* Масштаб */}
-                  <TouchableOpacity
-                    style={styles.vlcButton}
-                    onPress={() => {
-                      Haptics.light()
-                      // Сброс зума при переключении масштаба
-                      setZoomScale(1.0)
-                      setZoomTranslateX(0)
-                      setZoomTranslateY(0)
-                      const newMode = resizeMode === 'contain' ? 'cover' : 'contain'
-                      setResizeMode(newMode)
-                      playerRef.current?.setResizeMode(newMode)
-                    }}
-                  >
-                    {resizeMode === 'contain'
-                      ? <Maximize2 size={22} color="#FFFFFF" />
-                      : <Minimize2 size={22} color="#FFFFFF" />}
-                  </TouchableOpacity>
-                </View>
-
-                {/* Центральная группа: Prev | -10 | Play | +10 | Next */}
-                <View style={styles.vlcControlsCenter}>
-                  {/* Prev Episode */}
-                  <TouchableOpacity
-                    style={[styles.vlcNavButton, !prevEpisode && styles.vlcButtonDisabled]}
-                    onPress={() => {
-                      if (prevEpisode) {
-                        Haptics.medium()
-                        navigateToEpisode(prevEpisode)
-                      }
-                    }}
-                    disabled={!prevEpisode}
-                  >
-                    <SkipBack size={20} color={prevEpisode ? '#FFFFFF' : '#666'} />
-                  </TouchableOpacity>
-
-                  {/* -10 сек */}
-                  <TouchableOpacity
-                    style={styles.vlcSeekButton}
-                    onPress={() => {
-                      Haptics.light()
-                      handleSeek(Math.max(0, currentTime - 10))
-                    }}
-                  >
-                    <Text style={styles.vlcSeekText}>10</Text>
-                    <SkipBack size={10} color="#FFFFFF" />
-                  </TouchableOpacity>
-
-                  {/* Play/Pause */}
-                  <TouchableOpacity
-                    style={styles.vlcPlayButton}
-                    onPress={() => {
-                      Haptics.light()
-                      setIsPlaying(!isPlaying)
-                    }}
-                  >
-                    {isPlaying
-                      ? <Pause size={28} color="#FFFFFF" />
-                      : <Play size={28} color="#FFFFFF" style={{ marginLeft: 3 }} />}
-                  </TouchableOpacity>
-
-                  {/* +10 сек */}
-                  <TouchableOpacity
-                    style={styles.vlcSeekButton}
-                    onPress={() => {
-                      Haptics.light()
-                      handleSeek(Math.min(duration, currentTime + 10))
-                    }}
-                  >
-                    <Text style={styles.vlcSeekText}>10</Text>
-                    <SkipForward size={10} color="#FFFFFF" />
-                  </TouchableOpacity>
-
-                  {/* Next Episode */}
-                  <TouchableOpacity
-                    style={[styles.vlcNavButton, !nextEpisode && styles.vlcButtonDisabled]}
-                    onPress={() => {
-                      if (nextEpisode) {
-                        Haptics.medium()
-                        navigateToEpisode(nextEpisode)
-                      }
-                    }}
-                    disabled={!nextEpisode}
-                  >
-                    <SkipForward size={20} color={nextEpisode ? '#FFFFFF' : '#666'} />
-                  </TouchableOpacity>
-                </View>
-
-                {/* Правая группа */}
-                <View style={styles.vlcControlsGroupRight}>
-                  {/* Скорость */}
-                  <TouchableOpacity
-                    style={styles.vlcButton}
-                    onPress={() => {
-                      Haptics.light()
-                      setShowSpeedMenu(true)
-                    }}
-                  >
-                    {playbackSpeed === 1.0
-                      ? <Gauge size={22} color="#FFFFFF" />
-                      : <Text style={styles.vlcSpeedText}>{playbackSpeed}x</Text>}
-                  </TouchableOpacity>
-
-                  {/* PiP */}
-                  {pip.isPipAvailable && (
-                    <TouchableOpacity
-                      style={styles.vlcButton}
-                      onPress={() => pip.enterPipMode()}
-                    >
-                      <PictureInPicture2 size={22} color="#FFFFFF" />
-                    </TouchableOpacity>
-                  )}
-
-                  {/* Настройки */}
-                  <TouchableOpacity
-                    style={styles.vlcButton}
-                    onPress={() => {
-                      Haptics.light()
-                      setShowSettingsMenu(true)
-                    }}
-                  >
-                    <EllipsisVertical size={22} color="#FFFFFF" />
-                  </TouchableOpacity>
-                </View>
-              </View>
-            </View>
-          </View>
-        </FadeView>
+        <PlayerControls
+          visible={controlsVisibility.visible}
+          title={anime?.name ?? ''}
+          subtitle={`${episode?.seasonName ? episode.seasonName + ' • ' : ''}Эпизод ${episode?.number ?? ''}${
+            episode?.name ? ' • ' + episode.name : ''
+          }`}
+          back={() => handleBack()}
+          lock={() => {
+            Haptics.medium()
+            lockState.toggle()
+          }}
+          seekBar={<SeekBar currentTime={currentTime} duration={duration} onSeek={handleSeek} />}
+          playing={isPlaying}
+          captions={subtitlesEnabled}
+          cover={resizeMode === 'cover'}
+          speed={playbackSpeed}
+          dubbed={!!selectedExternalAudio && !isOriginalAudio(selectedExternalAudio)}
+          play={() => {
+            Haptics.light()
+            setIsPlaying(!isPlaying)
+          }}
+          jump={(delta) => {
+            Haptics.light()
+            handleSeek(Math.min(duration, Math.max(0, currentTime + delta)))
+          }}
+          previous={prevEpisode
+            ? () => {
+              Haptics.medium()
+              navigateToEpisode(prevEpisode)
+            }
+            : undefined}
+          next={nextEpisode
+            ? () => {
+              Haptics.medium()
+              navigateToEpisode(nextEpisode)
+            }
+            : undefined}
+          subtitles={episode?.subtitleTracks.length
+            ? () => {
+              Haptics.light()
+              setShowSubtitleMenu(true)
+            }
+            : undefined}
+          audio={episode?.audioTracks.length
+            ? () => {
+              Haptics.light()
+              setShowAudioMenu(true)
+            }
+            : undefined}
+          language={episode?.audioTracks.length
+            ? () => {
+              Haptics.light()
+              const original = selectedExternalAudio ? isOriginalAudio(selectedExternalAudio) : true
+              const mode = original ? 'dubbed' : 'original'
+              setViewingMode(mode)
+              applyViewingModeToEpisode(mode, episode)
+            }
+            : undefined}
+          resize={() => {
+            Haptics.light()
+            setZoomScale(1)
+            setZoomTranslateX(0)
+            setZoomTranslateY(0)
+            const mode = resizeMode === 'contain' ? 'cover' : 'contain'
+            setResizeMode(mode)
+            playerRef.current?.setResizeMode(mode)
+          }}
+          changeSpeed={() => {
+            Haptics.light()
+            setShowSpeedMenu(true)
+          }}
+          pip={pip.isPipAvailable ? () => pip.enterPipMode() : undefined}
+          more={() => {
+            Haptics.light()
+            setShowSettingsMenu(true)
+          }}
+        />
       )}
 
       {/* Skip Chapter Button — скрываем в PiP */}
@@ -1219,165 +1054,6 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(0,0,0,0.7)',
   },
 
-  // Header wrapper с градиентом
-  headerWrapper: {
-    position: 'absolute',
-    top: 0,
-    left: 0,
-    right: 0,
-  },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    padding: 16,
-    paddingTop: 8,
-  },
-  backButton: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    backgroundColor: 'rgba(45, 55, 72, 0.8)',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  backIcon: {
-    fontSize: 20,
-    color: '#FFFFFF',
-  },
-  headerInfo: {
-    flex: 1,
-    marginLeft: 12,
-  },
-  title: {
-    fontSize: 16,
-    fontWeight: 'bold',
-    color: '#FFFFFF',
-  },
-  subtitle: {
-    fontSize: 12,
-    color: '#A0AEC0',
-    marginTop: 2,
-  },
-  headerButton: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    backgroundColor: 'rgba(45, 55, 72, 0.8)',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  headerButtonActive: {
-    backgroundColor: 'rgba(128, 90, 213, 0.8)',
-  },
-  headerButtonIcon: {
-    fontSize: 20,
-    color: '#FFFFFF',
-    textAlign: 'center',
-  },
-  headerButtonIconDisabled: {
-    opacity: 0.5,
-  },
-  headerButtonText: {
-    fontSize: 16,
-    color: '#FFFFFF',
-  },
-  headerIcon: {
-    fontSize: 20,
-    color: '#FFFFFF',
-    textAlign: 'center',
-  },
-  headerIconLarge: {
-    fontSize: 22,
-    color: '#FFFFFF',
-    textAlign: 'center',
-  },
-  headerIconDim: {
-    opacity: 0.5,
-  },
-  speedText: {
-    fontSize: 12,
-    fontWeight: '700',
-    color: '#FFFFFF',
-  },
-
-  // Bottom wrapper с градиентом
-  bottomWrapper: {
-    position: 'absolute',
-    bottom: 0,
-    left: 0,
-    right: 0,
-  },
-  bottomControls: {
-    padding: 16,
-    paddingBottom: 24,
-  },
-  // Стили seekbar вынесены в SeekBar.tsx компонент
-
-  // VLC-style контролы
-  vlcControls: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingTop: 8,
-  },
-  vlcControlsGroup: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-  },
-  vlcControlsGroupRight: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'flex-end',
-    gap: 8,
-  },
-  vlcControlsCenter: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-  },
-  vlcNavButton: {
-    width: 44,
-    height: 44,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  vlcButton: {
-    width: 44,
-    height: 44,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  vlcButtonDisabled: {
-    opacity: 0.4,
-  },
-  vlcSeekButton: {
-    width: 44,
-    height: 44,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  vlcSeekText: {
-    fontSize: 13,
-    fontWeight: '600',
-    color: '#FFFFFF',
-  },
-  vlcPlayButton: {
-    width: 52,
-    height: 52,
-    borderRadius: 26,
-    borderWidth: 2,
-    borderColor: 'rgba(255,255,255,0.8)',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  vlcSpeedText: {
-    fontSize: 14,
-    fontWeight: '700',
-    color: '#FFFFFF',
-  },
   // Modals
   modalOverlay: {
     flex: 1,
