@@ -1,0 +1,52 @@
+def appVersion = new groovy.json.JsonSlurper().parse(file("../../package.json")).version
+def parts = appVersion.tokenize(".").collect { it.toInteger() }
+if (parts.size() != 3 || parts.any { it < 0 || it > 999 }) {
+    throw new GradleException("Ожидается числовая версия приложения major.minor.patch")
+}
+
+// Секреты поступают из окружения процесса сборки и не записываются в проект.
+def prefix = ["com.letar.animatrona.player": "FPA", "com.letar.animatrona.mobile": "ANIMATRONA_MOBILE", "com.letar.animatrona.tv": "ANIMATRONA_TV"][android.defaultConfig.applicationId]
+if (!prefix) throw new GradleException("Неизвестный пакет приложения")
+def releaseVars = ["KEYSTORE", "STORE_PASSWORD", "KEY_ALIAS", "KEY_PASSWORD"]
+def releaseValues = releaseVars.collectEntries { name -> [(name): providers.environmentVariable(prefix + "_" + name).orNull] }
+def missing = releaseVars.findAll { !releaseValues[it]?.trim() }
+def keyFile = missing.empty ? new File(releaseValues.KEYSTORE) : null
+def repoRoot = file("../../../..").canonicalFile.toPath()
+def verifyReleaseKey = tasks.register("verifyReleaseKey") {
+    doLast {
+        if (!missing.empty) {
+            throw new GradleException("Не настроена подпись APK. Отсутствуют переменные " + missing.collect { prefix + "_" + it }.join(", "))
+        }
+        if (!keyFile.isAbsolute() || !keyFile.isFile() || keyFile.canonicalFile.toPath().startsWith(repoRoot)) {
+            throw new GradleException("Нужен абсолютный путь к файлу ключа вне репозитория")
+        }
+        if (releaseValues.KEY_ALIAS.equalsIgnoreCase("androiddebugkey")) {
+            throw new GradleException("Отладочный ключ нельзя использовать для публикации")
+        }
+    }
+}
+tasks.configureEach {
+    if (name == "preReleaseBuild") dependsOn(verifyReleaseKey)
+}
+
+android {
+    defaultConfig {
+        versionName appVersion
+        versionCode (parts[0] * 1000000 + parts[1] * 1000 + parts[2])
+    }
+    signingConfigs {
+        release {
+            if (keyFile != null) {
+                storeFile keyFile
+                storePassword releaseValues.STORE_PASSWORD
+                keyAlias releaseValues.KEY_ALIAS
+                keyPassword releaseValues.KEY_PASSWORD
+            }
+        }
+    }
+    buildTypes {
+        release {
+            signingConfig signingConfigs.release
+        }
+    }
+}
