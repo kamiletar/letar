@@ -1,4 +1,4 @@
-import { splitCollections } from '@letar/folder-scan/season'
+import { seasonFontGroup, splitCollections } from '@letar/folder-scan/season'
 import { indexSeason, type MediaDocument } from './season'
 import { subtitleOptions } from './subtitles'
 import { manualVoices } from './watch'
@@ -9,11 +9,12 @@ export interface Page {
   skipped: number
 }
 interface ScanPort {
+  setSeasonFonts?(token: number, groups: ReturnType<typeof seasonFontGroup>): Promise<void>
   nextPage(token: number, first: boolean): Promise<Page>
   cancelScan(token: number): void
 }
-function collectionsFor(files: MediaDocument[]) {
-  return splitCollections(files).map(({ path, files: group }) => {
+function collectionsFor(groups: ReturnType<typeof splitCollections>) {
+  return groups.map(({ path, files: group }) => {
     const index = indexSeason(group)
     return {
       path,
@@ -52,7 +53,10 @@ export function createScanner(port: ScanPort, update: (value: ScanState) => void
         first = false
         files.push(...page.files)
         if (page.done) {
-          const collections = collectionsFor(files)
+          const groups = splitCollections(files)
+          await port.setSeasonFonts?.(token, groups.flatMap((group) => seasonFontGroup(group.files)))
+          if (current !== token) { return }
+          const collections = collectionsFor(groups)
           update({
             status: 'ready',
             collections,

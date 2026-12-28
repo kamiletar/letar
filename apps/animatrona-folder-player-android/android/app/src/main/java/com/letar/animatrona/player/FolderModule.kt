@@ -60,6 +60,7 @@ class FolderModule(private val context: ReactApplicationContext) : ReactContextB
     }
 
     private fun activate(tree: Uri, name: String) {
+        SeasonFonts.clear()
         generation++
         settings.edit().putString("active", tree.toString()).putBoolean("chosen", true)
             .putLong("time:$tree", System.currentTimeMillis()).putString("name:$tree", name).apply()
@@ -120,6 +121,8 @@ class FolderModule(private val context: ReactApplicationContext) : ReactContextB
 
     @ReactMethod
     fun clearHistory(promise: Promise) = resolve(promise) {
+        SeasonFonts.clear()
+        SeasonFonts.clean(context)
         generation++
         saved().forEach { resolver.releasePersistableUriPermission(it, read) }
         check(settings.edit().clear().commit())
@@ -161,11 +164,19 @@ class FolderModule(private val context: ReactApplicationContext) : ReactContextB
     @ReactMethod
     fun nextPage(token: Int, first: Boolean, promise: Promise) = resolve(promise) {
         if (first) {
+            SeasonFonts.clear()
+            SeasonFonts.clean(context)
             reader?.close()
             reader = TreeReader(token, resolver, active() ?: throw SecurityException())
         }
         val active = reader?.takeIf { it.token == token } ?: error("Обход завершён")
         active.page()
+    }
+
+    @ReactMethod
+    fun setSeasonFonts(token: Int, groups: ReadableArray, promise: Promise) = resolve(promise) {
+        if (reader?.token == token && reader?.signal?.isCanceled == false) SeasonFonts.replace(groups)
+        null
     }
 
     @ReactMethod
@@ -181,6 +192,8 @@ class FolderModule(private val context: ReactApplicationContext) : ReactContextB
 
     @ReactMethod
     fun forget(promise: Promise) = resolve(promise) {
+        SeasonFonts.clear()
+        SeasonFonts.clean(context)
         generation++
         active()?.let { remove(it) }
         settings.edit().putString("active", "").remove("chosen").apply()

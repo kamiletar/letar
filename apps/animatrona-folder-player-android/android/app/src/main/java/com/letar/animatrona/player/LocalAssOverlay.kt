@@ -82,7 +82,7 @@ class LocalAssOverlay(private val video: SyncVideoView, host: FrameLayout) : Sub
         text.show(null)
         renderer?.let {
             layer.removeCallbacks(it)
-            worker.execute { it.decoder.release() }
+            worker.execute { it.release() }
         }
         renderer = null
         layer.setImageDrawable(null)
@@ -109,16 +109,17 @@ class LocalAssOverlay(private val video: SyncVideoView, host: FrameLayout) : Sub
         }
         if (layer.width == 0 || layer.height == 0) return
         val ratio = minOf(1.0, 1920.0 / layer.width, 1080.0 / layer.height)
-        val decoder = AssSubtitleDecoder((layer.width * ratio).toInt().coerceAtLeast(1),
+        val next = Renderer(session, (layer.width * ratio).toInt().coerceAtLeast(1),
             (layer.height * ratio).toInt().coerceAtLeast(1))
-        val next = Renderer(session, decoder)
         renderer = next
         video.setFrameClockEnabled(true)
         next.load(uri)
     }
 
     /** Только один кадр в работе. После выдачи результата берём свежую метку. */
-    private inner class Renderer(val token: Int, val decoder: AssSubtitleDecoder) : Runnable {
+    private inner class Renderer(val token: Int, val width: Int, val height: Int) : Runnable {
+        private lateinit var decoder: AssSubtitleDecoder
+        fun release() { if (::decoder.isInitialized) decoder.release() }
         private lateinit var cadence: SubtitleCadence
         private var prepared: SubtitleFrame? = null
         private var image: Bitmap? = null
@@ -144,7 +145,12 @@ class LocalAssOverlay(private val video: SyncVideoView, host: FrameLayout) : Sub
         fun load(uri: String) {
             worker.execute {
                 try {
-                    check(decoder.loadContent(readTextTrack(layer, uri) { token == session }))
+                    val content = readTextTrack(layer, uri) { token == session }
+                    SeasonFonts.load(layer.context, uri, { token == session }) { dir ->
+                        check(token == session)
+                        decoder = AssSubtitleDecoder(width, height, dir)
+                        check(decoder.loadContent(content))
+                    }
                     decoder.setFontScale(1f)
                     cadence = SubtitleCadence(decoder.eventBoundaries())
                     layer.post { resumeRendering() }

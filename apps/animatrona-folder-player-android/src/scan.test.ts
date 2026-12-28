@@ -95,3 +95,31 @@ test('Посторонний ASS рядом с категорией не объ�
   expect(list.map((s) => s.path)).toEqual(['Anime/A', 'Anime/B'])
   expect(list.every((s) => !s.index.tracks.length)).toBe(true)
 })
+
+test('привязывает Fonts только к ASS своего сезона, включая соседнюю папку Video', async () => {
+  const calls: unknown[] = []
+  const port = {
+    nextPage: async () =>
+      page([
+        'A/Video/01.mkv',
+        'A/Video/01.ass',
+        'A/Fonts/demo/Foo.TTF',
+        'A/Fonts/Readme.txt',
+        'A/Other/Fake.ttf',
+        'B/01.mkv',
+        'B/01.ssa',
+        'B/01.srt',
+        'B/Шрифты/Base.otf',
+        'Fonts/shared.ttf',
+      ]),
+    cancelScan: () => {},
+    setSeasonFonts: async (_token: number, groups: unknown) => {
+      calls.push(groups)
+    },
+  }
+  await createScanner(port, () => {}).start()
+  expect(calls).toEqual([[
+    { tracks: ['opaque:A/Video/01.ass'], fonts: ['opaque:A/Fonts/demo/Foo.TTF'] },
+    { tracks: ['opaque:B/01.ssa'], fonts: ['opaque:B/Шрифты/Base.otf'] },
+  ]])
+})
