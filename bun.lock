@@ -1705,7 +1705,7 @@
     },
     "libs/fuzzy-search": {
       "name": "@letar/fuzzy-search",
-      "version": "0.1.1",
+      "version": "0.2.0",
       "devDependencies": {
         "@letar/forms-core": "workspace:*",
       },
