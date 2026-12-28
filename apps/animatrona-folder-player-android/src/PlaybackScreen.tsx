@@ -5,20 +5,20 @@ import {
   SeekBar,
   SkipActions,
   SyncVideoPlayer,
-  type SyncVideoPlayerRef,
   TrackMenu,
   TrackSheet,
   useControlsVisibility,
   usePlayerBars,
   usePlayerLevels,
 } from '@letar/exoplayer-sync'
-import { skipActions, WATCH_POLICY } from '@letar/folder-scan/season'
+import { skipActions } from '@letar/folder-scan/season'
 import { Lock } from 'lucide-react-native'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { AppState, BackHandler, Pressable, StyleSheet, Text, View } from 'react-native'
 import { clock, countdown, NEXT_SECONDS, nextEpisode } from './continuation'
 import type { History } from './history'
 import type { ScanState } from './scan'
+import { usePlaybackPosition } from './usePlaybackPosition'
 import { useSegments } from './useSegments'
 import {
   audioFallback,
@@ -27,7 +27,6 @@ import {
   playbackFailure,
   type PlayerMenu,
   sameSource,
-  seekTarget,
   voiceLabels,
 } from './watch'
 
@@ -126,31 +125,20 @@ export function Watch(
   const [speed, setSpeed] = useState(1)
   const controls = useControlsVisibility({ isPaused: paused, isLocked: locked })
   const safe = usePlayerBars(!locked && controls.visible)
-  const [position, setPosition] = useState(0)
-  const [duration, setDuration] = useState(0)
+  const [error, setError] = useState('')
+  const { ref, position, duration, playback, load, seek } = usePlaybackPosition({ id, history, persist }, setError)
+  const { flush } = playback
   const reference = next
     ?? (previous && episode && previous.season === episode.season && !episode.isBonus ? previous : undefined)
   const segments = useSegments(id, reference?.id, duration)
-  const [error, setError] = useState('')
-  const restored = useRef(false)
-  const latest = useRef({ time: 0, duration: 0, savedAt: 0 })
-  function checkpoint(time: number, force = false) {
-    const value = latest.current
-    value.time = time
-    if (!history || !persist || (!force && Date.now() - value.savedAt < WATCH_POLICY.saveInterval)) { return }
-    value.savedAt = Date.now()
-    if (value.duration > 0) { history.save(id, time, value.duration, value.savedAt) }
-    void persist().catch(() => setError('Не удалось сохранить позицию просмотра.'))
-  }
-  function go(target: string) {
-    checkpoint(latest.current.time, true)
-    changeEpisode(target, !paused)
+  function go(target: string, auto = !paused) {
+    playback.leave()
+    changeEpisode(target, auto)
   }
   function leave() {
-    checkpoint(latest.current.time, true)
+    playback.leave()
     close()
   }
-  const ref = useRef<SyncVideoPlayerRef>(null)
   useEffect(() => {
     const back = BackHandler.addEventListener('hardwareBackPress', () => {
       leave()
@@ -159,7 +147,7 @@ export function Watch(
     const sub = AppState.addEventListener('change', (state) => {
       if (state !== 'active') {
         setEnded(false)
-        checkpoint(latest.current.time, true)
+        flush()
         setPaused(true)
       }
     })
@@ -170,17 +158,13 @@ export function Watch(
   }, [close])
   function togglePlay() {
     if (duration && position >= duration) { seek(0) }
-    if (!paused) { checkpoint(latest.current.time, true) }
+    if (!paused) { flush() }
     setPaused(!paused)
-  }
-  function seek(seconds: number) {
-    const target = seekTarget(seconds, duration)
-    ref.current?.seek(target)
   }
   function select(next?: string, embeddedId = track) {
     if (voice === next && embeddedId === track) { return }
     if (next || embedded.length) { history?.choose(id, next, audio, embeddedId, collection) }
-    checkpoint(latest.current.time, true)
+    flush()
     setTrack(embeddedId)
     setError('')
     setVoice(next)
@@ -193,7 +177,7 @@ export function Watch(
       history?.resetManual(id)
       setVoice(history?.voice(id, audio, candidates.map((t) => t.id), collection))
       setError('')
-      checkpoint(latest.current.time, true)
+      flush()
       return
     }
     if (key === 'embedded') { select() }
@@ -222,8 +206,7 @@ export function Watch(
           subtitleFps={fps}
           onInterrupted={(time) => {
             setPaused(true)
-            setPosition(time)
-            checkpoint(time, true)
+            playback.interrupt(time)
           }}
           onSubtitleError={(source) => {
             if (source !== subtitle) { return }
@@ -246,7 +229,7 @@ export function Watch(
               if (fallback) { setVoice(fallback) }
             } else if (lastWorking.current) {
               history?.choose(id, undefined, audio, track, collection)
-              checkpoint(latest.current.time, true)
+              flush()
             }
           }}
           muted={muted}
@@ -262,32 +245,17 @@ export function Watch(
               lastWorking.current = voice
               failedVoice.current = undefined
             }
-            setDuration(e.duration)
-            latest.current.duration = e.duration
-            if (!restored.current) {
-              restored.current = true
-              const resume = startMode === 'restart' ? 0 : history?.resume(id) ?? 0
-              if (resume > 0 && resume < e.duration) {
-                latest.current.time = resume
-                ref.current?.seek(resume)
-              }
-              if (startMode !== 'manual' && AppState.currentState === 'active') { setPaused(false) }
+            if (
+              load(e.duration, startMode === 'restart') && startMode !== 'manual' && AppState.currentState === 'active'
+            ) {
+              setPaused(false)
             }
           }}
-          onProgress={(e) => {
-            if (restored.current) {
-              setPosition(e.currentTime)
-              checkpoint(e.currentTime)
-            }
-          }}
-          onSeek={(e) => {
-            setPosition(e.currentTime)
-            checkpoint(e.currentTime, true)
-          }}
+          onProgress={(e) => playback.progress(e.currentTime)}
+          onSeek={playback.confirm}
           onEnd={() => {
             setPaused(true)
-            checkpoint(duration, true)
-            setPosition(duration)
+            playback.finish()
             if (next && !paused && AppState.currentState === 'active') { setEnded(true) }
           }}
           onError={(e) => {
@@ -394,8 +362,8 @@ export function Watch(
             select={(target) => {
               if (target === 'next') {
                 if (next) {
-                  checkpoint(duration, true)
-                  changeEpisode(next.id, true)
+                  playback.finish()
+                  go(next.id, true)
                 }
               } else { seek(target) }
             }}
@@ -417,7 +385,7 @@ export function Watch(
           <NextPrompt
             number={next.episodeNumber}
             cancel={() => setEnded(false)}
-            play={() => changeEpisode(next.id, true)}
+            play={() => go(next.id, true)}
           />
         )}
         {menu === 'tracks' && (
@@ -450,7 +418,7 @@ export function Watch(
                 const file = key === 'off' || embeddedId ? undefined : key
                 setSubtitle(file)
                 history?.chooseSubtitle(id, file, index.tracks, collection, embeddedId)
-                checkpoint(latest.current.time, true)
+                flush()
               },
             }}
           />
@@ -490,8 +458,7 @@ export function Watch(
               onSelect={(next) => {
                 setMenu(null)
                 if (next !== id) {
-                  checkpoint(latest.current.time, true)
-                  changeEpisode(next)
+                  go(next, false)
                 }
               }}
             />
