@@ -23,6 +23,7 @@ services:
     network_mode: service:traefik
     depends_on:
       traefik:
+        condition: service_started
         restart: true
     user: node
     read_only: true
