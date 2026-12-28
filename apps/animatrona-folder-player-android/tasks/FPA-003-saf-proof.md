@@ -1,13 +1,13 @@
 ---
 id: FPA-003
 title: Проверить два локальных content URI в ExoPlayer на телефоне
-status: ready
+status: doing
 size: M
 area: discovery
 priority: 1
 blocked_by:
   - FPA-002
-owner: ""
+owner: animatrona-folder-player-dev
 stage: ""
 source: План первого выпуска в RuStore, FPA-001
 created: 2026-12-28

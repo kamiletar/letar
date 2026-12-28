@@ -1,12 +1,12 @@
 ---
 id: FPA-004
 title: Подготовить генератор Letar для автономного React Native приложения
-status: ready
+status: doing
 size: M
 area: workspace
 priority: 2
 blocked_by: []
-owner: ""
+owner: animatrona-folder-player-dev
 stage: ""
 source: План первого выпуска в RuStore, FPA-001
 created: 2026-12-28
