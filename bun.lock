@@ -444,7 +444,7 @@
     },
     "apps/animatrona-folder-player-android": {
       "name": "@letar/animatrona-folder-player-android",
-      "version": "0.1.15",
+      "version": "0.1.16",
       "dependencies": {
         "@letar/exoplayer-ass": "workspace:*",
         "@letar/exoplayer-sync": "workspace:*",
@@ -491,7 +491,7 @@
     },
     "apps/animatrona-mobile": {
       "name": "@letar/animatrona-mobile",
-      "version": "0.7.16",
+      "version": "0.7.17",
       "dependencies": {
         "@letar/animatrona-shared": "*",
         "@letar/exoplayer-ass": "*",
@@ -535,7 +535,7 @@
     },
     "apps/animatrona-tv": {
       "name": "@letar/animatrona-tv",
-      "version": "0.6.5",
+      "version": "0.6.6",
       "dependencies": {
         "@letar/animatrona-shared": "*",
         "@letar/exoplayer-ass": "*",
@@ -1456,7 +1456,7 @@
     },
     "libs/exoplayer-ass": {
       "name": "@letar/exoplayer-ass",
-      "version": "0.1.2",
+      "version": "0.1.3",
       "devDependencies": {
         "@types/react": "^19.2.18",
       },
@@ -1468,7 +1468,7 @@
     },
     "libs/exoplayer-sync": {
       "name": "@letar/exoplayer-sync",
-      "version": "0.1.9",
+      "version": "0.1.10",
       "devDependencies": {
         "@types/react": "^19.2.18",
       },
