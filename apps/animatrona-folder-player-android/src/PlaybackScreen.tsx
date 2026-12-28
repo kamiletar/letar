@@ -2,19 +2,21 @@ import {
   type AudioTrack,
   PlayerControls,
   SeekBar,
+  SkipActions,
   SyncVideoPlayer,
   type SyncVideoPlayerRef,
   TrackMenu,
   TrackSheet,
   useControlsVisibility,
 } from '@letar/exoplayer-sync'
-import { WATCH_POLICY } from '@letar/folder-scan/season'
+import { skipActions, WATCH_POLICY } from '@letar/folder-scan/season'
 import { Lock } from 'lucide-react-native'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { AppState, BackHandler, Pressable, StyleSheet, Text, View } from 'react-native'
 import { clock, countdown, NEXT_SECONDS, nextEpisode } from './continuation'
 import type { History } from './history'
 import type { ScanState } from './scan'
+import { useSegments } from './useSegments'
 import {
   audioFallback,
   localSource,
@@ -120,6 +122,9 @@ export function Watch(
   const controls = useControlsVisibility({ isPaused: paused, isLocked: locked })
   const [position, setPosition] = useState(0)
   const [duration, setDuration] = useState(0)
+  const reference = next
+    ?? (previous && episode && previous.season === episode.season && !episode.isBonus ? previous : undefined)
+  const segments = useSegments(id, reference?.id, duration)
   const [error, setError] = useState('')
   const restored = useRef(false)
   const latest = useRef({ time: 0, duration: 0, savedAt: 0 })
@@ -349,6 +354,20 @@ export function Watch(
               more={() => showMenu('episode')}
             />
           )}
+        {!locked && !menu && !ended && !error && (
+          <SkipActions
+            controlsVisible={controls.visible}
+            actions={skipActions(segments, position, !!next)}
+            select={(target) => {
+              if (target === 'next') {
+                if (next) {
+                  checkpoint(duration, true)
+                  changeEpisode(next.id, true)
+                }
+              } else { seek(target) }
+            }}
+          />
+        )}
         {menu === 'speed' && (
           <TrackMenu
             title="Скорость воспроизведения"

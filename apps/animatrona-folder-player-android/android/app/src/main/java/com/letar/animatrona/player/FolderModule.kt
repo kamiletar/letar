@@ -17,6 +17,18 @@ class FolderPackage : ReactPackage {
 /** История разрешённых деревьев. Обход читает только метаданные документов. */
 class FolderModule(private val context: ReactApplicationContext) : ReactContextBaseJavaModule(context) {
     private val resolver = context.contentResolver
+    private val segments = Segments(resolver)
+
+    @ReactMethod
+    fun chapters(path: String, promise: Promise) = segments.chapters(path, promise)
+
+    @ReactMethod
+    fun detectSegment(path: String, reference: String, intro: Boolean, duration: Double, promise: Promise) =
+        segments.detect(path, reference, intro, duration, promise)
+
+    @ReactMethod
+    fun cancelSegments() = segments.cancel()
+
     private val io = Executors.newSingleThreadExecutor()
     private val read = Intent.FLAG_GRANT_READ_URI_PERMISSION
     private var pending: Promise? = null
@@ -65,6 +77,7 @@ class FolderModule(private val context: ReactApplicationContext) : ReactContextB
     }
 
     private fun activate(tree: Uri, name: String) {
+        segments.clear()
         SeasonFonts.clear()
         generation++
         settings.edit().putString("active", tree.toString()).putBoolean("chosen", true)
@@ -126,6 +139,7 @@ class FolderModule(private val context: ReactApplicationContext) : ReactContextB
 
     @ReactMethod
     fun clearHistory(promise: Promise) = resolve(promise) {
+        segments.clear()
         SeasonFonts.clear()
         SeasonFonts.clean(context)
         generation++
@@ -169,6 +183,7 @@ class FolderModule(private val context: ReactApplicationContext) : ReactContextB
     @ReactMethod
     fun nextPage(token: Int, first: Boolean, promise: Promise) = resolve(promise) {
         if (first) {
+            segments.clear()
             SeasonFonts.clear()
             SeasonFonts.clean(context)
             reader?.close()
@@ -197,6 +212,7 @@ class FolderModule(private val context: ReactApplicationContext) : ReactContextB
 
     @ReactMethod
     fun forget(promise: Promise) = resolve(promise) {
+        segments.clear()
         SeasonFonts.clear()
         SeasonFonts.clean(context)
         generation++
@@ -227,6 +243,7 @@ class FolderModule(private val context: ReactApplicationContext) : ReactContextB
         context.removeActivityEventListener(listener)
         reader?.signal?.cancel()
         io.execute { reader?.close() }
+        segments.close()
         io.shutdown()
         super.invalidate()
     }
