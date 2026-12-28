@@ -350,7 +350,7 @@
     },
     "apps/aboi": {
       "name": "@letar/aboi",
-      "version": "0.89.25",
+      "version": "0.89.26",
       "dependencies": {
         "@letar/admin-ui": "workspace:*",
         "@letar/analytics": "workspace:*",
