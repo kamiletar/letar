@@ -1,0 +1,5 @@
+# Релизные ключи хранятся вне проекта
+*.keystore
+*.p12
+*.jks
+!android/app/debug.keystore

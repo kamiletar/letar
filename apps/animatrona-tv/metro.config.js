@@ -23,7 +23,8 @@ const singletonPackages = {
 }
 
 const config = {
-  watchFolders: [monorepoRoot],
+  // Корень приложения уже включён в Metro. Не обходим чужие сборки и временные каталоги.
+  watchFolders: [path.join(monorepoRoot, 'node_modules'), path.join(monorepoRoot, 'libs')],
   resolver: {
     // Пути к node_modules для резолва зависимостей из libs/
     nodeModulesPaths: [path.resolve(projectRoot, 'node_modules'), path.resolve(monorepoRoot, 'node_modules')],

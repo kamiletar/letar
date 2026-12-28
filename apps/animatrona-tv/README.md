@@ -83,3 +83,7 @@ src/
 - [exoplayer-sync](../../libs/exoplayer-sync) — Видеоплеер
 
 ---
+
+### Подпись APK
+
+Выполните `nx run animatrona-tv:build-android-release` из корня на Windows. Для сборки нужен личный доступ к отдельному ключу этого приложения. [Подпись и резервные копии Android](/tools/android-signing/README.md).

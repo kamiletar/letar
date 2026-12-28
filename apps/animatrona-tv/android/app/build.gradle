@@ -45,8 +45,6 @@ android {
         applicationId "com.letar.animatrona.tv"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 1
-        versionName "0.6.5"
     }
 
     signingConfigs {
@@ -56,14 +54,6 @@ android {
             keyAlias 'androiddebugkey'
             keyPassword 'android'
         }
-        release {
-            if (project.hasProperty('ANIMATRONA_TV_UPLOAD_STORE_FILE')) {
-                storeFile file(ANIMATRONA_TV_UPLOAD_STORE_FILE)
-                storePassword ANIMATRONA_TV_UPLOAD_STORE_PASSWORD
-                keyAlias ANIMATRONA_TV_UPLOAD_KEY_ALIAS
-                keyPassword ANIMATRONA_TV_UPLOAD_KEY_PASSWORD
-            }
-        }
     }
 
     buildTypes {
@@ -71,7 +61,6 @@ android {
             signingConfig signingConfigs.debug
         }
         release {
-            signingConfig signingConfigs.release
             minifyEnabled enableProguardInReleaseBuilds
             proguardFiles getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro"
         }
@@ -94,6 +83,8 @@ configurations.all {
         force 'androidx.core:core-ktx:1.15.0'
     }
 }
+
+apply from: file("../../../../tools/android-signing/release.gradle")
 
 dependencies {
     // The version of react-native is set by the React Native Gradle Plugin
