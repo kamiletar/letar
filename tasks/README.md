@@ -20,8 +20,7 @@
 
 ## Текущий фокус
 
-- **[LT-535](LT-535-deploy-routing-without-s1.md)** — исключить s1 из маршрутизации Deploy MCP.
-  Прежний адрес принадлежит третьей стороне. Не подключаться к нему и не принимать новый ключ.
+Активные задачи и приоритеты — `bun scripts/tasks.mjs next letar`.
 
 Что ждёт владельца: `bun scripts/tasks.mjs waiting letar --on kami`.
 

@@ -1,7 +1,7 @@
 ---
 id: LT-522
 title: Обновить стабильные зависимости монорепозитория
-status: review
+status: done
 size: M
 area: deps
 priority: 2
@@ -10,7 +10,8 @@ owner: letar-dev
 stage: ""
 source: ""
 created: 2026-12-27
-updated: 2026-12-27
+updated: 2026-12-28
+closed: 2026-12-28
 ---
 
 ## Что и зачем
@@ -41,8 +42,9 @@ updated: 2026-12-27
 - Установлены проверенные обновления Angular, TanStack, Tiptap, Vue, а также мажорные версии Sentry, SimpleWebAuthn, Web Push, ImapFlow, Nodemailer, Jimp, Puppeteer, Webpack CLI и других инструментов.
 - Reka `2.13.x` вызывает рекурсивные обновления Combobox, а Oxlint `1.95.0`–`1.99.0` сообщает новые ошибки React в формах. Проверенные версии — Reka `2.12.0` и Oxlint `1.94.0`.
 - `to-words@7.7.5` меняет проверяемые строки для семи локалей. Версия `6.0.0` совместима с текущими тестами. JSDOM `31.3.0` ломает сценарии `admin-ui` с CSS и модальными окнами. Сохранена ветка 30.
-- TypeScript `7.1.2` используется через `typescript7` и отдельный CLI. Корневой TypeScript `6.0.3` нужен инструментам, включая Angular `22.3.4`, чей peer-диапазон ограничен версией ниже 6.1. Все шесть сборок Electron используют `ts-loader@10.0.0` с `compiler: 'typescript7'`. [LT-523](done/2026-12/LT-523-electron-ts-loader-10.md), [LT-007](LT-007-typescript-7-rollout.md)
+- TypeScript `7.1.2` используется через `typescript7` и отдельный CLI. Корневой TypeScript `6.0.3` нужен инструментам, включая Angular `22.3.4`, чей peer-диапазон ограничен версией ниже 6.1. Все шесть сборок Electron используют `ts-loader@10.0.0` с `compiler: 'typescript7'`. [LT-523](LT-523-electron-ts-loader-10.md), [LT-007](../../LT-007-typescript-7-rollout.md)
 - На установленном `@tanstack/vue-table@9.3.8` подтверждена замена `useVueTable` и прежних фабрик моделей. Для обновления требуется миграция двух Vue-адаптеров форм. [Документация TanStack Table](https://github.com/TanStack/table/blob/main/docs/overview.md)
 - Базовая сборка Android с текущими версиями остановилась на `:exoplayer-sync:checkDebugAarMetadata`. Модуль использует `compileSdk 35`, а `fbjni@0.8.1` требует API 36 или выше.
-- Все шесть приложений, включая приватный Poster Microtext, обновлены до Electron `45.8.2`. Windows-инсталляторы и нативные модули проверены. [LT-526](done/2026-12/LT-526-electron-45.md)
+- Все шесть приложений, включая приватный Poster Microtext, обновлены до Electron `45.8.2`. Windows-инсталляторы и нативные модули проверены. [LT-526](LT-526-electron-45.md)
 - Обновление MCP требует согласовать точные версии в манифестах, включая приватные подмодули. Prisma CLI 8 доступен в npm, а используемые клиент и адаптеры Prisma в стабильном канале остаются на 7.10.1. Типы Node остаются на ветке 24, используемой CI.
+  Проверка 28 декабря. Версии согласованы по 61a96a6af и 5a5be5ab1, добавленных корневых overrides не найдено. Оба отчёта main-audit за 27 декабря содержат css-what, domutils, parse5 и semver. Продолжение в LT-180 и LT-515. Исправление сборки стартера подтверждено обоими workflow на 5a5be5ab1.
