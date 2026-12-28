@@ -14,3 +14,12 @@ test('У плеера отдельный пакет и полноцветный 
   expect([png.readUInt32BE(16), png.readUInt32BE(20), png[25]]).toEqual([512, 512, 2])
   expect(png.length).toBeLessThan(3 * 1024 * 1024)
 })
+
+test('Релиз собирается без кэша Nx и без подмены подписи отладочной', () => {
+  const target = JSON.parse(readFileSync('project.json', 'utf8')).targets['apk-release']
+  expect(target?.cache).toBe(false)
+  expect(target?.options.command).toContain(':app:assembleRelease')
+  const gradle = readFileSync('android/app/build.gradle', 'utf8')
+  expect(gradle).toContain('signingConfig signingConfigs.release')
+  expect(gradle).not.toContain('signingConfigs.debug')
+})

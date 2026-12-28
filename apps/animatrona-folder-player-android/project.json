@@ -51,6 +51,14 @@
         "command": "node_modules\\@react-native\\gradle-plugin\\gradlew.bat -p android :app:installDebug && adb shell am start -n com.letar.animatrona.player/.MainActivity",
         "cwd": "apps/animatrona-folder-player-android"
       }
+    },
+    "apk-release": {
+      "executor": "nx:run-commands",
+      "cache": false,
+      "options": {
+        "command": "node_modules\\@react-native\\gradle-plugin\\gradlew.bat -p android --no-configuration-cache --no-build-cache :app:verifyReleaseKey :app:assembleRelease",
+        "cwd": "apps/animatrona-folder-player-android"
+      }
     }
   }
 }

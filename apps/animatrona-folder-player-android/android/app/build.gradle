@@ -18,7 +18,45 @@ if (parts.size() != 3 || parts.any { it < 0 || it > 999 }) {
     throw new GradleException("Ожидается числовая версия приложения major.minor.patch")
 }
 
+// Секреты поступают из окружения процесса сборки и не записываются в проект.
+def releaseVars = ["FPA_KEYSTORE", "FPA_STORE_PASSWORD", "FPA_KEY_ALIAS", "FPA_KEY_PASSWORD"]
+def releaseValues = releaseVars.collectEntries { name -> [(name): providers.environmentVariable(name).orNull] }
+def missing = releaseVars.findAll { !releaseValues[it]?.trim() }
+def keyFile = missing.empty ? new File(releaseValues.FPA_KEYSTORE) : null
+def repoRoot = file("../../../..").canonicalFile.toPath()
+def verifyReleaseKey = tasks.register("verifyReleaseKey") {
+    doLast {
+        if (!missing.empty) {
+            throw new GradleException("Не настроена подпись APK. Отсутствуют переменные " + missing.join(", "))
+        }
+        if (!keyFile.isAbsolute() || !keyFile.isFile() || keyFile.canonicalFile.toPath().startsWith(repoRoot)) {
+            throw new GradleException("Нужен абсолютный путь к файлу ключа вне репозитория")
+        }
+        if (releaseValues.FPA_KEY_ALIAS.equalsIgnoreCase("androiddebugkey")) {
+            throw new GradleException("Отладочный ключ нельзя использовать для публикации")
+        }
+    }
+}
+tasks.configureEach {
+    if (name == "preReleaseBuild") dependsOn(verifyReleaseKey)
+}
+
 android {
+    signingConfigs {
+        release {
+            if (keyFile != null) {
+                storeFile keyFile
+                storePassword releaseValues.FPA_STORE_PASSWORD
+                keyAlias releaseValues.FPA_KEY_ALIAS
+                keyPassword releaseValues.FPA_KEY_PASSWORD
+            }
+        }
+    }
+    buildTypes {
+        release {
+            signingConfig signingConfigs.release
+        }
+    }
     namespace "com.letar.animatrona.player"
     compileSdk rootProject.ext.compileSdkVersion
     ndkVersion rootProject.ext.ndkVersion
