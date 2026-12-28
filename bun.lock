@@ -444,7 +444,7 @@
     },
     "apps/animatrona-folder-player-android": {
       "name": "@letar/animatrona-folder-player-android",
-      "version": "0.1.1",
+      "version": "0.1.3",
       "dependencies": {
         "@letar/folder-scan": "workspace:*",
         "react": "^19.3.1",
