@@ -442,6 +442,21 @@
         "electron-builder": "26.18.1",
       },
     },
+    "apps/animatrona-folder-player-android": {
+      "name": "@letar/animatrona-folder-player-android",
+      "version": "0.1.0",
+      "dependencies": {
+        "react": "^19.3.1",
+        "react-native": "0.89.1",
+      },
+      "devDependencies": {
+        "@react-native/babel-preset": "0.89.1",
+        "@react-native/codegen": "0.89.1",
+        "@react-native/community-cli-plugin": "0.89.1",
+        "@react-native/gradle-plugin": "0.89.1",
+        "@react-native/metro-config": "0.89.1",
+      },
+    },
     "apps/animatrona-ipfs-player": {
       "name": "@letar/animatrona-ipfs-player",
       "version": "0.6.6",
@@ -1450,7 +1465,7 @@
     },
     "libs/exoplayer-sync": {
       "name": "@letar/exoplayer-sync",
-      "version": "0.1.0",
+      "version": "0.1.1",
       "devDependencies": {
         "@types/react": "^19.2.18",
       },
@@ -1476,7 +1491,7 @@
     },
     "libs/folder-scan": {
       "name": "@letar/folder-scan",
-      "version": "0.1.0",
+      "version": "0.1.2",
       "peerDependencies": {
         "electron": "*",
       },
@@ -1693,7 +1708,7 @@
     },
     "libs/generators": {
       "name": "@letar/generators",
-      "version": "0.2.4",
+      "version": "0.2.5",
       "dependencies": {
         "@letar/nx": "workspace:*",
       },
@@ -3046,6 +3061,8 @@
     "@letar/animatrona": ["@letar/animatrona@workspace:apps/animatrona"],
 
     "@letar/animatrona-folder-player": ["@letar/animatrona-folder-player@workspace:apps/animatrona-folder-player"],
+
+    "@letar/animatrona-folder-player-android": ["@letar/animatrona-folder-player-android@workspace:apps/animatrona-folder-player-android"],
 
     "@letar/animatrona-franchise-graph": ["@letar/animatrona-franchise-graph@workspace:libs/animatrona-franchise-graph"],
 
