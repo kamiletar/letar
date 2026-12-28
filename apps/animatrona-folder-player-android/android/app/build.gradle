@@ -25,6 +25,7 @@ android {
 apply from: file("../../../../tools/android-signing/release.gradle")
 
 dependencies {
+    implementation("androidx.media3:media3-common:1.5.1")
     implementation project(':exoplayer-sync')
     implementation project(':exoplayer-ass')
     implementation("com.facebook.react:react-android")

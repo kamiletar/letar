@@ -8,7 +8,10 @@ const tree = `E: manifest (line=2)
   E: application (line=9)
     A: android:allowBackup(0x01010280)=(type 0x12)0x0
     E: activity (line=11)
-      A: android:name(0x01010003)="com.letar.animatrona.player.MainActivity"`
+      A: android:name(0x01010003)="com.letar.animatrona.player.MainActivity"
+    E: activity (line=14)
+      A: android:name(0x01010003)="com.letar.animatrona.player.FolderPickerActivity"
+      A: android:exported(0x01010010)=(type 0x12)0x0`
 
 test('APK допускает только внутреннее разрешение AndroidX', () => {
   expect(() => verifyManifest(tree)).not.toThrow()
@@ -35,4 +38,9 @@ test('APK без явного запрета бэкапа, debug и неполн
   ) {
     expect(() => verifyManifest(bad)).toThrow()
   }
+})
+
+test('Внутренний экран выбора папки недоступен другим приложениям', () => {
+  expect(() => verifyManifest(tree.replace('android:exported', 'android:other'))).toThrow()
+  expect(() => verifyManifest(tree.replace(/0x0$/, '0xffffffff'))).toThrow()
 })

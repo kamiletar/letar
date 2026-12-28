@@ -18,6 +18,12 @@ export function verifyManifest(tree) {
   if (
     app.includes('android:debuggable') && !/A: android:debuggable\(0x[\da-f]+\)=\(type 0x12\)0x0\s*$/m.test(app)
   ) { throw Error('Включена отладка') }
+  const picker = elements.find((e) =>
+    e.startsWith('activity ') && e.includes('"' + packageName + '.FolderPickerActivity"')
+  )
+  if (!picker || !/A: android:exported\(0x[\da-f]+\)=\(type 0x12\)0x0\s*$/m.test(picker)) {
+    throw Error('Не подтверждена изоляция экрана выбора папки')
+  }
   for (const element of elements.filter((e) => e.startsWith('uses-permission'))) {
     const name = element.match(/A: android:name\(0x[\da-f]+\)="([^"]+)"/)?.[1]
     if (name !== packageName + '.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION') {

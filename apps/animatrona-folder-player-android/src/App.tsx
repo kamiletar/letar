@@ -8,6 +8,7 @@ import {
   ScrollView,
   StyleSheet,
   Text,
+  useWindowDimensions,
   View,
 } from 'react-native'
 import { clock } from './continuation'
@@ -20,6 +21,8 @@ import { Catalog, ScanFeedback, SeriesList } from './Catalog'
 import { library, type LibraryAction } from './library'
 const port = NativeModules.SeasonFolder
 export function App() {
+  const { height, fontScale } = useWindowDimensions()
+  const shortScreen = height < 540 * Math.max(1, fontScale)
   const [session, setSession] = useState<Awaited<ReturnType<typeof library>> | null>(null)
   function apply(value: Awaited<ReturnType<typeof library>>) {
     setManage(false)
@@ -130,9 +133,9 @@ export function App() {
             </Pressable>
           </View>
         )
-        : <Text style={styles.brand}>ANIMATRONA / PLAYER</Text>}
+        : !shortScreen && <Text style={styles.brand}>ANIMATRONA / PLAYER</Text>}
       {continueCard}
-      {!folder.name && (
+      {!folder.name && !shortScreen && (
         <View style={styles.folder}>
           <View style={styles.tab} />
           <View style={styles.play} />
@@ -141,7 +144,7 @@ export function App() {
       {!compact && <Text style={styles.title}>{folder.name ?? 'Аниме из папки'}</Text>}
       {folder.error || !folder.name
         ? (
-          <Text accessibilityLiveRegion="polite" style={styles.description}>
+          <Text accessibilityLiveRegion="polite" style={[styles.description, shortScreen && styles.shortDescription]}>
             {folder.error
               || 'Плеер найдёт озвучку и субтитры в подпапках. Выберите папку с сериями. Если Android не даёт выбрать «Загрузки», откройте в них папку сезона.'}
           </Text>
@@ -274,7 +277,7 @@ export function App() {
       />
     )
   }
-  return <ScrollView contentContainerStyle={styles.page}>{header}</ScrollView>
+  return <ScrollView contentContainerStyle={[styles.page, shortScreen && styles.shortPage]}>{header}</ScrollView>
 }
 const styles = StyleSheet.create({
   resume: { backgroundColor: '#1d2943', paddingHorizontal: 16, paddingTop: 14, borderRadius: 18, marginTop: 14 },
@@ -288,6 +291,8 @@ const styles = StyleSheet.create({
     paddingVertical: 72,
     backgroundColor: '#10121a',
   },
+  shortPage: { paddingVertical: 36 },
+  shortDescription: { marginBottom: 16, maxWidth: 720 },
   brand: { color: '#aac6ff', fontWeight: '600', letterSpacing: 0.6, fontSize: 14 },
   title: { marginTop: 14, fontSize: 27, color: '#f7f8ff', fontWeight: '700' },
   description: { fontSize: 17, lineHeight: 25, color: '#c0c5d5', marginTop: 14, marginBottom: 30, maxWidth: 490 },

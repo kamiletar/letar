@@ -28,14 +28,19 @@ class FolderModule(private val context: ReactApplicationContext) : ReactContextB
             if (requestCode != request) return
             val promise = pending ?: return
             pending = null
-            val uri = data?.data
+            if (resultCode == FolderPickerActivity.DENIED) return promise.reject("denied", "Нет доступа")
             if (resultCode != Activity.RESULT_OK) return promise.resolve(null)
-            val required = read or Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION
-            if (uri == null || uri.scheme != "content" || !Docs.isTreeUri(uri) ||
-                (data.flags and required) != required) return promise.reject("denied", "Нет доступа")
+            val uri = data?.getStringExtra(FolderPickerActivity.TREE)?.let(Uri::parse)
+                ?: return promise.reject("denied", "Нет доступа")
+            val fresh = data.getBooleanExtra(FolderPickerActivity.NEW_GRANT, false)
             resolve(promise) {
-                val name = folderName(uri)
-                resolver.takePersistableUriPermission(uri, read)
+                if (uri !in saved()) throw SecurityException()
+                val name = try {
+                    folderName(uri)
+                } catch (e: Exception) {
+                    if (fresh) resolver.releasePersistableUriPermission(uri, read)
+                    throw e
+                }
                 activate(uri, name)
                 name
             }
@@ -210,8 +215,7 @@ class FolderModule(private val context: ReactApplicationContext) : ReactContextB
             }
             pending = promise
             try {
-                activity.startActivityForResult(Intent(Intent.ACTION_OPEN_DOCUMENT_TREE)
-                    .addFlags(read or Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION), request)
+                activity.startActivityForResult(Intent(activity, FolderPickerActivity::class.java), request)
             } catch (_: Exception) {
                 pending = null
                 promise.reject("missing", "Выбор недоступен")

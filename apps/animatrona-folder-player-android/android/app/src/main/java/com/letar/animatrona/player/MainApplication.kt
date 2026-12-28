@@ -1,6 +1,7 @@
 package com.letar.animatrona.player
 
 import android.app.Application
+import androidx.media3.common.util.Log as MediaLog
 import com.letar.exoplayer.sync.SyncPackage
 import com.facebook.react.PackageList
 import com.facebook.react.ReactApplication
@@ -22,6 +23,8 @@ class MainApplication : Application(), ReactApplication {
 
     override fun onCreate() {
         super.onCreate()
+        // Ошибки SAF в Media3 могут содержать полный URI документа.
+        MediaLog.setLogLevel(MediaLog.LOG_LEVEL_OFF)
         loadReactNative(this)
     }
 }
