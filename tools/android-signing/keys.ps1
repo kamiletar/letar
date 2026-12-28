@@ -129,5 +129,6 @@ if ($Action -in 'Build','VerifyApk') {
     if ($LASTEXITCODE -ne 0 -or !$package[0].StartsWith("package: name='com.letar.animatrona.$App' ")) {
         throw 'Неверный идентификатор приложения.'
     }
+    & (Join-Path $PSScriptRoot "verify-ass.ps1") -Apk $apk
     $package | Where-Object { $_ -match '^(package:|native-code:)' }
 }
