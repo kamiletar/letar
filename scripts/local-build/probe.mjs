@@ -44,6 +44,19 @@ if (agent) {
   const links = [...new Set(Array.from(html.matchAll(/(?:src|href)="(\/_next\/static\/[^"]+)"/g), (m) => m[1]))]
   if (name !== 'greenway') { assert.ok(links.some((link) => link.includes('.js')), 'Нет клиентского JS') }
   for (const path of links) { await get(path) }
+  if (name === 'kami') {
+    for (const path of ['/ru/audio/', '/ru/skills/']) {
+      const page = (await get(path)).toString()
+      assert.match(page, /<html[\s>]/i)
+      assert.doesNotMatch(page, /__next_error__/)
+      console.log(path, 200)
+    }
+  }
+  if (name === 'dsperevod' || name === 'grandslamcup') {
+    const sitemap = (await get('/sitemap.xml')).toString()
+    assert.match(sitemap, /<urlset[\s>]/i)
+    console.log('/sitemap.xml', 200)
+  }
   if (name === 'blog') {
     assert.ok(html.includes('href="/local-check/"'), 'Не найдена ссылка на тестовую публикацию')
     for (

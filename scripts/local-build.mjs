@@ -251,15 +251,23 @@ function recipe(name, ctx, depImage) {
   // Дополнительные пакеты видны только своей библиотеке. Общее дерево и кеш остальных приложений не меняются.
   const extra = libraryProfile(name)
   const layer = extra ? dependencyImage(extra.lib, dependencies(source, extra.packages)) : undefined
+  const noDb = ['dsperevod', 'kami', 'grandslamcup'].includes(name)
+  if (noDb) { cpSync(join(scripts, 'no-db.cjs'), join(ctx, 'no-db.cjs')) }
   const offline = existsSync(join(ctx, 'responses.json'))
   if (offline) { cpSync(join(scripts, 'offline.cjs'), join(ctx, 'offline.cjs')) }
   return [
     'FROM ' + depImage + ' AS compiler',
     'COPY . /work/',
     ...(extra ? ['COPY --from=' + layer + ' /work/node_modules/ /work/libs/' + extra.lib + '/node_modules/'] : []),
+    ...(noDb ? ['ENV NODE_OPTIONS="--max-old-space-size=3584 --require=/work/no-db.cjs"'] : []),
     ...(offline ? ['ENV NODE_OPTIONS="--max-old-space-size=3584 --require=/work/offline.cjs"'] : []),
     'RUN --network=none --mount=type=cache,sharing=locked,id=letar-next-' + name + ',target=/work/apps/' + name
     + '/.next/cache node compile.mjs ' + name,
+    ...(noDb
+      ? [
+        'RUN --network=none if test -f /work/db-attempt; then head -n 16 /work/db-attempt; grep -F "/.next/server/app/" /work/db-attempt | sort -u | head -n 40; exit 1; fi',
+      ]
+      : []),
     ...(needsPostgres(name) ? [schemaRecipe(name)] : []),
     runtimeRecipe(original, native),
   ].join('\n')

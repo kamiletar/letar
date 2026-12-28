@@ -1,6 +1,7 @@
 import { expect, test } from 'bun:test'
 import { createHash } from 'node:crypto'
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { createMirror } from './local-build/blog.mjs'
 import {
@@ -183,10 +184,15 @@ test('исключения для исходников и CA не допуска
   expect(() => checkCertificates(crt + '\n-----BEGIN PRIVATE KEY-----')).toThrow()
 })
 
-test('изолированная БД включена только для пяти приложений', () => {
+test('изолированная БД включена для выбранных приложений всех очередей', () => {
   expect(selectApps(['--both']).filter(needsPostgres).sort()).toEqual(['aboi', 'dashboard', 'flora', 'studio', 'time'])
-  expect(needsPostgres('mandala')).toBeTrue()
-  expect(needsPostgres('svoichuzhie')).toBeTrue()
+  expect(selectApps(['--third']).filter(needsPostgres).sort()).toEqual([
+    'dsperevod',
+    'grandslamcup',
+    'kami',
+    'mandala',
+    'svoichuzhie',
+  ])
   expect(schemaRecipe('dashboard')).toContain('RUN --network=none')
   expect(schemaRecipe('dashboard')).toContain('--from-empty --to-schema apps/dashboard/src/generated/schema.prisma')
   expect(schemaRecipe('dashboard')).toContain('--config apps/dashboard/prisma.config.ts')
@@ -342,4 +348,26 @@ test('причина остановки сборки важнее предупр
   expect(buildFailure([warning, page])).toBe(page)
   expect(buildFailure([warning, memory])).toBe(memory)
   expect(buildFailure(['Module not found'])).toBe('Module not found')
+})
+
+test('попытка чтения БД видна, даже если приложение обработало отказ подключения', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'no-db-'))
+  try {
+    const probe = join(dir, 'no-db.cjs')
+    copyFileSync(join(import.meta.dir, 'local-build/no-db.cjs'), probe)
+    const result = Bun.spawnSync([
+      'node',
+      '--require',
+      probe,
+      '-e',
+      `
+      const net = require('node:net')
+      net.connect({host:'127.0.0.1',port:1}).on('error',()=>{})
+    `,
+    ], { cwd: dir })
+    expect(result.exitCode).toBe(0)
+    expect(readFileSync(join(dir, 'db-attempt'), 'utf8')).toContain('127.0.0.1:1')
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+  }
 })
