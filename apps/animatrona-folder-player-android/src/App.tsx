@@ -12,6 +12,7 @@ import {
   View,
 } from 'react-native'
 import { clock } from './continuation'
+import { LibraryGrid } from './LibraryGrid'
 import { Watch } from './PlaybackScreen'
 
 import { createScanner, type ScanState } from './scan'
@@ -31,6 +32,7 @@ export function App() {
     setBusy(false)
   }
   const [folder, setFolder] = useState<{ name: string | null; error: string }>({ name: null, error: '' })
+  const [browse, setBrowse] = useState(false)
   const [manage, setManage] = useState(false)
   const [path, setPath] = useState<string | null>(null)
   const [startMode, setStartMode] = useState<'manual' | 'continue' | 'restart' | 'next'>('manual')
@@ -47,6 +49,7 @@ export function App() {
     scanner.dispose()
     setScan({ status: 'reading', count: 0 })
     if (action !== 'restore') {
+      setBrowse(false)
       setSelected(null)
       setPath(null)
     }
@@ -79,13 +82,15 @@ export function App() {
     setSelected(null)
   }
   useEffect(() => {
-    if (!multiple || !current || watch) { return }
+    if (watch || (!browse && !manage)) { return }
     const handler = BackHandler.addEventListener('hardwareBackPress', () => {
-      toSeries()
+      if (manage) { setManage(false) }
+      else if (multiple && current) { toSeries() }
+      else { setBrowse(false) }
       return true
     })
     return () => handler.remove()
-  }, [multiple, current, watch])
+  }, [multiple, current, watch, manage, browse])
   const compact = !!folder.name && !busy && scan.status === 'ready'
   const recent = scan.status === 'ready' && !watch && !manage
     ? session?.history?.latest(
@@ -119,6 +124,15 @@ export function App() {
     : null
   const header = (
     <View>
+      {browse && !manage && (
+        <Pressable
+          accessibilityRole="button"
+          onPress={() => setBrowse(false)}
+          style={styles.secondary}
+        >
+          <Text style={styles.brand}>‹ К сетке видео</Text>
+        </Pressable>
+      )}
       {compact
         ? (
           <View style={styles.bar}>
@@ -223,6 +237,35 @@ export function App() {
     </View>
   )
   if (folder.name && !busy && scan.status === 'ready') {
+    if (!watch && manage) {
+      return <ScrollView contentContainerStyle={[styles.page, shortScreen && styles.shortPage]}>{header}</ScrollView>
+    }
+    if (!watch && !browse) {
+      return (
+        <LibraryGrid
+          scan={scan}
+          current={current}
+          history={session?.history}
+          persist={session?.persist}
+          choose={(p) => {
+            setSelected(null)
+            setPath(p)
+          }}
+          manage={() => setManage(true)}
+          browse={(p, id) => {
+            if (p !== undefined) { setPath(p) }
+            setSelected(id ?? null)
+            setBrowse(true)
+          }}
+          play={(p, id, restart) => {
+            setStartMode(restart ? 'restart' : 'continue')
+            setPath(p)
+            setSelected(id)
+            setWatch(id)
+          }}
+        />
+      )
+    }
     if (!current) {
       return (
         <SeriesList

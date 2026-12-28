@@ -17,6 +17,14 @@ class FolderPackage : ReactPackage {
 /** История разрешённых деревьев. Обход читает только метаданные документов. */
 class FolderModule(private val context: ReactApplicationContext) : ReactContextBaseJavaModule(context) {
     private val resolver = context.contentResolver
+    private val previews = PreviewModule(resolver)
+
+    @ReactMethod
+    fun preview(path: String, token: Int, promise: Promise) = previews.request(path, token, promise)
+
+    @ReactMethod
+    fun cancelPreview(token: Int) = previews.cancel(token)
+
     private val segments = Segments(resolver)
 
     @ReactMethod
@@ -77,6 +85,7 @@ class FolderModule(private val context: ReactApplicationContext) : ReactContextB
     }
 
     private fun activate(tree: Uri, name: String) {
+        previews.clear()
         segments.clear()
         SeasonFonts.clear()
         generation++
@@ -139,6 +148,7 @@ class FolderModule(private val context: ReactApplicationContext) : ReactContextB
 
     @ReactMethod
     fun clearHistory(promise: Promise) = resolve(promise) {
+        previews.clear()
         segments.clear()
         SeasonFonts.clear()
         SeasonFonts.clean(context)
@@ -183,6 +193,7 @@ class FolderModule(private val context: ReactApplicationContext) : ReactContextB
     @ReactMethod
     fun nextPage(token: Int, first: Boolean, promise: Promise) = resolve(promise) {
         if (first) {
+            previews.clear()
             segments.clear()
             SeasonFonts.clear()
             SeasonFonts.clean(context)
@@ -212,6 +223,7 @@ class FolderModule(private val context: ReactApplicationContext) : ReactContextB
 
     @ReactMethod
     fun forget(promise: Promise) = resolve(promise) {
+        previews.clear()
         segments.clear()
         SeasonFonts.clear()
         SeasonFonts.clean(context)
@@ -243,6 +255,7 @@ class FolderModule(private val context: ReactApplicationContext) : ReactContextB
         context.removeActivityEventListener(listener)
         reader?.signal?.cancel()
         io.execute { reader?.close() }
+        previews.close()
         segments.close()
         io.shutdown()
         super.invalidate()
