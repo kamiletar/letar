@@ -2,7 +2,7 @@ import { bankV4Replacements, getBankSlot } from '../_data/bank-v4/registry'
 import { isValidityQuestion } from '../_data/validity-checks'
 import { balanceQuizCoverage, QUIZ_COVERAGE_SWAP_LIMIT } from './quiz-coverage-balance'
 import type { countRelevantAnswered } from './scoring-core'
-import { type StratifiableQuestion, stratifiedSelect } from './stratified-shuffle'
+import { activeSelectionIndex, type StratifiableQuestion, stratifiedSelect } from './stratified-shuffle'
 
 /** Как в appendCumulativeAnswer: новая редакция имеет приоритет даже при последующем архивном ответе. */
 export function readCoverageSlots(bank: readonly StratifiableQuestion[], answered: Iterable<string>) {
@@ -29,13 +29,22 @@ export function selectQuizPortion<T extends StratifiableQuestion>(
   capacity: number,
   random: () => number = Math.random,
   previous: ReturnType<typeof countRelevantAnswered> | null = null,
+  index = activeSelectionIndex,
 ): T[] {
-  const first = stratifiedSelect(fresh, capacity, random).slice(0, capacity)
+  const first = stratifiedSelect(fresh, capacity, random, index).slice(0, capacity)
   const remaining = capacity - first.length
   if (remaining === 0 && previous && capacity === 48) {
     return [
-      ...balanceQuizCoverage({ selected: first, fresh, previous, eligible: true, limit: coverageLimit(), random }),
+      ...balanceQuizCoverage({
+        selected: first,
+        fresh,
+        previous,
+        eligible: true,
+        limit: coverageLimit(),
+        random,
+        index,
+      }),
     ]
   }
-  return remaining > 0 ? [...first, ...stratifiedSelect(updated, remaining, random).slice(0, remaining)] : first
+  return remaining > 0 ? [...first, ...stratifiedSelect(updated, remaining, random, index).slice(0, remaining)] : first
 }
