@@ -113,3 +113,39 @@ describe('fetchReleases', () => {
     expect(releases).toEqual([])
   })
 })
+
+describe('поиск по страницам монорепозитория', () => {
+  const options = { owner: 'org', repo: 'repo', tagPrefix: 'own-v' }
+  const full = Array.from({ length: 100 }, (_, i) => mockRelease('other-v' + i))
+  const page = (data: ReturnType<typeof mockRelease>[]) => ({ ok: true, json: async () => data })
+
+  it('фильтрует до ограничения, а для последнего релиза сравнивает версии', async () => {
+    const request = vi.fn(async (url: string) =>
+      url.endsWith('&page=1') ? page(full) : page([
+        mockRelease('own-v99', true),
+        mockRelease('own-v88', false, true),
+        mockRelease('own-v1.2.0'),
+        mockRelease('own-v1.10.0'),
+      ])
+    )
+    vi.stubGlobal('fetch', request)
+    expect((await fetchReleases({ ...options, limit: 1 })).map((r) => r.tag_name)).toEqual(['own-v1.2.0'])
+    expect((await fetchLatestRelease(options))?.tag_name).toBe('own-v1.10.0')
+    expect(request).toHaveBeenCalledTimes(4)
+  })
+
+  it('не зацикливается при отсутствии подходящего тега', async () => {
+    const request = vi.fn().mockResolvedValue(page(full))
+    vi.stubGlobal('fetch', request)
+    expect(await fetchLatestRelease(options)).toBeNull()
+    expect(request).toHaveBeenCalledTimes(3)
+  })
+
+  it.each([403, 429, 500])('при HTTP %i не выдаёт неполную выборку за актуальную', async (status) => {
+    const request = vi.fn().mockResolvedValueOnce(page([mockRelease('own-v1.0.0'), ...full.slice(1)]))
+      .mockResolvedValue({ ok: false, status })
+    vi.stubGlobal('fetch', request)
+    expect(await fetchLatestRelease(options)).toBeNull()
+    expect(request).toHaveBeenCalledTimes(2)
+  })
+})

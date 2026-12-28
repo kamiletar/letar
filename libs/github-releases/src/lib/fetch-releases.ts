@@ -2,6 +2,9 @@ import { compareSemver } from '@letar/semver-compare'
 import type { GitHubRelease } from './types'
 
 const GITHUB_API = 'https://api.github.com/repos'
+// Те же URL и предел запросов использует scripts/local-build/resources.mjs.
+const PAGE_SIZE = 100
+const MAX_PAGES = 3
 const ISR_REVALIDATE_SECONDS = 3600
 
 /**
@@ -44,15 +47,24 @@ export async function fetchReleases(options: FetchReleasesOptions & { limit?: nu
       headers: buildHeaders(token),
       next: { revalidate: ISR_REVALIDATE_SECONDS },
     }
-    const res = await fetch(`${GITHUB_API}/${owner}/${repo}/releases?per_page=${limit}`, init)
-
-    if (!res.ok) {
-      return []
+    if (!Number.isInteger(limit) || limit < 1) { return [] }
+    const matches = new Map<string, GitHubRelease>()
+    const base = `${GITHUB_API}/${owner}/${repo}/releases`
+    for (let page = 1; page <= (tagPrefix ? MAX_PAGES : 1); page++) {
+      const query = tagPrefix ? `per_page=${PAGE_SIZE}&page=${page}` : `per_page=${limit}`
+      const res = await fetch(`${base}?${query}`, init)
+      // При ошибке, включая 403/429, не повторяем запрос и не показываем неполный результат.
+      if (!res.ok) { return [] }
+      const releases = (await res.json()) as GitHubRelease[]
+      for (const release of releases) {
+        const tag = release.tag_name
+        if (!release.draft && !release.prerelease && (!tagPrefix || tag.startsWith(tagPrefix))) {
+          if (!matches.has(tag)) { matches.set(tag, release) }
+        }
+      }
+      if (matches.size >= limit || releases.length < PAGE_SIZE) { break }
     }
-
-    const releases = (await res.json()) as GitHubRelease[]
-
-    return releases.filter((r) => !r.draft && !r.prerelease && (!tagPrefix || r.tag_name.startsWith(tagPrefix)))
+    return [...matches.values()].slice(0, limit)
   } catch {
     return []
   }
@@ -74,7 +86,7 @@ export async function fetchLatestRelease(options: FetchReleasesOptions): Promise
   const { owner, repo, token, tagPrefix } = options
 
   if (tagPrefix) {
-    const releases = await fetchReleases({ owner, repo, token, tagPrefix, limit: 30 })
+    const releases = await fetchReleases({ owner, repo, token, tagPrefix, limit: PAGE_SIZE * MAX_PAGES })
     if (releases.length === 0) {
       return null
     }
