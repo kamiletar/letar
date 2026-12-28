@@ -56,8 +56,7 @@
       "executor": "nx:run-commands",
       "cache": false,
       "options": {
-        "command": "node_modules\\@react-native\\gradle-plugin\\gradlew.bat -p android --no-configuration-cache --no-build-cache :app:verifyReleaseKey :app:assembleRelease",
-        "cwd": "apps/animatrona-folder-player-android"
+        "command": "pwsh -NoProfile -NonInteractive -File tools/android-signing/keys.ps1 -Action Build -App player"
       }
     }
   }

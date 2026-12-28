@@ -18,8 +18,8 @@ test('У плеера отдельный пакет и полноцветный 
 test('Релиз собирается без кэша Nx и без подмены подписи отладочной', () => {
   const target = JSON.parse(readFileSync('project.json', 'utf8')).targets['apk-release']
   expect(target?.cache).toBe(false)
-  expect(target?.options.command).toContain(':app:assembleRelease')
-  const gradle = readFileSync('android/app/build.gradle', 'utf8')
+  expect(target?.options.command).toContain('keys.ps1 -Action Build -App player')
+  const gradle = readFileSync('../../tools/android-signing/release.gradle', 'utf8')
   expect(gradle).toContain('signingConfig signingConfigs.release')
   expect(gradle).not.toContain('signingConfigs.debug')
 })

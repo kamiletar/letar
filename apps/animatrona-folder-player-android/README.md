@@ -76,10 +76,4 @@ Android использует вектор `ic_player_mark.xml`. Для обно�
 Для первого релиза выбран APK с [подписью разработчика](https://www.rustore.ru/help/guides/sign-apk).
 Для [AAB в RuStore](https://www.rustore.ru/help/developers/publishing-and-verifying-apps/app-publication/upload-aab) действует отдельная процедура.
 
-1. Владелец хранит ключ вне репозитория и проверяет восстановление резервной копии. Для обновлений нужен тот же сертификат.
-2. Передайте из защищённого хранилища только в окружение процесса сборки `FPA_KEYSTORE` (абсолютный путь), `FPA_KEY_ALIAS`, `FPA_STORE_PASSWORD` и `FPA_KEY_PASSWORD`.
-   Не храните значения в файлах проекта, аргументах команд или журнале.
-3. Запустите `nx run @letar/animatrona-folder-player-android:apk-release`. Цель без кэширования создаёт `android/app/build/outputs/apk/release/app-release.apk` внутри проекта. Загрузка в магазин не выполняется.
-4. Проверьте APK через `apksigner verify --verbose --print-certs` и `aapt dump badging`. Сравните сертификат с сохранённым отпечатком релиза, проверьте пакет, версию и ABI.
-   Код версии вычисляется из трёх частей версии пакета как `major × 1000000 + minor × 1000 + patch`.
-5. Проверьте обновление поверх предыдущей подписанной версии на отдельном тестовом устройстве или профиле. Установка поверх debug с другим сертификатом не подходит для проверки. Не удаляйте установку с пользовательской историей.
+Выполните `nx run @letar/animatrona-folder-player-android:apk-release` из корня на Windows. Для сборки нужен личный доступ к отдельному ключу этого приложения. [Подпись и резервные копии Android](/tools/android-signing/README.md).
