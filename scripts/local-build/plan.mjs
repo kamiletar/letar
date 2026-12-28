@@ -1,0 +1,77 @@
+export const apps =
+  'letar-landing greenway mera pravda starter-docs form-docs dashboard-agent aira-web animatrona-landing kami-key-the-landing'
+    .split(' ')
+
+export function selectApps(args) {
+  if (args.length === 1 && args[0] === '--all') { return apps }
+  if (!args.length || args.some((name) => !apps.includes(name))) {
+    throw Error('Укажите --all или имена из списка: ' + apps.join(', '))
+  }
+  return [...new Set(args)]
+}
+
+// Включаем только исходники и известные сборочные входы из Git.
+export function forbidden(path) {
+  return /(^|\/)(?:\.\.?|\.env[^/]*|node_modules|uploads|private-uploads|\.git|\.next|\.npmrc|\.ssh)(\/|$)|\.(key|pem|pfx|p12|enc)$|\\/i
+    .test(path)
+}
+export function inputPath(path) {
+  if (forbidden(path)) { return false }
+  return /^(src|public|messages|content|examples|scripts)\//.test(path)
+    || /^(package\.json|project\.json|tsconfig[\w.-]*\.json|Dockerfile\.production|nginx\.conf|(?:next|postcss|source|tailwind)\.config\.[cm]?[jt]s|mdx-components\.tsx)$/
+      .test(path)
+}
+
+// Сохраняем ключи вложенных версий Bun. Путь строим по цепочке пакетов,
+// поскольку имя со scope само содержит косую черту.
+export function dependencies(lock, names) {
+  const packages = Object.create(null)
+  function walk(name, parents, optional = false) {
+    let key
+    for (let i = parents.length; i >= 0; i--) {
+      const candidate = [...parents.slice(0, i), name].join('/')
+      if (Object.hasOwn(lock.packages, candidate)) {
+        key = candidate
+        parents = parents.slice(0, i)
+        break
+      }
+    }
+    if (!key) {
+      if (optional) { return }
+      throw Error('Нет в bun.lock: ' + name + ' для ' + parents.join('/'))
+    }
+    if (packages[key]) { return }
+    const entry = lock.packages[key]
+    if (entry[0].includes('workspace:') || entry[0].includes('://')) { throw Error('Не npm-пакет: ' + key) }
+    packages[key] = entry
+    const meta = entry[2] ?? {}
+    for (const kind of ['dependencies', 'optionalDependencies', 'peerDependencies']) {
+      for (const dep of Object.keys(meta[kind] ?? {})) { walk(dep, [...parents, name], kind !== 'dependencies') }
+    }
+  }
+  const direct = {}
+  for (const name of names) {
+    walk(name, [])
+    direct[name] = packages[name][0].slice(name.length + 1)
+  }
+  return {
+    lockfileVersion: 2,
+    configVersion: 1,
+    workspaces: { '': { name: 'letar-local', dependencies: direct } },
+    packages,
+  }
+}
+
+export const tools =
+  ('next nx @nx/nx-linux-x64-gnu @next/swc-linux-x64-gnu typescript @types/node @types/react @types/react-dom react react-dom @emotion/react @emotion/cache @chakra-ui/react @babel/runtime @sentry/browser @sentry/node @tanstack/react-query date-fns lucide-react next-themes nextjs-toploader react-icons yet-another-react-lightbox core-js sharp next-intl react-markdown remark-gfm framer-motion @next/mdx @mdx-js/loader @mdx-js/react @types/mdx fuse.js satori tsx @dnd-kit/core @dnd-kit/sortable @dnd-kit/utilities @tanstack/react-form @tanstack/react-table @tanstack/react-virtual @tanstack/table-core @tiptap/extension-image @tiptap/extension-link @tiptap/extension-placeholder @tiptap/extension-underline @tiptap/pm @tiptap/react @tiptap/starter-kit @uiw/react-json-view idb-keyval zod fumadocs-core fumadocs-mdx fumadocs-ui @tailwindcss/postcss tailwindcss')
+    .split(' ')
+
+export function runtimeRecipe(recipe) {
+  return recipe.replace(/^COPY ((?:--chown=\S+ )?)(apps\/\S+) /gm, 'COPY --from=compiler $1/work/$2 ')
+}
+
+export function cachedBuild(output) {
+  // BuildKit повторяет номера шагов в разных сборках одного журнала.
+  const step = output.match(/^(#\d+) \[.*?\] RUN .*?(?:node compile\.mjs |bun build )/m)
+  return Boolean(step && output.slice(step.index).split(/\r?\n/).includes(step[1] + ' CACHED'))
+}
