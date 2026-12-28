@@ -30,6 +30,13 @@
         ]
       }
     },
+    "typecheck:tsgo": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "bunx --package typescript@7.1.2 tsc --noEmit",
+        "cwd": "libs/exoplayer-ass"
+      }
+    },
     "typecheck": {
       "command": "tsc --noEmit",
       "options": {

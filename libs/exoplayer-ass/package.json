@@ -1,6 +1,6 @@
 {
   "name": "@letar/exoplayer-ass",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "ExoPlayer ASS/SSA subtitle decoder using libass via JNI",
   "main": "src/index.tsx",
   "types": "src/index.tsx",

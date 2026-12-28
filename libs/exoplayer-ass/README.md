@@ -58,7 +58,7 @@ dependencies {
 libs/exoplayer-ass/
 ├── android/
 │   ├── src/main/
-│   │   ├── java/com/lena/exoplayer/ass/
+│   │   ├── java/com/letar/exoplayer/ass/
 │   │   │   ├── AssSubtitleDecoder.kt    # JNI обёртка
 │   │   │   ├── AssSubtitleView.kt       # Native View
 │   │   │   └── AssPackage.kt            # React Native package

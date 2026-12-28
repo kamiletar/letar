@@ -8,7 +8,6 @@ package com.letar.exoplayer.ass
 
 import android.content.Context
 import android.graphics.Bitmap
-import android.graphics.Color
 import android.util.Log
 import androidx.annotation.Keep
 
@@ -33,10 +32,11 @@ class AssSubtitleDecoder(
         }
     }
 
+    @Keep private var nativeHandle: Long = 0L
     private var isInitialized = false
     private var currentBitmap: Bitmap? = null
     private var lastRenderedTime: Long = -1
-    private var contentHash: Int = 0
+    private var loadedContent: String? = null
 
     // JNI методы
     private external fun nativeInit(width: Int, height: Int, fontDir: String?): Boolean
@@ -75,14 +75,15 @@ class AssSubtitleDecoder(
     fun loadContent(content: String): Boolean {
         if (!initialize()) return false
 
-        val newHash = content.hashCode()
-        if (newHash == contentHash) {
+        if (content == loadedContent) {
             return true // Контент не изменился
         }
 
+        loadedContent = null
+        currentBitmap?.eraseColor(android.graphics.Color.TRANSPARENT)
         val success = nativeLoadTrack(content)
         if (success) {
-            contentHash = newHash
+            loadedContent = content
             lastRenderedTime = -1 // Сбрасываем кэш
             Log.i(TAG, "ASS content loaded (${content.length} chars)")
         } else {
@@ -136,19 +137,23 @@ class AssSubtitleDecoder(
 
         // Оптимизация: не рендерим тот же кадр дважды
         // (субтитры обычно меняются редко)
-        val timeDiff = kotlin.math.abs(timeMs - lastRenderedTime)
-        if (timeDiff < 16) { // ~60fps
+        if (timeMs == lastRenderedTime) {
             return bitmap
         }
 
-        // Очищаем bitmap
-        bitmap.eraseColor(Color.TRANSPARENT)
-
-        // Рендерим
-        val changed = nativeRender(timeMs, bitmap)
+        nativeRender(timeMs, bitmap)
         lastRenderedTime = timeMs
+        return bitmap
+    }
 
-        return if (changed) bitmap else bitmap
+    /** Неизменившийся слой остаётся у потребителя. Вызывать на рабочем потоке декодера. */
+    @Synchronized
+    fun renderChanged(timeMs: Long, forceCopy: Boolean = false): Bitmap? {
+        val bitmap = currentBitmap ?: return null
+        if (!isInitialized || (!forceCopy && lastRenderedTime == timeMs)) return null
+        val initial = lastRenderedTime < 0
+        lastRenderedTime = timeMs
+        return if (nativeRender(timeMs, bitmap) || initial || forceCopy) bitmap else null
     }
 
     /**
@@ -169,7 +174,7 @@ class AssSubtitleDecoder(
         currentBitmap?.recycle()
         currentBitmap = null
         lastRenderedTime = -1
-        contentHash = 0
+        loadedContent = null
 
         Log.i(TAG, "Decoder released")
     }

@@ -23,7 +23,7 @@
 #if LIBASS_AVAILABLE
 #include <ass/ass.h>
 
-// Глобальные объекты libass (один экземпляр на decoder)
+// Один контекст на экземпляр AssSubtitleDecoder.
 struct AssContext {
     ASS_Library* library = nullptr;
     ASS_Renderer* renderer = nullptr;
@@ -32,8 +32,13 @@ struct AssContext {
     int height = 1080;
 };
 
-// Хранилище контекстов по decoder instance
-static std::unique_ptr<AssContext> g_context;
+static jfieldID handleField(JNIEnv* env, jobject decoder) {
+    return env->GetFieldID(env->GetObjectClass(decoder), "nativeHandle", "J");
+}
+
+static AssContext* getContext(JNIEnv* env, jobject decoder) {
+    return reinterpret_cast<AssContext*>(env->GetLongField(decoder, handleField(env, decoder)));
+}
 
 /**
  * Блендинг одного ASS_Image в bitmap
@@ -54,21 +59,12 @@ static void blend_image(uint32_t* dst, int dst_stride, ASS_Image* img) {
 
             uint32_t* pixel = &dst_row[x];
 
-            // Извлекаем текущий цвет (ARGB)
-            uint8_t dst_a = (*pixel >> 24) & 0xFF;
-            uint8_t dst_r = (*pixel >> 16) & 0xFF;
-            uint8_t dst_g = (*pixel >> 8) & 0xFF;
-            uint8_t dst_b = (*pixel) & 0xFF;
-
-            // Alpha compositing
-            uint8_t out_a = alpha + dst_a * (255 - alpha) / 255;
-            if (out_a == 0) continue;
-
-            uint8_t out_r = (r * alpha + dst_r * dst_a * (255 - alpha) / 255) / out_a;
-            uint8_t out_g = (g * alpha + dst_g * dst_a * (255 - alpha) / 255) / out_a;
-            uint8_t out_b = (b * alpha + dst_b * dst_a * (255 - alpha) / 255) / out_a;
-
-            *pixel = (out_a << 24) | (out_r << 16) | (out_g << 8) | out_b;
+            // Android RGBA_8888 хранит компоненты с уже применённой прозрачностью.
+            auto* rgba = reinterpret_cast<uint8_t*>(pixel);
+            rgba[0] = (r * alpha + rgba[0] * (255 - alpha)) / 255;
+            rgba[1] = (g * alpha + rgba[1] * (255 - alpha)) / 255;
+            rgba[2] = (b * alpha + rgba[2] * (255 - alpha)) / 255;
+            rgba[3] = alpha + rgba[3] * (255 - alpha) / 255;
         }
         src += img->stride;
         dst_row += dst_stride;
@@ -83,7 +79,7 @@ extern "C" {
  * Инициализация libass
  */
 JNIEXPORT jboolean JNICALL
-Java_com_lena_exoplayer_ass_AssSubtitleDecoder_nativeInit(
+Java_com_letar_exoplayer_ass_AssSubtitleDecoder_nativeInit(
     JNIEnv* env,
     jobject thiz,
     jint width,
@@ -91,13 +87,12 @@ Java_com_lena_exoplayer_ass_AssSubtitleDecoder_nativeInit(
     jstring fontDir
 ) {
 #if LIBASS_AVAILABLE
-    // Освобождаем предыдущий контекст если есть
-    g_context.reset();
-    g_context = std::make_unique<AssContext>();
+    if (getContext(env, thiz)) return JNI_FALSE;
+    auto ctx = std::make_unique<AssContext>();
 
     // Инициализация библиотеки
-    g_context->library = ass_library_init();
-    if (!g_context->library) {
+    ctx->library = ass_library_init();
+    if (!ctx->library) {
         LOGE("Failed to init ass library");
         return JNI_FALSE;
     }
@@ -105,33 +100,34 @@ Java_com_lena_exoplayer_ass_AssSubtitleDecoder_nativeInit(
     // Настройка директории шрифтов
     if (fontDir != nullptr) {
         const char* fonts = env->GetStringUTFChars(fontDir, nullptr);
-        ass_set_fonts_dir(g_context->library, fonts);
+        ass_set_fonts_dir(ctx->library, fonts);
         env->ReleaseStringUTFChars(fontDir, fonts);
     }
 
     // Инициализация рендерера
-    g_context->renderer = ass_renderer_init(g_context->library);
-    if (!g_context->renderer) {
+    ctx->renderer = ass_renderer_init(ctx->library);
+    if (!ctx->renderer) {
         LOGE("Failed to init ass renderer");
-        ass_library_done(g_context->library);
-        g_context.reset();
+        ass_library_done(ctx->library);
+        ctx.reset();
         return JNI_FALSE;
     }
 
-    g_context->width = width;
-    g_context->height = height;
+    ctx->width = width;
+    ctx->height = height;
 
     // Настройка размера кадра
-    ass_set_frame_size(g_context->renderer, width, height);
-    ass_set_storage_size(g_context->renderer, width, height);
+    ass_set_frame_size(ctx->renderer, width, height);
+    ass_set_storage_size(ctx->renderer, width, height);
 
     // Настройка шрифтов (fallback)
-    ass_set_fonts(g_context->renderer, nullptr, "sans-serif", ASS_FONTPROVIDER_AUTODETECT, nullptr, 1);
+    ass_set_fonts(ctx->renderer, "/system/fonts/Roboto-Regular.ttf", "sans-serif", ASS_FONTPROVIDER_AUTODETECT, nullptr, 1);
 
     // Масштаб шрифтов — будет установлен из Java на основе DPI экрана
     // По умолчанию 3.0 для мобильных (можно переопределить через setFontScale)
-    ass_set_font_scale(g_context->renderer, 3.0);
+    ass_set_font_scale(ctx->renderer, 3.0);
 
+    env->SetLongField(thiz, handleField(env, thiz), reinterpret_cast<jlong>(ctx.release()));
     LOGI("ASS initialized: %dx%d, font scale: 1.5", width, height);
     return JNI_TRUE;
 #else
@@ -144,18 +140,19 @@ Java_com_lena_exoplayer_ass_AssSubtitleDecoder_nativeInit(
  * Обновление размера кадра
  */
 JNIEXPORT void JNICALL
-Java_com_lena_exoplayer_ass_AssSubtitleDecoder_nativeSetFrameSize(
+Java_com_letar_exoplayer_ass_AssSubtitleDecoder_nativeSetFrameSize(
     JNIEnv* env,
     jobject thiz,
     jint width,
     jint height
 ) {
 #if LIBASS_AVAILABLE
-    if (g_context && g_context->renderer) {
-        g_context->width = width;
-        g_context->height = height;
-        ass_set_frame_size(g_context->renderer, width, height);
-        ass_set_storage_size(g_context->renderer, width, height);
+    auto* ctx = getContext(env, thiz);
+    if (ctx && ctx->renderer) {
+        ctx->width = width;
+        ctx->height = height;
+        ass_set_frame_size(ctx->renderer, width, height);
+        ass_set_storage_size(ctx->renderer, width, height);
         LOGI("Frame size updated: %dx%d", width, height);
     }
 #endif
@@ -165,14 +162,15 @@ Java_com_lena_exoplayer_ass_AssSubtitleDecoder_nativeSetFrameSize(
  * Установка масштаба шрифтов
  */
 JNIEXPORT void JNICALL
-Java_com_lena_exoplayer_ass_AssSubtitleDecoder_nativeSetFontScale(
+Java_com_letar_exoplayer_ass_AssSubtitleDecoder_nativeSetFontScale(
     JNIEnv* env,
     jobject thiz,
     jfloat scale
 ) {
 #if LIBASS_AVAILABLE
-    if (g_context && g_context->renderer) {
-        ass_set_font_scale(g_context->renderer, scale);
+    auto* ctx = getContext(env, thiz);
+    if (ctx && ctx->renderer) {
+        ass_set_font_scale(ctx->renderer, scale);
         LOGI("Font scale set to: %.2f", scale);
     }
 #endif
@@ -182,35 +180,36 @@ Java_com_lena_exoplayer_ass_AssSubtitleDecoder_nativeSetFontScale(
  * Загрузка ASS/SSA контента
  */
 JNIEXPORT jboolean JNICALL
-Java_com_lena_exoplayer_ass_AssSubtitleDecoder_nativeLoadTrack(
+Java_com_letar_exoplayer_ass_AssSubtitleDecoder_nativeLoadTrack(
     JNIEnv* env,
     jobject thiz,
     jstring content
 ) {
 #if LIBASS_AVAILABLE
-    if (!g_context || !g_context->library) {
+    auto* ctx = getContext(env, thiz);
+    if (!ctx || !ctx->library) {
         LOGE("ASS not initialized");
         return JNI_FALSE;
     }
 
     // Освободить предыдущий трек
-    if (g_context->track) {
-        ass_free_track(g_context->track);
-        g_context->track = nullptr;
+    if (ctx->track) {
+        ass_free_track(ctx->track);
+        ctx->track = nullptr;
     }
 
     const char* data = env->GetStringUTFChars(content, nullptr);
     size_t len = strlen(data);
 
-    g_context->track = ass_read_memory(g_context->library, const_cast<char*>(data), len, nullptr);
+    ctx->track = ass_read_memory(ctx->library, const_cast<char*>(data), len, nullptr);
     env->ReleaseStringUTFChars(content, data);
 
-    if (!g_context->track) {
+    if (!ctx->track || ctx->track->n_events == 0) {
         LOGE("Failed to load ASS track");
         return JNI_FALSE;
     }
 
-    LOGI("ASS track loaded: %d events", g_context->track->n_events);
+    LOGI("ASS track loaded: %d events", ctx->track->n_events);
     return JNI_TRUE;
 #else
     return JNI_FALSE;
@@ -221,19 +220,22 @@ Java_com_lena_exoplayer_ass_AssSubtitleDecoder_nativeLoadTrack(
  * Рендеринг кадра субтитров в Bitmap
  */
 JNIEXPORT jboolean JNICALL
-Java_com_lena_exoplayer_ass_AssSubtitleDecoder_nativeRender(
+Java_com_letar_exoplayer_ass_AssSubtitleDecoder_nativeRender(
     JNIEnv* env,
     jobject thiz,
     jlong timeMs,
     jobject bitmap
 ) {
 #if LIBASS_AVAILABLE
-    if (!g_context || !g_context->renderer || !g_context->track) {
+    auto* ctx = getContext(env, thiz);
+    if (!ctx || !ctx->renderer || !ctx->track) {
         return JNI_FALSE;
     }
 
     int changed = 0;
-    ASS_Image* img = ass_render_frame(g_context->renderer, g_context->track, timeMs, &changed);
+    ASS_Image* img = ass_render_frame(ctx->renderer, ctx->track, timeMs, &changed);
+
+    if (!changed) return JNI_FALSE;
 
     // Получаем информацию о bitmap
     AndroidBitmapInfo info;
@@ -260,7 +262,8 @@ Java_com_lena_exoplayer_ass_AssSubtitleDecoder_nativeRender(
 
     // Отрисовать все изображения субтитров
     while (img) {
-        if (img->w > 0 && img->h > 0) {
+        if (img->w > 0 && img->h > 0 && img->dst_x >= 0 && img->dst_y >= 0 &&
+            int64_t(img->dst_x) + img->w <= info.width && int64_t(img->dst_y) + img->h <= info.height) {
             blend_image(
                 static_cast<uint32_t*>(pixels),
                 info.stride / 4,
@@ -282,22 +285,24 @@ Java_com_lena_exoplayer_ass_AssSubtitleDecoder_nativeRender(
  * Освобождение ресурсов
  */
 JNIEXPORT void JNICALL
-Java_com_lena_exoplayer_ass_AssSubtitleDecoder_nativeDestroy(
+Java_com_letar_exoplayer_ass_AssSubtitleDecoder_nativeDestroy(
     JNIEnv* env,
     jobject thiz
 ) {
 #if LIBASS_AVAILABLE
-    if (g_context) {
-        if (g_context->track) {
-            ass_free_track(g_context->track);
+    auto* ctx = getContext(env, thiz);
+    if (ctx) {
+        if (ctx->track) {
+            ass_free_track(ctx->track);
         }
-        if (g_context->renderer) {
-            ass_renderer_done(g_context->renderer);
+        if (ctx->renderer) {
+            ass_renderer_done(ctx->renderer);
         }
-        if (g_context->library) {
-            ass_library_done(g_context->library);
+        if (ctx->library) {
+            ass_library_done(ctx->library);
         }
-        g_context.reset();
+        delete ctx;
+        env->SetLongField(thiz, handleField(env, thiz), 0);
         LOGI("ASS destroyed");
     }
 #endif
