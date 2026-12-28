@@ -79,3 +79,12 @@ test('Одинаковые номера в Movies не делят выбор о�
   expect(restored.voice('v', [track], [], 'A')).toBeUndefined()
   expect(restored.voice('w', [{ ...track, videoId: 'w', id: 'b' }], [], 'B')).toBe('b')
 })
+
+test('Сброс ручной привязки возвращает выбор папки', () => {
+  const state = openHistory('Movies')
+  state.choose('v', 'a', [track])
+  state.choose('v', 'manual', [track])
+  expect(state.voice('v', [track], ['manual'])).toBe('manual')
+  state.resetManual('v')
+  expect(state.voice('v', [track], ['manual'])).toBe('a')
+})

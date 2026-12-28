@@ -1,10 +1,10 @@
-import { type AudioTrack, SyncVideoPlayer, type SyncVideoPlayerRef } from '@letar/exoplayer-sync'
+import { type AudioTrack, SeekBar, SyncVideoPlayer, type SyncVideoPlayerRef, TrackMenu } from '@letar/exoplayer-sync'
 import { WATCH_POLICY } from '@letar/folder-scan/season'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { AppState, BackHandler, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
 import type { History } from './history'
 import type { ScanState } from './scan'
-import { localSource, playbackFailure, sameSource, seekTarget, voiceLabels } from './watch'
+import { audioFallback, localSource, playbackFailure, sameSource, seekTarget, voiceLabels } from './watch'
 
 type Index = Extract<ScanState, { status: 'ready' }>['index']
 function clock(seconds: number) {
@@ -23,7 +23,8 @@ function Action({ label, run, active = false }: { label: string; run: () => void
   )
 }
 export function Watch(
-  { index, id, close, history, persist, collection }: {
+  { index, id, close, history, persist, collection, changeEpisode }: {
+    changeEpisode: (id: string) => void
     collection: string
     history?: History | null
     persist?: () => Promise<boolean>
@@ -41,6 +42,9 @@ export function Watch(
       ? audio[0].id
       : undefined
   )
+  const failedVoice = useRef<string | undefined>(undefined)
+  const lastWorking = useRef<string | undefined>(undefined)
+  const [noEmbedded, setNoEmbedded] = useState(false)
   const [embedded, setEmbedded] = useState<AudioTrack[]>([])
   const [track, setTrack] = useState<string | undefined>(() => history?.embedded(id))
   const labels = voiceLabels(audio.map((t, i) => t.groupName || 'Дорожка ' + (i + 1) + ' · ' + t.language))
@@ -49,6 +53,16 @@ export function Watch(
       [t.title, t.language === 'und' ? '' : t.language].filter(Boolean).join(' · ') || 'Встроенный звук'
     ),
   )
+  const [menu, setMenu] = useState<'audio' | 'episode' | null>(null)
+  const choices = [
+    ...(noEmbedded ? [] : embedded.length > 1
+      ? embedded.map((t, i) => ({ id: 'embedded:' + t.id, label: 'Встроенная · ' + names[i] }))
+      : [{ id: 'embedded', label: 'Встроенный звук' }]),
+    ...audio.map((t, i) => ({ id: t.id, label: labels[i] })),
+    ...(voice && candidates.some((t) => t.id === voice) ? [{ id: 'reset', label: 'Сбросить привязку' }] : []),
+    ...candidates.map((t) => ({ id: t.id, label: 'Проверить · ' + t.relativePath })),
+  ]
+  const selected = voice ?? (embedded.length > 1 ? 'embedded:' + embedded.find((t) => t.selected)?.id : 'embedded')
   const [paused, setPaused] = useState(true)
   const [position, setPosition] = useState(0)
   const [duration, setDuration] = useState(0)
@@ -90,11 +104,28 @@ export function Watch(
   }
   function select(next?: string, embeddedId = track) {
     if (voice === next && embeddedId === track) { return }
-    history?.choose(id, next, audio, embeddedId, collection)
+    if (next || embedded.length) { history?.choose(id, next, audio, embeddedId, collection) }
     checkpoint(latest.current.time, true)
     setTrack(embeddedId)
     setError('')
     setVoice(next)
+  }
+  function chooseAudio(key: string) {
+    setMenu(null)
+    if (key === 'reset') {
+      history?.resetManual(id)
+      setVoice(history?.voice(id, audio, candidates.map((t) => t.id), collection))
+      setError('')
+      checkpoint(latest.current.time, true)
+      return
+    }
+    if (key === 'embedded') { select() }
+    else if (key.startsWith('embedded:')) { select(undefined, key.slice(9)) }
+    else { select(key) }
+  }
+  function showMenu(type: 'audio' | 'episode') {
+    setPaused(true)
+    setMenu(type)
   }
   return (
     <View style={styles.page}>
@@ -105,11 +136,27 @@ export function Watch(
         onAudioTracks={(event) => {
           if (!sameSource(event, id, voice) || voice) { return }
           setEmbedded(event.tracks)
+          setNoEmbedded(!event.tracks.length)
+          if (!event.tracks.length) {
+            const fallback = audioFallback(
+              event.tracks.length,
+              lastWorking.current,
+              audio.map((t) => t.id).filter((key) => key !== failedVoice.current),
+            )
+            if (fallback) { setVoice(fallback) }
+          } else if (lastWorking.current) {
+            history?.choose(id, undefined, audio, track, collection)
+            checkpoint(latest.current.time, true)
+          }
         }}
         paused={paused}
         style={styles.video}
         onLoad={(e) => {
           if (e.duration <= 0) { return }
+          if (voice) {
+            lastWorking.current = voice
+            failedVoice.current = undefined
+          }
           setDuration(e.duration)
           latest.current.duration = e.duration
           if (!restored.current) {
@@ -139,10 +186,24 @@ export function Watch(
         onError={(e) => {
           if (!sameSource(e, id, voice)) { return }
           setPaused(true)
-          setError(playbackFailure(e.code) + (voice ? ' Выберите встроенный звук.' : ''))
+          failedVoice.current = voice
+          if (voice === lastWorking.current) { lastWorking.current = undefined }
+          setError(playbackFailure(e.code) + (voice && !noEmbedded ? ' Выберите встроенный звук.' : ''))
         }}
       />
+      {noEmbedded && !voice && !error
+        ? (
+          <Text accessibilityRole="alert" style={styles.label}>
+            {choices.length ? 'Встроенного звука нет. Выберите озвучку.' : 'Нет доступных аудиодорожек.'}
+          </Text>
+        )
+        : null}
       {error ? <Text accessibilityRole="alert" style={styles.label}>{error}</Text> : null}
+      <View style={styles.panel}>
+        <Text style={styles.label}>{clock(position)}</Text>
+        <SeekBar currentTime={position} duration={duration} onSeek={seek} />
+        <Text style={styles.label}>{clock(duration)}</Text>
+      </View>
       <ScrollView horizontal style={styles.strip} contentContainerStyle={styles.panel}>
         <Action label="К сериям" run={leave} />
         <Action label="−10 с" run={() => seek(position - 10)} />
@@ -155,46 +216,46 @@ export function Watch(
           }}
         />
         <Action label="+10 с" run={() => seek(position + 10)} />
-        <Text style={styles.label}>{clock(position)} / {clock(duration)}</Text>
-        <Pressable
-          accessibilityRole="adjustable"
-          accessibilityLabel="Позиция видео"
-          style={styles.timeline}
-          onPress={(e) => seek(duration * e.nativeEvent.locationX / 180)}
-        >
-          <View pointerEvents="none" style={styles.rail}>
-            <View style={[styles.fill, { width: duration ? seekTarget(position, duration) * 180 / duration : 0 }]} />
-          </View>
-        </Pressable>
-      </ScrollView>
-      <ScrollView horizontal style={styles.strip} contentContainerStyle={styles.panel}>
-        {embedded.length > 1
-          ? embedded.map((t, i) => (
+        <Action label="Выбрать серию" run={() => showMenu('episode')} />
+        {choices.length <= 2 && choices.every((t) => t.label.length < 25)
+          ? choices.map((t) => (
             <Action
               key={t.id}
-              label={'Встроенная · ' + names[i]}
-              active={!voice && t.selected}
-              run={() => select(undefined, t.id)}
+              label={t.label}
+              active={selected === t.id}
+              run={() => chooseAudio(t.id)}
             />
           ))
-          : <Action label="Встроенный звук" active={!voice} run={() => select()} />}
-        {audio.map((t, i) => (
-          <Action
-            key={t.id}
-            label={labels[i]}
-            active={voice === t.id}
-            run={() => select(t.id)}
-          />
-        ))}
-        {candidates.map((file) => (
-          <Action
-            key={file.id}
-            label={'Проверить · ' + file.relativePath}
-            active={voice === file.id}
-            run={() => select(file.id)}
-          />
-        ))}
+          : <Action label="Озвучки" run={() => showMenu('audio')} />}
       </ScrollView>
+      {menu === 'audio'
+        ? (
+          <TrackMenu
+            title="Озвучки"
+            selected={selected}
+            options={choices}
+            onCancel={() => setMenu(null)}
+            onSelect={chooseAudio}
+          />
+        )
+        : null}
+      {menu === 'episode'
+        ? (
+          <TrackMenu
+            title="Серии"
+            selected={id}
+            options={[...index.episodes, ...index.bonusVideos].map((t) => ({ id: t.id, label: t.relativePath }))}
+            onCancel={() => setMenu(null)}
+            onSelect={(next) => {
+              setMenu(null)
+              if (next !== id) {
+                checkpoint(latest.current.time, true)
+                changeEpisode(next)
+              }
+            }}
+          />
+        )
+        : null}
     </View>
   )
 }
@@ -202,7 +263,7 @@ const styles = StyleSheet.create({
   page: { flex: 1, paddingTop: 28, paddingBottom: 24, backgroundColor: '#10121a' },
   video: { flex: 1 },
   strip: { flexGrow: 0, flexShrink: 0 },
-  panel: { paddingHorizontal: 20, alignItems: 'center', gap: 10, paddingVertical: 2 },
+  panel: { flexDirection: 'row', paddingHorizontal: 20, alignItems: 'center', gap: 10, paddingVertical: 2 },
   button: {
     backgroundColor: '#263654',
     minHeight: 48,
@@ -212,7 +273,4 @@ const styles = StyleSheet.create({
   },
   active: { backgroundColor: '#375a99' },
   label: { color: '#f7f8ff', fontWeight: '600', fontSize: 15 },
-  timeline: { width: 180, height: 48, justifyContent: 'center' },
-  rail: { height: 6, backgroundColor: '#354766', borderRadius: 3 },
-  fill: { height: 6, backgroundColor: '#aac6ff', borderRadius: 3 },
 })

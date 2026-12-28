@@ -49,9 +49,17 @@ export function manualVoices(
   return {
     get(videoId: string) {
       const ids = new Set(
-        issues.filter((issue) => issue.candidates.includes(videoId)).flatMap((issue) => issue.trackIds),
+        issues.filter((issue) => !issue.candidates.length || issue.candidates.includes(videoId)).flatMap((issue) =>
+          issue.trackIds
+        ),
       )
       return Array.from(ids, (id) => audio.get(id)).filter((file): file is MediaDocument => !!file)
     },
   }
+}
+
+export function audioFallback(embeddedCount: number, last: string | undefined, available: string[]) {
+  if (embeddedCount) { return undefined }
+  if (last && available.includes(last)) { return last }
+  return available.length === 1 ? available[0] : undefined
 }

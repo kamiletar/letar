@@ -39,3 +39,18 @@ test('При неоднозначности доступны только под
   expect(options.get('1')).toEqual([files[0]])
   expect(options.get('2')).toEqual([files[0], files[1]])
 })
+
+test('У видео без встроенного звука возвращаем последнюю рабочую озвучку', async () => {
+  const { audioFallback } = await import('./watch')
+  expect(audioFallback(0, 'external', ['external', 'b'])).toBe('external')
+  expect(audioFallback(1, 'external', ['external'])).toBeUndefined()
+  expect(audioFallback(0, 'removed', ['a', 'b'])).toBeUndefined()
+  expect(audioFallback(0, undefined, ['a'])).toBe('a')
+})
+
+test('Нераспознанный файл можно привязать вручную только из текущего каталога', async () => {
+  const { manualVoices } = await import('./watch')
+  const file = { id: 'a', relativePath: 'Audio/No number.mka' }
+  const result = manualVoices([file], [{ candidates: [], trackIds: ['a', 'other'] }])
+  expect(result.get('v')).toEqual([file])
+})

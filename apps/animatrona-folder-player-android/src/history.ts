@@ -71,6 +71,7 @@ export function openHistory(tree: string, raw = '', now = Date.now()) {
       const e = positions.get(id)
       return e && at - e.updatedAt < WATCH_POLICY.positionAge ? resumeSeconds(e.time, e.duration) : 0
     },
+    resetManual: (id: string) => manual.delete(id),
     choose(id: string, audio: string | undefined, tracks: Track[], embedded?: string, collection = '') {
       manual.delete(id)
       if (embedded) { builtIn.set(id, embedded) }

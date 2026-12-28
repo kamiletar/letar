@@ -202,6 +202,10 @@ export function App() {
     if (watch) {
       return (
         <Watch
+          changeEpisode={(id) => {
+            setSelected(id)
+            setWatch(id)
+          }}
           collection={current.path}
           history={session?.history}
           persist={session?.persist}
