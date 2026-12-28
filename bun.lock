@@ -444,7 +444,7 @@
     },
     "apps/animatrona-folder-player-android": {
       "name": "@letar/animatrona-folder-player-android",
-      "version": "0.1.14",
+      "version": "0.1.15",
       "dependencies": {
         "@letar/exoplayer-ass": "workspace:*",
         "@letar/exoplayer-sync": "workspace:*",
