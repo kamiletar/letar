@@ -1,16 +1,17 @@
 ---
 id: LT-534
 title: Ограничить корневой Docker-контекст сборки
-status: ready
+status: done
 size: S
 area: infra
 priority: 3
 blocked_by: []
-owner: ""
+owner: repo-dev
 stage: ""
 source: LT-117
 created: 2026-12-28
 updated: 2026-12-28
+closed: 2026-12-28
 ---
 
 ## Что и зачем
@@ -35,3 +36,5 @@ updated: 2026-12-28
 ## Журнал
 
 ## Итог
+
+a6a183140. Локально собраны letar-node-runtime, dashboard-agent и letar-landing из готового standalone. GET / вернул 200. На одинаковом наборе с 7 МиБ контрольных кешей COPY . передал 8,12 МБ до и 773,03 КБ после, все семь кешей исключены. Это контрольный замер, не оценка production.
