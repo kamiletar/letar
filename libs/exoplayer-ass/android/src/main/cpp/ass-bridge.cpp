@@ -14,6 +14,8 @@
 #include <cstring>
 #include <string>
 #include <memory>
+#include <vector>
+#include <algorithm>
 
 #define LOG_TAG "AssBridge"
 #define LOGI(...) __android_log_print(ANDROID_LOG_INFO, LOG_TAG, __VA_ARGS__)
@@ -219,6 +221,26 @@ Java_com_letar_exoplayer_ass_AssSubtitleDecoder_nativeLoadTrack(
 /**
  * Рендеринг кадра субтитров в Bitmap
  */
+JNIEXPORT jlongArray JNICALL
+Java_com_letar_exoplayer_ass_AssSubtitleDecoder_nativeBoundaries(JNIEnv* env, jobject thiz) {
+#if LIBASS_AVAILABLE
+    auto* ctx = getContext(env, thiz);
+    if (!ctx || !ctx->track) return env->NewLongArray(0);
+    std::vector<jlong> times;
+    for (int i = 0; i < ctx->track->n_events; ++i) {
+        const auto& event = ctx->track->events[i];
+        times.push_back(event.Start);
+        times.push_back(event.Start + event.Duration);
+    }
+    std::sort(times.begin(), times.end());
+    auto result = env->NewLongArray(times.size());
+    if (result) env->SetLongArrayRegion(result, 0, times.size(), times.data());
+    return result;
+#else
+    return env->NewLongArray(0);
+#endif
+}
+
 JNIEXPORT jboolean JNICALL
 Java_com_letar_exoplayer_ass_AssSubtitleDecoder_nativeRender(
     JNIEnv* env,

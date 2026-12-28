@@ -44,7 +44,11 @@ class AssSubtitleDecoder(
     private external fun nativeSetFontScale(scale: Float)
     private external fun nativeLoadTrack(content: String): Boolean
     private external fun nativeRender(timeMs: Long, bitmap: Bitmap): Boolean
+    private external fun nativeBoundaries(): LongArray
     private external fun nativeDestroy()
+
+    @Synchronized
+    fun eventBoundaries(): LongArray = nativeBoundaries()
 
     /**
      * Инициализация декодера
