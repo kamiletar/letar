@@ -46,6 +46,7 @@ export function SeekBar({ currentTime, duration, onSeek, onFeedback }: {
 }
 
 export interface TrackOption {
+  disabled?: boolean
   id: string
   label: string
 }

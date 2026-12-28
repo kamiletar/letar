@@ -74,6 +74,7 @@ class SyncVideoView @JvmOverloads constructor(
 
     internal fun installSubtitles(factory: SubtitleFactory?) {
         if (factory == null) return
+        playerView.subtitleView?.usePlayerCaptionStyle()
         val host = playerView.videoSurfaceView?.parent as? FrameLayout ?: playerView
         subtitleLayer = factory.create(this, host)
     }

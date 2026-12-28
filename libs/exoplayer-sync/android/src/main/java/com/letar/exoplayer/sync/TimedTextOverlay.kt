@@ -1,11 +1,21 @@
 package com.letar.exoplayer.sync
 
+import android.graphics.Color
 import android.widget.FrameLayout
+import androidx.media3.ui.CaptionStyleCompat
 import androidx.media3.extractor.text.Subtitle
 import androidx.media3.extractor.text.SubtitleParser
 import androidx.media3.extractor.text.subrip.SubripParser
 import androidx.media3.extractor.text.webvtt.WebvttParser
 import androidx.media3.ui.SubtitleView
+
+/** Контрастный контур вместо стандартного чёрного фона Media3. */
+internal fun SubtitleView.usePlayerCaptionStyle() {
+    setStyle(CaptionStyleCompat(
+        Color.WHITE, Color.TRANSPARENT, Color.TRANSPARENT,
+        CaptionStyleCompat.EDGE_TYPE_OUTLINE, Color.BLACK, null
+    ))
+}
 
 /** Парсеры Media3 получают только прочитанные байты, без URL и доступа к сети. */
 class TimedText(format: String, content: String) {
@@ -27,7 +37,7 @@ class TimedText(format: String, content: String) {
 
 /** Используем часы видео и обновляем представление только на границах реплик. */
 class TimedTextOverlay(private val video: SyncVideoView, host: FrameLayout) : Runnable {
-    private val layer = SubtitleView(host.context)
+    private val layer = SubtitleView(host.context).apply { usePlayerCaptionStyle() }
     private var current: TimedText? = null
     private var nextEvent = Int.MIN_VALUE
 

@@ -1,11 +1,9 @@
 import {
   ArrowLeft,
   Captions,
-  CaptionsOff,
   EllipsisVertical,
   Gauge,
   Languages,
-  ListMusic,
   LockOpen,
   Maximize2,
   Minimize2,
@@ -28,7 +26,6 @@ interface Controls {
   seekBar: ReactNode
   onPanelHeight?: (height: number) => void
   playing: boolean
-  captions: boolean
   cover: boolean
   speed: number
   dubbed?: boolean
@@ -38,8 +35,7 @@ interface Controls {
   jump: (seconds: number) => void
   previous?: Action
   next?: Action
-  audio?: Action
-  subtitles?: Action
+  tracks: Action
   language?: Action
   resize: Action
   changeSpeed: Action
@@ -122,11 +118,8 @@ export function PlayerControls(p: Controls) {
           {narrow && <View style={{ alignItems: 'center' }}>{controls}</View>}
           <View style={styles.vlcControls}>
             <View style={[styles.vlcControlsGroup, narrow && { gap: 0, flex: 0 }]}>
-              <Button label="Субтитры" action={p.subtitles}>
-                {p.captions ? <Captions size={22} color="#fff" /> : <CaptionsOff size={22} color="#ccc" />}
-              </Button>
-              <Button label="Озвучки" action={p.audio}>
-                <ListMusic size={22} color="#fff" />
+              <Button label="Аудио и субтитры" action={p.tracks}>
+                <Captions size={25} color="#fff" />
               </Button>
               {p.language && (
                 <Button label="Оригинал или озвучка" action={p.language}>
