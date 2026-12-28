@@ -15,9 +15,10 @@
  */
 
 import { PlayerControls } from '@letar/exoplayer-sync/PlayerControls'
+import { TrackSheet } from '@letar/exoplayer-sync/TrackSheet'
 import { RotateCcw } from 'lucide-react-native'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { ActivityIndicator, Modal, ScrollView, StatusBar, StyleSheet, Text, TouchableOpacity, View } from 'react-native'
+import { ActivityIndicator, StatusBar, StyleSheet, Text, TouchableOpacity, View } from 'react-native'
 
 import {
   getAnimeDetails,
@@ -145,8 +146,8 @@ export function PlayerScreen({ navigation, route }: PlayerScreenProps) {
   const [selectedExternalAudio, setSelectedExternalAudio] = useState<ApiAudioTrack | null>(null)
   const [selectedSubtitle, setSelectedSubtitle] = useState<SubtitleTrack | null>(null)
   const [subtitlesEnabled, setSubtitlesEnabled] = useState(true)
-  const [showAudioMenu, setShowAudioMenu] = useState(false)
-  const [showSubtitleMenu, setShowSubtitleMenu] = useState(false)
+  const [showTracks, setShowTracks] = useState(false)
+  const [muted, setMuted] = useState(false)
   const [showSpeedMenu, setShowSpeedMenu] = useState(false)
   const [showSettingsMenu, setShowSettingsMenu] = useState(false)
 
@@ -168,7 +169,7 @@ export function PlayerScreen({ navigation, route }: PlayerScreenProps) {
   const [userMadeResumeDecision, setUserMadeResumeDecision] = useState(hasExternalStartTime)
 
   // Refs
-  const pendingSeekRef = useRef<number | null>(null)
+  const loadedEpisode = useRef<string | null>(null)
   const episodeCompletedRef = useRef(false) // чтобы не отправлять несколько раз
   const prefetchedEpisodeIdRef = useRef<string | null>(null)
   // Сохраняем позицию для seek после загрузки видео
@@ -210,8 +211,7 @@ export function PlayerScreen({ navigation, route }: PlayerScreenProps) {
       // oxlint-disable-next-line react/set-state-in-effect -- реакция на внешнюю систему (Android PiP), не производное значение
       setShowSpeedMenu(false)
       setShowSettingsMenu(false)
-      setShowAudioMenu(false)
-      setShowSubtitleMenu(false)
+      setShowTracks(false)
     }
   }, [pip.isInPipMode])
 
@@ -420,18 +420,17 @@ export function PlayerScreen({ navigation, route }: PlayerScreenProps) {
       setVideoHeight(data.naturalHeight)
     }
 
-    // Восстановить позицию после смены аудиодорожки
-    if (pendingSeekRef.current !== null) {
-      playerRef.current?.seek(pendingSeekRef.current)
-      pendingSeekRef.current = null
-    } else if (resumePositionRef.current !== null && resumePositionRef.current > 0) {
+    // При смене озвучки позицию и паузу сохраняет нативный плеер.
+    if (loadedEpisode.current === episodeId) { return }
+    loadedEpisode.current = episodeId
+    if (resumePositionRef.current !== null && resumePositionRef.current > 0) {
       // Восстановить позицию из ResumeOverlay или startTime
       playerRef.current?.seek(resumePositionRef.current)
       resumePositionRef.current = null
     }
 
     setIsPlaying(true)
-  }, [])
+  }, [episodeId])
 
   // Обработчик прогресса (игнорирует обновления сразу после seek)
   const handleProgress = useCallback(
@@ -545,20 +544,17 @@ export function PlayerScreen({ navigation, route }: PlayerScreenProps) {
   // Выбор аудиодорожки
   const selectExternalAudio = useCallback(
     (track: ApiAudioTrack) => {
-      if (track.audioCid) {
-        pendingSeekRef.current = currentTime
+      if (track.audioCid && track.id !== selectedExternalAudio?.id) {
         setSelectedExternalAudio(track)
         setAudioUrl(getEpisodeAudioUrl(episodeId, track.id, track.audioCid))
-        setVideoLoaded(false)
         // Сохраняем индекс выбранной дорожки для этого сериала
         const trackIndex = episode?.audioTracks.findIndex((t) => t.id === track.id)
         if (trackIndex !== undefined && trackIndex >= 0) {
           setAudioTrackIndex(animeId, trackIndex)
         }
       }
-      setShowAudioMenu(false)
     },
-    [currentTime, episode, animeId, episodeId, setAudioTrackIndex],
+    [selectedExternalAudio, episode, animeId, episodeId, setAudioTrackIndex],
   )
 
   // Выбор субтитров
@@ -566,7 +562,6 @@ export function PlayerScreen({ navigation, route }: PlayerScreenProps) {
     (track: SubtitleTrack) => {
       setSelectedSubtitle(track)
       setSubtitlesEnabled(true)
-      setShowSubtitleMenu(false)
       // Сохраняем индекс выбранных субтитров для этого сериала
       const trackIndex = episode?.subtitleTracks.findIndex((t) => t.id === track.id)
       if (trackIndex !== undefined && trackIndex >= 0) {
@@ -715,7 +710,7 @@ export function PlayerScreen({ navigation, route }: PlayerScreenProps) {
                   paused={!isPlaying}
                   volume={volume}
                   volumeBoost={volumeBoost}
-                  muted={false}
+                  muted={muted}
                   resizeMode={resizeMode}
                   rate={playbackSpeed}
                   style={StyleSheet.absoluteFill}
@@ -804,7 +799,6 @@ export function PlayerScreen({ navigation, route }: PlayerScreenProps) {
           }}
           seekBar={<SeekBar currentTime={currentTime} duration={duration} onSeek={handleSeek} />}
           playing={isPlaying}
-          captions={subtitlesEnabled}
           cover={resizeMode === 'cover'}
           speed={playbackSpeed}
           dubbed={!!selectedExternalAudio && !isOriginalAudio(selectedExternalAudio)}
@@ -828,23 +822,16 @@ export function PlayerScreen({ navigation, route }: PlayerScreenProps) {
               navigateToEpisode(nextEpisode)
             }
             : undefined}
-          subtitles={episode?.subtitleTracks.length
-            ? () => {
-              Haptics.light()
-              setShowSubtitleMenu(true)
-            }
-            : undefined}
-          audio={episode?.audioTracks.length
-            ? () => {
-              Haptics.light()
-              setShowAudioMenu(true)
-            }
-            : undefined}
+          tracks={() => {
+            Haptics.light()
+            setShowTracks(true)
+          }}
           language={episode?.audioTracks.length
             ? () => {
               Haptics.light()
               const original = selectedExternalAudio ? isOriginalAudio(selectedExternalAudio) : true
               const mode = original ? 'dubbed' : 'original'
+              setMuted(false)
               setViewingMode(mode)
               applyViewingModeToEpisode(mode, episode)
             }
@@ -918,100 +905,62 @@ export function PlayerScreen({ navigation, route }: PlayerScreenProps) {
       {/* Player Settings Modal */}
       <PlayerSettingsModal visible={showSettingsMenu} onClose={() => setShowSettingsMenu(false)} />
 
-      {/* Audio Selector Modal */}
-      <Modal visible={showAudioMenu} transparent animationType="fade" onRequestClose={() => setShowAudioMenu(false)}>
-        <TouchableOpacity style={styles.modalOverlay} activeOpacity={1} onPress={() => setShowAudioMenu(false)}>
-          <View style={styles.trackModalContent}>
-            <Text style={styles.trackModalTitle}>Аудиодорожка</Text>
-            <ScrollView style={styles.trackModalScroll} showsVerticalScrollIndicator={false}>
-              {episode?.audioTracks.map((track) => {
-                const isSelected = selectedExternalAudio?.id === track.id
-                const lang = LANG_NAMES[track.language] || track.language?.toUpperCase()
-                return (
-                  <TouchableOpacity
-                    key={track.id}
-                    style={[styles.trackItem, isSelected && styles.trackItemSelected]}
-                    onPress={() => {
-                      Haptics.light()
-                      selectExternalAudio(track)
-                    }}
-                    disabled={!track.audioCid}
-                  >
-                    <View style={styles.trackItemRow}>
-                      <Text style={[styles.trackTitle, !track.audioCid && styles.trackDisabled]} numberOfLines={1}>
-                        {track.name || track.title || 'Дорожка'}
-                      </Text>
-                      <View style={styles.trackTags}>
-                        {lang && <Text style={styles.trackTagText}>{lang}</Text>}
-                        {track.dubGroup && <Text style={styles.trackTagText}>• {track.dubGroup}</Text>}
-                        {track.codec && <Text style={styles.trackTagMuted}>{track.codec.toUpperCase()}</Text>}
-                        {!track.audioCid && <Text style={styles.trackUnavailable}>недоступно</Text>}
-                      </View>
-                    </View>
-                    {isSelected && <Text style={styles.trackCheck}>✓</Text>}
-                  </TouchableOpacity>
-                )
-              })}
-            </ScrollView>
-          </View>
-        </TouchableOpacity>
-      </Modal>
-
-      {/* Subtitle Selector Modal */}
-      <Modal
-        visible={showSubtitleMenu}
-        transparent
-        animationType="fade"
-        onRequestClose={() => setShowSubtitleMenu(false)}
-      >
-        <TouchableOpacity style={styles.modalOverlay} activeOpacity={1} onPress={() => setShowSubtitleMenu(false)}>
-          <View style={styles.trackModalContent}>
-            <Text style={styles.trackModalTitle}>Субтитры</Text>
-            <ScrollView style={styles.trackModalScroll} showsVerticalScrollIndicator={false}>
-              {/* Выкл */}
-              <TouchableOpacity
-                style={[styles.trackItem, !subtitlesEnabled && styles.trackItemSelected]}
-                onPress={() => {
-                  Haptics.light()
-                  setSubtitlesEnabled(false)
-                  setShowSubtitleMenu(false)
-                }}
-              >
-                <Text style={styles.trackTitle}>Выкл</Text>
-                {!subtitlesEnabled && <Text style={styles.trackCheck}>✓</Text>}
-              </TouchableOpacity>
-
-              {episode?.subtitleTracks.map((track) => {
-                const isSelected = subtitlesEnabled && selectedSubtitle?.id === track.id
-                const lang = LANG_NAMES[track.language] || track.language?.toUpperCase()
-                return (
-                  <TouchableOpacity
-                    key={track.id}
-                    style={[styles.trackItem, isSelected && styles.trackItemSelected]}
-                    onPress={() => {
-                      Haptics.light()
-                      selectSubtitle(track)
-                    }}
-                    disabled={!track.fileCid}
-                  >
-                    <View style={styles.trackItemRow}>
-                      <Text style={[styles.trackTitle, !track.fileCid && styles.trackDisabled]} numberOfLines={1}>
-                        {getSubtitleDisplayName(track)}
-                      </Text>
-                      <View style={styles.trackTags}>
-                        {lang && <Text style={styles.trackTagText}>{lang}</Text>}
-                        <Text style={styles.trackTagMuted}>{track.format.toUpperCase()}</Text>
-                        {!track.fileCid && <Text style={styles.trackUnavailable}>недоступно</Text>}
-                      </View>
-                    </View>
-                    {isSelected && <Text style={styles.trackCheck}>✓</Text>}
-                  </TouchableOpacity>
-                )
-              })}
-            </ScrollView>
-          </View>
-        </TouchableOpacity>
-      </Modal>
+      {showTracks && episode && (
+        <TrackSheet
+          onClose={() => setShowTracks(false)}
+          audio={{
+            selected: muted ? 'mute' : selectedExternalAudio?.id ?? 'original',
+            options: [
+              { id: 'mute', label: 'Отключённая дорожка' },
+              ...(!selectedExternalAudio ? [{ id: 'original', label: 'Звук видео' }] : []),
+              ...episode.audioTracks.map((track) => ({
+                id: track.id,
+                disabled: !track.audioCid,
+                label: [
+                  track.name || track.title || 'Дорожка',
+                  LANG_NAMES[track.language] || track.language?.toUpperCase(),
+                  track.dubGroup,
+                  track.codec?.toUpperCase(),
+                  !track.audioCid && 'недоступно',
+                ].filter(Boolean).join(' · '),
+              })),
+            ],
+            onSelect: (id) => {
+              Haptics.light()
+              setMuted(id === 'mute')
+              const track = episode.audioTracks.find((t) => t.id === id)
+              if (track) { selectExternalAudio(track) }
+              setShowTracks(false)
+            },
+          }}
+          subtitles={{
+            selected: subtitlesEnabled && selectedSubtitle ? selectedSubtitle.id : 'off',
+            options: [
+              { id: 'off', label: 'Отключённая дорожка' },
+              ...episode.subtitleTracks.map((track) => {
+                const disabled = !track.fileCid && !downloadedSubPaths[track.id]
+                return {
+                  id: track.id,
+                  disabled,
+                  label: [
+                    getSubtitleDisplayName(track),
+                    LANG_NAMES[track.language],
+                    track.format.toUpperCase(),
+                    disabled && 'недоступно',
+                  ].filter(Boolean).join(' · '),
+                }
+              }),
+            ],
+            onSelect: (id) => {
+              Haptics.light()
+              const track = episode.subtitleTracks.find((t) => t.id === id)
+              if (track) { selectSubtitle(track) }
+              else { setSubtitlesEnabled(false) }
+              setShowTracks(false)
+            },
+          }}
+        />
+      )}
     </View>
   )
 }
@@ -1052,87 +1001,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: 'rgba(0,0,0,0.7)',
-  },
-
-  // Modals
-  modalOverlay: {
-    flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.7)',
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  // Модалы дорожек (аудио/субтитры)
-  trackModalContent: {
-    backgroundColor: '#1A202C',
-    borderRadius: 16,
-    paddingBottom: 16,
-    width: '80%',
-    maxWidth: 500,
-    maxHeight: '80%',
-  },
-  trackModalTitle: {
-    fontSize: 18,
-    fontWeight: '600',
-    color: '#FFFFFF',
-    textAlign: 'center',
-    paddingVertical: 16,
-    borderBottomWidth: 1,
-    borderBottomColor: '#2D3748',
-  },
-  trackModalScroll: {
-    paddingHorizontal: 12,
-    paddingTop: 12,
-  },
-  trackItem: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingVertical: 12,
-    paddingHorizontal: 14,
-    borderRadius: 10,
-    marginBottom: 6,
-    backgroundColor: '#2D3748',
-  },
-  trackItemSelected: {
-    backgroundColor: '#553C9A',
-  },
-  trackItemRow: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    flexWrap: 'wrap',
-    gap: 8,
-    marginRight: 8,
-  },
-  trackTitle: {
-    fontSize: 15,
-    color: '#FFFFFF',
-    fontWeight: '500',
-  },
-  trackDisabled: {
-    opacity: 0.4,
-  },
-  trackTags: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-  },
-  trackTagText: {
-    fontSize: 13,
-    color: '#CBD5E0',
-  },
-  trackTagMuted: {
-    fontSize: 11,
-    color: '#718096',
-  },
-  trackCheck: {
-    fontSize: 18,
-    color: '#48BB78',
-  },
-  trackUnavailable: {
-    fontSize: 11,
-    color: '#E53E3E',
-    fontStyle: 'italic',
   },
 
   // Common

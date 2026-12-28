@@ -202,7 +202,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   textContainer: {
-    backgroundColor: 'rgba(0, 0, 0, 0.75)',
     paddingHorizontal: 16,
     paddingVertical: 8,
     borderRadius: 4,
