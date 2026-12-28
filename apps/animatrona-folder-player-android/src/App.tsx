@@ -246,7 +246,6 @@ export function App() {
           scan={scan}
           current={current}
           history={session?.history}
-          persist={session?.persist}
           choose={(p) => {
             setSelected(null)
             setPath(p)

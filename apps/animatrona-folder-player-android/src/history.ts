@@ -22,7 +22,6 @@ function decode(tree: string, raw: string) {
 }
 export function openHistory(tree: string, raw = '', now = Date.now()) {
   const data = decode(tree, raw)
-  const later = new Set<string>(Array.isArray(data.later) ? data.later.filter((v) => typeof v === 'string') : [])
   const positions = new Map<string, Entry>()
   function save(id: string, time: number, duration: number, updatedAt = Date.now()) {
     if (
@@ -80,11 +79,6 @@ export function openHistory(tree: string, raw = '', now = Date.now()) {
     tree,
     save,
     progress: (id: string) => positions.get(id),
-    later: (id: string) => later.has(id),
-    toggleLater(id: string) {
-      if (later.has(id)) { later.delete(id) }
-      else { later.add(id) }
-    },
     embedded: (id: string) => builtIn.get(id),
     resume(id: string, at = Date.now()) {
       const e = positions.get(id)
@@ -137,7 +131,6 @@ export function openHistory(tree: string, raw = '', now = Date.now()) {
         version: 2,
         assFps,
         tree,
-        later: [...later],
         positions: Object.fromEntries(positions),
         choices: Object.fromEntries(choices),
         manual: Object.fromEntries(manual),

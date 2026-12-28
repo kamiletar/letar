@@ -31,12 +31,11 @@ import { Preview } from './Preview'
 import type { ScanState } from './scan'
 
 type Library = Extract<ScanState, { status: 'ready' }>
-type Mode = 'videos' | 'later' | 'history'
+type Mode = 'videos' | 'history'
 type Props = {
   scan: Library
   current?: Library['collections'][number]
   history?: History | null
-  persist?: () => Promise<boolean>
   choose: (path: string | null) => void
   browse: (path?: string, id?: string) => void
   manage: () => void
@@ -61,7 +60,6 @@ export function LibraryGrid(p: Props) {
   const [query, search] = useState<string | null>(null)
   const [mode, setMode] = useState<Mode>('videos')
   const [order, sort] = useState<0 | 1 | -1>(0)
-  const [, redraw] = useState(0)
   const nested = !!p.current && p.scan.collections.length > 1
   const history = p.history
   const videos = useMemo(() => gridVideos(p.scan.collections), [p.scan])
@@ -71,8 +69,6 @@ export function LibraryGrid(p: Props) {
   const term = query?.trim()
   const source = mode === 'history'
     ? feed.filter(timestamp).sort((a, b) => timestamp(b) - timestamp(a))
-    : mode === 'later'
-    ? feed.filter((t) => history?.later(t.key))
     : p.current || term
     ? feed
     : folders
@@ -110,16 +106,6 @@ export function LibraryGrid(p: Props) {
       ?? tile.covers[0]
     if (target) { p.play(tile.path, target.id) }
   }
-  async function toggleLater(tile: Tile) {
-    if (!history || !p.persist) { return }
-    history.toggleLater(tile.key)
-    redraw((n) => n + 1)
-    if (!await p.persist().catch(() => false)) {
-      history.toggleLater(tile.key)
-      redraw((n) => n + 1)
-      Alert.alert('Не удалось сохранить список')
-    }
-  }
   function more(tile: Tile) {
     if (!tile.video) {
       Alert.alert(tile.title, videoCount(tile.count), [
@@ -132,12 +118,6 @@ export function LibraryGrid(p: Props) {
     Alert.alert(tile.video.relativePath, undefined, [
       { text: 'С начала', onPress: () => open(tile, true) },
       { text: 'Дорожки', onPress: () => p.browse(tile.path, tile.key) },
-      ...(history
-        ? [{
-          text: history.later(tile.key) ? 'Убрать из отложенных' : 'Смотреть позже',
-          onPress: () => void toggleLater(tile),
-        }]
-        : []),
     ], { cancelable: true })
   }
   function tileView({ item }: { item: Tile }) {
@@ -233,23 +213,6 @@ export function LibraryGrid(p: Props) {
         )}
         <IconButton label="Управление папками" icon={EllipsisVertical} action={p.manage} />
       </View>
-      {mode !== 'history' && (
-        <View style={[styles.tabs, { justifyContent: width > height ? 'center' : 'flex-start' }]}>
-          {(['videos', 'later'] as const).map((key) => (
-            <Pressable
-              key={key}
-              accessibilityRole="tab"
-              accessibilityState={{ selected: key === mode }}
-              style={[styles.tab, key === mode && styles.active]}
-              onPress={() => switchMode(key)}
-            >
-              <Text style={[styles.tabText, key === mode && styles.orange]}>
-                {key === 'videos' ? 'ВИДЕО' : 'СМОТРЕТЬ ПОЗЖЕ'}
-              </Text>
-            </Pressable>
-          ))}
-        </View>
-      )}
       <View style={styles.body}>
         <FlatList
           key={columns + mode + (p.current?.path ?? '')}
@@ -268,8 +231,6 @@ export function LibraryGrid(p: Props) {
             <Text style={styles.empty}>
               {term
                 ? 'Ничего не найдено'
-                : mode === 'later'
-                ? 'В меню видео выберите «Смотреть позже»'
                 : mode === 'history'
                 ? 'Здесь появятся просмотренные видео'
                 : 'Видео не найдены'}
@@ -312,10 +273,6 @@ const styles = StyleSheet.create({
   markPlay: { position: 'absolute', top: 10, left: 18 },
   brand: { flex: 1, fontSize: 19, fontWeight: '600', color: ink },
   search: { flex: 1, color: ink, fontSize: 17 },
-  tabs: { flexDirection: 'row', paddingHorizontal: 10, gap: 12, elevation: 3, backgroundColor: '#fff' },
-  tab: { paddingHorizontal: 12, paddingVertical: 13, borderBottomWidth: 3, borderColor: 'transparent' },
-  active: { borderColor: accent },
-  tabText: { fontSize: 13, letterSpacing: 1, fontWeight: '600', color: muted },
   body: { flex: 1, backgroundColor: '#fafafa' },
   grid: { paddingHorizontal: 9, paddingTop: 15, paddingBottom: 72 },
   title: { fontSize: 16, fontWeight: '500', color: ink, marginTop: 5 },

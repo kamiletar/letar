@@ -19,16 +19,14 @@ test('Сериал сгруппирован, одиночный файл не т
   expect(rows[1].video?.id).toBe('S01E01')
   expect(gridVideos([group])).toHaveLength(5)
 })
-test('Отложенные серии и прогресс изолированы по дереву', () => {
+test('Старая история сохраняет прогресс без списка отложенных видео', () => {
   const h = openHistory('one')
   h.save('a', 90, 120)
-  h.toggleLater('a')
-  const copy = openHistory('one', h.serialize())
-  expect(copy.later('a')).toBe(true)
+  const raw = JSON.stringify({ ...JSON.parse(h.serialize()), later: ['a'] })
+  const copy = openHistory('one', raw)
   expect(copy.progress('a')?.time).toBe(90)
-  expect(openHistory('two', h.serialize()).later('a')).toBe(false)
-  copy.toggleLater('a')
-  expect(copy.later('a')).toBe(false)
+  expect(openHistory('two', raw).progress('a')).toBeUndefined()
+  expect(JSON.parse(copy.serialize())).not.toHaveProperty('later')
 })
 
 test('Поиск в библиотеке находит серию за пределами четырёх кадров обложки', () => {
