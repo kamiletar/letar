@@ -1,3 +1,4 @@
+export * from '../segments'
 export { splitCollections } from './collections'
 export * from './episodes'
 export { indexSeason, type Track, type TrackIssue } from './matcher'
