@@ -38,7 +38,7 @@ test('точный www выше wildcard, с отдельным TLS и сохр�
   )
 })
 
-test('только основные HTTPS-домены, включая punycode', async () => {
+test('явные HTTPS-домены, включая поддомены и punycode, без повторного www', async () => {
   const routers = [
     { ...site, rule: 'Host(`xn--e1afmkfd.xn--p1ai`)', name: 'idn@file' },
     { ...site, rule: 'Host(`app.example.org`) || Host(`www.example.org`)' },
@@ -48,7 +48,28 @@ test('только основные HTTPS-домены, включая punycode'
     { ...site, name: 'generated@http' },
   ]
   const result = await reconcile(routers, local, [ip])
-  assert.deepEqual(Object.values(result.http.routers).map((r) => r.rule), ['Host(`www.xn--e1afmkfd.xn--p1ai`)'])
+  assert.deepEqual(Object.values(result.http.routers).map((r) => r.rule).sort(), [
+    'Host(`www.app.example.org`)',
+    'Host(`www.xn--e1afmkfd.xn--p1ai`)',
+  ])
+})
+
+test('разрешённый IPv6, вложенное имя с CR из Compose и безопасная цель редиректа', async () => {
+  const v6 = '2001:db8::1'
+  const routers = [
+    'Demo.App.example.org\r',
+    'WWW.app.example.org',
+    'bad..example.org',
+    '*.example.org',
+    '-app.example.org',
+    'bad\rapp.example.org',
+    'localhost',
+  ].map((host) => ({ ...site, rule: 'Host(`' + host + '`)' }))
+  const lookup = async (host) => host.startsWith('www.') ? [v6] : [ip, v6]
+  const { http } = await reconcile(routers, lookup, [ip, v6])
+  assert.deepEqual(Object.keys(http.routers), ['www-demo.app.example.org'])
+  assert.equal(Object.values(http.middlewares)[0].redirectRegex.replacement, 'https://demo.app.example.org$1')
+  assert.deepEqual((await reconcile(routers, lookup, [ip])).http.routers, {})
 })
 
 test('сбой DNS сохраняет маршрут, снятие DNS, чужой адрес или удаление сайта убирает его', async () => {

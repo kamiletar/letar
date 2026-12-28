@@ -23,8 +23,16 @@ function domains(routers) {
     ) { continue }
     // Только явные Host в начале правила или среди альтернатив, без HostRegexp и отрицаний.
     for (const part of router.rule.split('||')) {
-      const match = /^\s*Host\(\s*[\x60"]([a-z0-9][a-z0-9-]{0,62}\.[a-z][a-z0-9-]{1,62})[\x60"]\s*\)\s*$/i.exec(part)
-      if (match) { result.add(match[1].toLowerCase()) }
+      // В значении из Compose иногда остаётся CR перед закрывающей кавычкой.
+      const match = /^\s*Host\(\s*([\x60"])([a-z0-9.-]+)\r?\1\s*\)\s*$/i.exec(part)
+      if (!match) { continue }
+      const domain = match[2].toLowerCase()
+      if (domain.startsWith('www.') || domain.length + 4 > 253) { continue }
+      const labels = domain.split('.')
+      if (labels.length < 2 || !/^[a-z][a-z0-9-]{1,62}$/.test(labels.at(-1))) { continue }
+      if (labels.every((label) => /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/.test(label))) {
+        result.add(domain)
+      }
     }
   }
   return [...result].sort()

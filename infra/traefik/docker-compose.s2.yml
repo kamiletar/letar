@@ -32,7 +32,7 @@ services:
     volumes:
       - ./www.mjs:/www.mjs:ro
     # Все публичные IPv4/IPv6 этого прокси.
-    command: ['node', '/www.mjs', '185.28.85.195']
+    command: ['node', '/www.mjs', '185.28.85.195', '2a13:d207:1b4::1']
 
   traefik:
     image: 'traefik:v3.6.25' # версия зафиксирована как на s3 — не latest, не туториальная
