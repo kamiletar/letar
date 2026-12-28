@@ -157,7 +157,7 @@ Server рабочие папки переименованы с `/home/deploy/len
 
 ### Android applicationId
 
-Android-приложения (`animatrona-mobile`, `animatrona-tv`) и нативные модули (`exoplayer-ass`, `exoplayer-sync`) переименованы с `com.lena.*` на `com.letar.*`. После переноса:
+Android-приложения Letar и нативные модули используют единый префикс `com.letar`. При переносе проверяйте applicationId, namespace, пути Kotlin и имена JNI вида `Java_com_letar_…`. Для уже выпущенного приложения смена applicationId имеет последствия.
 
 - Старые установки на устройствах будут видны как «другое приложение» (по applicationId).
 - Пользователи должны переустановить приложение; локальное состояние (Settings, IndexedDB, скачанное видео) **не мигрирует автоматически**.
