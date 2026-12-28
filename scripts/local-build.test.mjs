@@ -8,6 +8,8 @@ import {
   buildFailure,
   buildRequest,
   cachedBuild,
+  comicFiles,
+  compilerHeap,
   dependencies,
   forbidden,
   inputPath,
@@ -187,12 +189,17 @@ test('исключения для исходников и CA не допуска
 test('изолированная БД включена для выбранных приложений всех очередей', () => {
   expect(selectApps(['--both']).filter(needsPostgres).sort()).toEqual(['aboi', 'dashboard', 'flora', 'studio', 'time'])
   expect(selectApps(['--third']).filter(needsPostgres).sort()).toEqual([
+    'animatrona-tracker',
+    'aprel8008',
+    'domwellbes',
+    'driving-school',
     'dsperevod',
     'grandslamcup',
     'kami',
     'mandala',
     'svoichuzhie',
   ])
+  expect(schemaRecipe('driving-school')).toContain('--to-schema libs/driving-school-db/src/generated/schema.prisma')
   expect(schemaRecipe('dashboard')).toContain('RUN --network=none')
   expect(schemaRecipe('dashboard')).toContain('--from-empty --to-schema apps/dashboard/src/generated/schema.prisma')
   expect(schemaRecipe('dashboard')).toContain('--config apps/dashboard/prisma.config.ts')
@@ -336,7 +343,7 @@ test('локальные зависимости библиотек изолир�
     lib: 'animatrona-franchise-graph',
     packages: ['@dagrejs/dagre'],
   })
-  expect(libraryProfile('driving-school')).toEqual({ lib: 'contract-generator', packages: ['handlebars'] })
+  expect(libraryProfile('driving-school')).toEqual({ lib: 'contract-generator', packages: ['handlebars', 'puppeteer'] })
   expect(libraryProfile('mandala')).toBeUndefined()
   expect(libraryProfile('../unsafe')).toBeUndefined()
 })
@@ -370,4 +377,28 @@ test('попытка чтения БД видна, даже если прило�
   } finally {
     rmSync(dir, { recursive: true, force: true })
   }
+})
+
+test('в сборку комикса попадают только обычные WebP из дерева Git', () => {
+  const page = 'uploads/comics/7-sester/biography-episode-01/page-01.webp'
+  const cover = 'uploads/comics/7-sester/episode-01/cover.webp'
+  const row = (path) => '100644 blob ' + 'a'.repeat(40) + '\t' + path
+  expect(comicFiles([row(cover), row(page)])).toEqual([cover, page])
+  for (
+    const path of [
+      'uploads/private.webp',
+      page + '.js',
+      page.replace('biography-episode-01', '..'),
+      page.replace('7-sester', 'other'),
+    ]
+  ) {
+    expect(() => comicFiles([row(path)])).toThrow()
+  }
+  expect(() => comicFiles([row(page).replace('100644', '120000')])).toThrow()
+  expect(() => comicFiles([])).toThrow()
+})
+
+test('дополнительный лимит памяти нужен только автошколе', () => {
+  expect(compilerHeap('driving-school')).toBe(5120)
+  expect(compilerHeap('domwellbes')).toBe(3584)
 })

@@ -18,6 +18,8 @@ import {
   buildFailure,
   buildRequest,
   cachedBuild,
+  comicFiles,
+  compilerHeap,
   dependencies,
   forbidden,
   inputPath,
@@ -229,6 +231,17 @@ function sources(name, ctx) {
     }
     if (item.isSymbolicLink() || forbidden(item.name)) { throw Error('Запрещённый вход сборки: ' + item.name) }
   }
+  if (name === 'aprel8008') {
+    const rows = git('-C', repo, 'ls-tree', '-r', rev, '--', 'uploads/comics/7-sester').split('\n')
+    const comics = comicFiles(rows)
+    extract(ctx, repo, rev, prefix, comics)
+    for (const file of comics) {
+      const bytes = readFileSync(join(ctx, app, file))
+      if (bytes.toString('ascii', 0, 4) !== 'RIFF' || bytes.toString('ascii', 8, 12) !== 'WEBP') {
+        throw Error('Некорректный WebP комикса')
+      }
+    }
+  }
   if (name === 'studio') {
     const cert = 'certs/russian-trusted-ca.pem'
     const pem = git('-C', repo, 'show', rev + ':' + (sub ? '' : app + '/') + cert)
@@ -251,15 +264,16 @@ function recipe(name, ctx, depImage) {
   // Дополнительные пакеты видны только своей библиотеке. Общее дерево и кеш остальных приложений не меняются.
   const extra = libraryProfile(name)
   const layer = extra ? dependencyImage(extra.lib, dependencies(source, extra.packages)) : undefined
-  const noDb = ['dsperevod', 'kami', 'grandslamcup'].includes(name)
+  const noDb = third.includes(name) && name !== 'mandala' && name !== 'svoichuzhie'
   if (noDb) { cpSync(join(scripts, 'no-db.cjs'), join(ctx, 'no-db.cjs')) }
   const offline = existsSync(join(ctx, 'responses.json'))
   if (offline) { cpSync(join(scripts, 'offline.cjs'), join(ctx, 'offline.cjs')) }
   return [
     'FROM ' + depImage + ' AS compiler',
     'COPY . /work/',
+    ...(name === 'driving-school' ? ['ENV LETAR_LOCAL_BUILD=1'] : []),
     ...(extra ? ['COPY --from=' + layer + ' /work/node_modules/ /work/libs/' + extra.lib + '/node_modules/'] : []),
-    ...(noDb ? ['ENV NODE_OPTIONS="--max-old-space-size=3584 --require=/work/no-db.cjs"'] : []),
+    ...(noDb ? ['ENV NODE_OPTIONS="--max-old-space-size=' + compilerHeap(name) + ' --require=/work/no-db.cjs"'] : []),
     ...(offline ? ['ENV NODE_OPTIONS="--max-old-space-size=3584 --require=/work/offline.cjs"'] : []),
     'RUN --network=none --mount=type=cache,sharing=locked,id=letar-next-' + name + ',target=/work/apps/' + name
     + '/.next/cache node compile.mjs ' + name,
@@ -270,6 +284,11 @@ function recipe(name, ctx, depImage) {
       : []),
     ...(needsPostgres(name) ? [schemaRecipe(name)] : []),
     runtimeRecipe(original, native),
+    ...(name === 'aprel8008'
+      ? [
+        'COPY --from=compiler /work/apps/aprel8008/uploads/comics/7-sester/ /app/apps/aprel8008/uploads/comics/7-sester/',
+      ]
+      : []),
   ].join('\n')
 }
 

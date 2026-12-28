@@ -105,7 +105,7 @@ export const thirdTools =
 
 export function libraryProfile(name) {
   if (name === 'animatrona-tracker') { return { lib: 'animatrona-franchise-graph', packages: ['@dagrejs/dagre'] } }
-  if (name === 'driving-school') { return { lib: 'contract-generator', packages: ['handlebars'] } }
+  if (name === 'driving-school') { return { lib: 'contract-generator', packages: ['handlebars', 'puppeteer'] } }
 }
 
 export function buildFailure(lines) {
@@ -113,4 +113,20 @@ export function buildFailure(lines) {
     /FATAL ERROR:|Error occurred prerendering page|AssertionError|Could not load the "sharp"|Can't reach database server/
       .test(line)
   ) ?? lines.find((line) => /TS\d{4}:|Module not found|Error: |not found in|failed to fetch/i.test(line))
+}
+
+export function compilerHeap(name) {
+  return name === 'driving-school' ? 5120 : 3584
+}
+
+// Только отслеживаемые Git публичные страницы комикса. Символические ссылки запрещены.
+export function comicFiles(rows) {
+  if (!rows.length) { throw Error('Нет страниц комикса в Git') }
+  return rows.map((row) => {
+    const match =
+      /^100644 blob [a-f0-9]{40}\t(uploads\/comics\/7-sester\/(?:episode-01\/(?:cover|webtoon)|biography-[a-z0-9-]+\/page-\d{2})\.webp)$/
+        .exec(row)
+    if (!match) { throw Error('Недопустимый файл комикса') }
+    return match[1]
+  })
 }

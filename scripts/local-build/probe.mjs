@@ -44,6 +44,11 @@ if (agent) {
   const links = [...new Set(Array.from(html.matchAll(/(?:src|href)="(\/_next\/static\/[^"]+)"/g), (m) => m[1]))]
   if (name !== 'greenway') { assert.ok(links.some((link) => link.includes('.js')), 'Нет клиентского JS') }
   for (const path of links) { await get(path) }
+  if (name === 'aprel8008') {
+    const cover = await get('/api/files/comics/7-sester/episode-01/cover.webp')
+    assert.equal(cover.toString('ascii', 8, 12), 'WEBP')
+    console.log('Обложка комикса WebP', cover.length)
+  }
   if (name === 'kami') {
     for (const path of ['/ru/audio/', '/ru/skills/']) {
       const page = (await get(path)).toString()

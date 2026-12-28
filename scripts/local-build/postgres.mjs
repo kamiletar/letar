@@ -1,16 +1,17 @@
 import { randomBytes } from 'node:crypto'
+import { third } from './plan.mjs'
 
 export function needsPostgres(name) {
-  return ['aboi', 'dashboard', 'flora', 'studio', 'time', 'mandala', 'svoichuzhie', 'dsperevod', 'kami', 'grandslamcup']
-    .includes(name)
+  return third.includes(name) || ['aboi', 'dashboard', 'flora', 'studio', 'time'].includes(name)
 }
 
 export function schemaRecipe(name) {
   if (!needsPostgres(name)) { throw Error('Неизвестный профиль PostgreSQL') }
+  const schema = name === 'driving-school' ? 'libs/driving-school-db' : 'apps/' + name
   return [
     'FROM compiler AS ddl',
     'RUN --network=none CHECKPOINT_DISABLE=1 DATABASE_URL=postgresql://test:test@127.0.0.1:1/test prisma migrate diff --config apps/'
-    + name + '/prisma.config.ts --from-empty --to-schema apps/' + name
+    + name + '/prisma.config.ts --from-empty --to-schema ' + schema
     + '/src/generated/schema.prisma --script --output /init.sql && test -s /init.sql',
     'FROM scratch AS database',
     'COPY --from=ddl /init.sql /init.sql',
