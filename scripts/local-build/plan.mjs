@@ -132,5 +132,11 @@ export function comicFiles(rows) {
 }
 
 export function guardsDatabase(name) {
-  return third.includes(name) && name !== 'svoichuzhie'
+  return supported.includes(name) && name !== 'dashboard-agent'
+}
+
+export function compilerOptions(name, offline) {
+  return '--max-old-space-size=' + compilerHeap(name)
+    + (guardsDatabase(name) ? ' --require=/work/no-db.cjs' : '')
+    + (offline ? ' --require=/work/offline.cjs' : '')
 }

@@ -10,6 +10,7 @@ import {
   cachedBuild,
   comicFiles,
   compilerHeap,
+  compilerOptions,
   dependencies,
   forbidden,
   guardsDatabase,
@@ -363,16 +364,10 @@ test('попытка чтения БД видна, даже если прило�
   try {
     const probe = join(dir, 'no-db.cjs')
     copyFileSync(join(import.meta.dir, 'local-build/no-db.cjs'), probe)
-    const result = Bun.spawnSync([
-      'node',
-      '--require',
-      probe,
-      '-e',
-      `
-      const net = require('node:net')
-      net.connect({host:'127.0.0.1',port:1}).on('error',()=>{})
-    `,
-    ], { cwd: dir })
+    const compiler = join(dir, 'compile.mjs')
+    writeFileSync(compiler, "import net from 'node:net'; net.connect({host:'127.0.0.1',port:1}).on('error',()=>{})")
+    const result = Bun.spawnSync(['node', '--require', probe, compiler], { cwd: dir })
+    expect(readFileSync(join(dir, 'db-guard-active'), 'utf8')).toBe('node')
     expect(result.exitCode).toBe(0)
     expect(readFileSync(join(dir, 'db-attempt'), 'utf8')).toContain('127.0.0.1:1')
   } finally {
@@ -404,9 +399,11 @@ test('дополнительный лимит памяти нужен тольк
   expect(compilerHeap('domwellbes')).toBe(3584)
 })
 
-test('компиляция mandala запрещает даже перехваченные попытки подключения к БД', () => {
-  expect(guardsDatabase('mandala')).toBe(true)
-  expect(guardsDatabase('kami')).toBe(true)
-  expect(guardsDatabase('svoichuzhie')).toBe(false)
-  expect(guardsDatabase('blog')).toBe(false)
+test('контроль БД остаётся активным во всех сборках Node.js, включая тестовое зеркало', () => {
+  const names = [...selectApps(['--both']), ...selectApps(['--third'])]
+  expect(names.filter(guardsDatabase)).toHaveLength(29)
+  expect(guardsDatabase('dashboard-agent')).toBe(false)
+  expect(guardsDatabase('unknown')).toBe(false)
+  expect(compilerOptions('blog', true)).toContain('--require=/work/no-db.cjs --require=/work/offline.cjs')
+  expect(compilerOptions('driving-school', false)).toBe('--max-old-space-size=5120 --require=/work/no-db.cjs')
 })

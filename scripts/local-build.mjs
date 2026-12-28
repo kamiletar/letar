@@ -19,7 +19,7 @@ import {
   buildRequest,
   cachedBuild,
   comicFiles,
-  compilerHeap,
+  compilerOptions,
   dependencies,
   forbidden,
   guardsDatabase,
@@ -276,13 +276,12 @@ function recipe(name, ctx, depImage) {
     ...(name === 'driving-school' ? ['ENV LETAR_LOCAL_BUILD=1'] : []),
     ...(extra ? ['COPY --from=' + layer + ' /work/node_modules/ /work/libs/' + extra.lib + '/node_modules/'] : []),
     ...(dom ? ['COPY --from=' + dom + ' /work/node_modules/ /work/apps/mandala/node_modules/'] : []),
-    ...(noDb ? ['ENV NODE_OPTIONS="--max-old-space-size=' + compilerHeap(name) + ' --require=/work/no-db.cjs"'] : []),
-    ...(offline ? ['ENV NODE_OPTIONS="--max-old-space-size=3584 --require=/work/offline.cjs"'] : []),
+    'ENV NODE_OPTIONS="' + compilerOptions(name, offline) + '"',
     'RUN --network=none --mount=type=cache,sharing=locked,id=letar-next-' + name + ',target=/work/apps/' + name
     + '/.next/cache node compile.mjs ' + name,
     ...(noDb
       ? [
-        'RUN --network=none if test -f /work/db-attempt; then head -n 16 /work/db-attempt; grep -F "/.next/server/app/" /work/db-attempt | sort -u | head -n 40; exit 1; fi',
+        'RUN --network=none test -f /work/db-guard-active || exit 1; if test -f /work/db-attempt; then head -n 16 /work/db-attempt; grep -F "/.next/server/app/" /work/db-attempt | sort -u | head -n 40; exit 1; fi',
       ]
       : []),
     ...(needsPostgres(name) ? [schemaRecipe(name)] : []),
