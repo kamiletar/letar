@@ -28,6 +28,8 @@ class Probe : Activity() {
         status = TextView(this)
         screen.addView(status)
         setContentView(screen)
+        checkFrameClock()
+        report("Проверены часы 0,5×, 1×, 2×")
         val root = contentResolver.persistedUriPermissions.firstOrNull { it.isReadPermission }?.uri
         if (root == null) {
             startActivityForResult(Intent(Intent.ACTION_OPEN_DOCUMENT_TREE), 1)
@@ -91,6 +93,7 @@ class Probe : Activity() {
                             v.setAudioSource(audio[i])
                             report("Профили SAF и HTTPS проверены")
                         }
+                        v.setFrameClockEnabled(true)
                         v.setVideoSource(videos[i])
                         v.setPaused(false)
                         // Только тестовый хост имеет доступ к внутреннему состоянию.
@@ -161,6 +164,11 @@ class Probe : Activity() {
                                 return
                             }
                             if (pos > 1000 && !switched) {
+                                val frame = requireNotNull(v.subtitleFrame())
+                                check(!frame.fallback && kotlin.math.abs(frame.timeMs - pos) < 250L)
+                                report("PTS: ${frame.timeMs} мс, часы: $pos, поколение ${frame.generation}")
+                                v.setFrameClockEnabled(false)
+                                check(v.subtitleFrame() == null)
                                 report("0${i+1} источник $tracks, длительность ${p.duration}")
                                 check(tracks == listOf("1"))
                                 switched = true

@@ -25,6 +25,7 @@ import androidx.media3.common.TrackSelectionOverride
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.DefaultDataSource
 import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.exoplayer.video.VideoFrameMetadataListener
 import androidx.media3.exoplayer.source.FilteringMediaSource
 import androidx.media3.exoplayer.source.MediaSource
 import androidx.media3.exoplayer.source.MergingMediaSource
@@ -55,7 +56,41 @@ class SyncVideoView @JvmOverloads constructor(
     private val mainHandler = Handler(Looper.getMainLooper())
 
     // Источники медиа
-    @Volatile private var lastFrameUs = C.TIME_UNSET
+    private var frameClockEnabled = false
+    private var generation = 0L
+    private var frameClock: FrameClock? = null
+    private var frameListener: VideoFrameMetadataListener? = null
+
+    /** Нативная подписка действует только для этого экземпляра плеера. */
+    fun setFrameClockEnabled(enabled: Boolean) {
+        if (enabled == frameClockEnabled) return
+        frameClockEnabled = enabled
+        resetFrameClock()
+    }
+
+    fun subtitleFrame(nowNs: Long = System.nanoTime()): SubtitleFrame? {
+        val clock = frameClock ?: return null
+        val player = exoPlayer ?: return null
+        return clock.sample(nowNs, player.currentPosition, isPaused)
+    }
+
+    private fun detachClock() {
+        frameListener?.let { exoPlayer?.clearVideoFrameMetadataListener(it) }
+        frameListener = null
+        frameClock = null
+    }
+
+    private fun resetFrameClock() {
+        detachClock()
+        if (!frameClockEnabled) return
+        val player = exoPlayer ?: return
+        // ProgressiveMediaSource передаёт PTS в шкале периода, включая ненулевой PTS первого кадра.
+        val clock = FrameClock(++generation)
+        val listener = VideoFrameMetadataListener { ptsUs, releaseNs, _, _ -> clock.offer(ptsUs, releaseNs) }
+        frameClock = clock
+        frameListener = listener
+        player.setVideoFrameMetadataListener(listener)
+    }
     private var videoUri: Uri? = null
     private var audioUri: Uri? = null
 
@@ -258,6 +293,7 @@ class SyncVideoView @JvmOverloads constructor(
             current.setMediaSource(buildMediaSource(video), current.currentPosition)
             current.trackSelectionParameters = current.trackSelectionParameters.buildUpon()
                 .clearOverridesOfType(C.TRACK_TYPE_AUDIO).build()
+            resetFrameClock()
             current.prepare()
             if (!isPaused) startProgressUpdates()
             return
@@ -271,6 +307,7 @@ class SyncVideoView @JvmOverloads constructor(
      * Пауза/воспроизведение
      */
     fun setPaused(paused: Boolean) {
+        if (paused && !isPaused) subtitleFrame()
         isPaused = paused
         exoPlayer?.playWhenReady = !paused
 
@@ -312,6 +349,7 @@ class SyncVideoView @JvmOverloads constructor(
     fun setPlaybackRate(rate: Float) {
         playbackSpeed = rate.coerceIn(0.25f, 4.0f)
         exoPlayer?.setPlaybackSpeed(playbackSpeed)
+        resetFrameClock()
         Log.d(TAG, "setPlaybackRate: $playbackSpeed")
     }
 
@@ -336,6 +374,7 @@ class SyncVideoView @JvmOverloads constructor(
     fun seek(positionSeconds: Float) {
         val positionMs = (positionSeconds * 1000).toLong()
         exoPlayer?.seekTo(positionMs)
+        resetFrameClock()
 
         // Emit seek event
         emitSeek(positionSeconds)
@@ -383,17 +422,12 @@ class SyncVideoView @JvmOverloads constructor(
             }
 
         // Привязываем к PlayerView
-        lastFrameUs = C.TIME_UNSET
-        if (video.scheme == "content" &&
-            context.applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE != 0) {
-            // Контроль последней метки декодера без передачи каждого кадра в JS.
-            exoPlayer?.setVideoFrameMetadataListener { ptsUs, _, _, _ -> lastFrameUs = ptsUs }
-        }
         playerView.player = exoPlayer
 
         // Создаём MediaSource
         val mediaSource = buildMediaSource(video)
         exoPlayer?.setMediaSource(mediaSource)
+        resetFrameClock()
         exoPlayer?.prepare()
 
         // Применяем настройки
@@ -521,7 +555,7 @@ class SyncVideoView @JvmOverloads constructor(
                     emitLoad()
                 }
                 Player.STATE_ENDED -> {
-                    Log.i(TAG, "Конец, мс: ${exoPlayer?.currentPosition}, PTS кадра, мкс: $lastFrameUs")
+                    Log.i(TAG, "Конец, мс: ${exoPlayer?.currentPosition}")
                     emitEnd()
                     stopProgressUpdates()
                 }
@@ -625,6 +659,7 @@ class SyncVideoView @JvmOverloads constructor(
     // ==================== Lifecycle ====================
 
     private fun releasePlayer() {
+        detachClock()
         stopProgressUpdates()
         releaseLoudnessEnhancer()
         exoPlayer?.apply {

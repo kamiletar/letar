@@ -220,3 +220,5 @@ const styles = StyleSheet.create({
 })
 
 export default SyncVideoPlayer
+
+export { SeekBar, TrackMenu, type TrackOption } from './controls'

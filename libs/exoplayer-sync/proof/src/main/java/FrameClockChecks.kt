@@ -1,0 +1,31 @@
+package com.letar.syncproof
+
+import androidx.media3.common.C
+import com.letar.exoplayer.sync.FrameClock
+
+/** Проверяем независимость медиавремени от частоты выдачи кадров. */
+fun checkFrameClock() {
+    for (rate in listOf(0.5, 1.0, 2.0)) {
+        val clock = FrameClock(1, streamStartUs = 1_000_000L)
+        val first = 5_000_000_000L
+        val second = first + (120_000_000L / rate).toLong()
+        clock.offer(C.TIME_UNSET, first)
+        check(clock.sample(first, 22, false).fallback)
+        clock.offer(1_000_000, first)
+        clock.offer(1_000_000, first)
+        clock.offer(1_120_000, second)
+        check(clock.sample(second - 1, 100, false).timeMs == 0L)
+        val shown = clock.sample(second, 99, false)
+        check(shown.timeMs == 120L && !shown.fallback && shown.releaseTimeNs == second)
+        clock.offer(1_160_000, second + 1)
+        check(clock.sample(second + 10, 300, true).timeMs == 120L)
+        check(clock.sample(second + 20, 400, true).timeMs == 120L)
+        val seek = FrameClock(2, 1_000_000L)
+        clock.offer(4_000_000, second + 100)
+        seek.offer(1_040_000, C.TIME_UNSET)
+        val afterSeek = seek.sample(second + 100, 40, true)
+        check(afterSeek.generation == 2L && afterSeek.timeMs == 40L && !afterSeek.fallback)
+        repeat(128) { seek.offer(1_040_000L + it * 1000, second + it) }
+        check(seek.sample(second + 200, 200, false).timeMs == 167L)
+    }
+}
