@@ -56,6 +56,11 @@ class SyncVideoView @JvmOverloads constructor(
     private val mainHandler = Handler(Looper.getMainLooper())
 
     // Источники медиа
+    var subtitleFps = 0
+        internal set
+
+    fun upcomingSubtitleFrame(): SubtitleFrame? = if (isPaused) null else frameClock?.upcoming()
+
     internal var pendingSubtitle: String? = null
     private var subtitleLayer: SubtitleLayer? = null
 
@@ -104,7 +109,10 @@ class SyncVideoView @JvmOverloads constructor(
         val player = exoPlayer ?: return
         // ProgressiveMediaSource передаёт PTS в шкале периода, включая ненулевой PTS первого кадра.
         val clock = FrameClock(++generation)
-        val listener = VideoFrameMetadataListener { ptsUs, releaseNs, _, _ -> clock.offer(ptsUs, releaseNs) }
+        val listener = VideoFrameMetadataListener { ptsUs, releaseNs, _, _ ->
+            clock.offer(ptsUs, releaseNs)
+            post { if (frameClock === clock) subtitleLayer?.onFrameAvailable() }
+        }
         frameClock = clock
         frameListener = listener
         player.setVideoFrameMetadataListener(listener)

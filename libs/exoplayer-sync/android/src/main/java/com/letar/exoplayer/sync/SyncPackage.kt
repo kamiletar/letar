@@ -10,6 +10,7 @@ import com.facebook.react.uimanager.ViewManager
 
 fun interface SubtitleLayer {
     fun setSource(uri: String?)
+    fun onFrameAvailable() {}
 }
 
 fun interface SubtitleFactory {

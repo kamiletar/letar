@@ -2,9 +2,25 @@ package com.letar.syncproof
 
 import androidx.media3.common.C
 import com.letar.exoplayer.sync.FrameClock
+import com.letar.exoplayer.sync.SubtitleCadence
 
 /** Проверяем независимость медиавремени от частоты выдачи кадров. */
 fun checkFrameClock() {
+    for (fps in listOf(23.976, 60.0)) {
+        val limit = SubtitleCadence(longArrayOf())
+        val flash = SubtitleCadence(longArrayOf(80, 120))
+        var count = 0
+        repeat(kotlin.math.ceil(fps).toInt()) { i ->
+            val ns = (i * 1e9 / fps).toLong()
+            val ms = ns / 1_000_000
+            if (limit.accept(ms, ns, 15)) count++
+            val show = flash.accept(ms, ns, 15)
+            if (ms in 80..85 || ms in 120..135) check(show)
+        }
+        check(count == if (fps == 60.0) 15 else 12)
+        check(limit.accept(0, 0, 15))
+        check(limit.accept(1, 1, 0))
+    }
     for (rate in listOf(0.5, 1.0, 2.0)) {
         val clock = FrameClock(1, streamStartUs = 1_000_000L)
         val first = 5_000_000_000L
@@ -15,6 +31,7 @@ fun checkFrameClock() {
         clock.offer(1_000_000, first)
         clock.offer(1_120_000, second)
         check(clock.sample(second - 1, 100, false).timeMs == 0L)
+        check(clock.upcoming()?.timeMs == 120L)
         val shown = clock.sample(second, 99, false)
         check(shown.timeMs == 120L && !shown.fallback && shown.releaseTimeNs == second)
         clock.offer(1_160_000, second + 1)

@@ -26,6 +26,10 @@ class FrameClock(val generation: Long, private val streamStartUs: Long = 0L) {
         pending.addLast(SubtitleFrame(generation, timeMs, releaseTimeNs, false))
     }
 
+    /** Подготовка не продвигает часы и не меняет видимый кадр. */
+    @Synchronized
+    fun upcoming(): SubtitleFrame? = pending.firstOrNull()
+
     /** Поток интерфейса. Пропущенные кадры не отрисовываем задним числом. */
     @Synchronized
     fun sample(nowNs: Long, positionMs: Long, paused: Boolean): SubtitleFrame {
@@ -40,5 +44,25 @@ class FrameClock(val generation: Long, private val streamStartUs: Long = 0L) {
         if (visible != null && (!visible.fallback || paused)) return visible
         return SubtitleFrame(generation, positionMs.coerceAtLeast(0L), C.TIME_UNSET, true)
             .also { current = it }
+    }
+}
+
+/** Ограничиваем частоту выдачи, сохраняя исходные PTS и обе границы реплик. */
+class SubtitleCadence(private val boundaries: LongArray) {
+    private var lastMs = -1L
+    private var regularNs = 0L
+    private var previousLimit = -1
+
+    fun accept(ms: Long, ns: Long, limit: Int): Boolean {
+        val previous = lastMs
+        lastMs = ms
+        if (previous < 0 || ms < previous || previousLimit != limit || limit <= 0 ||
+            ns < regularNs || ns - regularNs >= 1_000_000_000L / limit) {
+            previousLimit = limit
+            regularNs = ns
+            return true
+        }
+        val index = boundaries.binarySearch(ms)
+        return index >= 0 || (index < -1 && boundaries[-index - 2] > previous)
     }
 }
