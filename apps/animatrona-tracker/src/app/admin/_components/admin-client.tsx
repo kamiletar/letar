@@ -77,7 +77,7 @@ export function AdminClient({
   }, [])
 
   /** Отправить накопленный batch на сервер */
-  const flushBatch = useCallback(async () => {
+  const flushBatch = useCallback(async function flushBatch() {
     if (isFlushing.current) {
       return
     }
