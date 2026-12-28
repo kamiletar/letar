@@ -12,6 +12,7 @@ import {
   compilerHeap,
   dependencies,
   forbidden,
+  guardsDatabase,
   inputPath,
   libraryProfile,
   runtimeRecipe,
@@ -401,4 +402,11 @@ test('в сборку комикса попадают только обычны�
 test('дополнительный лимит памяти нужен только автошколе', () => {
   expect(compilerHeap('driving-school')).toBe(5120)
   expect(compilerHeap('domwellbes')).toBe(3584)
+})
+
+test('компиляция mandala запрещает даже перехваченные попытки подключения к БД', () => {
+  expect(guardsDatabase('mandala')).toBe(true)
+  expect(guardsDatabase('kami')).toBe(true)
+  expect(guardsDatabase('svoichuzhie')).toBe(false)
+  expect(guardsDatabase('blog')).toBe(false)
 })

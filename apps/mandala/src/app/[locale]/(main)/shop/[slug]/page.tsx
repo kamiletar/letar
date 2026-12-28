@@ -77,26 +77,6 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   }
 }
 
-export async function generateStaticParams() {
-  try {
-    const db = getEnhancedPrisma()
-    const products = await db.product.findMany({
-      where: { published: true },
-      select: { slug: true },
-    })
-
-    return products.map((product) => ({
-      slug: product.slug,
-    }))
-  } catch (error) {
-    // БД недоступна при билде — страницы будут генерироваться динамически. Ошибку обязательно
-    // печатаем: без неё пустой список неотличим от «нет опубликованных записей» (сборка на s1
-    // читает БД через SSH-туннель, PLAN-INFRA-6.md §157, и тихий отказ там не виден в логе)
-    console.error('[generateStaticParams] shop/[slug]: БД не прочитана, страницы пойдут динамически', error)
-    return []
-  }
-}
-
 export default async function ProductPage({ params }: Props) {
   const { slug, locale } = await params
   const t = await getTranslations('shop')

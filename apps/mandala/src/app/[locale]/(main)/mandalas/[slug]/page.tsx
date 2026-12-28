@@ -61,26 +61,6 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   }
 }
 
-export async function generateStaticParams() {
-  try {
-    const db = getEnhancedPrisma()
-    const mandalas = await db.mandala.findMany({
-      where: { published: true },
-      select: { slug: true },
-    })
-
-    return mandalas.map((mandala) => ({
-      slug: mandala.slug,
-    }))
-  } catch (error) {
-    // БД недоступна при билде — страницы будут генерироваться динамически. Ошибку обязательно
-    // печатаем: без неё пустой список неотличим от «нет опубликованных записей» (сборка на s1
-    // читает БД через SSH-туннель, PLAN-INFRA-6.md §157, и тихий отказ там не виден в логе)
-    console.error('[generateStaticParams] mandalas/[slug]: БД не прочитана, страницы пойдут динамически', error)
-    return []
-  }
-}
-
 export default async function MandalaPage({ params }: Props) {
   const { slug } = await params
   const t = await getTranslations('gallery.breadcrumbs')

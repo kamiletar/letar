@@ -22,6 +22,7 @@ import {
   compilerHeap,
   dependencies,
   forbidden,
+  guardsDatabase,
   inputPath,
   libraryProfile,
   runtimeRecipe,
@@ -264,7 +265,8 @@ function recipe(name, ctx, depImage) {
   // Дополнительные пакеты видны только своей библиотеке. Общее дерево и кеш остальных приложений не меняются.
   const extra = libraryProfile(name)
   const layer = extra ? dependencyImage(extra.lib, dependencies(source, extra.packages)) : undefined
-  const noDb = third.includes(name) && name !== 'mandala' && name !== 'svoichuzhie'
+  const dom = name === 'mandala' ? dependencyImage('mandala-dom', dependencies(source, ['jsdom'])) : undefined
+  const noDb = guardsDatabase(name)
   if (noDb) { cpSync(join(scripts, 'no-db.cjs'), join(ctx, 'no-db.cjs')) }
   const offline = existsSync(join(ctx, 'responses.json'))
   if (offline) { cpSync(join(scripts, 'offline.cjs'), join(ctx, 'offline.cjs')) }
@@ -273,6 +275,7 @@ function recipe(name, ctx, depImage) {
     'COPY . /work/',
     ...(name === 'driving-school' ? ['ENV LETAR_LOCAL_BUILD=1'] : []),
     ...(extra ? ['COPY --from=' + layer + ' /work/node_modules/ /work/libs/' + extra.lib + '/node_modules/'] : []),
+    ...(dom ? ['COPY --from=' + dom + ' /work/node_modules/ /work/apps/mandala/node_modules/'] : []),
     ...(noDb ? ['ENV NODE_OPTIONS="--max-old-space-size=' + compilerHeap(name) + ' --require=/work/no-db.cjs"'] : []),
     ...(offline ? ['ENV NODE_OPTIONS="--max-old-space-size=3584 --require=/work/offline.cjs"'] : []),
     'RUN --network=none --mount=type=cache,sharing=locked,id=letar-next-' + name + ',target=/work/apps/' + name

@@ -1,5 +1,6 @@
 import { prisma } from '@/lib/db'
 import { getImageUrl } from '@/lib/images/get-image-url'
+import { unstable_cache } from 'next/cache'
 import { NextResponse } from 'next/server'
 
 /**
@@ -11,8 +12,8 @@ import { NextResponse } from 'next/server'
  * - Кэширование на 1 час
  */
 
-// Кешируем на 1 час
-export const revalidate = 3600
+// Манифест запрашиваем только во время работы сервера.
+export const dynamic = 'force-dynamic'
 
 // Лимиты для защиты от OOM при большом количестве контента
 const MAX_MANDALAS = 500
@@ -23,8 +24,9 @@ const MAX_IMAGES_PER_PRODUCT = 5
 // Роуты соответствуют [locale]/(main)/* структуре
 const STATIC_PAGES = ['/', '/offline/', '/mandalas/', '/shop/', '/about-elfafeya/', '/about-mandalas/', '/contacts/']
 
-export async function GET() {
-  try {
+// Кешируем только успешные данные. После ошибки следующий запрос заново проверит БД.
+const getManifest = unstable_cache(
+  async () => {
     // Получаем опубликованные мандалы с изображениями (с лимитом)
     const mandalas = await prisma.mandala.findMany({
       where: { published: true },
@@ -81,7 +83,7 @@ export async function GET() {
       }
     }
 
-    return NextResponse.json({
+    return {
       pages,
       images,
       stats: {
@@ -90,7 +92,15 @@ export async function GET() {
         mandalasCount: mandalas.length,
         productsCount: products.length,
       },
-    })
+    }
+  },
+  ['mandala-precache-manifest'],
+  { revalidate: 3600 },
+)
+
+export async function GET() {
+  try {
+    return NextResponse.json(await getManifest())
   } catch (error) {
     console.error('[precache-manifest] Ошибка:', error)
     // В случае ошибки возвращаем только статические страницы

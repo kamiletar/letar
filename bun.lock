@@ -1016,7 +1016,7 @@
     },
     "apps/mandala": {
       "name": "@letar/mandala",
-      "version": "0.40.43",
+      "version": "0.40.44",
       "dependencies": {
         "@letar/admin-ui": "workspace:*",
         "@letar/api-server": "workspace:*",
@@ -1031,6 +1031,7 @@
         "@letar/pin-auth": "workspace:*",
         "@letar/query-provider": "workspace:*",
         "better-auth": "1.7.32",
+        "jsdom": "^30.1.3",
       },
     },
     "apps/mandala-e2e": {

@@ -2,6 +2,7 @@ import { Navigation } from '@/app/_components/navigation'
 import { buildLocaleAlternates } from '@/i18n/alternates'
 import { getEnhancedPrisma } from '@/lib/db'
 import { getImageUrl } from '@/lib/images/create-image'
+import { sanitize } from '@/lib/sanitize-content'
 import { Box, Container, Heading } from '@chakra-ui/react'
 import type { Metadata } from 'next'
 import { notFound, redirect } from 'next/navigation'
@@ -39,29 +40,6 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       description: page.metaDescription || page.content?.slice(0, 160),
       images: ogImageUrl ? [{ url: ogImageUrl, width: 1200, height: 630 }] : [],
     },
-  }
-}
-
-// Страницы с собственными статическими роутами (не нужно генерировать через [slug])
-const STATIC_PAGES = ['about-mandalas', 'about-elfafeya', 'contacts']
-
-export async function generateStaticParams() {
-  try {
-    const db = getEnhancedPrisma()
-    const pages = await db.contentPage.findMany({
-      where: {
-        published: true,
-        slug: { notIn: STATIC_PAGES },
-      },
-      select: { slug: true },
-    })
-
-    return pages.map((page) => ({
-      slug: page.slug,
-    }))
-  } catch {
-    // БД недоступна при билде — страницы будут генерироваться динамически
-    return []
   }
 }
 
@@ -142,7 +120,7 @@ export default async function ContentPage({ params }: Props) {
               },
             },
           }}
-          dangerouslySetInnerHTML={{ __html: page.content }}
+          dangerouslySetInnerHTML={{ __html: sanitize(page.content) }}
         />
       </Container>
     </>

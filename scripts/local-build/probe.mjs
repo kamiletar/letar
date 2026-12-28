@@ -44,6 +44,14 @@ if (agent) {
   const links = [...new Set(Array.from(html.matchAll(/(?:src|href)="(\/_next\/static\/[^"]+)"/g), (m) => m[1]))]
   if (name !== 'greenway') { assert.ok(links.some((link) => link.includes('.js')), 'Нет клиентского JS') }
   for (const path of links) { await get(path) }
+  if (name === 'mandala') {
+    const manifest = JSON.parse((await get('/api/precache-manifest/')).toString())
+    assert.ok(!Object.hasOwn(manifest, 'error'), 'Манифест вернул запасной ответ без БД')
+    assert.ok(manifest.pages.includes('/mandalas/') && manifest.pages.includes('/shop/'))
+    assert.equal(manifest.stats.pagesCount, manifest.pages.length)
+    assert.equal(manifest.stats.imagesCount, manifest.images.length)
+    console.log('Манифест офлайн-режима 200, страниц', manifest.pages.length)
+  }
   if (name === 'aprel8008') {
     const cover = await get('/api/files/comics/7-sester/episode-01/cover.webp')
     assert.equal(cover.toString('ascii', 8, 12), 'WEBP')

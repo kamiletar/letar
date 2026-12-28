@@ -130,3 +130,7 @@ export function comicFiles(rows) {
     return match[1]
   })
 }
+
+export function guardsDatabase(name) {
+  return third.includes(name) && name !== 'svoichuzhie'
+}
