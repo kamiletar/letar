@@ -137,6 +137,7 @@ export function Watch(
         ref={ref}
         {...localSource(id, voice)}
         subtitleSource={subtitle}
+        subtitleFormat={subtitles.find((t) => t.id === subtitle)?.format}
         subtitleFps={fps}
         onInterrupted={(time) => {
           setPaused(true)

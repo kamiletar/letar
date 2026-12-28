@@ -1,16 +1,29 @@
 import type { MediaDocument, Track } from '@letar/folder-scan/season'
 import { voiceLabels } from './watch'
 
+type Format = 'ass' | 'srt' | 'vtt'
 export function subtitleOptions(files: readonly MediaDocument[], tracks: readonly Track[]) {
-  const allowed = new Set(files.filter((file) => /\.(ass|ssa)$/i.test(file.relativePath)).map((file) => file.id))
-  const grouped = new Map<string, { id: string; label: string }[]>()
+  const formats = new Map<string, Format>()
+  for (const file of files) {
+    const ext = file.relativePath.split('.').pop()?.toLowerCase()
+    if (ext === 'ass' || ext === 'ssa') { formats.set(file.id, 'ass') }
+    else if (ext === 'srt' || ext === 'vtt') { formats.set(file.id, ext) }
+  }
+  const grouped = new Map<string, { id: string; label: string; format: Format }[]>()
   for (const track of tracks) {
-    if (track.kind !== 'subtitle' || !allowed.has(track.id)) { continue }
+    const format = formats.get(track.id)
+    if (track.kind !== 'subtitle' || !format) { continue }
     const options = grouped.get(track.videoId) ?? []
     const type = track.subtitleType === 'signs' ? 'Надписи' : track.subtitleType === 'songs' ? 'Песни' : 'Полные'
     options.push({
       id: track.id,
-      label: [type, track.groupName, track.language === 'und' ? null : track.language].filter(Boolean).join(' · '),
+      format,
+      label: [
+        type,
+        track.groupName,
+        track.language === 'und' ? null : track.language,
+        format === 'ass' ? null : format.toUpperCase(),
+      ].filter(Boolean).join(' · '),
     })
     grouped.set(track.videoId, options)
   }

@@ -10,17 +10,21 @@ import com.letar.exoplayer.sync.SubtitleLayer
 import com.letar.exoplayer.sync.SubtitleCadence
 import com.letar.exoplayer.sync.SubtitleFrame
 import com.letar.exoplayer.sync.SyncVideoView
+import com.letar.exoplayer.sync.TimedText
+import com.letar.exoplayer.sync.TimedTextOverlay
 import java.io.ByteArrayOutputStream
 import java.util.concurrent.Executors
 
 /** Читаем только выбранный документ. Ограничение применяется и при неизвестном размере SAF. */
-private fun readTextTrack(view: View, source: String): String {
+private fun readTextTrack(view: View, source: String, active: () -> Boolean): String {
+    check(active())
     val uri = Uri.parse(source)
     require(uri.scheme == "content")
     val bytes = ByteArrayOutputStream()
     requireNotNull(view.context.contentResolver.openInputStream(uri)).use { stream ->
         val buffer = ByteArray(16384)
         while (true) {
+            check(active())
             val size = stream.read(buffer)
             if (size < 0) break
             require(bytes.size() + size <= 8 * 1024 * 1024)
@@ -37,14 +41,16 @@ class LocalAssOverlay(private val video: SyncVideoView, host: FrameLayout) : Sub
         importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
     }
     private var source: String? = null
-    private var session = 0
+    private val text = TimedTextOverlay(video, host)
+    private var format: String? = null
+    @Volatile private var session = 0
     private var renderer: Renderer? = null
     private val worker = Executors.newSingleThreadExecutor()
 
     init {
         host.addView(layer, FrameLayout.LayoutParams(-1, -1))
         layer.addOnLayoutChangeListener { _, l, t, r, b, ol, ot, or, ob ->
-            if (r-l != or-ol || b-t != ob-ot) restart()
+            if ((r-l != or-ol || b-t != ob-ot) && !isText()) restart()
         }
         video.addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
             override fun onViewAttachedToWindow(v: View) = Unit
@@ -59,15 +65,21 @@ class LocalAssOverlay(private val video: SyncVideoView, host: FrameLayout) : Sub
         renderer?.wake()
     }
 
-    override fun setSource(uri: String?) {
+    private fun isText() = format == "srt" || format == "vtt"
+
+    override fun setSource(uri: String?) = setSource(uri, null)
+
+    override fun setSource(uri: String?, format: String?) {
         val next = uri?.takeIf { it.isNotBlank() }
-        if (next == source) return
+        if (next == source && this.format == format) return
+        this.format = format
         source = next
         restart()
     }
 
     private fun restart() {
         session++
+        text.show(null)
         renderer?.let {
             layer.removeCallbacks(it)
             worker.execute { it.decoder.release() }
@@ -76,7 +88,26 @@ class LocalAssOverlay(private val video: SyncVideoView, host: FrameLayout) : Sub
         layer.setImageDrawable(null)
         video.setFrameClockEnabled(false)
         val uri = source ?: return
-        if (worker.isShutdown || layer.width == 0 || layer.height == 0) return
+        if (worker.isShutdown) return
+        if (isText()) {
+            val token = session
+            val type = requireNotNull(format)
+            video.setFrameClockEnabled(true)
+            worker.execute {
+                val parsed = try {
+                    TimedText(type, readTextTrack(layer, uri) { token == session })
+                } catch (_: Exception) { null }
+                layer.post {
+                    if (token != session) return@post
+                    if (parsed == null) {
+                        video.subtitleError(uri)
+                        setSource(null)
+                    } else text.show(parsed)
+                }
+            }
+            return
+        }
+        if (layer.width == 0 || layer.height == 0) return
         val ratio = minOf(1.0, 1920.0 / layer.width, 1080.0 / layer.height)
         val decoder = AssSubtitleDecoder((layer.width * ratio).toInt().coerceAtLeast(1),
             (layer.height * ratio).toInt().coerceAtLeast(1))
@@ -113,7 +144,7 @@ class LocalAssOverlay(private val video: SyncVideoView, host: FrameLayout) : Sub
         fun load(uri: String) {
             worker.execute {
                 try {
-                    check(decoder.loadContent(readTextTrack(layer, uri)))
+                    check(decoder.loadContent(readTextTrack(layer, uri) { token == session }))
                     decoder.setFontScale(1f)
                     cadence = SubtitleCadence(decoder.eventBoundaries())
                     layer.post { resumeRendering() }
