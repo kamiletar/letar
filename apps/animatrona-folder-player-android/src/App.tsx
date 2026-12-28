@@ -1,21 +1,34 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Alert, AppState, NativeModules, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
+import {
+  Alert,
+  AppState,
+  BackHandler,
+  NativeModules,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native'
 import { Watch } from './PlaybackScreen'
 
 import { createScanner, type ScanState } from './scan'
 
-import { Catalog, ScanFeedback } from './Catalog'
+import { Catalog, ScanFeedback, SeriesList } from './Catalog'
 
 import { library, type LibraryAction } from './library'
 const port = NativeModules.SeasonFolder
 export function App() {
   const [session, setSession] = useState<Awaited<ReturnType<typeof library>> | null>(null)
   function apply(value: Awaited<ReturnType<typeof library>>) {
+    setManage(false)
     setFolder(value.folder)
     setSession(value)
     setBusy(false)
   }
   const [folder, setFolder] = useState<{ name: string | null; error: string }>({ name: null, error: '' })
+  const [manage, setManage] = useState(false)
+  const [path, setPath] = useState<string | null>(null)
   const [watch, setWatch] = useState<string | null>(null)
   const [selected, setSelected] = useState<string | null>(null)
   const [busy, setBusy] = useState(true)
@@ -28,7 +41,10 @@ export function App() {
   async function run(action: LibraryAction, tree?: string) {
     scanner.dispose()
     setScan({ status: 'reading', count: 0 })
-    if (action !== 'restore') { setSelected(null) }
+    if (action !== 'restore') {
+      setSelected(null)
+      setPath(null)
+    }
     setBusy(true)
     apply(await library(port, action, folder.name, tree))
   }
@@ -49,16 +65,47 @@ export function App() {
     })
     return () => sub.remove()
   }, [busy, folder.name, watch])
+  const multiple = scan.status === 'ready' && scan.collections.length > 1
+  const current = scan.status === 'ready'
+    ? (multiple ? scan.collections.find((item) => item.path === path) : scan.collections[0])
+    : undefined
+  function toSeries() {
+    setPath(null)
+    setSelected(null)
+  }
+  useEffect(() => {
+    if (!multiple || !current || watch) { return }
+    const handler = BackHandler.addEventListener('hardwareBackPress', () => {
+      toSeries()
+      return true
+    })
+    return () => handler.remove()
+  }, [multiple, current, watch])
+  const compact = !!folder.name && !busy && scan.status === 'ready'
   const header = (
     <View>
-      <Text style={styles.brand}>ANIMATRONA / PLAYER</Text>
+      {compact
+        ? (
+          <View style={styles.bar}>
+            <Text style={styles.heading} numberOfLines={1}>{folder.name}</Text>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityState={{ expanded: manage }}
+              onPress={() => setManage(!manage)}
+              style={styles.secondary}
+            >
+              <Text style={styles.brand}>{manage ? 'Свернуть' : 'Управление папками'}</Text>
+            </Pressable>
+          </View>
+        )
+        : <Text style={styles.brand}>ANIMATRONA / PLAYER</Text>}
       {!folder.name && (
         <View style={styles.folder}>
           <View style={styles.tab} />
           <View style={styles.play} />
         </View>
       )}
-      <Text style={styles.title}>{folder.name ?? 'Папка сезона'}</Text>
+      {!compact && <Text style={styles.title}>{folder.name ?? 'Папка сезона'}</Text>}
       {folder.error || !folder.name
         ? (
           <Text accessibilityLiveRegion="polite" style={styles.description}>
@@ -67,74 +114,100 @@ export function App() {
           </Text>
         )
         : null}
-      {folder.name && !busy
-        ? <ScanFeedback state={scan} onCancel={scanner.cancel} onRetry={() => void run('restore')} />
+      {compact && scan.status === 'ready' && scan.skipped > 0 && !manage
+        ? <Text style={styles.description}>Часть папки пропущена. Проверьте доступ.</Text>
         : null}
-      <View style={folder.name ? styles.actions : undefined}>
-        <Pressable
-          disabled={busy}
-          accessibilityRole="button"
-          onPress={() => void run('choose')}
-          style={(
-            { pressed },
-          ) => [folder.name ? styles.secondary : styles.primary, { opacity: busy || pressed ? 0.65 : 1 }]}
-        >
-          <Text style={folder.name ? styles.brand : styles.button}>
-            {busy ? 'Проверяем доступ…' : folder.name ? 'Сменить папку' : 'Выбрать папку'}
-          </Text>
-        </Pressable>
-        {(folder.name || folder.error)
-          ? (
+      {(!compact || manage) && (
+        <>
+          {folder.name && !busy
+            ? (
+              <ScanFeedback
+                state={scan.status === 'ready' && current ? { ...scan, index: current.index } : scan}
+                onCancel={scanner.cancel}
+                onRetry={() => void run('restore')}
+              />
+            )
+            : null}
+          <View style={folder.name ? styles.actions : undefined}>
+            <Pressable
+              disabled={busy}
+              accessibilityRole="button"
+              onPress={() => void run('choose')}
+              style={(
+                { pressed },
+              ) => [folder.name ? styles.secondary : styles.primary, { opacity: busy || pressed ? 0.65 : 1 }]}
+            >
+              <Text style={folder.name ? styles.brand : styles.button}>
+                {busy ? 'Проверяем доступ…' : folder.name ? 'Сменить папку' : 'Выбрать папку'}
+              </Text>
+            </Pressable>
+            {(folder.name || folder.error)
+              ? (
+                <Pressable
+                  accessibilityRole="button"
+                  disabled={busy}
+                  onPress={() => void run('forget')}
+                  style={styles.secondary}
+                >
+                  <Text style={styles.brand}>Забыть папку</Text>
+                </Pressable>
+              )
+              : null}
+          </View>
+          {!busy
+            && session?.recent.map((item, i) => (
+              <Pressable
+                accessibilityRole="button"
+                key={item.tree}
+                style={styles.secondary}
+                onPress={() => void run('recent', item.tree)}
+              >
+                <Text style={styles.brand}>Недавние · {i + 1} · {item.name}</Text>
+              </Pressable>
+            ))}
+          {!busy && session && (session.recent.length > 0 || session.history) && (
             <Pressable
               accessibilityRole="button"
-              disabled={busy}
-              onPress={() => void run('forget')}
               style={styles.secondary}
+              onPress={() =>
+                Alert.alert(
+                  'Очистить историю?',
+                  'Позиции и настройки будут удалены, доступ к папкам будет отозван. Медиафайлы останутся на месте.',
+                  [{ text: 'Отмена', style: 'cancel' }, {
+                    text: 'Очистить',
+                    onPress: () => void run('clear'),
+                  }],
+                )}
             >
-              <Text style={styles.brand}>Забыть папку</Text>
+              <Text style={styles.brand}>Очистить историю</Text>
             </Pressable>
-          )
-          : null}
-      </View>
-      {!busy
-        && session?.recent.map((item, i) => (
-          <Pressable
-            accessibilityRole="button"
-            key={item.tree}
-            style={styles.secondary}
-            onPress={() => void run('recent', item.tree)}
-          >
-            <Text style={styles.brand}>Недавние · {i + 1} · {item.name}</Text>
-          </Pressable>
-        ))}
-      {!busy && session && (session.recent.length > 0 || session.history) && (
-        <Pressable
-          accessibilityRole="button"
-          style={styles.secondary}
-          onPress={() =>
-            Alert.alert(
-              'Очистить историю?',
-              'Позиции и настройки будут удалены, доступ к папкам будет отозван. Медиафайлы останутся на месте.',
-              [{ text: 'Отмена', style: 'cancel' }, {
-                text: 'Очистить',
-                onPress: () => void run('clear'),
-              }],
-            )}
-        >
-          <Text style={styles.brand}>Очистить историю</Text>
-        </Pressable>
+          )}
+        </>
       )}
     </View>
   )
   if (folder.name && !busy && scan.status === 'ready') {
+    if (!current) {
+      return (
+        <SeriesList
+          collections={scan.collections}
+          header={header}
+          choose={(p) => {
+            setManage(false)
+            setPath(p)
+          }}
+        />
+      )
+    }
     if (watch) {
       return (
         <Watch
+          collection={current.path}
           history={session?.history}
           persist={session?.persist}
           key={watch}
           id={watch}
-          index={scan.index}
+          index={current.index}
           close={() => setWatch(null)}
         />
       )
@@ -142,8 +215,17 @@ export function App() {
     return (
       <Catalog
         onWatch={setWatch}
-        header={header}
-        index={scan.index}
+        header={multiple
+          ? (
+            <View>
+              <Pressable accessibilityRole="button" style={styles.secondary} onPress={toSeries}>
+                <Text style={styles.brand}>‹ Все сериалы</Text>
+              </Pressable>
+              <Text style={styles.title}>{current.path || 'Видео в корне'}</Text>
+            </View>
+          )
+          : header}
+        index={current.index}
         selected={selected}
         onSelect={(id) => setSelected((current) => current === id ? null : id)}
       />
@@ -152,6 +234,8 @@ export function App() {
   return <ScrollView contentContainerStyle={styles.page}>{header}</ScrollView>
 }
 const styles = StyleSheet.create({
+  bar: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  heading: { flex: 1, fontSize: 23, color: '#f7f8ff', fontWeight: '700' },
   actions: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between' },
   page: {
     flexGrow: 1,

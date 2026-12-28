@@ -45,10 +45,11 @@ export function openHistory(tree: string, raw = '', now = Date.now()) {
       choices.set(key, { language, groupName })
     }
   }
-  const pref = trackPreferences(
-    { read: (key) => choices.get(key), write: (key, value) => choices.set(key, value) },
-    tree,
-  )
+  const pref = (collection: string) =>
+    trackPreferences(
+      { read: (key) => choices.get(key), write: (key, value) => choices.set(key, value) },
+      collection ? JSON.stringify([tree, collection]) : tree,
+    )
   function strings(input: unknown) {
     const result = new Map<string, string>()
     for (const [key, value] of Object.entries(record(input))) {
@@ -70,17 +71,17 @@ export function openHistory(tree: string, raw = '', now = Date.now()) {
       const e = positions.get(id)
       return e && at - e.updatedAt < WATCH_POLICY.positionAge ? resumeSeconds(e.time, e.duration) : 0
     },
-    choose(id: string, audio: string | undefined, tracks: Track[], embedded?: string) {
+    choose(id: string, audio: string | undefined, tracks: Track[], embedded?: string, collection = '') {
       manual.delete(id)
       if (embedded) { builtIn.set(id, embedded) }
       const found = tracks.find((t) => t.id === audio && t.videoId === id)
       if (audio && !found) { manual.set(id, audio) }
-      else { pref.choose('audio', found ?? 'off') }
+      else { pref(collection).choose('audio', found ?? 'off') }
     },
-    voice(id: string, tracks: Track[], candidates: string[]) {
+    voice(id: string, tracks: Track[], candidates: string[], collection = '') {
       const file = manual.get(id)
       if (file && candidates.includes(file)) { return file }
-      const choice = pref.resolve(id, tracks).audio
+      const choice = pref(collection).resolve(id, tracks).audio
       if (choice.status === 'selected') { return choice.track.id }
       if (choice.status === 'unset' && tracks.length === 1 && !candidates.length) { return tracks[0].id }
       return undefined

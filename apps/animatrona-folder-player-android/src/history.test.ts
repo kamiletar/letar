@@ -71,3 +71,11 @@ test('Потеря доступа и очистка истории исключ�
 
   expect((await library(port, 'restore', null)).folder.error).toContain('Нет доступа')
 })
+
+test('Одинаковые номера в Movies не делят выбор озвучки', () => {
+  const h = openHistory('Movies')
+  h.choose('v', undefined, [track], undefined, 'A')
+  const restored = openHistory('Movies', h.serialize())
+  expect(restored.voice('v', [track], [], 'A')).toBeUndefined()
+  expect(restored.voice('w', [{ ...track, videoId: 'w', id: 'b' }], [], 'B')).toBe('b')
+})

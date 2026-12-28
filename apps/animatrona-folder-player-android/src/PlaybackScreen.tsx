@@ -23,7 +23,8 @@ function Action({ label, run, active = false }: { label: string; run: () => void
   )
 }
 export function Watch(
-  { index, id, close, history, persist }: {
+  { index, id, close, history, persist, collection }: {
+    collection: string
     history?: History | null
     persist?: () => Promise<boolean>
     index: Index
@@ -35,7 +36,7 @@ export function Watch(
   const candidates = useMemo(() => index.manual.get(id), [index, id])
   const [voice, setVoice] = useState<string | undefined>(() =>
     history
-      ? history.voice(id, audio, candidates.map((t) => t.id))
+      ? history.voice(id, audio, candidates.map((t) => t.id), collection)
       : audio.length === 1 && !candidates.length
       ? audio[0].id
       : undefined
@@ -89,7 +90,7 @@ export function Watch(
   }
   function select(next?: string, embeddedId = track) {
     if (voice === next && embeddedId === track) { return }
-    history?.choose(id, next, audio, embeddedId)
+    history?.choose(id, next, audio, embeddedId, collection)
     checkpoint(latest.current.time, true)
     setTrack(embeddedId)
     setError('')

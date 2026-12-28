@@ -10,7 +10,7 @@ mock.module(
     StyleSheet: { create: (s: unknown) => s },
   }),
 )
-const { Catalog, EpisodeRow, ScanFeedback } = await import('./Catalog')
+const { SeriesList, Catalog, EpisodeRow, ScanFeedback } = await import('./Catalog')
 test('прогресс, отмена, ошибка и повтор', () => {
   let clicked = 0
   const action = () => {
@@ -51,4 +51,21 @@ test('пустой список, длинные имена и выбор вто�
   expect(row.props.children[0].props.accessibilityLabel).toContain(files[1])
   expect(JSON.stringify(row)).toContain('IVI')
   expect(JSON.stringify(list.props.renderItem({ item: list.props.data[24] }))).toContain('Бонусы')
+})
+
+test('Вход по полному пути различает одноимённые сезоны', () => {
+  let selected = ''
+  const collections = ['A/S01', 'B/S01'].map((path) => ({
+    path,
+    index: { ...indexSeason([]), manual: { get: () => [] } },
+  }))
+  const list = SeriesList({
+    collections,
+    header: null as never,
+    choose: (path) => {
+      selected = path
+    },
+  })
+  list.props.renderItem({ item: collections[1] }).props.onPress()
+  expect(selected).toBe('B/S01')
 })

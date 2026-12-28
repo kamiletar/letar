@@ -90,6 +90,43 @@ export function EpisodeRow(
   )
 }
 
+type Collections = Extract<ScanState, { status: 'ready' }>['collections']
+export function SeriesList(
+  { collections, header, choose }: { collections: Collections; header: ReactElement; choose: (path: string) => void },
+) {
+  return (
+    <FlatList
+      style={styles.list}
+      contentContainerStyle={styles.content}
+      data={collections}
+      keyExtractor={(item) => 'series:' + item.path}
+      ListHeaderComponent={
+        <View>
+          {header}
+          <Text style={styles.section}>Сериалы и папки · {collections.length}</Text>
+        </View>
+      }
+      renderItem={({ item }) => (
+        <Pressable
+          accessibilityRole="button"
+          onPress={() => choose(item.path)}
+          style={styles.row}
+        >
+          <View style={styles.body}>
+            <Text style={styles.title}>{item.path || 'Видео в корне'}</Text>
+            <Text style={styles.meta}>
+              Серии · {item.index.episodes.length}
+              {item.index.bonusVideos.length ? '   Бонусы · ' + item.index.bonusVideos.length : ''}
+              {item.index.issues.length ? '   Проверить дорожки · ' + item.index.issues.length : ''}
+            </Text>
+          </View>
+          <Text style={styles.accent}>›</Text>
+        </Pressable>
+      )}
+    />
+  )
+}
+
 export function Catalog(
   { index, selected, onSelect, onWatch, header }: Selection & { index: Index; header: ReactElement | null },
 ) {

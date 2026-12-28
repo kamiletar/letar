@@ -53,3 +53,45 @@ test('смена дерева и отмена отбрасывают запоз�
   await third
   expect(states.at(-1)?.status).toBe('cancelled')
 })
+
+async function movies(paths: string[]) {
+  let current: ScanState | undefined
+  const scanner = createScanner({ nextPage: async () => page(paths), cancelScan: () => {} }, (s) => {
+    current = s
+  })
+  await scanner.start()
+  if (current?.status !== 'ready') { throw Error('Сканирование не завершилось') }
+  return current.collections
+}
+test('Movies разделяет совпадающие имена, озвучку и вложенные надписи', async () => {
+  const paths = ['Anime/A', 'Anime/B'].flatMap((dir) =>
+    ['01.mkv', 'RUS Sound [IVI]/01.IVI.mka', 'RUS Sound [IVI]/надписи/01.signs.ass'].map((name) => dir + '/' + name)
+  )
+  const list = await movies([...paths, 'Anime/B/02.mkv', 'Anime/A/Audio/02.mka'])
+  expect(list.map((s) => s.path)).toEqual(['Anime/A', 'Anime/B'])
+  for (const series of list) {
+    expect(series.index.tracks).toHaveLength(2)
+    expect(
+      series.index.tracks.every((t) =>
+        t.id.startsWith('opaque:' + series.path + '/') && t.videoId === 'opaque:' + series.path + '/01.mkv'
+      ),
+    ).toBe(true)
+  }
+})
+test('Один сезон сохраняет бонусы и отдельное дерево звука', async () => {
+  const list = await movies(['Video/01.mkv', 'Audio/01.mka', 'Extras/OP.mkv'])
+  expect(list).toHaveLength(1)
+  expect(list[0].index.tracks).toHaveLength(1)
+  expect(list[0].index.bonusVideos).toHaveLength(1)
+})
+test('Фильмы в корне и вложенные сезоны не смешиваются', async () => {
+  const list = await movies(['Film.mkv', 'A/S01/01.mkv', 'A/S02/01.mkv', 'B/01.mkv', 'B/Audio/01.mka'])
+  expect(list.map((s) => s.path)).toEqual(['', 'A/S01', 'A/S02', 'B'])
+  expect(list.find((s) => s.path === 'B')?.index.tracks).toHaveLength(1)
+})
+
+test('Посторонний ASS рядом с категорией не объединяет два сериала', async () => {
+  const list = await movies(['Anime/A/01.mkv', 'Anime/B/01.mkv', '01.ass'])
+  expect(list.map((s) => s.path)).toEqual(['Anime/A', 'Anime/B'])
+  expect(list.every((s) => !s.index.tracks.length)).toBe(true)
+})
