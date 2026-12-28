@@ -67,6 +67,8 @@ coverage/
 .env.local
 .env.*.local
 
-# Release keystore (sensitive)
-android/app/*.keystore
+# Релизные ключи хранятся вне проекта
+*.keystore
+*.p12
+*.jks
 !android/app/debug.keystore

@@ -10,7 +10,7 @@ owner: ""
 stage: ""
 source: PLAN.md «Черновик», открытый вопрос про armeabi-v7a
 created: 2026-10-22
-updated: 2026-10-22
+updated: 2026-12-28
 ---
 
 ## Что и зачем
@@ -25,5 +25,7 @@ Ninja не может разместить codegen-объект `react-native-ge
 ## План
 
 ## Журнал
+
+- 2026-12-28: В рамках MB-010 на Windows задан короткий buildStagingDirectory для CMake. В Release проверена сборка libappmodules.so для armeabi-v7a, arm64-v8a и x86_64. Осталось повторить исходный сценарий в Debug.
 
 ## Итог

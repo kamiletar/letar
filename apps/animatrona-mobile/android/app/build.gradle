@@ -45,11 +45,16 @@ android {
         applicationId "com.letar.animatrona.mobile"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 1
-        versionName "0.7.16"
         // Только 64-bit — armeabi-v7a ломает CMake с gold линкером на Windows
         ndk {
             abiFilters "arm64-v8a", "x86_64"
+        }
+    }
+
+    // Сокращаем путь к объектам codegen для Ninja на Windows.
+    if (System.getProperty("os.name").startsWith("Windows")) {
+        externalNativeBuild {
+            cmake { buildStagingDirectory file("../../../../.claude/artifacts/mb") }
         }
     }
 
@@ -60,12 +65,6 @@ android {
             keyAlias 'androiddebugkey'
             keyPassword 'android'
         }
-        release {
-            storeFile file(ANIMATRONA_UPLOAD_STORE_FILE)
-            storePassword ANIMATRONA_UPLOAD_STORE_PASSWORD
-            keyAlias ANIMATRONA_UPLOAD_KEY_ALIAS
-            keyPassword ANIMATRONA_UPLOAD_KEY_PASSWORD
-        }
     }
 
     buildTypes {
@@ -73,7 +72,6 @@ android {
             signingConfig signingConfigs.debug
         }
         release {
-            signingConfig signingConfigs.release
             minifyEnabled enableProguardInReleaseBuilds
             proguardFiles getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro"
         }
@@ -96,6 +94,8 @@ configurations.all {
         force 'androidx.core:core-ktx:1.15.0'
     }
 }
+
+apply from: file("../../../../tools/android-signing/release.gradle")
 
 dependencies {
     // The version of react-native is set by the React Native Gradle Plugin
