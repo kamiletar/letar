@@ -1,6 +1,7 @@
 package com.letar.syncproof
 
 import android.app.Activity
+import com.letar.exoplayer.sync.TimedText
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
@@ -29,6 +30,18 @@ class Probe : Activity() {
         screen.addView(status)
         setContentView(screen)
         checkFrameClock()
+        for ((format, source) in listOf(
+            "srt" to "\uFEFF1\r\n00:00:01,000 --> 00:00:02,000\r\nПривет\r\nмир\r\n",
+            "vtt" to "WEBVTT\n\ncue\n00:01.000 --> 00:02.000\nПривет\nмир\n"
+        )) {
+            val text = TimedText(format, source)
+            check(text.lines(999).isEmpty())
+            check(text.lines(1000).single() == "Привет\nмир")
+            check(text.lines(2000).isEmpty())
+            check(text.lines(1500).single().startsWith("Привет"))
+            check(runCatching { TimedText(format, "ошибка") }.isFailure)
+        }
+        report("Проверены SRT и WebVTT")
         report("Проверены часы 0,5×, 1×, 2×")
         val root = contentResolver.persistedUriPermissions.firstOrNull { it.isReadPermission }?.uri
         if (root == null) {

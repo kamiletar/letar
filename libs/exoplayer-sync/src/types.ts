@@ -66,6 +66,7 @@ export interface SyncVideoPlayerProps {
   audioSource?: string | null
   embeddedTrackId?: string
   subtitleSource?: string
+  subtitleFormat?: 'ass' | 'srt' | 'vtt'
   subtitleFps?: 0 | 15 | 30 | 60
   /** Приостановлено ли воспроизведение */
   paused?: boolean
@@ -109,6 +110,7 @@ export interface NativeSyncVideoViewProps {
   audioSource?: string | null
   embeddedTrackId?: string
   subtitleSource?: string
+  subtitleFormat?: 'ass' | 'srt' | 'vtt'
   subtitleFps?: 0 | 15 | 30 | 60
   paused: boolean
   volume: number

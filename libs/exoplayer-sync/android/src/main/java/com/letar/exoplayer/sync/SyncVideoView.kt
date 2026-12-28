@@ -62,6 +62,7 @@ class SyncVideoView @JvmOverloads constructor(
 
     fun upcomingSubtitleFrame(): SubtitleFrame? = if (isPaused) null else frameClock?.upcoming()
 
+    internal var pendingFormat: String? = null
     internal var pendingSubtitle: String? = null
     private var subtitleLayer: SubtitleLayer? = null
 
@@ -72,7 +73,7 @@ class SyncVideoView @JvmOverloads constructor(
     }
 
     internal fun applySubtitle() {
-        subtitleLayer?.setSource(pendingSubtitle)
+        subtitleLayer?.setSource(pendingSubtitle, pendingFormat)
     }
 
     fun subtitleError(uri: String) {

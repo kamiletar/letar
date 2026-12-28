@@ -40,6 +40,11 @@ class SyncVideoViewManager @JvmOverloads constructor(
         view.subtitleFps = when (fps) { 15, 30, 60 -> fps; else -> 0 }
     }
 
+    @ReactProp(name = "subtitleFormat")
+    fun setSubtitleFormat(view: SyncVideoView, format: String?) {
+        view.pendingFormat = format
+    }
+
     @ReactProp(name = "subtitleSource")
     fun setSubtitleSource(view: SyncVideoView, uri: String?) {
         view.pendingSubtitle = uri
