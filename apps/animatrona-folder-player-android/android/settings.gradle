@@ -1,0 +1,10 @@
+pluginManagement {
+    includeBuild("../node_modules/@react-native/gradle-plugin")
+    repositories { google(); mavenCentral(); gradlePluginPortal() }
+}
+plugins { id("com.facebook.react.settings") }
+extensions.configure(com.facebook.react.ReactSettingsExtension) { ex ->
+    ex.autolinkLibrariesFromCommand(["node", "node_modules/react-native/cli.js", "config"])
+}
+rootProject.name = 'animatrona-folder-player-android'
+include ':app'

@@ -1,0 +1,49 @@
+{
+  "name": "@letar/animatrona-folder-player-android",
+  "projectType": "application",
+  "sourceRoot": "apps/animatrona-folder-player-android/src",
+  "targets": {
+    "format": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "bunx dprint fmt \"src/**/*.{ts,tsx}\" index.js",
+        "cwd": "apps/animatrona-folder-player-android"
+      }
+    },
+    "lint": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "bunx oxlint src index.js",
+        "cwd": "apps/animatrona-folder-player-android"
+      }
+    },
+    "typecheck:tsgo": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "bunx --package typescript@7.1.2 tsc --noEmit -p tsconfig.json",
+        "cwd": "apps/animatrona-folder-player-android"
+      }
+    },
+    "test": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "bun test ./src",
+        "cwd": "apps/animatrona-folder-player-android"
+      }
+    },
+    "debug": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "node_modules\\@react-native\\gradle-plugin\\gradlew.bat -p android :app:assembleDebug",
+        "cwd": "apps/animatrona-folder-player-android"
+      }
+    },
+    "start": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "node_modules\\@react-native\\gradle-plugin\\gradlew.bat -p android :app:installDebug && adb shell am start -n com.letar.animatrona.player/.MainActivity",
+        "cwd": "apps/animatrona-folder-player-android"
+      }
+    }
+  }
+}

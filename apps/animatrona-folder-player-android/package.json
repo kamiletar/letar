@@ -1,0 +1,17 @@
+{
+  "name": "@letar/animatrona-folder-player-android",
+  "private": true,
+  "version": "0.1.0",
+  "main": "index.js",
+  "dependencies": {
+    "react": "^19.3.1",
+    "react-native": "0.89.1"
+  },
+  "devDependencies": {
+    "@react-native/codegen": "0.89.1",
+    "@react-native/gradle-plugin": "0.89.1",
+    "@react-native/community-cli-plugin": "0.89.1",
+    "@react-native/babel-preset": "0.89.1",
+    "@react-native/metro-config": "0.89.1"
+  }
+}
