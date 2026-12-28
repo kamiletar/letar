@@ -32,5 +32,6 @@ updated: 2026-12-28
 ## Журнал
 
 - 2026-12-28: APK 0.1.20 содержит Roboto Medium Numbers из Media3 UI. ARM64 libass.so байт в байт совпадает с jni/arm64-v8a/libass.so в io.github.peerless2012:ass:0.4.0, SHA-256 f13e8a925ddaa73074105f9af89123b2206edbe4b502d748a6217a261dc62df4. Варианты alpha01 и beta01 дают тот же хеш. Остаются проверка статических зависимостей и уведомления.
+- 2026-12-28: Проверены ARM64 debug 0.1.28 и локальный release. После llvm-strip подтверждено совпадение с Maven AAR. В rustore/dependencies.md записаны семь компонентов, проверка LGPL FriBidi, исходников и уведомлений остаётся открытой.
 
 ## Итог
