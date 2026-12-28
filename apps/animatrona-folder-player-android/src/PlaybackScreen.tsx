@@ -5,6 +5,7 @@ import {
   SyncVideoPlayer,
   type SyncVideoPlayerRef,
   TrackMenu,
+  TrackSheet,
   useControlsVisibility,
 } from '@letar/exoplayer-sync'
 import { WATCH_POLICY } from '@letar/folder-scan/season'
@@ -14,7 +15,16 @@ import { AppState, BackHandler, Pressable, StyleSheet, Text, View } from 'react-
 import { clock, countdown, NEXT_SECONDS, nextEpisode } from './continuation'
 import type { History } from './history'
 import type { ScanState } from './scan'
-import { audioFallback, localSource, playbackFailure, sameSource, seekTarget, voiceLabels } from './watch'
+import {
+  audioFallback,
+  localSource,
+  openPlayerMenu,
+  playbackFailure,
+  type PlayerMenu,
+  sameSource,
+  seekTarget,
+  voiceLabels,
+} from './watch'
 
 type Index = Extract<ScanState, { status: 'ready' }>['index']
 
@@ -71,7 +81,7 @@ export function Watch(
       [t.title, t.language === 'und' ? '' : t.language].filter(Boolean).join(' · ') || 'Встроенный звук'
     ),
   )
-  const [menu, setMenu] = useState<'audio' | 'episode' | 'subtitle' | 'speed' | 'fps' | null>(null)
+  const [menu, setMenu] = useState<PlayerMenu | null>(null)
   const subtitles = index.subtitles.get(id) ?? []
   const [subtitle, setSubtitle] = useState<string | undefined>(() => history?.subtitle(id, index.tracks, collection))
   const [internal, setInternal] = useState<string | undefined>(() => history?.internalSubtitle(id))
@@ -100,6 +110,7 @@ export function Watch(
     ...candidates.map((t) => ({ id: t.id, label: 'Проверить · ' + t.relativePath })),
   ]
   const selected = voice ?? (embedded.length > 1 ? 'embedded:' + embedded.find((t) => t.selected)?.id : 'embedded')
+  const [muted, setMuted] = useState(false)
   const [paused, setPaused] = useState(true)
   const [panelHeight, setPanelHeight] = useState(0)
   const [videoHeight, setVideoHeight] = useState(0)
@@ -160,6 +171,8 @@ export function Watch(
   }
   function chooseAudio(key: string) {
     setMenu(null)
+    setMuted(key === 'mute')
+    if (key === 'mute') { return }
     if (key === 'reset') {
       history?.resetManual(id)
       setVoice(history?.voice(id, audio, candidates.map((t) => t.id), collection))
@@ -171,9 +184,10 @@ export function Watch(
     else if (key.startsWith('embedded:')) { select(undefined, key.slice(9)) }
     else { select(key) }
   }
-  function showMenu(type: 'audio' | 'episode' | 'subtitle' | 'speed') {
-    setPaused(true)
-    setMenu(type)
+  function showMenu(type: PlayerMenu) {
+    const next = openPlayerMenu(type, paused)
+    if (next.paused) { setPaused(true) }
+    setMenu(next.menu)
   }
   return (
     <View style={styles.background}>
@@ -220,6 +234,7 @@ export function Watch(
               checkpoint(latest.current.time, true)
             }
           }}
+          muted={muted}
           paused={paused}
           style={styles.video}
           onLoad={(e) => {
@@ -322,9 +337,7 @@ export function Watch(
               }}
               previous={previous ? () => go(previous.id) : undefined}
               next={next ? () => go(next.id) : undefined}
-              captions={!!(subtitle || internal)}
-              subtitles={() => showMenu('subtitle')}
-              audio={() => showMenu('audio')}
+              tracks={() => showMenu('tracks')}
               cover={cover}
               resize={() => {
                 setCover(!cover)
@@ -355,26 +368,30 @@ export function Watch(
             play={() => changeEpisode(next.id, true)}
           />
         )}
-        {menu === 'subtitle'
-          ? (
-            <TrackMenu
-              title={embeddedOptions.length || subtitles.length ? 'Субтитры' : 'Субтитры не найдены'}
-              selected={internal ? 'inside:' + internal : subtitle ?? 'off'}
-              options={[
-                { id: 'off', label: 'Выключены' },
+        {menu === 'tracks' && (
+          <TrackSheet
+            onClose={() => setMenu(null)}
+            audio={{
+              selected: muted ? 'mute' : selected,
+              options: choices.length ? [{ id: 'mute', label: 'Отключённая дорожка' }, ...choices] : [],
+              onSelect: chooseAudio,
+            }}
+            subtitles={{
+              selected: internal ? 'inside:' + internal : subtitle ?? 'off',
+              options: [
+                { id: 'off', label: 'Отключённая дорожка' },
                 ...embeddedOptions,
                 ...subtitles.map((t) => ({ ...t, label: 'Внешние · ' + t.label })),
-                ...subtitles.some((t) => t.format === 'ass')
-                  ? [{ id: 'fps', label: 'Плавность ASS · ' + (fps ? 'до ' + fps + ' кадров/с' : 'по кадрам видео') }]
-                  : [],
-              ]}
-              onCancel={() => setMenu(null)}
-              onSelect={(key) => {
-                setMenu(null)
+              ],
+              extra: subtitles.some((t) => t.format === 'ass')
+                ? [{ id: 'fps', label: 'Плавность ASS · ' + (fps ? 'до ' + fps + ' кадров/с' : 'по кадрам видео') }]
+                : [],
+              onSelect: (key) => {
                 if (key === 'fps') {
                   setMenu('fps')
                   return
                 }
+                setMenu(null)
                 setSubtitleError(false)
                 const embeddedId = key.startsWith('inside:') ? key.slice(7) : undefined
                 setInternal(embeddedId)
@@ -382,10 +399,10 @@ export function Watch(
                 setSubtitle(file)
                 history?.chooseSubtitle(id, file, index.tracks, collection, embeddedId)
                 checkpoint(latest.current.time, true)
-              }}
-            />
-          )
-          : null}
+              },
+            }}
+          />
+        )}
         {menu === 'fps' && (
           <TrackMenu
             title="Плавность ASS"
@@ -397,7 +414,7 @@ export function Watch(
                 label: 'До ' + n + ' кадров/с' + (n === 15 ? ' · экономия заряда' : ''),
               })),
             ]}
-            onCancel={() => setMenu('subtitle')}
+            onCancel={() => setMenu('tracks')}
             onSelect={(key) => {
               const value = key === '15' ? 15 : key === '30' ? 30 : key === '60' ? 60 : 0
               setFps(value)
@@ -411,17 +428,6 @@ export function Watch(
             }}
           />
         )}
-        {menu === 'audio'
-          ? (
-            <TrackMenu
-              title="Озвучки"
-              selected={selected}
-              options={choices}
-              onCancel={() => setMenu(null)}
-              onSelect={chooseAudio}
-            />
-          )
-          : null}
         {menu === 'episode'
           ? (
             <TrackMenu

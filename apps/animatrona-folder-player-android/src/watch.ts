@@ -63,3 +63,9 @@ export function audioFallback(embeddedCount: number, last: string | undefined, a
   if (last && available.includes(last)) { return last }
   return available.length === 1 ? available[0] : undefined
 }
+
+export type PlayerMenu = 'tracks' | 'speed' | 'episode' | 'fps'
+
+export function openPlayerMenu(menu: PlayerMenu, paused: boolean) {
+  return { menu, paused: paused || menu === 'episode' || menu === 'speed' }
+}

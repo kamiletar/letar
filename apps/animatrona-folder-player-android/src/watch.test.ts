@@ -54,3 +54,11 @@ test('Нераспознанный файл можно привязать вру
   const result = manualVoices([file], [{ candidates: [], trackIds: ['a', 'other'] }])
   expect(result.get('v')).toEqual([file])
 })
+
+test('Панель дорожек сохраняет воспроизведение и не снимает паузу', async () => {
+  const { openPlayerMenu } = await import('./watch')
+  for (const paused of [true, false]) {
+    expect(openPlayerMenu('tracks', paused)).toEqual({ menu: 'tracks', paused })
+    expect(openPlayerMenu('episode', paused).paused).toBe(true)
+  }
+})
