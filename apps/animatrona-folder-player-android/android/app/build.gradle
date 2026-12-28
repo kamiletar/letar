@@ -20,7 +20,7 @@ android {
         applicationId "com.letar.animatrona.player"
         minSdk rootProject.ext.minSdkVersion
         targetSdk rootProject.ext.targetSdkVersion
-        versionName "0.1.4"
+        versionName "0.1.5"
         versionCode 1
     }
 }

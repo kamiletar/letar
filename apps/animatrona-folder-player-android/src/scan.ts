@@ -1,4 +1,5 @@
 import { indexSeason, type MediaDocument } from './season'
+import { manualVoices } from './watch'
 
 export interface Page {
   files: MediaDocument[]
@@ -11,7 +12,11 @@ interface ScanPort {
 }
 export type ScanState =
   | { status: 'reading'; count: number }
-  | { status: 'ready'; index: ReturnType<typeof indexSeason>; skipped: number }
+  | {
+    status: 'ready'
+    index: ReturnType<typeof indexSeason> & { manual: ReturnType<typeof manualVoices> }
+    skipped: number
+  }
   | { status: 'cancelled' | 'error' }
 
 let sequence = 0
@@ -35,7 +40,12 @@ export function createScanner(port: ScanPort, update: (value: ScanState) => void
         first = false
         files.push(...page.files)
         if (page.done) {
-          update({ status: 'ready', index: indexSeason(files), skipped: page.skipped })
+          const index = indexSeason(files)
+          update({
+            status: 'ready',
+            index: { ...index, manual: manualVoices(files, index.issues) },
+            skipped: page.skipped,
+          })
           return
         }
         update({ status: 'reading', count: files.length })

@@ -1,3 +1,5 @@
+import { AUDIO_EXTENSIONS, hasExtension } from '@letar/folder-scan/media-extensions'
+import type { MediaDocument } from './season'
 /** Сетевые источники остаются в клиенте Mobile. */
 export function localSource(videoSource: string, audioSource?: string) {
   if (
@@ -23,5 +25,33 @@ export function playbackFailure(code: string) {
       return 'Формат не поддерживается устройством.'
     default:
       return 'Ошибка воспроизведения. Попробуйте другую дорожку или серию.'
+  }
+}
+
+export function sameSource(
+  event: { videoSource?: string; audioSource?: string | null },
+  video: string,
+  audio?: string,
+) {
+  return event.videoSource === video && (event.audioSource ?? undefined) === audio
+}
+export function voiceLabels(labels: string[]) {
+  const counts = new Map<string, number>()
+  for (const label of labels) { counts.set(label, (counts.get(label) ?? 0) + 1) }
+  return labels.map((label, i) => counts.get(label) === 1 ? label : label + ' · ' + (i + 1))
+}
+
+export function manualVoices(
+  files: readonly MediaDocument[],
+  issues: readonly { trackIds: string[]; candidates: string[] }[],
+) {
+  const audio = new Map(files.filter((f) => hasExtension(f.relativePath, AUDIO_EXTENSIONS)).map((f) => [f.id, f]))
+  return {
+    get(videoId: string) {
+      const ids = new Set(
+        issues.filter((issue) => issue.candidates.includes(videoId)).flatMap((issue) => issue.trackIds),
+      )
+      return Array.from(ids, (id) => audio.get(id)).filter((file): file is MediaDocument => !!file)
+    },
   }
 }

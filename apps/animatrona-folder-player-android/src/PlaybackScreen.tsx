@@ -1,8 +1,8 @@
-import { SyncVideoPlayer, type SyncVideoPlayerRef } from '@letar/exoplayer-sync'
-import { useEffect, useRef, useState } from 'react'
+import { type AudioTrack, SyncVideoPlayer, type SyncVideoPlayerRef } from '@letar/exoplayer-sync'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { AppState, BackHandler, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
 import type { ScanState } from './scan'
-import { localSource, playbackFailure, seekTarget } from './watch'
+import { localSource, playbackFailure, sameSource, seekTarget, voiceLabels } from './watch'
 
 type Index = Extract<ScanState, { status: 'ready' }>['index']
 function clock(seconds: number) {
@@ -22,7 +22,18 @@ function Action({ label, run, active = false }: { label: string; run: () => void
 }
 export function Watch({ index, id, close }: { index: Index; id: string; close: () => void }) {
   const audio = index.tracks.filter((t) => t.videoId === id && t.kind === 'audio')
-  const [voice, setVoice] = useState<string | undefined>(() => audio.length === 1 ? audio[0].id : undefined)
+  const candidates = useMemo(() => index.manual.get(id), [index, id])
+  const [voice, setVoice] = useState<string | undefined>(() =>
+    audio.length === 1 && !candidates.length ? audio[0].id : undefined
+  )
+  const [embedded, setEmbedded] = useState<AudioTrack[]>([])
+  const [track, setTrack] = useState<string>()
+  const labels = voiceLabels(audio.map((t, i) => t.groupName || 'Дорожка ' + (i + 1) + ' · ' + t.language))
+  const names = voiceLabels(
+    embedded.map((t) =>
+      [t.title, t.language === 'und' ? '' : t.language].filter(Boolean).join(' · ') || 'Встроенный звук'
+    ),
+  )
   const [paused, setPaused] = useState(true)
   const [position, setPosition] = useState(0)
   const [duration, setDuration] = useState(0)
@@ -45,8 +56,9 @@ export function Watch({ index, id, close }: { index: Index; id: string; close: (
     const target = seekTarget(seconds, duration)
     ref.current?.seek(target)
   }
-  function select(next?: string) {
-    if (voice === next) { return }
+  function select(next?: string, embeddedId = track) {
+    if (voice === next && embeddedId === track) { return }
+    setTrack(embeddedId)
     setError('')
     setVoice(next)
   }
@@ -55,6 +67,11 @@ export function Watch({ index, id, close }: { index: Index; id: string; close: (
       <SyncVideoPlayer
         ref={ref}
         {...localSource(id, voice)}
+        embeddedTrackId={voice ? undefined : track}
+        onAudioTracks={(event) => {
+          if (!sameSource(event, id, voice) || voice) { return }
+          setEmbedded(event.tracks)
+        }}
         paused={paused}
         style={styles.video}
         onLoad={(e) => setDuration(Math.max(0, e.duration))}
@@ -65,8 +82,9 @@ export function Watch({ index, id, close }: { index: Index; id: string; close: (
           setPosition(duration)
         }}
         onError={(e) => {
+          if (!sameSource(e, id, voice)) { return }
           setPaused(true)
-          setError(playbackFailure(e.code))
+          setError(playbackFailure(e.code) + (voice ? ' Выберите встроенный звук.' : ''))
         }}
       />
       {error ? <Text accessibilityRole="alert" style={styles.label}>{error}</Text> : null}
@@ -94,13 +112,30 @@ export function Watch({ index, id, close }: { index: Index; id: string; close: (
         </Pressable>
       </ScrollView>
       <ScrollView horizontal style={styles.strip} contentContainerStyle={styles.panel}>
-        <Action label="Встроенный звук" active={!voice} run={() => select()} />
+        {embedded.length > 1
+          ? embedded.map((t, i) => (
+            <Action
+              key={t.id}
+              label={'Встроенная · ' + names[i]}
+              active={!voice && t.selected}
+              run={() => select(undefined, t.id)}
+            />
+          ))
+          : <Action label="Встроенный звук" active={!voice} run={() => select()} />}
         {audio.map((t, i) => (
           <Action
             key={t.id}
-            label={t.groupName || 'Дорожка ' + (i + 1) + ' · ' + t.language}
+            label={labels[i]}
             active={voice === t.id}
             run={() => select(t.id)}
+          />
+        ))}
+        {candidates.map((file) => (
+          <Action
+            key={file.id}
+            label={'Проверить · ' + file.relativePath}
+            active={voice === file.id}
+            run={() => select(file.id)}
           />
         ))}
       </ScrollView>
