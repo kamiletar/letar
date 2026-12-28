@@ -323,7 +323,7 @@
 
 ## Деплой и инфраструктура
 
-- [Локальная сборка образов Letar](/.claude/docs/local-build.md) — первая очередь приложений, кеш Docker и автоматическая проверка без доступа к production.
+- [Локальная сборка образов Letar](/.claude/docs/local-build.md) — обе очереди приложений, кеш Docker и проверки sharp и HTTP без доступа к production.
 
 - [Первый выпуск приложения и диагностика production-образа](/.claude/docs/first-release.md) — приёмка canonical и домена всех URL в Sitemap после выкладки, проверка статусов поисковых кабинетов
 - [Проверка артефактов двухфазного релиза по уже собранным данным](/.claude/docs/s1-s2-release-evidence.md)
