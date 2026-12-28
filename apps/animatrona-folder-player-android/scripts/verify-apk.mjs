@@ -1,6 +1,7 @@
 import { execFileSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { verifyReleaseInventory } from './release-inventory.mjs'
 
 const packageName = 'com.letar.animatrona.player'
 
@@ -40,5 +41,7 @@ if (import.meta.main) {
   const tool = join(sdk, 'build-tools', version, process.platform === 'win32' ? 'aapt.exe' : 'aapt')
   const apk = join(android, 'app/build/outputs/apk/release/app-release.apk')
   verifyManifest(execFileSync(tool, ['dump', 'xmltree', apk, 'AndroidManifest.xml'], { encoding: 'utf8' }))
+  const inventory = verifyReleaseInventory(join(android, 'app/build'))
+  console.log('Проверены уведомления Android и Metro', inventory)
   process.stdout.write('Разрешения и параметры release APK проверены.\n')
 }

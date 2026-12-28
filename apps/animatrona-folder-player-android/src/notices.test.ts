@@ -24,6 +24,12 @@ test('тексты для рендерера и движков доступны 
       'Expat',
       'Media3',
       'Hermes',
+      'Roboto Medium Numbers',
+      'metro-runtime',
+      'Fresco',
+      'Bolts',
+      'Yoga',
+      'Infer',
     ]
   ) { expect(names).toContain(name) }
   for (const entry of notices) {

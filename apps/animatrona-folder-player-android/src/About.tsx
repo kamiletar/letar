@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Modal, Pressable, ScrollView, StatusBar, StyleSheet, Text, View } from 'react-native'
 
 const { version } = require('../package.json') as { version: string }
-type Notice = { name: string; version: string; text: string; source?: string }
+type Notice = { name: string; version: string; text: string; source?: string; android?: string[] }
 
 export function About() {
   const [visible, setVisible] = useState(false)
@@ -28,6 +28,7 @@ export function About() {
                   <Text accessibilityRole="header" style={s.title}>{selected.name} {selected.version}</Text>
                   {selected.source && <Text selectable style={s.link}>{selected.source}</Text>}
                   <Text selectable style={s.text}>{selected.text}</Text>
+                  {selected.android && <Text selectable style={s.text}>{selected.android.join('\n')}</Text>}
                 </ScrollView>
               )
               : (
@@ -59,7 +60,7 @@ export function About() {
                       style={s.row}
                       onPress={() => select(item)}
                     >
-                      <Text style={s.link}>{item.name} {item.version}</Text>
+                      <Text style={[s.link, { flexShrink: 1 }]}>{item.name} {item.version}</Text>
                       <Text style={s.link}>›</Text>
                     </Pressable>
                   ))}

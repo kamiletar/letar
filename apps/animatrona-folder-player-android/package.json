@@ -1,7 +1,7 @@
 {
   "name": "@letar/animatrona-folder-player-android",
   "private": true,
-  "version": "0.1.29",
+  "version": "0.1.30",
   "main": "index.js",
   "dependencies": {
     "lucide-react-native": "^1.96.0",
