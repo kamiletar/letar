@@ -1,6 +1,6 @@
 {
   "name": "@letar/animatrona-mobile",
-  "version": "0.7.19",
+  "version": "0.7.20",
   "private": true,
   "main": "index.js",
   "scripts": {

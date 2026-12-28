@@ -16,9 +16,10 @@
 
 import { PlayerControls } from '@letar/exoplayer-sync/PlayerControls'
 import { TrackSheet } from '@letar/exoplayer-sync/TrackSheet'
+import { usePlayerBars } from '@letar/exoplayer-sync/usePlayerBars'
 import { RotateCcw } from 'lucide-react-native'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { ActivityIndicator, StatusBar, StyleSheet, Text, TouchableOpacity, View } from 'react-native'
+import { ActivityIndicator, StyleSheet, Text, TouchableOpacity, View } from 'react-native'
 
 import {
   getAnimeDetails,
@@ -646,10 +647,10 @@ export function PlayerScreen({ navigation, route }: PlayerScreenProps) {
   }, [lockState.isLocked, controlsVisibility])
 
   // Рендер
+  const safe = usePlayerBars(!lockState.isLocked && !pip.isInPipMode && controlsVisibility.visible)
   if (loading) {
     return (
       <View style={styles.loadingContainer}>
-        <StatusBar hidden />
         <ActivityIndicator size="large" color="#805AD5" />
         <Text style={styles.statusText}>Загрузка...</Text>
       </View>
@@ -659,7 +660,6 @@ export function PlayerScreen({ navigation, route }: PlayerScreenProps) {
   if (error) {
     return (
       <View style={styles.container}>
-        <StatusBar hidden />
         <Text style={styles.errorText}>{error}</Text>
         <View style={styles.errorActions}>
           <TouchableOpacity style={styles.retryButton} onPress={() => setRetryCount((c) => c + 1)}>
@@ -676,8 +676,6 @@ export function PlayerScreen({ navigation, route }: PlayerScreenProps) {
 
   return (
     <View style={styles.container}>
-      <StatusBar hidden />
-
       {/* Видео плеер */}
       <View
         style={styles.videoContainer}
@@ -788,6 +786,7 @@ export function PlayerScreen({ navigation, route }: PlayerScreenProps) {
       {!lockState.isLocked && !pip.isInPipMode && (
         <PlayerControls
           visible={controlsVisibility.visible}
+          safe={safe}
           title={anime?.name ?? ''}
           subtitle={`${episode?.seasonName ? episode.seasonName + ' • ' : ''}Эпизод ${episode?.number ?? ''}${
             episode?.name ? ' • ' + episode.name : ''
