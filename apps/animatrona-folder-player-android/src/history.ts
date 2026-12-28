@@ -66,7 +66,7 @@ export function openHistory(tree: string, raw = '', now = Date.now()) {
     }
     return result
   }
-  const manual = strings(data.manual), builtIn = strings(data.builtIn)
+  const manual = strings(data.manual), builtIn = strings(data.builtIn), internalText = strings(data.internalText)
   type Limit = 0 | 15 | 30 | 60
   let assFps: Limit = data.assFps === 15 || data.assFps === 30 || data.assFps === 60 ? data.assFps : 0
   return {
@@ -98,7 +98,10 @@ export function openHistory(tree: string, raw = '', now = Date.now()) {
       }
       return match
     },
-    chooseSubtitle(id: string, file: string | undefined, tracks: Track[], collection = '') {
+    internalSubtitle: (id: string) => internalText.get(id),
+    chooseSubtitle(id: string, file: string | undefined, tracks: Track[], collection = '', internal?: string) {
+      if (internal && !file) { internalText.set(id, internal) }
+      else { internalText.delete(id) }
       const chosen = tracks.find((t) => t.id === file && t.kind === 'subtitle' && t.videoId === id)
       pref(collection).choose('subtitle', chosen ?? 'off')
     },
@@ -130,6 +133,7 @@ export function openHistory(tree: string, raw = '', now = Date.now()) {
         positions: Object.fromEntries(positions),
         choices: Object.fromEntries(choices),
         manual: Object.fromEntries(manual),
+        internalText: Object.fromEntries(internalText),
         builtIn: Object.fromEntries(builtIn),
       })
     },

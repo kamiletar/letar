@@ -36,7 +36,9 @@ export function EpisodeRow(
 ) {
   const expanded = item.id === selected
   const audio = tracks.filter((t) => t.kind === 'audio').length
-  const info = 'Озвучки: ' + audio + '   ·   Субтитры: ' + (tracks.length - audio)
+  const info = tracks.length
+    ? 'Внешние дорожки · звук: ' + audio + ' · субтитры: ' + (tracks.length - audio)
+    : 'Встроенные дорожки — в плеере'
   const number = item.episodeNumber === null ? '—' : String(item.episodeNumber).padStart(2, '0')
   return (
     <View>

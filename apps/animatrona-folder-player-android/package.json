@@ -1,11 +1,13 @@
 {
   "name": "@letar/animatrona-folder-player-android",
   "private": true,
-  "version": "0.1.20",
+  "version": "0.1.21",
   "main": "index.js",
   "dependencies": {
+    "lucide-react-native": "^1.96.0",
     "react": "^19.3.1",
     "react-native": "0.89.1",
+    "react-native-svg": "^15.16.2",
     "@letar/exoplayer-ass": "workspace:*",
     "@letar/exoplayer-sync": "workspace:*",
     "@letar/folder-scan": "workspace:*"

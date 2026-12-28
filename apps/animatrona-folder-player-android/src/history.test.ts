@@ -99,3 +99,15 @@ test('Плавность ASS сохраняется для дерева, сбр�
   }
   expect(openHistory('movies', JSON.stringify({ version: 2, tree: 'movies', assFps: 99 })).assFps).toBe(0)
 })
+
+test('Встроенные субтитры не подменяют внешний файл или звуковую дорожку', () => {
+  const h = openHistory('tree')
+  h.choose('v', undefined, [], 'audio')
+  h.chooseSubtitle('v', undefined, [], 'season', 'ru-2')
+  const restored = openHistory('tree', h.serialize())
+  expect(restored.internalSubtitle('v')).toBe('ru-2')
+  expect(restored.internalSubtitle('other')).toBeUndefined()
+  expect(restored.embedded('v')).toBe('audio')
+  restored.chooseSubtitle('v', undefined, [], 'season')
+  expect(restored.internalSubtitle('v')).toBeUndefined()
+})

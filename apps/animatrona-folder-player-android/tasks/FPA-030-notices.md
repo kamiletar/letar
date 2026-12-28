@@ -1,14 +1,14 @@
 ---
 id: FPA-030
 title: Проверить лицензии, права на материалы и сведения о данных
-status: ready
+status: doing
 size: M
 area: release
 priority: 2
 blocked_by:
   - FPA-024
   - FPA-028
-owner: ""
+owner: animatrona-folder-player-dev
 stage: ""
 source: План первого выпуска в RuStore, FPA-001
 created: 2026-12-28
@@ -30,5 +30,7 @@ updated: 2026-12-28
 2. Добавить «О приложении», сведения о лицензиях, поддержке, удалении истории и локальной обработке. По FPA-024 подготовить декларацию данных и текст политики, проверить применимость и доступность нужных ссылок по [правилам RuStore](https://www.rustore.ru/help/developers/publishing-and-verifying-apps/requirement-apps).
 
 ## Журнал
+
+- 2026-12-28: APK 0.1.20 содержит Roboto Medium Numbers из Media3 UI. ARM64 libass.so байт в байт совпадает с jni/arm64-v8a/libass.so в io.github.peerless2012:ass:0.4.0, SHA-256 f13e8a925ddaa73074105f9af89123b2206edbe4b502d748a6217a261dc62df4. Варианты alpha01 и beta01 дают тот же хеш. Остаются проверка статических зависимостей и уведомления.
 
 ## Итог
