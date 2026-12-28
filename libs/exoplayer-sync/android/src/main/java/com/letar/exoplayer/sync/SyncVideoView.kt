@@ -16,12 +16,14 @@ import android.util.Log
 import android.view.MotionEvent
 import android.widget.FrameLayout
 import androidx.annotation.OptIn
+import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.DefaultDataSource
 import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.exoplayer.source.FilteringMediaSource
 import androidx.media3.exoplayer.source.MediaSource
 import androidx.media3.exoplayer.source.MergingMediaSource
 import androidx.media3.exoplayer.source.ProgressiveMediaSource
@@ -344,6 +346,17 @@ class SyncVideoView @JvmOverloads constructor(
 
         val audioSource = ProgressiveMediaSource.Factory(dataSourceFactory)
             .createMediaSource(MediaItem.fromUri(audio))
+
+        // Для пары SAF выбираем только внешний звук. Длина задаётся видеорядом:
+        // после конца короткого MKA последние кадры идут в тишине.
+        if (videoUri.scheme == "content" && audio.scheme == "content") {
+            return MergingMediaSource(
+                /* adjustPeriodTimeOffsets= */ true,
+                /* clipDurations= */ false,
+                FilteringMediaSource(videoSource, setOf(C.TRACK_TYPE_VIDEO, C.TRACK_TYPE_TEXT)),
+                FilteringMediaSource(audioSource, C.TRACK_TYPE_AUDIO)
+            )
+        }
 
         // MergingMediaSource объединяет потоки:
         // - adjustPeriodTimeOffsets: true — выравнивает таймстемпы

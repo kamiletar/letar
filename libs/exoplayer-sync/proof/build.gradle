@@ -1,0 +1,29 @@
+plugins {
+    id 'com.android.application' version '9.2.1'
+    id 'com.android.library' version '9.2.1' apply false
+    id 'org.jetbrains.kotlin.android' version '2.3.21'
+}
+allprojects {
+    configurations.configureEach {
+        resolutionStrategy.force 'com.facebook.react:react-android:0.89.1'
+    }
+}
+android {
+    namespace 'com.letar.syncproof'
+    compileSdk 37
+    defaultConfig {
+        minSdk 24
+        targetSdk 37
+        ndk { abiFilters 'arm64-v8a' }
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+kotlin { compilerOptions { jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17) } }
+dependencies {
+    implementation project(':sync')
+    implementation 'com.facebook.react:react-android:0.89.1'
+    implementation 'androidx.media3:media3-exoplayer:1.5.1'
+}

@@ -19,7 +19,7 @@
         ]
       },
       "options": {
-        "command": "dprint fmt",
+        "command": "bunx dprint fmt \"src/**/*.{ts,tsx}\" project.json",
         "cwd": "libs/exoplayer-sync"
       }
     },
@@ -34,6 +34,19 @@
       "command": "tsc --noEmit",
       "options": {
         "cwd": "libs/exoplayer-sync"
+      }
+    },
+    "typecheck:tsgo": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "bunx --package typescript@7.1.2 tsc --noEmit",
+        "cwd": "libs/exoplayer-sync"
+      }
+    },
+    "proof": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "node libs/exoplayer-sync/proof/build.mjs"
       }
     }
   }
