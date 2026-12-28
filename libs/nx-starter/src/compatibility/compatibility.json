@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pluginVersion": "0.5.9",
+  "pluginVersion": "0.5.11",
   "status": "workspace",
   "runtime": {
     "node": "24.22.1",
@@ -8,10 +8,10 @@
     "bunCompatible": ["1.4.4", "1.4.5", "1.5.0"]
   },
   "dependencies": {
-    "nx": "24.0.6",
-    "@nx/devkit": "24.0.6",
+    "nx": "24.2.1",
+    "@nx/devkit": "24.2.1",
     "@eslint/js": "10.0.1",
-    "typescript-eslint": "8.73.0",
+    "typescript-eslint": "8.77.0",
     "eslint": "10.15.0",
     "typescript": "6.0.3",
     "vitest": "5.1.1",
@@ -24,7 +24,7 @@
     "react-dom": "19.3.1",
     "@types/react": "19.3.0",
     "@types/react-dom": "19.3.0",
-    "create-nx-workspace": "24.0.6",
+    "create-nx-workspace": "24.2.1",
     "zod": "4.6.7",
     "@next/env": "16.4.6",
     "@prisma/adapter-pg": "7.10.1",

@@ -10,7 +10,8 @@
     "ignoreDeprecations": "6.0",
     "paths": {
       "@letar/folder-scan": ["../folder-scan/src/index.ts"],
-      "@letar/folder-scan/media-extensions": ["../folder-scan/src/lib/media-extensions.ts"]
+      "@letar/folder-scan/media-extensions": ["../folder-scan/src/lib/media-extensions.ts"],
+      "@letar/folder-scan/season": ["../folder-scan/src/lib/season.ts"]
     }
   },
   "exclude": [

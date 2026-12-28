@@ -395,7 +395,7 @@
     },
     "apps/animatrona": {
       "name": "@letar/animatrona",
-      "version": "0.57.8",
+      "version": "0.57.9",
       "dependencies": {
         "@letar/animatrona-types": "workspace:*",
         "@letar/animatrona-ui": "workspace:*",
@@ -422,7 +422,7 @@
     },
     "apps/animatrona-folder-player": {
       "name": "@letar/animatrona-folder-player",
-      "version": "0.7.9",
+      "version": "0.7.10",
       "dependencies": {
         "@letar/chakra-provider": "workspace:*",
         "@letar/electron-storage": "workspace:*",
@@ -511,7 +511,7 @@
     },
     "apps/animatrona-tracker": {
       "name": "@letar/animatrona-tracker",
-      "version": "0.13.4",
+      "version": "0.13.5",
       "dependencies": {
         "@letar/animatrona-franchise-graph": "workspace:*",
         "@letar/animatrona-types": "workspace:*",
@@ -1361,7 +1361,7 @@
     },
     "libs/create-letar": {
       "name": "create-letar",
-      "version": "0.5.10",
+      "version": "0.5.11",
       "dependencies": {
         "create-nx-workspace": "24.2.1",
       },
@@ -1484,7 +1484,7 @@
     },
     "libs/folder-player-react": {
       "name": "@letar/folder-player-react",
-      "version": "0.1.4",
+      "version": "0.1.5",
       "peerDependencies": {
         "@chakra-ui/react": "^3.0.0",
         "@letar/folder-scan": "workspace:*",
@@ -1830,7 +1830,7 @@
     },
     "libs/nx-starter": {
       "name": "@letar/nx",
-      "version": "0.5.10",
+      "version": "0.5.11",
       "dependencies": {
         "@eslint/js": "10.0.1",
         "@nx/devkit": "24.2.1",
