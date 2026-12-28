@@ -53,9 +53,10 @@ export function Watch(
       [t.title, t.language === 'und' ? '' : t.language].filter(Boolean).join(' · ') || 'Встроенный звук'
     ),
   )
-  const [menu, setMenu] = useState<'audio' | 'episode' | 'subtitle' | null>(null)
+  const [menu, setMenu] = useState<'audio' | 'episode' | 'subtitle' | 'fps' | null>(null)
   const subtitles = index.subtitles.get(id) ?? []
   const [subtitle, setSubtitle] = useState<string>()
+  const [fps, setFps] = useState<History['assFps']>(history?.assFps ?? 0)
   const [subtitleError, setSubtitleError] = useState(false)
   const choices = [
     ...(noEmbedded ? [] : embedded.length > 1
@@ -136,6 +137,7 @@ export function Watch(
         ref={ref}
         {...localSource(id, voice)}
         subtitleSource={subtitle}
+        subtitleFps={fps}
         onSubtitleError={(source) => {
           if (source !== subtitle) { return }
           setSubtitle(undefined)
@@ -250,16 +252,48 @@ export function Watch(
           <TrackMenu
             title="Субтитры"
             selected={subtitle ?? 'off'}
-            options={[{ id: 'off', label: 'Выключены' }, ...subtitles]}
+            options={[{ id: 'off', label: 'Выключены' }, ...subtitles, {
+              id: 'fps',
+              label: 'Плавность ASS · ' + (fps ? 'до ' + fps + ' кадров/с' : 'по кадрам видео'),
+            }]}
             onCancel={() => setMenu(null)}
             onSelect={(key) => {
               setMenu(null)
+              if (key === 'fps') {
+                setMenu('fps')
+                return
+              }
               setSubtitleError(false)
               setSubtitle(key === 'off' ? undefined : key)
             }}
           />
         )
         : null}
+      {menu === 'fps' && (
+        <TrackMenu
+          title="Плавность ASS"
+          selected={String(fps)}
+          options={[
+            { id: '0', label: 'По кадрам видео · сброс' },
+            ...[15, 30, 60].map((n) => ({
+              id: String(n),
+              label: 'До ' + n + ' кадров/с' + (n === 15 ? ' · экономия заряда' : ''),
+            })),
+          ]}
+          onCancel={() => setMenu('subtitle')}
+          onSelect={(key) => {
+            const value = key === '15' ? 15 : key === '30' ? 30 : key === '60' ? 60 : 0
+            setFps(value)
+            setMenu(null)
+            if (history) {
+              history.setAssFps(value)
+              void persist?.().then((ok) => {
+                if (!ok) { setError('Не удалось сохранить плавность ASS.') }
+              }).catch(() => setError('Не удалось сохранить плавность ASS.'))
+            }
+          }}
+        />
+      )}
       {menu === 'audio'
         ? (
           <TrackMenu

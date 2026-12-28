@@ -88,3 +88,14 @@ test('Сброс ручной привязки возвращает выбор �
   state.resetManual('v')
   expect(state.voice('v', [track], ['manual'])).toBe('a')
 })
+
+test('Плавность ASS сохраняется для дерева, сбрасывается и проверяется при чтении', () => {
+  const h = openHistory('movies')
+  expect(h.assFps).toBe(0)
+  for (const fps of [15, 30, 60, 0] as const) {
+    h.setAssFps(fps)
+    expect(openHistory('movies', h.serialize()).assFps).toBe(fps)
+    expect(openHistory('other', h.serialize()).assFps).toBe(0)
+  }
+  expect(openHistory('movies', JSON.stringify({ version: 2, tree: 'movies', assFps: 99 })).assFps).toBe(0)
+})

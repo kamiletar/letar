@@ -7,6 +7,8 @@ import android.widget.FrameLayout
 import android.widget.ImageView
 import com.letar.exoplayer.ass.AssSubtitleDecoder
 import com.letar.exoplayer.sync.SubtitleLayer
+import com.letar.exoplayer.sync.SubtitleCadence
+import com.letar.exoplayer.sync.SubtitleFrame
 import com.letar.exoplayer.sync.SyncVideoView
 import java.io.ByteArrayOutputStream
 import java.util.concurrent.Executors
@@ -53,6 +55,10 @@ class LocalAssOverlay(private val video: SyncVideoView, host: FrameLayout) : Sub
         })
     }
 
+    override fun onFrameAvailable() {
+        renderer?.wake()
+    }
+
     override fun setSource(uri: String?) {
         val next = uri?.takeIf { it.isNotBlank() }
         if (next == source) return
@@ -82,6 +88,18 @@ class LocalAssOverlay(private val video: SyncVideoView, host: FrameLayout) : Sub
 
     /** Только один кадр в работе. После выдачи результата берём свежую метку. */
     private inner class Renderer(val token: Int, val decoder: AssSubtitleDecoder) : Runnable {
+        private lateinit var cadence: SubtitleCadence
+        private var prepared: SubtitleFrame? = null
+        private var image: Bitmap? = null
+        private var busy = true
+
+        fun wake() {
+            if (busy || prepared != null) return
+            layer.removeCallbacks(this)
+            run()
+        }
+
+        private var dirty = true
         private var lastTime = -1L
         private var generation = -1L
         private fun failure() {
@@ -97,31 +115,70 @@ class LocalAssOverlay(private val video: SyncVideoView, host: FrameLayout) : Sub
                 try {
                     check(decoder.loadContent(readTextTrack(layer, uri)))
                     decoder.setFontScale(1f)
-                    layer.post(this)
+                    cadence = SubtitleCadence(decoder.eventBoundaries())
+                    layer.post { resumeRendering() }
                 } catch (_: Exception) { failure() }
                 catch (_: LinkageError) { failure() }
             }
         }
 
+        private fun resumeRendering() {
+            busy = false
+            run()
+        }
+
         override fun run() {
             if (token != session) return
-            val frame = video.subtitleFrame() ?: run { layer.postOnAnimation(this); return }
-            if (frame.generation == generation && frame.timeMs == lastTime) {
+            val now = System.nanoTime()
+            // Бюджет на libass, загрузку bitmap и композицию. Выбираем только известные PTS.
+            val hz = layer.display?.refreshRate?.takeIf { it > 0 } ?: 60f
+            val budgetNs = (3_000_000_000.0 / hz).toLong().coerceAtMost(50_000_000L)
+            val visible = video.subtitleFrame(now + budgetNs)
+            if (visible == null) {
                 layer.postOnAnimation(this)
                 return
             }
-            val reset = generation != frame.generation
+            prepared?.let { target ->
+                if (visible != target && video.upcomingSubtitleFrame() == target) {
+                    layer.postOnAnimation(this)
+                    return
+                }
+                if (visible == target || (target.fallback && visible.fallback && visible.generation == target.generation)) {
+                    image?.let(layer::setImageBitmap)
+                } else {
+                    dirty = true
+                    lastTime = -1
+                }
+                image = null
+                prepared = null
+            }
+            val shown = visible.generation == generation && visible.timeMs == lastTime
+            val frame = if (shown) video.upcomingSubtitleFrame() else visible
+            if (frame == null) {
+                layer.postOnAnimation(this)
+                return
+            }
+            val reset = dirty || generation != frame.generation
+            dirty = false
             generation = frame.generation
             lastTime = frame.timeMs
+            val due = cadence.accept(frame.timeMs, if (frame.fallback) now else frame.releaseTimeNs, video.subtitleFps)
+            if (!reset && !due) {
+                // Ждём выдачи пропущенного кадра, иначе на следующем тике повторно обработаем предыдущий.
+                prepared = frame
+                layer.postOnAnimation(this)
+                return
+            }
+            busy = true
             worker.execute {
                 try {
                     val bitmap = decoder.renderChanged(frame.timeMs, reset)?.copy(Bitmap.Config.ARGB_8888, false)
                     layer.post {
                         if (token != session) return@post
-                        if (video.subtitleFrame()?.generation == generation && bitmap != null) {
-                            layer.setImageBitmap(bitmap)
-                        }
-                        layer.postOnAnimation(this)
+                        prepared = frame
+                        image = bitmap
+                        if (frame.fallback) layer.postOnAnimation { resumeRendering() }
+                        else resumeRendering()
                     }
                 } catch (_: Exception) { failure() }
                 catch (_: LinkageError) { failure() }

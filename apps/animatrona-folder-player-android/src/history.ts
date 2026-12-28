@@ -63,7 +63,15 @@ export function openHistory(tree: string, raw = '', now = Date.now()) {
     return result
   }
   const manual = strings(data.manual), builtIn = strings(data.builtIn)
+  type Limit = 0 | 15 | 30 | 60
+  let assFps: Limit = data.assFps === 15 || data.assFps === 30 || data.assFps === 60 ? data.assFps : 0
   return {
+    get assFps() {
+      return assFps
+    },
+    setAssFps(value: Limit) {
+      assFps = value
+    },
     tree,
     save,
     embedded: (id: string) => builtIn.get(id),
@@ -87,15 +95,17 @@ export function openHistory(tree: string, raw = '', now = Date.now()) {
       if (choice.status === 'unset' && tracks.length === 1 && !candidates.length) { return tracks[0].id }
       return undefined
     },
-    serialize: () =>
-      JSON.stringify({
+    serialize() {
+      return JSON.stringify({
         version: 2,
+        assFps,
         tree,
         positions: Object.fromEntries(positions),
         choices: Object.fromEntries(choices),
         manual: Object.fromEntries(manual),
         builtIn: Object.fromEntries(builtIn),
-      }),
+      })
+    },
   }
 }
 export type History = ReturnType<typeof openHistory>
