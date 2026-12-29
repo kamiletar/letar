@@ -4,6 +4,7 @@ import {
   Alert,
   AppState,
   BackHandler,
+  Image,
   NativeModules,
   Pressable,
   ScrollView,
@@ -149,7 +150,7 @@ export function App() {
       {compact
         ? (
           <View style={styles.bar}>
-            <Text style={styles.heading} numberOfLines={1}>{folder.name}</Text>
+            <Text accessibilityRole="header" style={styles.heading} numberOfLines={1}>{folder.name}</Text>
             <Pressable
               accessibilityRole="button"
               accessibilityState={{ expanded: manage }}
@@ -160,20 +161,25 @@ export function App() {
             </Pressable>
           </View>
         )
-        : !shortScreen && <Text style={styles.brand}>ANIMATRONA / PLAYER</Text>}
+        : !shortScreen && (
+          <View style={styles.identity}>
+            {!folder.name && (
+              <Image
+                accessible={false}
+                style={styles.logo}
+                source={require('../android/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png')}
+              />
+            )}
+            <Text style={styles.brand}>Animatrona Player</Text>
+          </View>
+        )}
       {continueCard}
-      {!folder.name && !shortScreen && (
-        <View style={styles.folder}>
-          <View style={styles.tab} />
-          <View style={styles.play} />
-        </View>
-      )}
-      {!compact && <Text style={styles.title}>{folder.name ?? 'Аниме из папки'}</Text>}
+      {!compact && <Text accessibilityRole="header" style={styles.title}>{folder.name ?? 'Аниме из папки'}</Text>}
       {folder.error || !folder.name
         ? (
           <Text accessibilityLiveRegion="polite" style={[styles.description, shortScreen && styles.shortDescription]}>
             {folder.error
-              || 'Плеер найдёт озвучку и субтитры в подпапках. Выберите папку с сериями. Если Android не даёт выбрать «Загрузки», откройте в них папку сезона.'}
+              || 'Выберите папку с сериями. Плеер найдёт озвучку и субтитры в её подпапках.'}
           </Text>
         )
         : null}
@@ -193,6 +199,7 @@ export function App() {
             : null}
           <View style={folder.name ? styles.actions : undefined}>
             <Pressable
+              accessibilityState={{ disabled: busy, busy }}
               disabled={busy}
               accessibilityRole="button"
               onPress={() => void run('choose')}
@@ -208,6 +215,7 @@ export function App() {
               ? (
                 <Pressable
                   accessibilityRole="button"
+                  accessibilityState={{ disabled: busy, busy }}
                   disabled={busy}
                   onPress={() => void run('forget')}
                   style={styles.secondary}
@@ -217,6 +225,11 @@ export function App() {
               )
               : null}
           </View>
+          {!folder.name && !folder.error && !busy && (
+            <Text style={styles.hint}>
+              Не получается выбрать «Загрузки»? Откройте внутри папку с сериями и выберите её.
+            </Text>
+          )}
           <About />
           {!busy
             && session?.recent.map((item, i) => (
@@ -364,50 +377,25 @@ const styles = StyleSheet.create({
     flexGrow: 1,
     justifyContent: 'center',
     paddingHorizontal: 30,
-    paddingVertical: 72,
+    paddingVertical: 48,
     backgroundColor: '#10121a',
   },
   shortPage: { paddingVertical: 36 },
   shortDescription: { marginBottom: 16, maxWidth: 720 },
-  brand: { color: '#aac6ff', fontWeight: '600', letterSpacing: 0.6, fontSize: 14 },
+  brand: { color: '#ffd299', fontWeight: '600', letterSpacing: 0.6, fontSize: 14 },
   title: { marginTop: 14, fontSize: 27, color: '#f7f8ff', fontWeight: '700' },
   description: { fontSize: 17, lineHeight: 25, color: '#c0c5d5', marginTop: 14, marginBottom: 30, maxWidth: 490 },
   primary: {
     paddingVertical: 16,
     paddingHorizontal: 22,
-    backgroundColor: '#b9ceff',
+    backgroundColor: '#ffc275',
     borderRadius: 18,
     alignItems: 'center',
     maxWidth: 490,
   },
   button: { color: '#152547', fontSize: 17, fontWeight: '700' },
   secondary: { alignItems: 'center', paddingVertical: 16, paddingHorizontal: 4, maxWidth: 490 },
-  folder: {
-    width: 88,
-    height: 59,
-    borderRadius: 12,
-    borderTopLeftRadius: 0,
-    backgroundColor: '#a5bfff',
-    marginTop: 62,
-    marginBottom: 28,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  tab: {
-    position: 'absolute',
-    top: -10,
-    left: 0,
-    width: 39,
-    height: 14,
-    backgroundColor: '#a5bfff',
-    borderTopLeftRadius: 9,
-    borderTopRightRadius: 9,
-  },
-  play: {
-    borderLeftColor: '#152547',
-    borderLeftWidth: 17,
-    borderTopWidth: 11,
-    borderBottomWidth: 11,
-    borderColor: 'transparent',
-  },
+  identity: { alignItems: 'flex-start', gap: 16, marginBottom: 8 },
+  logo: { width: 88, height: 88 },
+  hint: { color: '#bec4d5', fontSize: 15, marginTop: 20, marginBottom: 4, maxWidth: 490 },
 })

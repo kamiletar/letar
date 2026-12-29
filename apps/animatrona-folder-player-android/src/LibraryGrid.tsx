@@ -17,6 +17,7 @@ import {
   Alert,
   BackHandler,
   FlatList,
+  Image,
   Pressable,
   RefreshControl,
   StatusBar,
@@ -138,7 +139,8 @@ export function LibraryGrid(p: Props) {
       <View style={{ width: (100 / columns + '%') as `${number}%`, paddingHorizontal: 10, marginBottom: 19 }}>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={item.title + ', ' + detail}
+          accessibilityLabel={[title, detail].filter(Boolean).join(', ')}
+          accessibilityState={{ disabled: refreshing }}
           disabled={refreshing}
           onPress={() => open(item)}
           onLongPress={() => more(item)}
@@ -191,8 +193,11 @@ export function LibraryGrid(p: Props) {
           ? <IconButton label="Назад" action={back} icon={ArrowLeft} />
           : (
             <View style={styles.mark}>
-              <Folder color={accent} fill={accent} size={29} />
-              <Play size={12} color="#fff" fill="#fff" style={styles.markPlay} />
+              <Image
+                accessible={false}
+                style={{ width: 34, height: 34 }}
+                source={require('../android/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png')}
+              />
             </View>
           )}
         {query !== null
@@ -208,7 +213,7 @@ export function LibraryGrid(p: Props) {
             />
           )
           : (
-            <Text numberOfLines={1} style={styles.brand}>
+            <Text accessibilityRole="header" numberOfLines={1} style={styles.brand}>
               {mode === 'history' ? 'История' : nested ? p.current?.path || 'Видео в корне' : 'Animatrona Player'}
             </Text>
           )}
@@ -219,7 +224,7 @@ export function LibraryGrid(p: Props) {
         />
         {mode !== 'history' && (
           <IconButton
-            label="Сортировка"
+            label={order === 1 ? 'Сортировать по убыванию' : 'Сортировать по возрастанию'}
             icon={order === 1 ? ArrowUpZA : ArrowDownAZ}
             action={() => sort(order === 1 ? -1 : 1)}
           />
@@ -285,7 +290,6 @@ const styles = StyleSheet.create({
   toolbar: { flexDirection: 'row', alignItems: 'center', minHeight: 50 },
   icon: { height: 48, width: 44, alignItems: 'center', justifyContent: 'center' },
   mark: { width: 46, alignItems: 'center', justifyContent: 'center' },
-  markPlay: { position: 'absolute', top: 10, left: 18 },
   brand: { flex: 1, fontSize: 19, fontWeight: '600', color: ink },
   search: { flex: 1, color: ink, fontSize: 17 },
   body: { flex: 1, backgroundColor: '#fafafa' },
