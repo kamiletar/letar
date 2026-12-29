@@ -1,6 +1,7 @@
 'use client'
 
 import { Box, Button, Container, Heading, HStack, IconButton, Input, Separator, Text, VStack } from '@chakra-ui/react'
+import Image from 'next/image'
 import { useEffect, useState } from 'react'
 import { LuPlay, LuTrash2 } from 'react-icons/lu'
 
@@ -112,7 +113,10 @@ export default function HomePage() {
     <Container maxW="container.md" py={12}>
       <VStack gap={8} align="stretch">
         <Box>
-          <Heading size="xl">Animatrona IPFS Player</Heading>
+          <HStack gap={3}>
+            <Image src="/paws.svg" width={44} height={44} alt="" unoptimized />
+            <Heading size="xl">Animatrona IPFS Player</Heading>
+          </HStack>
           <Text color="fg.muted" mt={1}>
             Просмотр IPFS-раздач аниме по CID — без импорта и кодирования
           </Text>

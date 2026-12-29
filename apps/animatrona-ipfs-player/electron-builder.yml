@@ -28,7 +28,8 @@ win:
       arch:
         - x64
   icon: resources/icon.ico
-  signAndEditExecutable: false
+  # Встраиваем иконку в EXE без подписи.
+  signExecutable: false
 
 nsis:
   oneClick: false
@@ -42,6 +43,10 @@ nsis:
 publish: null
 
 extraResources:
+  - from: resources/icon.ico
+    to: icon.ico
+  - from: resources/icon.png
+    to: icon.png
   # Статический экспорт Next.js (без сервера — вся логика через Electron IPC)
   - from: renderer/out
     to: renderer/out

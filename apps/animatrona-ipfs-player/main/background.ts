@@ -29,7 +29,9 @@ const isProd = app.isPackaged || process.env.NODE_ENV === 'production'
 let mainWindow: BrowserWindow | null = null
 
 async function createWindow(): Promise<void> {
+  const resources = app.isPackaged ? process.resourcesPath : path.join(__dirname, '..', 'resources')
   mainWindow = new BrowserWindow({
+    icon: path.join(resources, process.platform === 'win32' ? 'icon.ico' : 'icon.png'),
     width: 1100,
     height: 780,
     minWidth: 820,
