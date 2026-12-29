@@ -831,7 +831,7 @@
     },
     "apps/flora": {
       "name": "@letar/flora",
-      "version": "0.3.29",
+      "version": "0.3.30",
       "dependencies": {
         "@letar/demo-protection": "workspace:*",
         "@letar/env-load": "workspace:*",
@@ -1125,7 +1125,7 @@
     },
     "apps/studio": {
       "name": "@letar/studio",
-      "version": "0.188.0",
+      "version": "0.188.1",
       "dependencies": {
         "@letar/admin-ui": "workspace:*",
         "@letar/consent": "workspace:*",
@@ -1158,7 +1158,7 @@
     },
     "apps/svoichuzhie": {
       "name": "@letar/svoichuzhie",
-      "version": "0.10.87",
+      "version": "0.10.88",
       "dependencies": {
         "@letar/admin-ui": "workspace:*",
         "@letar/api-server": "workspace:*",
