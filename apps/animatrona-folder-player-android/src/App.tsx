@@ -319,7 +319,6 @@ export function App() {
           collection={current.path}
           history={session?.history}
           persist={session?.persist}
-          key={watch}
           id={watch}
           index={current.index}
           close={() => {

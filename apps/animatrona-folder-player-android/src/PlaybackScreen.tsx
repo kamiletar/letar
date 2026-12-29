@@ -57,19 +57,29 @@ function NextPrompt(
   )
 }
 
-export function Watch(
-  { index, id, close, history, persist, collection, changeEpisode, startMode, locked, setLocked }: {
-    locked: boolean
-    setLocked: (locked: boolean) => void
-    startMode: 'manual' | 'continue' | 'restart' | 'next'
-    changeEpisode: (id: string, auto?: boolean) => void
-    collection: string
-    history?: History | null
-    persist?: () => Promise<boolean>
-    index: Index
-    id: string
-    close: () => void
-  },
+interface WatchProps {
+  locked: boolean
+  setLocked: (locked: boolean) => void
+  startMode: 'manual' | 'continue' | 'restart' | 'next'
+  changeEpisode: (id: string, auto?: boolean) => void
+  collection: string
+  history?: History | null
+  persist?: () => Promise<boolean>
+  index: Index
+  id: string
+  close: () => void
+}
+
+// Яркость принадлежит сеансу просмотра. Смена серии пересоздаёт только её плеер.
+export function Watch(props: WatchProps) {
+  const levels = usePlayerLevels()
+  return <Episode key={props.id} {...props} levels={levels} />
+}
+
+function Episode(
+  { index, id, close, history, persist, collection, changeEpisode, startMode, locked, setLocked, levels }:
+    & WatchProps
+    & { levels: ReturnType<typeof usePlayerLevels> },
 ) {
   const audio = index.tracks.filter((t) => t.videoId === id && t.kind === 'audio')
   const candidates = useMemo(() => index.manual.get(id), [index, id])
@@ -120,7 +130,6 @@ export function Watch(
     ...candidates.map((t) => ({ id: t.id, label: 'Проверить · ' + t.relativePath })),
   ]
   const selected = voice ?? (embedded.length > 1 ? 'embedded:' + embedded.find((t) => t.selected)?.id : 'embedded')
-  const levels = usePlayerLevels()
   const [zoom, setZoom] = useState({ scale: 1, x: 0, y: 0 })
   const [muted, setMuted] = useState(false)
   const [paused, setPaused] = useState(true)
