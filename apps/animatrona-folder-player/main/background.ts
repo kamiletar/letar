@@ -89,7 +89,9 @@ app.on('second-instance', (_event, commandLine) => {
 async function createWindow(): Promise<void> {
   const initialState = getInitialWindowState()
 
+  const resources = app.isPackaged ? process.resourcesPath : path.join(__dirname, '..', 'resources')
   mainWindow = new BrowserWindow({
+    icon: path.join(resources, process.platform === 'win32' ? 'icon.ico' : 'icon.png'),
     ...initialState.bounds,
     minWidth: 820,
     minHeight: 600,

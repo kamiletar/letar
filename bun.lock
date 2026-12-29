@@ -422,7 +422,7 @@
     },
     "apps/animatrona-folder-player": {
       "name": "@letar/animatrona-folder-player",
-      "version": "0.7.10",
+      "version": "0.7.11",
       "dependencies": {
         "@letar/chakra-provider": "workspace:*",
         "@letar/electron-storage": "workspace:*",

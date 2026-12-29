@@ -10,6 +10,7 @@ import {
   useFolderPlayer,
   useWatchProgress,
 } from '@letar/folder-player-react'
+import Image from 'next/image'
 import type { DragEvent } from 'react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { LuFolderOpen } from 'react-icons/lu'
@@ -437,6 +438,7 @@ export default function HomePage() {
           <ColorModeButton />
         </Box>
         <VStack gap={6} maxW="md" w="full">
+          <Image src="/paws.svg" width={80} height={80} alt="" unoptimized />
           <Text fontSize="2xl" fontWeight="bold">Animatrona Player</Text>
           <Text color="fg.muted" textAlign="center">
             Выбери папку с сериалом — плеер сам найдёт эпизоды, внешние субтитры и аудиодорожки
