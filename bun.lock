@@ -1046,7 +1046,7 @@
     },
     "apps/mugcup": {
       "name": "@letar/mugcup",
-      "version": "0.55.27",
+      "version": "0.55.28",
       "dependencies": {
         "@letar/consent": "workspace:*",
         "@letar/email": "workspace:*",
