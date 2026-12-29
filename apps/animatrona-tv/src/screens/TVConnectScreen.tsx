@@ -7,7 +7,17 @@
 
 import type { NativeStackScreenProps } from '@react-navigation/native-stack'
 import React, { useCallback, useRef, useState } from 'react'
-import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, type TextInputInstance, View } from 'react-native'
+import {
+  ActivityIndicator,
+  Image,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  type TextInputInstance,
+  View,
+} from 'react-native'
 
 import type { TVStackParamList } from '@/navigation/TVNavigator'
 import { useConnectionStore } from '@/store/connection'
@@ -18,48 +28,54 @@ type Props = NativeStackScreenProps<TVStackParamList, 'Connect'>
 
 /** Экран подключения */
 export function TVConnectScreen({ navigation }: Props): React.JSX.Element {
-  const { connection, setConnection, checkConnection, connectionStatus, errorMessage } = useConnectionStore()
+  const { connection, setConnection, checkConnection, connectionStatus } = useConnectionStore()
 
-  const [serverUrl, setServerUrl] = useState(connection?.serverUrl?.replace(/^https?:\/\//, '') || '')
+  const [serverUrl, setServerUrl] = useState(connection?.serverUrl || '')
   const [isConnecting, setIsConnecting] = useState(false)
   const [inputFocused, setInputFocused] = useState(false)
+  const [notice, setNotice] = useState('')
   const inputRef = useRef<TextInputInstance>(null)
 
   /** Попытка подключения */
   const handleConnect = useCallback(async () => {
+    if (isConnecting || connectionStatus === 'checking') { return }
     if (!serverUrl.trim()) {
+      setNotice('Укажите адрес сервера на компьютере.')
+      inputRef.current?.focus()
       return
     }
-
+    setNotice('')
     setIsConnecting(true)
-
-    const url = normalizeServerUrl(serverUrl)
-
-    // Устанавливаем подключение
-    setConnection({ serverUrl: url })
-
-    // Проверяем
-    const isValid = await checkConnection()
-
-    setIsConnecting(false)
-
-    if (isValid) {
-      navigation.replace('Home')
+    try {
+      const url = normalizeServerUrl(serverUrl.trim())
+      setConnection({ serverUrl: url })
+      if (await checkConnection()) { navigation.replace('Home') }
+      else { setNotice('Проверьте адрес и убедитесь, что сервер Desktop включён.') }
+    } catch {
+      setNotice('Не удалось подключиться. Проверьте адрес и сеть.')
+    } finally {
+      setIsConnecting(false)
     }
-  }, [serverUrl, setConnection, checkConnection, navigation])
+  }, [isConnecting, connectionStatus, serverUrl, setConnection, checkConnection, navigation])
 
   const isLoading = isConnecting || connectionStatus === 'checking'
 
   return (
-    <View style={styles.container}>
+    <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
       {/* Заголовок */}
-      <Text style={styles.title}>Animatrona TV</Text>
-      <Text style={styles.subtitle}>Подключение к серверу</Text>
+      <View style={styles.brand}>
+        <Image
+          accessible={false}
+          style={{ width: 54, height: 54 }}
+          source={require('../../android/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png')}
+        />
+        <Text accessibilityRole="header" style={styles.title}>Animatrona TV</Text>
+      </View>
+      <Text style={styles.subtitle}>Подключение к Desktop</Text>
 
       {/* Инструкция */}
       <Text style={styles.instruction}>
-        Введите URL сервера Animatrona Desktop.{'\n'}
-        Убедитесь, что компьютер и TV в одной сети.
+        Включите сервер в Desktop и введите его адрес. Компьютер и телевизор должны быть в одной сети.
       </Text>
 
       {/* Поле ввода URL */}
@@ -68,9 +84,14 @@ export function TVConnectScreen({ navigation }: Props): React.JSX.Element {
           ref={inputRef}
           style={[styles.input, inputFocused && styles.inputFocused]}
           value={serverUrl}
-          onChangeText={setServerUrl}
-          placeholder="10.8.1.16:4000"
-          placeholderTextColor="#666"
+          accessibilityLabel="Адрес сервера Desktop"
+          returnKeyType="go"
+          onChangeText={(value) => {
+            setServerUrl(value)
+            setNotice('')
+          }}
+          placeholder="Например, 192.168.1.10:3100"
+          placeholderTextColor="#b6bdcc"
           autoCapitalize="none"
           autoCorrect={false}
           keyboardType="url"
@@ -78,14 +99,15 @@ export function TVConnectScreen({ navigation }: Props): React.JSX.Element {
           onFocus={() => setInputFocused(true)}
           onBlur={() => setInputFocused(false)}
           onSubmitEditing={handleConnect}
-          // D-Pad фокус
-          autoFocus
         />
       </View>
 
       {/* Кнопка подключения */}
       <Pressable
         style={focusableStyle([styles.button], styles.buttonFocused, [isLoading && styles.buttonDisabled])}
+        accessibilityRole="button"
+        accessibilityLabel={isLoading ? 'Подключение' : 'Подключиться'}
+        accessibilityState={{ busy: isLoading, disabled: isLoading }}
         onPress={handleConnect}
         disabled={isLoading}
       >
@@ -93,43 +115,46 @@ export function TVConnectScreen({ navigation }: Props): React.JSX.Element {
       </Pressable>
 
       {/* Ошибка */}
-      {connectionStatus === 'error' && errorMessage && (
+      {!!notice && (
         <View style={styles.errorContainer}>
-          <Text style={styles.errorText}>{errorMessage}</Text>
+          <Text accessibilityLiveRegion="polite" style={styles.errorText}>{notice}</Text>
         </View>
       )}
 
       {/* Подсказка */}
-      <Text style={styles.hint}>Нажмите Enter для подключения</Text>
-    </View>
+      <Text style={styles.hint}>Выберите «Подключиться» и нажмите OK на пульте</Text>
+    </ScrollView>
   )
 }
 
 const styles = StyleSheet.create({
   container: {
-    flex: 1,
+    flexGrow: 1,
     backgroundColor: '#0a0a0a',
     alignItems: 'center',
     justifyContent: 'center',
-    padding: 48,
+    paddingHorizontal: 24,
+    paddingVertical: 14,
   },
+  brand: { flexDirection: 'row', gap: 16, alignItems: 'center', marginBottom: 8 },
   title: {
-    fontSize: 48,
+    fontSize: 36,
     fontWeight: 'bold',
     color: '#fff',
-    marginBottom: 8,
+    marginBottom: 0,
   },
   subtitle: {
     fontSize: 24,
-    color: '#888',
-    marginBottom: 48,
+    color: '#ffaab3',
+    marginBottom: 16,
   },
   instruction: {
-    fontSize: 18,
+    maxWidth: 650,
+    fontSize: 19,
     color: '#aaa',
     textAlign: 'center',
     lineHeight: 28,
-    marginBottom: 32,
+    marginBottom: 16,
   },
   inputContainer: {
     width: '100%',
@@ -147,11 +172,11 @@ const styles = StyleSheet.create({
     color: '#fff',
   },
   inputFocused: {
-    borderColor: '#a78bfa',
+    borderColor: '#ffaab3',
     backgroundColor: '#222',
   },
   button: {
-    backgroundColor: '#7c3aed',
+    backgroundColor: '#8a3456',
     paddingHorizontal: 48,
     paddingVertical: 16,
     borderRadius: 12,
@@ -162,7 +187,7 @@ const styles = StyleSheet.create({
   },
   buttonFocused: {
     borderColor: '#fff',
-    backgroundColor: '#8b5cf6',
+    backgroundColor: '#b53258',
     transform: [{ scale: 1.08 }],
     elevation: 8,
   },
@@ -182,13 +207,13 @@ const styles = StyleSheet.create({
   },
   errorText: {
     fontSize: 16,
-    color: '#ef4444',
+    color: '#ffb8bf',
     textAlign: 'center',
   },
   hint: {
-    position: 'absolute',
-    bottom: 48,
+    marginTop: 12,
+    textAlign: 'center',
     fontSize: 16,
-    color: '#666',
+    color: '#c4bccc',
   },
 })

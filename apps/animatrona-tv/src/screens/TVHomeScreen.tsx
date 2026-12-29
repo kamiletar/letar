@@ -103,7 +103,7 @@ export function TVHomeScreen({ navigation }: Props): React.JSX.Element {
       <View style={styles.container}>
         <View style={styles.header}>
           <View style={styles.headerLeft}>
-            <Text style={styles.title}>Animatrona</Text>
+            <Text accessibilityRole="header" style={styles.title}>Animatrona TV</Text>
           </View>
         </View>
         <ScrollView style={styles.content}>
@@ -119,7 +119,7 @@ export function TVHomeScreen({ navigation }: Props): React.JSX.Element {
   if (error) {
     return (
       <TVErrorScreen
-        title="Ошибка"
+        title="Не удалось загрузить библиотеку"
         message={error}
         backgroundColor="#0a0a0a"
         onRetry={loadData}
@@ -138,11 +138,13 @@ export function TVHomeScreen({ navigation }: Props): React.JSX.Element {
       {/* Заголовок */}
       <View style={styles.header}>
         <View style={styles.headerLeft}>
-          <Text style={styles.title}>Animatrona</Text>
+          <Text accessibilityRole="header" style={styles.title}>Animatrona TV</Text>
           <Text style={styles.subtitle}>{library.length} аниме</Text>
         </View>
         <Pressable
           style={focusableStyle([styles.settingsButton], styles.settingsButtonFocused)}
+          accessibilityRole="button"
+          accessibilityLabel="Настройки"
           onPress={handleSettings}
         >
           <Text style={styles.settingsButtonText}>⚙ Настройки</Text>

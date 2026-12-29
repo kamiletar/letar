@@ -11,5 +11,7 @@ module.exports = {
     '@letar/exoplayer-sync': { platforms: { android: null } },
     '@react-native-async-storage/async-storage': {},
     'react-native-safe-area-context': {},
+    // Native Stack требует компоненты экранов и в автономной сборке.
+    'react-native-screens': {},
   },
 }
