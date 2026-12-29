@@ -19,8 +19,7 @@ async function generateIcons() {
     log: console.log,
   })
 
-  console.log('\nГотово! Для macOS .icns используйте iconutil или онлайн конвертер.')
-  console.log('Рекомендация: cloudconvert.com/png-to-icns')
+  console.log('Готово! Набор для macOS с полями в icon.icns обновляется отдельно.')
 }
 
 generateIcons().catch((error) => {

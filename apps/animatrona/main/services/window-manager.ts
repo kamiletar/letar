@@ -7,6 +7,7 @@
 import { app, BrowserWindow } from 'electron'
 import path from 'path'
 import { setupWindowStateListeners } from '../ipc/window.handlers'
+import { getAppResource, getIconPath } from '../utils/app-icon'
 import { getServerPort } from './next-server'
 
 /** Проверка production режима */
@@ -43,20 +44,6 @@ export function closeSplashWindow(): void {
 }
 
 /**
- * Получить путь к иконке приложения
- */
-function getIconPath(): string {
-  if (process.platform === 'win32') {
-    return isProd
-      ? path.join(process.resourcesPath, 'icon.ico')
-      : path.join(__dirname, '..', '..', 'resources', 'icon.ico')
-  }
-  return isProd
-    ? path.join(process.resourcesPath, 'icon.png')
-    : path.join(__dirname, '..', '..', 'resources', 'icon.png')
-}
-
-/**
  * Создаёт splash screen окно
  */
 export function createSplashWindow(): BrowserWindow {
@@ -74,11 +61,7 @@ export function createSplashWindow(): BrowserWindow {
     },
   })
 
-  const splashPath = isProd
-    ? path.join(process.resourcesPath, 'splash.html')
-    : path.join(__dirname, '..', '..', 'resources', 'splash.html')
-
-  splashWindow.loadFile(splashPath)
+  splashWindow.loadFile(getAppResource('splash.html'))
   splashWindow.center()
 
   return splashWindow

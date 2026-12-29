@@ -11,7 +11,7 @@
 
 import type { BrowserWindow } from 'electron'
 import { app, Menu, nativeImage, Tray } from 'electron'
-import path from 'path'
+import { getIconPath } from './utils/app-icon'
 
 import type { TraySettings } from './ipc/tray.handlers'
 import { isQuitting } from './utils/quit-state'
@@ -28,19 +28,6 @@ let traySettings: TraySettings = {
 
 // Флаг: показывали ли уведомление о сворачивании в эту сессию
 let notificationShownThisSession = false
-
-/**
- * Получить путь к иконке трея
- * Для Windows используем .ico, для остальных .png
- */
-function getTrayIconPath(isProd: boolean): string {
-  const iconName = process.platform === 'win32' ? 'icon.ico' : 'icon.png'
-
-  if (isProd) {
-    return path.join(process.resourcesPath, iconName)
-  }
-  return path.join(__dirname, '..', 'resources', iconName)
-}
 
 /**
  * Создать контекстное меню трея
@@ -109,9 +96,9 @@ function createContextMenu(mainWindow: BrowserWindow | null): Menu {
 /**
  * Инициализация системного трея
  */
-export function initTray(mainWindow: BrowserWindow, isProd: boolean): Tray {
+export function initTray(mainWindow: BrowserWindow): Tray {
   mainWindowRef = mainWindow
-  const iconPath = getTrayIconPath(isProd)
+  const iconPath = getIconPath()
 
   // Создаём иконку
   const icon = nativeImage.createFromPath(iconPath)

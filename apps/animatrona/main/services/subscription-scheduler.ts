@@ -8,6 +8,7 @@
 import { app, BrowserWindow, Notification } from 'electron'
 import * as fs from 'fs'
 import * as path from 'path'
+import { getAppResource } from '../utils/app-icon'
 import { createModuleLogger } from '../utils/logger'
 
 import type { SubscriptionRefreshResult } from '../../shared/types/ipfs'
@@ -230,7 +231,7 @@ class SubscriptionScheduler {
     const notification = new Notification({
       title: 'Новый контент в подписках',
       body: `Обновились: ${names}${suffix}`,
-      icon: path.join(app.isPackaged ? process.resourcesPath : app.getAppPath(), 'resources', 'icon.png'),
+      icon: getAppResource('icon.png'),
     })
 
     notification.on('click', () => {

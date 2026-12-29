@@ -237,12 +237,8 @@ mac:
       arch:
         - x64
         - arm64
-  # resources/icon.icns никогда не существовал (generate-icons.js прямо просит сгенерировать его
-  # вручную внешним конвертером — этот шаг никогда не выполнялся). electron-builder падал на
-  # отсутствующем файле молча откатываясь на 256×256-фолбэк и требовал ≥512×512. icon-1024.png уже
-  # генерируется тем же скриптом (DEFAULT_SIZES в libs/icon-generator) — electron-builder сам
-  # конвертирует PNG ≥512×512 в .icns на лету, отдельный файл не нужен.
-  icon: resources/icon-1024.png
+  # Отдельный набор размеров с полями под macOS.
+  icon: resources/icon.icns
   category: public.app-category.video
   extraResources:
     # Kubo (Go IPFS) для стабильного P2P и DHT

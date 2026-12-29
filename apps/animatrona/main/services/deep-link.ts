@@ -10,7 +10,7 @@
  */
 
 import { app, BrowserWindow, Notification } from 'electron'
-import * as path from 'path'
+import { getAppResource } from '../utils/app-icon'
 
 import type { WatchPartyInvite } from '../../shared/types/orbitdb'
 import { createModuleLogger } from '../utils/logger'
@@ -232,7 +232,7 @@ class DeepLinkService {
     const notification = new Notification({
       title: 'Приглашение в Watch Party',
       body: `${invite.hostName} приглашает смотреть "${invite.animeName}"`,
-      icon: path.join(app.isPackaged ? process.resourcesPath : app.getAppPath(), 'resources', 'icon.png'),
+      icon: getAppResource('icon.png'),
     })
 
     notification.on('click', () => {

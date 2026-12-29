@@ -1,6 +1,7 @@
 'use client'
 
 import { Box, Button, Heading, HStack, Spinner, Text, VStack } from '@chakra-ui/react'
+import Image from 'next/image'
 import { useEffect, useState } from 'react'
 import { LuCircleCheck, LuFolder, LuHardDrive } from 'react-icons/lu'
 
@@ -70,7 +71,7 @@ export function SetupWizardOverlay() {
       <VStack gap={8} maxW="520px" w="full" px={6}>
         {/* Логотип / иконка */}
         <VStack gap={3}>
-          <LuHardDrive size={48} color="var(--chakra-colors-purple-400)" />
+          <Image src="/paws.svg" width={72} height={72} alt="" unoptimized />
           <Heading size="xl" textAlign="center">
             Добро пожаловать в Animatrona
           </Heading>

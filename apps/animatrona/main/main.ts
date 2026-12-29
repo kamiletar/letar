@@ -302,7 +302,7 @@ app.whenReady().then(async () => {
   setMainWindowForMigration(mainWindow)
 
   // Инициализируем системный трей
-  initTray(mainWindow, isProd)
+  initTray(mainWindow)
 
   // Инициализируем автообновления
   initAutoUpdater(mainWindow)

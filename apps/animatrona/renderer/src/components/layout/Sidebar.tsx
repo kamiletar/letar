@@ -1,6 +1,7 @@
 'use client'
 
 import { Box, HStack, Text, VStack } from '@chakra-ui/react'
+import Image from 'next/image'
 import { usePathname, useRouter } from 'next/navigation'
 import { useCallback, useEffect, useState } from 'react'
 
@@ -149,11 +150,12 @@ export function Sidebar() {
     >
       <nav data-testid="sidebar">
         {/* Логотип */}
-        <Box px={4} mb={6}>
+        <HStack px={4} mb={6} gap={2}>
+          <Image src="/paws.svg" width={32} height={32} alt="" unoptimized />
           <Text fontSize="xl" fontWeight="bold" color="primary.fg">
             Animatrona
           </Text>
-        </Box>
+        </HStack>
 
         {/* Навигация */}
         <VStack gap={1} align="stretch" px={2} mb={4}>
