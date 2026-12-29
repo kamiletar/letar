@@ -38,6 +38,14 @@
         "cwd": "apps/animatrona-folder-player-android"
       }
     },
+    "e2e": {
+      "executor": "nx:run-commands",
+      "cache": false,
+      "options": {
+        "command": "python -B -X utf8 scripts/test_player_e2e.py && python -B -X utf8 scripts/player_e2e.py",
+        "cwd": "apps/animatrona-folder-player-android"
+      }
+    },
     "debug": {
       "executor": "nx:run-commands",
       "options": {
