@@ -10,6 +10,7 @@ import { useGlobalShortcuts } from '@/lib/shortcuts'
 
 import { WelcomeDialog } from '../onboarding'
 import { QuickSearch } from '../quick-search'
+import { SetupWizardOverlay } from '../setup/SetupWizardOverlay'
 import { ShortcutsCheatsheet } from '../shortcuts'
 import { PageTransition } from './PageTransition'
 import { Sidebar } from './Sidebar'
@@ -125,8 +126,10 @@ export function AppShell({ children }: AppShellProps) {
         {/* Модальное окно с горячими клавишами (Ctrl+/) */}
         <ShortcutsCheatsheet open={isShortcutsOpen} onOpenChange={setIsShortcutsOpen} />
 
-        {/* Welcome Dialog при первом запуске */}
-        <WelcomeDialog onOpenImport={handleOpenImport} onShowShortcuts={() => setIsShortcutsOpen(true)} />
+        {/* Открываем приветствие только после настройки, иначе два диалога конкурируют за фокус. */}
+        <SetupWizardOverlay>
+          <WelcomeDialog onOpenImport={handleOpenImport} onShowShortcuts={() => setIsShortcutsOpen(true)} />
+        </SetupWizardOverlay>
       </Flex>
     </>
   )

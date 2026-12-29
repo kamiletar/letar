@@ -3,7 +3,6 @@ import { GlobalVideoProvider } from '@/components/global-video'
 import { AppShell } from '@/components/layout/AppShell'
 import { MiniPlayer } from '@/components/mini-player'
 import { MobileProgressSync } from '@/components/mobile-progress-sync/MobileProgressSync'
-import { SetupWizardOverlay } from '@/components/setup/SetupWizardOverlay'
 import { TrackerSyncListener } from '@/components/tracker-sync/TrackerSyncListener'
 import { ImportQueueProcessor } from '@/components/transcode'
 import { Provider } from '@/components/ui/provider'
@@ -35,8 +34,6 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           <MobileProgressSync />
           {/* Инвалидация кеша при фоновой синхронизации с трекером */}
           <TrackerSyncListener />
-          {/* Setup wizard при первом запуске — выбор папки библиотеки */}
-          <SetupWizardOverlay />
           {/* Менеджер уведомлений об обновлениях */}
           <UpdateNotificationManager />
           {/* Глобальный индикатор прогресса загрузки */}

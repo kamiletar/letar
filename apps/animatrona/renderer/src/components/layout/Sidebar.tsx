@@ -160,7 +160,7 @@ export function Sidebar() {
         {/* Навигация */}
         <VStack gap={1} align="stretch" px={2} mb={4}>
           {navItems.map((item) => {
-            const isActive = pathname === item.href || (item.href !== '/' && pathname?.startsWith(item.href))
+            const isActive = pathname === item.href || (item.href !== '/' && pathname?.startsWith(item.href + '/'))
             const NavIcon = item.icon
 
             return (
@@ -181,7 +181,11 @@ export function Sidebar() {
                 transition="all 0.1s ease-out"
                 textAlign="left"
               >
-                <button type="button" onClick={() => router.push(item.href)}>
+                <button
+                  type="button"
+                  aria-current={isActive ? 'page' : undefined}
+                  onClick={() => router.push(item.href)}
+                >
                   <NavIcon size={20} />
                   <Text fontSize="sm" fontWeight="medium">
                     {item.label}
@@ -218,7 +222,12 @@ export function Sidebar() {
             cursor="pointer"
             w="calc(100% - 16px)"
           >
-            <button type="button" onClick={togglePowerSave}>
+            <button
+              type="button"
+              aria-pressed={!!powerSave?.isBlocking}
+              aria-label="Запретить переход в спящий режим"
+              onClick={togglePowerSave}
+            >
               <HStack gap={2} justify="center">
                 <LuCoffee
                   size={16}

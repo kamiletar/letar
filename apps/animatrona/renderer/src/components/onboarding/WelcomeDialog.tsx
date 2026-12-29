@@ -13,8 +13,9 @@
  */
 
 import { Box, Button, Dialog, HStack, Kbd, Text, VStack } from '@chakra-ui/react'
+import Image from 'next/image'
 import { useCallback, useEffect, useState } from 'react'
-import { LuArrowRight, LuFilm, LuKeyboard, LuRocket, LuSparkles } from 'react-icons/lu'
+import { LuArrowRight, LuFilm, LuKeyboard, LuRocket } from 'react-icons/lu'
 
 const WELCOME_SHOWN_KEY = 'animatrona-welcome-shown'
 
@@ -81,29 +82,33 @@ export function WelcomeDialog({ onOpenImport, onShowShortcuts }: WelcomeDialogPr
     <Dialog.Root open={open} onOpenChange={(e) => !e.open && handleClose()} placement="center" size="lg">
       <Dialog.Backdrop bg="overlay.heavy" />
       <Dialog.Positioner>
-        <Dialog.Content bg="bg.subtle" borderColor="border.subtle" borderWidth={1} maxW="500px">
+        <Dialog.Content
+          aria-label={'Знакомство с Animatrona. Шаг ' + (step + 1) + ' из 3'}
+          bg="bg.subtle"
+          borderColor="border.subtle"
+          borderWidth={1}
+          maxW="500px"
+        >
           <Dialog.Body py={6} px={6}>
             {/* Шаг 1: Приветствие */}
             {step === 0 && (
               <VStack gap={6} textAlign="center">
-                <Box p={4} borderRadius="full" bg="primary.subtle" color="primary.fg">
-                  <LuSparkles size={40} />
-                </Box>
+                <Image src="/paws.svg" width={72} height={72} alt="" unoptimized />
 
                 <VStack gap={2}>
                   <Text fontSize="2xl" fontWeight="bold" color="fg">
                     Добро пожаловать в Animatrona!
                   </Text>
                   <Text color="fg.muted" maxW="400px">
-                    Мощный медиаплеер и транскодер для аниме. Импортируйте видео, транскодируйте в AV1/HEVC, смотрите с
-                    субтитрами — всё в одном приложении.
+                    Добавьте папку с сериями, выберите озвучку и субтитры. Если нужно освободить место на диске, сожмите
+                    видео в AV1 или HEVC.
                   </Text>
                 </VStack>
 
                 <VStack gap={3} pt={2}>
                   <HStack gap={3}>
                     <FeatureIcon icon={LuFilm} label="Импорт видео" />
-                    <FeatureIcon icon={LuRocket} label="GPU кодирование" />
+                    <FeatureIcon icon={LuRocket} label="Кодирование на GPU" />
                     <FeatureIcon icon={LuKeyboard} label="Горячие клавиши" />
                   </HStack>
                 </VStack>
@@ -121,7 +126,7 @@ export function WelcomeDialog({ onOpenImport, onShowShortcuts }: WelcomeDialogPr
                     Горячие клавиши
                   </Text>
                   <Text color="fg.muted" fontSize="sm">
-                    Animatrona управляется клавиатурой для максимальной скорости
+                    Эти сочетания помогут перейти к поиску, импорту или настройкам.
                   </Text>
                 </VStack>
 
@@ -169,8 +174,7 @@ export function WelcomeDialog({ onOpenImport, onShowShortcuts }: WelcomeDialogPr
                     Готовы начать?
                   </Text>
                   <Text color="fg.muted" maxW="400px">
-                    Импортируйте папку с аниме, и Animatrona автоматически распознает серии, извлечёт метаданные и
-                    подготовит к просмотру.
+                    Выберите папку с аниме. Перед импортом проверьте название, серии и дорожки.
                   </Text>
                 </VStack>
 
@@ -188,6 +192,7 @@ export function WelcomeDialog({ onOpenImport, onShowShortcuts }: WelcomeDialogPr
           </Dialog.Body>
 
           <Dialog.Footer borderTopWidth={1} borderColor="border.subtle" pt={3} justifyContent="space-between">
+            {step < 2 && <Button variant="ghost" onClick={handleClose}>Пропустить</Button>}
             {/* Индикатор шагов */}
             <HStack gap={2}>
               {[0, 1, 2].map((i) => (
