@@ -100,6 +100,19 @@ test('Плавность ASS сохраняется для дерева, сбр�
   expect(openHistory('movies', JSON.stringify({ version: 2, tree: 'movies', assFps: 99 })).assFps).toBe(0)
 })
 
+test('Старый выбор RU при внешнем звуке совпадает с исходной дорожкой MKV', () => {
+  const raw = JSON.stringify({
+    version: 2,
+    tree: 't',
+    internalText: { v: '0:3|ru|Russian|0', other: '4|ru|Russian|0' },
+  })
+  const history = openHistory('t', raw)
+  expect(history.internalSubtitle('v')).toBe('3|ru|Russian|0')
+  history.choose('v', undefined, [], 'embedded')
+  expect(openHistory('t', history.serialize()).internalSubtitle('v')).toBe('3|ru|Russian|0')
+  expect(history.internalSubtitle('other')).toBe('4|ru|Russian|0')
+})
+
 test('Встроенные субтитры не подменяют внешний файл или звуковую дорожку', () => {
   const h = openHistory('tree')
   h.choose('v', undefined, [], 'audio')

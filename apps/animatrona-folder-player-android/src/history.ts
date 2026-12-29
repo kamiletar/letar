@@ -99,7 +99,8 @@ export function openHistory(tree: string, raw = '', now = Date.now()) {
       }
       return match
     },
-    internalSubtitle: (id: string) => internalText.get(id),
+    // До 0.1.38 в истории со внешней озвучкой сохранялся префикс MergingMediaSource.
+    internalSubtitle: (id: string) => internalText.get(id)?.replace(/^0:(?=\d+\|)/, ''),
     chooseSubtitle(id: string, file: string | undefined, tracks: Track[], collection = '', internal?: string) {
       if (internal && !file) { internalText.set(id, internal) }
       else { internalText.delete(id) }
