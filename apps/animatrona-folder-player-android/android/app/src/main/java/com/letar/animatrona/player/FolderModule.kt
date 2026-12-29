@@ -176,6 +176,12 @@ class FolderModule(private val context: ReactApplicationContext) : ReactContextB
         }
     }
 
+    // Проверка после сворачивания не меняет токен истории, шрифты или индекс файлов.
+    @ReactMethod
+    fun checkAccess(promise: Promise) = resolve(promise) {
+        folderName(active() ?: throw SecurityException())
+    }
+
     @ReactMethod
     fun restore(promise: Promise) = resolve(promise) { restoreName() }
 

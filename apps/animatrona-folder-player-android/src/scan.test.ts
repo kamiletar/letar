@@ -33,6 +33,38 @@ test('собирает несколько порций, сохраняет ва�
   await scanner.start()
   expect(states.at(-1)).toMatchObject({ index: { episodes: [] } })
 })
+test('Обновление сохраняет карточки до последней страницы и не дублирует обход', async () => {
+  const states: ScanState[] = []
+  const pending: Array<(p: Page) => void> = []
+  const scanner = createScanner({
+    nextPage: () => new Promise((resolve) => pending.push(resolve)),
+    cancelScan: () => {},
+  }, (state) => states.push(state))
+  const first = scanner.start()
+  pending[0](page(['01.mkv']))
+  await first
+  const before = states.at(-1)!
+  if (before.status !== 'ready') { throw Error('Нет индекса') }
+  states.length = 0
+  const refresh = scanner.refresh(before)
+  void scanner.refresh(before)
+  expect(pending).toHaveLength(2)
+  pending[1](page(['02.mkv'], false))
+  await Promise.resolve()
+  expect(states).toEqual([{ ...before, refreshing: true }])
+  pending[2](page(['03.mkv']))
+  await refresh
+  expect(states.at(-1)).toMatchObject({
+    status: 'ready',
+    index: {
+      episodes: [
+        { relativePath: '02.mkv' },
+        { relativePath: '03.mkv' },
+      ],
+    },
+  })
+})
+
 test('смена дерева и отмена отбрасывают запоздавшие результаты', async () => {
   const states: ScanState[] = []
   const pending: Array<(p: Page) => void> = []

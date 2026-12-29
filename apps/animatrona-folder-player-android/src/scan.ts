@@ -26,6 +26,8 @@ export type ScanState =
   | { status: 'reading'; count: number }
   | {
     status: 'ready'
+    refreshing?: boolean
+    revision: number
     collections: ReturnType<typeof collectionsFor>
     index: ReturnType<typeof collectionsFor>[number]['index']
     skipped: number
@@ -39,12 +41,12 @@ export function createScanner(port: ScanPort, update: (value: ScanState) => void
     if (current !== undefined) { port.cancelScan(current) }
     current = undefined
   }
-  async function start() {
+  async function start(previous?: Extract<ScanState, { status: 'ready' }>) {
     dispose()
     const token = ++sequence
     current = token
     const files: MediaDocument[] = []
-    update({ status: 'reading', count: 0 })
+    update(previous ? { ...previous, refreshing: true } : { status: 'reading', count: 0 })
     try {
       let first = true
       while (current === token) {
@@ -59,13 +61,14 @@ export function createScanner(port: ScanPort, update: (value: ScanState) => void
           const collections = collectionsFor(groups)
           update({
             status: 'ready',
+            revision: token,
             collections,
             index: collections[0].index,
             skipped: page.skipped,
           })
           return
         }
-        update({ status: 'reading', count: files.length })
+        if (!previous) { update({ status: 'reading', count: files.length }) }
       }
     } catch {
       if (current === token) { update({ status: 'error' }) }
@@ -74,7 +77,10 @@ export function createScanner(port: ScanPort, update: (value: ScanState) => void
     }
   }
   return {
-    start,
+    start: () => start(),
+    async refresh(previous: Extract<ScanState, { status: 'ready' }>) {
+      if (current === undefined && !previous.refreshing) { await start(previous) }
+    },
     dispose,
     cancel() {
       dispose()

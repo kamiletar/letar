@@ -1,17 +1,20 @@
 import { useEffect, useMemo, useState } from 'react'
 import {
+  ActivityIndicator,
   Alert,
   AppState,
   BackHandler,
   NativeModules,
   Pressable,
   ScrollView,
+  StatusBar,
   StyleSheet,
   Text,
   useWindowDimensions,
   View,
 } from 'react-native'
 import { About } from './About'
+import { accent } from './brand'
 import { clock } from './continuation'
 import { LibraryGrid } from './LibraryGrid'
 import { Watch } from './PlaybackScreen'
@@ -69,11 +72,19 @@ export function App() {
     }
   }, [])
   useEffect(() => {
+    if (busy || watch || !folder.name || scan.status !== 'ready') { return }
+    let active = true
     const sub = AppState.addEventListener('change', (next) => {
-      if (next === 'active' && !busy && !watch) { void run('restore') }
+      if (next !== 'active') { return }
+      void port.checkAccess().catch(() => {
+        if (active) { void run('restore') }
+      })
     })
-    return () => sub.remove()
-  }, [busy, folder.name, watch])
+    return () => {
+      active = false
+      sub.remove()
+    }
+  }, [busy, folder.name, watch, scan.status])
   const multiple = scan.status === 'ready' && scan.collections.length > 1
   const current = scan.status === 'ready'
     ? (multiple ? scan.collections.find((item) => item.path === path) : scan.collections[0])
@@ -238,7 +249,20 @@ export function App() {
       )}
     </View>
   )
-  if (folder.name && !busy && scan.status === 'ready') {
+  if (busy || (folder.name && scan.status === 'reading')) {
+    return (
+      <View style={styles.loading}>
+        <StatusBar barStyle="dark-content" />
+        <ActivityIndicator color={accent} accessibilityLabel="Загрузка библиотеки" />
+        {!busy && (
+          <Pressable accessibilityRole="button" onPress={scanner.cancel} style={styles.secondary}>
+            <Text style={{ color: accent }}>Остановить</Text>
+          </Pressable>
+        )}
+      </View>
+    )
+  }
+  if (folder.name && scan.status === 'ready') {
     if (!watch && manage) {
       return <ScrollView contentContainerStyle={[styles.page, shortScreen && styles.shortPage]}>{header}</ScrollView>
     }
@@ -246,6 +270,7 @@ export function App() {
       return (
         <LibraryGrid
           scan={scan}
+          refresh={() => void scanner.refresh(scan)}
           current={current}
           history={session?.history}
           choose={(p) => {
@@ -294,7 +319,10 @@ export function App() {
           key={watch}
           id={watch}
           index={current.index}
-          close={() => setWatch(null)}
+          close={() => {
+            setWatch(null)
+            setBrowse(false)
+          }}
         />
       )
     }
@@ -324,6 +352,7 @@ export function App() {
   return <ScrollView contentContainerStyle={[styles.page, shortScreen && styles.shortPage]}>{header}</ScrollView>
 }
 const styles = StyleSheet.create({
+  loading: { flex: 1, backgroundColor: '#fff', justifyContent: 'center', alignItems: 'center' },
   resume: { backgroundColor: '#1d2943', paddingHorizontal: 16, paddingTop: 14, borderRadius: 18, marginTop: 14 },
   bar: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   heading: { flex: 1, fontSize: 23, color: '#f7f8ff', fontWeight: '700' },

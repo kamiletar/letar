@@ -18,6 +18,7 @@ import {
   BackHandler,
   FlatList,
   Pressable,
+  RefreshControl,
   StatusBar,
   StyleSheet,
   Text,
@@ -35,6 +36,7 @@ import type { ScanState } from './scan'
 type Library = Extract<ScanState, { status: 'ready' }>
 type Mode = 'videos' | 'history'
 type Props = {
+  refresh: () => void
   scan: Library
   current?: Library['collections'][number]
   history?: History | null
@@ -58,6 +60,7 @@ function IconButton({ label, action, icon: Icon }: { label: string; action: () =
 export function LibraryGrid(p: Props) {
   const { width, height, fontScale } = useWindowDimensions()
   const safe = useWindowInsets()
+  const refreshing = !!p.scan.refreshing
   const columns = gridColumns(width, fontScale, safe)
   const [query, search] = useState<string | null>(null)
   const [mode, setMode] = useState<Mode>('videos')
@@ -136,17 +139,19 @@ export function LibraryGrid(p: Props) {
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={item.title + ', ' + detail}
+          disabled={refreshing}
           onPress={() => open(item)}
           onLongPress={() => more(item)}
           style={({ pressed }) => ({ opacity: pressed ? 0.68 : 1 })}
         >
-          <Preview tile={item} progress={progress ? progress.time / progress.duration : 0} />
+          <Preview key={p.scan.revision} tile={item} progress={progress ? progress.time / progress.duration : 0} />
           <Text style={styles.title} numberOfLines={1}>{title}</Text>
           {!!detail && <Text style={styles.detail} numberOfLines={1}>{detail}</Text>}
         </Pressable>
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={'Действия · ' + item.title}
+          disabled={refreshing}
           onPress={() => more(item)}
           style={styles.menu}
         >
@@ -224,6 +229,7 @@ export function LibraryGrid(p: Props) {
       <View style={styles.body}>
         <FlatList
           key={columns + mode + (p.current?.path ?? '')}
+          refreshControl={<RefreshControl refreshing={refreshing} onRefresh={p.refresh} colors={[accent]} />}
           data={rows}
           numColumns={columns}
           keyExtractor={(item) => item.key}
@@ -247,6 +253,7 @@ export function LibraryGrid(p: Props) {
         />
         {quick && quick.count > 0 && (
           <Pressable
+            disabled={refreshing}
             accessibilityRole="button"
             accessibilityLabel={'Смотреть · ' + quick.title}
             style={[styles.fab, { right: inset + 16 }]}
