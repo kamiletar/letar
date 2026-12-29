@@ -478,11 +478,11 @@ export function HeroSection({ release }: HeroSectionProps) {
                 pointerEvents="none"
               />
 
-              {/* Маскот — floating справа-снизу */}
+              {/* Значок Desktop рядом со снимком библиотеки */}
               <MotionBox
                 position="absolute"
                 bottom={{ md: -6, lg: -10 }}
-                right={{ md: -6, lg: -10, xl: -14 }}
+                right={{ md: 2, lg: 4 }}
                 display={{ base: 'none', md: 'block' }}
                 animate={{ y: [0, -8, 0] }}
                 transition={{
@@ -493,16 +493,16 @@ export function HeroSection({ release }: HeroSectionProps) {
                 zIndex={10}
               >
                 <Image
-                  src="/mascot.png"
-                  alt="Animatrona Mascot"
-                  width={140}
-                  height={140}
+                  src="/icons/desktop.svg"
+                  alt=""
+                  width={112}
+                  height={112}
+                  unoptimized
                   style={{
                     filter: 'drop-shadow(0 0 25px rgba(139, 61, 255, 0.5))',
-                    width: 'auto',
+                    width: 'clamp(72px, 8vw, 112px)',
                     height: 'auto',
                   }}
-                  sizes="(max-width: 1024px) 120px, (max-width: 1280px) 140px, 180px"
                 />
               </MotionBox>
             </MotionBox>

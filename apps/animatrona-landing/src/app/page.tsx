@@ -3,6 +3,7 @@ import { AppShowcaseSection } from './_components/app-showcase-section'
 import { ChangelogSection } from './_components/changelog-section'
 import { DocsSection } from './_components/docs-section'
 import { DownloadsSection } from './_components/downloads-section'
+import { FamilySection } from './_components/family-section'
 import { FaqSection } from './_components/faq-section'
 import { FeaturesSection } from './_components/features-section'
 import { Footer } from './_components/footer'
@@ -28,6 +29,7 @@ export default async function HomePage() {
       <Navbar />
       <main id="main-content">
         <HeroSection release={latestRelease} />
+        <FamilySection />
         <FeaturesSection />
         <ImportFlowSection />
         <AppShowcaseSection />

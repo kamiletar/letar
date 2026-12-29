@@ -1,6 +1,7 @@
 import { DocsSidebar } from '@/app/docs/_components/docs-sidebar'
 import { Box, Container, Flex } from '@chakra-ui/react'
 import type { Metadata } from 'next'
+import Image from 'next/image'
 import Link from 'next/link'
 
 export const metadata: Metadata = {
@@ -27,9 +28,17 @@ export default function DocsLayout({ children }: { children: React.ReactNode }) 
         <Container maxW="container.xl" h="full">
           <Flex align="center" h="full" justify="space-between">
             <Link href="/">
-              <Box fontSize="lg" fontWeight="bold" className="gradient-text" _hover={{ opacity: 0.8 }}>
+              <Flex
+                align="center"
+                gap={2}
+                fontSize="lg"
+                fontWeight="bold"
+                className="gradient-text"
+                _hover={{ opacity: 0.8 }}
+              >
+                <Image src="/icons/desktop.svg" width={28} height={28} alt="" unoptimized />
                 Animatrona
-              </Box>
+              </Flex>
             </Link>
             <Box fontSize="sm" color="gray.400">
               Документация

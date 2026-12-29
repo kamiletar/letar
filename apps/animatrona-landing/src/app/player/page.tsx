@@ -22,6 +22,7 @@ import {
   VStack,
 } from '@chakra-ui/react'
 import type { Metadata } from 'next'
+import Image from 'next/image'
 import { LuCheck, LuExternalLink, LuX } from 'react-icons/lu'
 
 export const metadata: Metadata = {
@@ -119,6 +120,7 @@ export default async function PlayerPage() {
         <section>
           <Container maxW="container.lg">
             <VStack gap={6} textAlign="center">
+              <Image src="/icons/player.svg" width={96} height={96} alt="" unoptimized />
               <Badge colorPalette="purple" px={3} py={1} borderRadius="full">
                 {hasReleases ? `v${getDisplayVersion(latestReleaseData, '')}` : 'скоро'}
               </Badge>

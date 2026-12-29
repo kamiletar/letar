@@ -13,6 +13,7 @@ import {
   Text,
   VStack,
 } from '@chakra-ui/react'
+import Image from 'next/image'
 import { useEffect, useState } from 'react'
 import { LuMenu } from 'react-icons/lu'
 
@@ -24,6 +25,7 @@ interface NavItem {
 }
 
 const NAV_ITEMS: NavItem[] = [
+  { label: 'Семейство', href: '#family' },
   { label: 'Возможности', href: '#features' },
   { label: 'Скачать', href: '#downloads' },
   { label: 'Плеер', href: '/player', isPage: true },
@@ -106,6 +108,7 @@ export function Navbar() {
             {/* Логотип */}
             <Link href="/" _hover={{ textDecoration: 'none' }}>
               <HStack gap={2}>
+                <Image src="/icons/desktop.svg" width={32} height={32} alt="" unoptimized />
                 <Text fontSize="xl" fontWeight="bold" className="gradient-text">
                   Animatrona
                 </Text>
@@ -113,7 +116,7 @@ export function Navbar() {
             </Link>
 
             {/* Навигация Desktop */}
-            <HStack gap={6} display={{ base: 'none', md: 'flex' }}>
+            <HStack gap={{ lg: 4, xl: 6 }} display={{ base: 'none', lg: 'flex' }}>
               {NAV_ITEMS.map((item) => (
                 <Link
                   key={item.href}
@@ -158,7 +161,7 @@ export function Navbar() {
                 color="gray.400"
                 fontSize="sm"
                 _hover={{ color: 'white' }}
-                display={{ base: 'none', md: 'block' }}
+                display={{ base: 'none', lg: 'block' }}
               >
                 GitHub
               </Link>
@@ -170,7 +173,7 @@ export function Navbar() {
                     aria-label="Открыть меню"
                     variant="ghost"
                     color="gray.400"
-                    display={{ base: 'flex', md: 'none' }}
+                    display={{ base: 'flex', lg: 'none' }}
                     _hover={{ color: 'white', bg: 'gray.800' }}
                   >
                     <LuMenu size={20} />
@@ -183,9 +186,10 @@ export function Navbar() {
                     <Drawer.Content bg="gray.900" borderLeft="1px solid" borderColor="gray.800">
                       <Drawer.Header borderBottom="1px solid" borderColor="gray.800">
                         <Drawer.Title>
-                          <Text className="gradient-text" fontWeight="bold">
-                            Animatrona
-                          </Text>
+                          <HStack gap={2}>
+                            <Image src="/icons/desktop.svg" width={28} height={28} alt="" unoptimized />
+                            <Text className="gradient-text" fontWeight="bold">Animatrona</Text>
+                          </HStack>
                         </Drawer.Title>
                         <Drawer.CloseTrigger asChild>
                           <CloseButton size="sm" />

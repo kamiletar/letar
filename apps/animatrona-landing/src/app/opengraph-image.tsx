@@ -1,11 +1,11 @@
 import { ImageResponse } from 'next/og'
+import { readFile } from 'node:fs/promises'
+import { join } from 'node:path'
 
 /**
  * Динамическая генерация Open Graph изображения
  * Отображается при шаринге ссылки в соцсетях
  */
-
-export const runtime = 'edge'
 
 export const alt = 'Animatrona — Умная библиотека аниме'
 export const size = {
@@ -14,7 +14,8 @@ export const size = {
 }
 export const contentType = 'image/png'
 
-export default function OGImage() {
+export default async function OGImage() {
+  const icon = await readFile(join(process.cwd(), 'public/icons/desktop.svg'), 'base64')
   return new ImageResponse(
     <div
       style={{
@@ -61,14 +62,9 @@ export default function OGImage() {
           marginBottom: 40,
         }}
       >
-        <div
-          style={{
-            fontSize: 80,
-            filter: 'drop-shadow(0 0 30px rgba(139, 61, 255, 0.5))',
-          }}
-        >
-          🎬
-        </div>
+        {/* ImageResponse рендерит SVG из памяти без браузера и загрузчика next/image. */}
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={`data:image/svg+xml;base64,${icon}`} width={92} height={92} alt="" />
         <span
           style={{
             fontSize: 72,
