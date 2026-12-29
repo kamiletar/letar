@@ -8,8 +8,20 @@
 
 import { useNavigation, useRoute } from '@react-navigation/native'
 import { ScanLine } from 'lucide-react-native'
-import { useCallback, useState } from 'react'
-import { Alert, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import {
+  Alert,
+  Image,
+  Keyboard,
+  KeyboardAvoidingView,
+  ScrollView,
+  type ScrollViewInstance,
+  StyleSheet,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  View,
+} from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 
 import { QRScannerModal, type QRScanResult } from '@/components/QRScannerModal'
@@ -29,18 +41,33 @@ export function ConnectScreen() {
   const [isConnecting, setIsConnecting] = useState(false)
   const [showScanner, setShowScanner] = useState(false)
 
+  const form = useRef<ScrollViewInstance>(null)
+  // При полноэкранной раскладке Android может оставить поле под клавиатурой.
+  const revealInput = useCallback(() => {
+    const input = TextInput.State.currentlyFocusedInput()
+    if (input && Keyboard.isVisible()) {
+      // Оставляем место под полем для кнопки и системной панели навигации.
+      form.current?.scrollResponderScrollNativeHandleToKeyboard(input, 116, true)
+    }
+  }, [])
+  useEffect(() => {
+    const subscription = Keyboard.addListener('keyboardDidShow', revealInput)
+    return () => subscription.remove()
+  }, [revealInput])
+
   const addServer = useServersStore((state) => state.addServer)
   const setActiveServer = useServersStore((state) => state.setActiveServer)
 
   // Подключение к серверу
   const handleConnect = useCallback(async () => {
+    if (isConnecting) { return }
     if (!serverUrl.trim()) {
-      Alert.alert('Ошибка', 'Введите URL сервера')
+      Alert.alert('Ошибка', 'Укажите адрес сервера')
       return
     }
 
     if (serverType === 'tracker' && !apiKey.trim()) {
-      Alert.alert('Ошибка', 'Введите API Key для Tracker')
+      Alert.alert('Ошибка', 'Вставьте ключ API из профиля Tracker')
       return
     }
 
@@ -68,7 +95,9 @@ export function ConnectScreen() {
       logger.log('[ConnectScreen] Ответ:', response.status)
 
       if (!response.ok) {
-        const errorText = response.status === 401 ? 'Неверный API Key' : `Сервер вернул ошибку: ${response.status}`
+        const errorText = response.status === 401
+          ? 'Проверьте ключ API в профиле Tracker'
+          : `Сервер вернул ошибку: ${response.status}`
         throw new Error(errorText)
       }
 
@@ -98,118 +127,176 @@ export function ConnectScreen() {
       setIsConnecting(false)
       const message = error instanceof Error ? error.message : 'Ошибка соединения'
       console.warn('[ConnectScreen] Ошибка подключения:', message)
-      Alert.alert('Ошибка подключения', message)
+      Alert.alert(
+        'Не удалось подключиться',
+        error instanceof TypeError ? 'Проверьте адрес сервера и подключение к сети.' : message,
+      )
     }
-  }, [serverUrl, apiKey, serverName, serverType, addServer, setActiveServer, mode, navigation])
+  }, [isConnecting, serverUrl, apiKey, serverName, serverType, addServer, setActiveServer, mode, navigation])
 
   // Обработка результата QR-сканирования — заполняем форму
   const handleQRScan = useCallback((result: QRScanResult) => {
     setShowScanner(false)
     setServerType(result.type)
     setServerUrl(result.url)
-    if (result.apiKey) { setApiKey(result.apiKey) }
+    setApiKey(result.apiKey ?? '')
   }, [])
 
   return (
     <SafeAreaView style={styles.container}>
-      <View style={styles.content}>
-        {/* Кнопка "Назад" в режиме добавления */}
-        {mode === 'add' && (
-          <TouchableOpacity style={styles.backButton} onPress={() => navigation.goBack()}>
-            <Text style={styles.backButtonText}>← Назад</Text>
-          </TouchableOpacity>
-        )}
+      <KeyboardAvoidingView behavior="padding" style={styles.container}>
+        <ScrollView
+          ref={form}
+          contentContainerStyle={styles.content}
+          keyboardShouldPersistTaps="handled"
+          keyboardDismissMode="none"
+        >
+          {/* Кнопка "Назад" в режиме добавления */}
+          {mode === 'add' && (
+            <TouchableOpacity
+              accessibilityRole="button"
+              disabled={isConnecting}
+              style={styles.backButton}
+              onPress={() => navigation.goBack()}
+            >
+              <Text style={styles.backButtonText}>← Назад</Text>
+            </TouchableOpacity>
+          )}
 
-        {/* Иконка */}
-        <View style={styles.iconContainer}>
-          <Text style={styles.icon}>{serverType === 'desktop' ? '💻' : '🌐'}</Text>
-        </View>
+          <Image
+            source={require('../../android/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png')}
+            style={styles.icon}
+            accessible={false}
+          />
+          <Text accessibilityRole="header" style={styles.title}>
+            {mode === 'add' ? 'Добавить сервер' : 'Animatrona Mobile'}
+          </Text>
 
-        <Text style={styles.title}>{mode === 'add' ? 'Добавить сервер' : 'Подключение'}</Text>
-
-        {/* Кнопка сканирования QR-кода */}
-        <TouchableOpacity style={styles.qrButton} onPress={() => setShowScanner(true)}>
-          <ScanLine size={20} color="#805AD5" />
-          <Text style={styles.qrButtonText}>Сканировать QR-код</Text>
-        </TouchableOpacity>
-
-        {/* Переключатель типа сервера */}
-        <View style={styles.typeSelector}>
+          {/* Кнопка сканирования QR-кода */}
           <TouchableOpacity
-            style={[styles.typeButton, serverType === 'desktop' && styles.typeButtonActive]}
-            onPress={() => setServerType('desktop')}
+            accessibilityRole="button"
+            disabled={isConnecting}
+            style={styles.qrButton}
+            onPress={() => setShowScanner(true)}
           >
-            <Text style={[styles.typeButtonText, serverType === 'desktop' && styles.typeButtonTextActive]}>
-              💻 Desktop
-            </Text>
+            <ScanLine size={20} color="#9fedc4" />
+            <Text style={styles.qrButtonText}>Сканировать QR-код</Text>
           </TouchableOpacity>
-          <TouchableOpacity
-            style={[styles.typeButton, serverType === 'tracker' && styles.typeButtonActive]}
-            onPress={() => setServerType('tracker')}
-          >
-            <Text style={[styles.typeButtonText, serverType === 'tracker' && styles.typeButtonTextActive]}>
-              🌐 Tracker
-            </Text>
-          </TouchableOpacity>
-        </View>
 
-        {/* Имя сервера (опционально) */}
-        <TextInput
-          style={styles.input}
-          placeholder="Имя (например, Мой ПК)"
-          placeholderTextColor="#718096"
-          value={serverName}
-          onChangeText={setServerName}
-          autoCapitalize="sentences"
-          editable={!isConnecting}
-        />
+          {/* Переключатель типа сервера */}
+          <View style={styles.typeSelector}>
+            <TouchableOpacity
+              style={[styles.typeButton, serverType === 'desktop' && styles.typeButtonActive]}
+              accessibilityRole="radio"
+              accessibilityState={{ checked: serverType === 'desktop', disabled: isConnecting }}
+              disabled={isConnecting}
+              onPress={() => {
+                if (serverType !== 'desktop') {
+                  setServerType('desktop')
+                  setServerUrl('')
+                  setApiKey('')
+                }
+              }}
+            >
+              <Text style={[styles.typeButtonText, serverType === 'desktop' && styles.typeButtonTextActive]}>
+                Desktop
+              </Text>
+            </TouchableOpacity>
+            <TouchableOpacity
+              style={[styles.typeButton, serverType === 'tracker' && styles.typeButtonActive]}
+              accessibilityRole="radio"
+              accessibilityState={{ checked: serverType === 'tracker', disabled: isConnecting }}
+              disabled={isConnecting}
+              onPress={() => {
+                if (serverType !== 'tracker') {
+                  setServerType('tracker')
+                  setServerUrl('')
+                  setApiKey('')
+                }
+              }}
+            >
+              <Text style={[styles.typeButtonText, serverType === 'tracker' && styles.typeButtonTextActive]}>
+                Tracker
+              </Text>
+            </TouchableOpacity>
+          </View>
 
-        {/* URL сервера */}
-        <TextInput
-          style={styles.input}
-          placeholder={serverType === 'desktop' ? '192.168.1.100:3100' : 'animatrona-tracker.letar.best'}
-          placeholderTextColor="#718096"
-          value={serverUrl}
-          onChangeText={setServerUrl}
-          autoCapitalize="none"
-          autoCorrect={false}
-          keyboardType="url"
-          editable={!isConnecting}
-        />
-
-        {/* API Key для Tracker */}
-        {serverType === 'tracker' && (
+          {/* Имя сервера (опционально) */}
+          <Text style={styles.label}>Название (необязательно)</Text>
           <TextInput
+            onFocus={revealInput}
+            accessibilityLabel="Название сервера"
             style={styles.input}
-            placeholder="API Key (at_xxx...)"
-            placeholderTextColor="#718096"
-            value={apiKey}
-            onChangeText={setApiKey}
-            autoCapitalize="none"
-            autoCorrect={false}
-            secureTextEntry
+            placeholder={serverType === 'desktop' ? 'Мой компьютер' : 'Мой трекер'}
+            placeholderTextColor="#b3bfce"
+            value={serverName}
+            onChangeText={setServerName}
+            autoCapitalize="sentences"
             editable={!isConnecting}
           />
-        )}
 
-        {/* Кнопка подключения */}
-        <TouchableOpacity
-          style={[styles.button, isConnecting && styles.buttonDisabled]}
-          onPress={handleConnect}
-          disabled={isConnecting}
-        >
-          <Text style={styles.buttonText}>{isConnecting ? 'Подключение...' : 'Подключиться'}</Text>
-        </TouchableOpacity>
+          {/* URL сервера */}
+          <Text style={styles.label}>Адрес {serverType === 'desktop' ? 'Desktop' : 'Tracker'}</Text>
+          <TextInput
+            onFocus={revealInput}
+            accessibilityLabel="Адрес сервера"
+            style={styles.input}
+            placeholder={serverType === 'desktop' ? '192.168.1.100:3100' : 'animatrona-tracker.letar.best'}
+            placeholderTextColor="#b3bfce"
+            value={serverUrl}
+            onChangeText={(value) => {
+              setServerUrl(value)
+              if (apiKey) { setApiKey('') }
+            }}
+            autoCapitalize="none"
+            autoCorrect={false}
+            keyboardType="url"
+            editable={!isConnecting}
+          />
 
-        {/* Подсказка */}
-        <View style={styles.hint}>
-          <Text style={styles.hintText}>
-            {serverType === 'desktop'
-              ? '💡 Убедитесь, что телефон и компьютер\nнаходятся в одной Wi-Fi сети'
-              : '💡 API Key можно создать в профиле\nна сайте Tracker → API Ключи'}
-          </Text>
-        </View>
-      </View>
+          {/* API Key для Tracker */}
+          {serverType === 'tracker' && (
+            <>
+              <Text style={styles.label}>Ключ API</Text>
+              <TextInput
+                onFocus={revealInput}
+                accessibilityLabel="Ключ API"
+                style={styles.input}
+                placeholder="Вставьте ключ из Tracker"
+                returnKeyType="go"
+                onSubmitEditing={handleConnect}
+                placeholderTextColor="#b3bfce"
+                value={apiKey}
+                onChangeText={setApiKey}
+                autoCapitalize="none"
+                autoCorrect={false}
+                secureTextEntry
+                editable={!isConnecting}
+              />
+            </>
+          )}
+
+          {/* Кнопка подключения */}
+          <TouchableOpacity
+            style={[styles.button, isConnecting && styles.buttonDisabled]}
+            accessibilityRole="button"
+            accessibilityState={{ busy: isConnecting, disabled: isConnecting }}
+            onPress={handleConnect}
+            disabled={isConnecting}
+          >
+            <Text style={styles.buttonText}>{isConnecting ? 'Подключение...' : 'Подключиться'}</Text>
+          </TouchableOpacity>
+
+          {/* Подсказка */}
+          <View style={styles.hint}>
+            <Text style={styles.hintText}>
+              {serverType === 'desktop'
+                ? 'Включите сервер в Desktop. Телефон и компьютер должны быть в одной сети.'
+                : 'В профиле Tracker откройте «API-ключи» и создайте ключ для телефона.'}
+            </Text>
+          </View>
+        </ScrollView>
+      </KeyboardAvoidingView>
 
       {/* QR-сканер */}
       <QRScannerModal visible={showScanner} onClose={() => setShowScanner(false)} onScan={handleQRScan} />
@@ -223,41 +310,24 @@ const styles = StyleSheet.create({
     backgroundColor: '#0D1117',
   },
   content: {
-    flex: 1,
+    flexGrow: 1,
     padding: 24,
     justifyContent: 'center',
     alignItems: 'center',
   },
   backButton: {
-    position: 'absolute',
-    top: 16,
-    left: 16,
+    alignSelf: 'flex-start',
     padding: 12,
     minWidth: 44,
     minHeight: 44,
   },
   backButtonText: {
-    color: '#805AD5',
+    color: '#9fedc4',
     fontSize: 16,
   },
-  iconContainer: {
-    width: 100,
-    height: 100,
-    borderRadius: 50,
-    backgroundColor: '#1A202C',
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: 24,
-  },
-  icon: {
-    fontSize: 48,
-  },
-  title: {
-    fontSize: 28,
-    fontWeight: 'bold',
-    color: '#FFFFFF',
-    marginBottom: 12,
-  },
+  icon: { width: 72, height: 72, marginBottom: 12 },
+  label: { color: '#e4e9f2', fontSize: 15, width: '100%', maxWidth: 320, marginBottom: 6 },
+  title: { textAlign: 'center', fontSize: 28, fontWeight: 'bold', color: '#FFFFFF', marginBottom: 12 },
   qrButton: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -266,11 +336,11 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: '#805AD5',
+    borderColor: '#9fedc4',
     marginBottom: 16,
   },
   qrButtonText: {
-    color: '#805AD5',
+    color: '#9fedc4',
     fontSize: 15,
     fontWeight: '600',
     textAlign: 'center',
@@ -296,7 +366,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#2D3748',
   },
   typeButtonText: {
-    color: '#718096',
+    color: '#b3bfce',
     fontSize: 15,
     fontWeight: '600',
   },
@@ -306,7 +376,7 @@ const styles = StyleSheet.create({
   input: {
     width: '100%',
     maxWidth: 320,
-    height: 56,
+    minHeight: 54,
     backgroundColor: '#1A202C',
     borderRadius: 12,
     paddingHorizontal: 20,
@@ -317,7 +387,7 @@ const styles = StyleSheet.create({
     marginBottom: 12,
   },
   button: {
-    backgroundColor: '#805AD5',
+    backgroundColor: '#9fedc4',
     paddingHorizontal: 40,
     paddingVertical: 16,
     borderRadius: 12,
@@ -326,16 +396,16 @@ const styles = StyleSheet.create({
     marginTop: 8,
   },
   buttonDisabled: {
-    backgroundColor: '#553C9A',
+    backgroundColor: '#91cbb0',
     opacity: 0.7,
   },
   buttonText: {
-    color: '#FFFFFF',
+    color: '#102920',
     fontSize: 17,
     fontWeight: '600',
   },
   hint: {
-    marginTop: 32,
+    marginTop: 16,
     padding: 16,
     backgroundColor: '#1A202C',
     borderRadius: 12,

@@ -493,7 +493,7 @@
     },
     "apps/animatrona-mobile": {
       "name": "@letar/animatrona-mobile",
-      "version": "0.7.22",
+      "version": "0.7.23",
       "dependencies": {
         "@letar/animatrona-shared": "*",
         "@letar/exoplayer-ass": "*",
