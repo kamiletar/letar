@@ -537,7 +537,7 @@
     },
     "apps/animatrona-tv": {
       "name": "@letar/animatrona-tv",
-      "version": "0.6.7",
+      "version": "0.6.8",
       "dependencies": {
         "@letar/animatrona-shared": "*",
         "@letar/exoplayer-ass": "*",
