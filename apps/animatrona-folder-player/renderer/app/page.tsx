@@ -433,26 +433,37 @@ export default function HomePage() {
 
   if (!player.isFolderMode && !player.isSingleMode) {
     return (
-      <Center minH="100vh" p={8} onDragOver={handleDragOver} onDrop={handleDrop} position="relative">
+      <Center minH="100vh" px={6} py={20} onDragOver={handleDragOver} onDrop={handleDrop} position="relative">
         <Box position="absolute" top={4} right={4}>
           <ColorModeButton />
         </Box>
         <VStack gap={6} maxW="md" w="full">
-          <Image src="/paws.svg" width={80} height={80} alt="" unoptimized />
-          <Text fontSize="2xl" fontWeight="bold">Animatrona Player</Text>
-          <Text color="fg.muted" textAlign="center">
-            Выбери папку с сериалом — плеер сам найдёт эпизоды, внешние субтитры и аудиодорожки
+          <Image src="/paws.svg" width={96} height={96} alt="" unoptimized />
+          <Text asChild fontSize="2xl" fontWeight="bold" textAlign="center">
+            <h1>Animatrona Player</h1>
           </Text>
-          <Button size="lg" colorPalette="brand" onClick={() => void player.selectFolder()} loading={player.isScanning}>
+          <Text color="fg.muted" textAlign="center">
+            Выберите папку с сериями или перетащите её сюда. Плеер найдёт озвучку и субтитры. Можно перетащить и один
+            видеофайл.
+          </Text>
+          <Button
+            size="lg"
+            colorPalette="brand"
+            onClick={() => void player.selectFolder()}
+            loading={player.isScanning}
+            loadingText="Ищем серии…"
+          >
             <LuFolderOpen size={18} style={{ marginRight: 8 }} />
             Выбрать папку
           </Button>
+          {player.error && (
+            <Text role="alert" color="fg.error" textAlign="center" overflowWrap="anywhere">{player.error}</Text>
+          )}
           <RecentFoldersCard
             history={history.history}
             onSelectFolder={(path) => void player.openFolder(path)}
             onRemoveFolder={history.removeFolder}
           />
-          {player.error && <Text color="fg.error">{player.error}</Text>}
         </VStack>
       </Center>
     )
@@ -483,7 +494,7 @@ export default function HomePage() {
           ? (
             <Center h="full" p={8}>
               <VStack gap={4} maxW="lg" color="white" textAlign="center">
-                <Text fontSize="xl" fontWeight="bold">Плеер не может проиграть этот файл</Text>
+                <Text fontSize="xl" fontWeight="bold">Для этого файла нужна дополнительная обработка</Text>
                 {codecSupport.issues.map((issue) => <Text key={issue.kind} color="fg.muted">{issue.message}</Text>)}
                 {mediaInfo && (
                   <ExtendedFormatsPanel
@@ -498,7 +509,7 @@ export default function HomePage() {
                     Открыть в системном плеере
                   </Button>
                 </Flex>
-                {openInSystemPlayerError && <Text color="fg.error">{openInSystemPlayerError}</Text>}
+                {openInSystemPlayerError && <Text role="alert" color="fg.error">{openInSystemPlayerError}</Text>}
               </VStack>
             </Center>
           )
