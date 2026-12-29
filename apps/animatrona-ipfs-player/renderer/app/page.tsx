@@ -34,12 +34,17 @@ export default function HomePage() {
   const [trackerUrl, setTrackerUrl] = useState('')
   const [cidInput, setCidInput] = useState('')
   const [error, setError] = useState<string | null>(null)
+  const [trackerError, setTrackerError] = useState('')
+  const [saving, setSaving] = useState(false)
+  const [confirmId, setConfirmId] = useState<string | null>(null)
   const [opening, setOpening] = useState(false)
   const [openedRelease, setOpenedRelease] = useState<OpenedRelease | null>(null)
   const [selectedEpisodeIndex, setSelectedEpisodeIndex] = useState<number | null>(null)
 
   const reloadTrackers = () => {
-    window.electronAPI.tracker.list().then(setTrackers)
+    window.electronAPI.tracker.list().then(setTrackers).catch(() =>
+      setTrackerError('Не удалось загрузить список трекеров. Перезапустите плеер.')
+    )
   }
 
   useEffect(() => {
@@ -47,45 +52,62 @@ export default function HomePage() {
   }, [])
 
   const handleAddTracker = async () => {
-    setError(null)
-    if (!trackerName.trim() || !trackerUrl.trim()) {
+    if (saving) { return }
+    setTrackerError('')
+    if (!trackerName.trim() || !/^https?:\/\//i.test(trackerUrl.trim()) || !URL.canParse(trackerUrl.trim())) {
+      setTrackerError('Укажите название и полный адрес трекера, например https://example.org.')
       return
     }
+    setSaving(true)
     try {
       await window.electronAPI.tracker.add({ name: trackerName.trim(), url: trackerUrl.trim() })
       setTrackerName('')
       setTrackerUrl('')
       reloadTrackers()
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Не удалось добавить трекер')
+    } catch {
+      setTrackerError('Не удалось добавить трекер. Проверьте адрес и список сохранённых трекеров.')
+    } finally {
+      setSaving(false)
     }
   }
 
   const handleRemoveTracker = async (id: string) => {
-    await window.electronAPI.tracker.remove(id)
-    reloadTrackers()
+    if (saving) { return }
+    setTrackerError('')
+    setSaving(true)
+    try {
+      await window.electronAPI.tracker.remove(id)
+      setConfirmId(null)
+      reloadTrackers()
+    } catch {
+      setTrackerError('Не удалось удалить трекер. Повторите попытку.')
+    } finally {
+      setSaving(false)
+    }
   }
 
   const handleOpenByCid = async () => {
     const directoryCid = cidInput.trim()
-    if (!directoryCid || opening) {
+    if (opening) { return }
+    if (!directoryCid) {
+      setError('Вставьте CID папки с сериями.')
       return
     }
     setError(null)
     setOpening(true)
+    setOpenedRelease(null)
     try {
       const { manifest, episodes, releaseKey } = await window.electronAPI.manifest.openByCid(directoryCid)
       const sortedEpisodes = [...episodes].sort((a, b) => a.number - b.number)
       setOpenedRelease({ directoryCid, name: manifest.name, episodes: sortedEpisodes, releaseKey })
-      await window.electronAPI.recentRelease.open({
+      void window.electronAPI.recentRelease.open({
         directoryCid,
         name: manifest.name,
         posterCid: manifest.posterCid ?? null,
         episodesCount: episodes.length,
-      })
-    } catch (err) {
-      setOpenedRelease(null)
-      setError(err instanceof Error ? err.message : 'Не удалось открыть раздачу по CID')
+      }).catch(() => setError('Серии доступны, но сохранить раздачу в истории не удалось.'))
+    } catch {
+      setError('Не удалось открыть раздачу. Проверьте CID папки и подключение к IPFS, затем повторите попытку.')
     } finally {
       setOpening(false)
     }
@@ -115,58 +137,76 @@ export default function HomePage() {
         <Box>
           <HStack gap={3}>
             <Image src="/paws.svg" width={44} height={44} alt="" unoptimized />
-            <Heading size="xl">Animatrona IPFS Player</Heading>
+            <Heading asChild size="xl">
+              <h1>Animatrona IPFS Player</h1>
+            </Heading>
           </HStack>
           <Text color="fg.muted" mt={1}>
-            Просмотр IPFS-раздач аниме по CID — без импорта и кодирования
+            Вставьте идентификатор папки с раздачей в IPFS. Для просмотра нужен интернет. Добавлять трекер
+            необязательно.
           </Text>
         </Box>
 
         <Box>
           <Heading size="md" mb={3}>
-            Посмотреть по CID
+            <label htmlFor="cid">CID папки с сериями</label>
           </Heading>
-          <HStack>
-            <Input
-              placeholder="CID директории раздачи"
-              value={cidInput}
-              onChange={(e) => setCidInput(e.target.value)}
-            />
-            <Button onClick={handleOpenByCid} loading={opening}>
-              Открыть
-            </Button>
-          </HStack>
+          <form
+            onSubmit={(e) => {
+              e.preventDefault()
+              void handleOpenByCid()
+            }}
+          >
+            <HStack wrap="wrap">
+              <Input
+                id="cid"
+                flex="1 1 14rem"
+                required
+                readOnly={opening}
+                placeholder="Вставьте CID"
+                value={cidInput}
+                onChange={(e) => setCidInput(e.target.value)}
+              />
+              <Button type="submit" loading={opening} loadingText="Открываем…">
+                Открыть
+              </Button>
+            </HStack>
+          </form>
+          {error && <Text role="alert" mt={2} color="fg.error">{error}</Text>}
           {opening && (
-            <Text color="fg.muted" fontSize="sm" mt={2}>
-              Запускаю IPFS-узел и читаю манифест — при первом запуске это может занять минуту…
+            <Text role="status" color="fg.muted" fontSize="sm" mt={2}>
+              Подключаемся к IPFS и загружаем список серий. При первом запуске это может занять несколько минут.
             </Text>
           )}
           {openedRelease && (
-            <Box mt={3} borderWidth="1px" borderRadius="md" p={3}>
+            <Box overflowWrap="anywhere" mt={3} borderWidth="1px" borderRadius="md" p={3}>
               <Text fontWeight="medium">{openedRelease.name}</Text>
               <Text fontSize="sm" color="fg.muted" mb={3}>
-                {openedRelease.episodes.length} эп. · {openedRelease.directoryCid}
+                {openedRelease.episodes.length ? 'Серий ' + openedRelease.episodes.length : 'В раздаче нет серий'} ·
+                {' '}
+                {openedRelease.directoryCid}
               </Text>
               <VStack align="stretch" gap={1} maxH="240px" overflowY="auto">
                 {openedRelease.episodes.map((episode, index) => (
-                  <HStack
+                  <Button
                     key={episode.manifestCid}
-                    justify="space-between"
-                    px={2}
-                    py={1.5}
-                    borderRadius="sm"
-                    _hover={{ bg: 'bg.subtle' }}
-                    cursor="pointer"
+                    variant="ghost"
+                    justifyContent="space-between"
+                    textAlign="left"
+                    whiteSpace="normal"
+                    minH="44px"
+                    h="auto"
+                    py={2}
                     onClick={() => setSelectedEpisodeIndex(index)}
                   >
-                    <Text fontSize="sm">
-                      Эп. {episode.number}
-                      {episode.name ? ` — ${episode.name}` : ''}
+                    <Text asChild fontSize="sm">
+                      <span>
+                        Эп. {episode.number}
+                        {episode.name ? ` — ${episode.name}` : ''}
+                      </span>
                     </Text>
-                    <IconButton aria-label="Смотреть" size="xs" variant="ghost">
-                      <LuPlay />
-                    </IconButton>
-                  </HStack>
+                    <LuPlay aria-hidden />
+                  </Button>
                 ))}
               </VStack>
             </Box>
@@ -180,40 +220,81 @@ export default function HomePage() {
             Трекеры
           </Heading>
           <VStack align="stretch" gap={2} mb={4}>
-            {trackers.length === 0 && <Text color="fg.muted">Трекеров пока нет — добавь адрес ниже.</Text>}
+            {trackers.length === 0 && <Text color="fg.muted">Сохранённых трекеров пока нет.</Text>}
             {trackers.map((tracker) => (
-              <HStack key={tracker.id} justify="space-between" borderWidth="1px" borderRadius="md" p={3}>
+              <HStack
+                key={tracker.id}
+                wrap="wrap"
+                overflowWrap="anywhere"
+                justify="space-between"
+                borderWidth="1px"
+                borderRadius="md"
+                p={3}
+              >
                 <Box>
                   <Text fontWeight="medium">{tracker.name}</Text>
                   <Text fontSize="sm" color="fg.muted">
                     {tracker.url}
                   </Text>
                 </Box>
-                <IconButton
-                  aria-label="Удалить трекер"
-                  variant="ghost"
-                  size="sm"
-                  onClick={() =>
-                    handleRemoveTracker(tracker.id)}
-                >
-                  <LuTrash2 />
-                </IconButton>
+                {confirmId === tracker.id
+                  ? (
+                    <HStack wrap="wrap">
+                      <Text>Удалить «{tracker.name}»?</Text>
+                      <Button colorPalette="red" onClick={() => void handleRemoveTracker(tracker.id)} loading={saving}>
+                        Удалить
+                      </Button>
+                      <Button disabled={saving} onClick={() => setConfirmId(null)}>Отмена</Button>
+                    </HStack>
+                  )
+                  : (
+                    <IconButton
+                      aria-label={'Удалить трекер ' + tracker.name}
+                      variant="ghost"
+                      disabled={saving}
+                      onClick={() => setConfirmId(tracker.id)}
+                    >
+                      <LuTrash2 />
+                    </IconButton>
+                  )}
               </HStack>
             ))}
           </VStack>
 
-          <HStack>
-            <Input placeholder="Название" value={trackerName} onChange={(e) => setTrackerName(e.target.value)} />
-            <Input placeholder="URL трекера" value={trackerUrl} onChange={(e) => setTrackerUrl(e.target.value)} />
-            <Button onClick={handleAddTracker}>Добавить</Button>
-          </HStack>
+          <form
+            onSubmit={(e) => {
+              e.preventDefault()
+              void handleAddTracker()
+            }}
+          >
+            <HStack align="end" wrap="wrap">
+              <Box flex="1 1 10rem">
+                <label htmlFor="tracker-name">Название</label>
+                <Input
+                  id="tracker-name"
+                  required
+                  readOnly={saving}
+                  value={trackerName}
+                  onChange={(e) => setTrackerName(e.target.value)}
+                />
+              </Box>
+              <Box flex="2 1 15rem">
+                <label htmlFor="tracker-url">Адрес трекера</label>
+                <Input
+                  id="tracker-url"
+                  type="url"
+                  required
+                  readOnly={saving}
+                  placeholder="https://example.org"
+                  value={trackerUrl}
+                  onChange={(e) => setTrackerUrl(e.target.value)}
+                />
+              </Box>
+              <Button type="submit" disabled={saving}>Добавить</Button>
+            </HStack>
+            {trackerError && <Text role="alert" color="fg.error" mt={2}>{trackerError}</Text>}
+          </form>
         </Box>
-
-        {error && (
-          <Text color="fg.error" fontSize="sm">
-            {error}
-          </Text>
-        )}
       </VStack>
     </Container>
   )
