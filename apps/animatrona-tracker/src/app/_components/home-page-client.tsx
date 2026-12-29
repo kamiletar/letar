@@ -72,7 +72,7 @@ export function HomePageClient({ genreCounts, totalCount, latestAnime }: HomePag
   }
 
   const handleSearchKeyDown = (e: React.KeyboardEvent) => {
-    if (e.key === 'Enter') {
+    if (e.key === 'Enter' && !e.nativeEvent.isComposing) {
       handleSearch()
     }
   }
@@ -90,26 +90,27 @@ export function HomePageClient({ genreCounts, totalCount, latestAnime }: HomePag
             <VStack gap={4}>
               <HStack gap={2}>
                 <TrackerLogo size={44} />
-                <Heading as="h1" size="4xl" fontWeight="bold">
-                  Animatrona
+                <Heading asChild size={{ base: '2xl', md: '4xl' }} fontWeight="bold">
+                  <h1>Animatrona Tracker</h1>
                 </Heading>
               </HStack>
               <Text fontSize="xl" opacity={0.9} maxW="600px">
-                Децентрализованная платформа для просмотра аниме через IPFS. Смотрите без ограничений и цензуры.
+                Найдите аниме по названию или жанру. Откройте карточку, чтобы выбрать серию и посмотреть её в браузере.
               </Text>
             </VStack>
 
             {/* Поиск */}
-            <Flex gap={2} w="100%" maxW="600px">
+            <Flex role="search" direction={{ base: 'column', sm: 'row' }} gap={2} w="100%" maxW="600px">
               <Input
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 onKeyDown={handleSearchKeyDown}
-                placeholder="Поиск аниме по названию..."
+                aria-label="Название аниме"
+                placeholder="Название аниме"
                 size="lg"
                 bg="white"
                 color="gray.900"
-                _placeholder={{ color: 'gray.500' }}
+                _placeholder={{ color: 'gray.600' }}
                 borderRadius="lg"
               />
               <Button onClick={handleSearch} size="lg" colorPalette="accent" borderRadius="lg">
@@ -211,7 +212,7 @@ export function HomePageClient({ genreCounts, totalCount, latestAnime }: HomePag
               <FeatureCard
                 step={3}
                 title="Смотрите в браузере"
-                description="Аниме доступно прямо в браузере через IPFS Gateway. Без рекламы и ограничений."
+                description="Выберите серию. Плеер запрашивает видео через шлюз IPFS, поэтому для просмотра нужен интернет."
               />
             </Grid>
           </VStack>
@@ -227,7 +228,7 @@ export function HomePageClient({ genreCounts, totalCount, latestAnime }: HomePag
               <Text fontWeight="semibold">Animatrona Tracker</Text>
             </HStack>
             <Text color="fg.muted" fontSize="sm">
-              © 2025 Animatrona. Powered by IPFS.
+              Видео доставляется через IPFS.
             </Text>
           </Flex>
         </Container>

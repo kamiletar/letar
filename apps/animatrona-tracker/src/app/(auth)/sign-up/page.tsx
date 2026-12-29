@@ -25,27 +25,35 @@ export default function SignUpPage() {
     setLoading(true)
 
     try {
-      await signUp.email({
+      const { error } = await signUp.email({
         email,
         password,
         name,
       })
 
+      if (error) {
+        toaster.error({
+          title: 'Не удалось создать аккаунт',
+          description: 'Проверьте данные или войдите, если уже регистрировались.',
+        })
+        return
+      }
       // Сохраняем birthDate отдельным запросом (Better Auth не поддерживает кастомные поля в signUp)
       if (birthDate) {
-        await fetch('/api/user/birth-date', {
+        const saved = await fetch('/api/user/birth-date', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ birthDate }),
-        })
+        }).then((response) => response.ok).catch(() => false)
+        if (!saved) { toaster.error({ title: 'Аккаунт создан, но дату рождения сохранить не удалось' }) }
       }
 
-      router.push('/browse')
+      router.push('/anime')
       router.refresh()
     } catch {
       toaster.error({
         title: 'Ошибка регистрации',
-        description: 'Попробуйте другой email',
+        description: 'Проверьте подключение и повторите попытку.',
       })
     } finally {
       setLoading(false)
@@ -55,27 +63,31 @@ export default function SignUpPage() {
   const handleOAuthSignIn = async (provider: 'google' | 'yandex' | 'vk' | 'shikimori') => {
     try {
       if (provider === 'google') {
-        await signIn.social({ provider: 'google' })
+        const { error } = await signIn.social({ provider: 'google' })
+        if (error) { throw error }
       } else {
         // Yandex, VK, Shikimori через genericOAuth плагин (oauth2, не oauth!)
-        await signIn.oauth2({ providerId: provider })
+        const { error } = await signIn.oauth2({ providerId: provider })
+        if (error) { throw error }
       }
     } catch {
-      toaster.error({ title: 'Ошибка входа' })
+      toaster.error({ title: 'Не удалось войти', description: 'Выберите другой способ входа или повторите попытку.' })
     }
   }
 
   return (
-    <Box minH="100vh" bg="bg" display="flex" alignItems="center">
+    <Box minH="100dvh" py={8} bg="bg" display="flex" alignItems="center">
       <Container maxW="400px">
         <VStack gap={8}>
           {/* Logo */}
           <VStack gap={2}>
             <HStack gap={2}>
-              <TrackerLogo size={36} />
-              <Heading size="xl">Animatrona</Heading>
+              <TrackerLogo size={44} />
+              <Heading asChild size="xl">
+                <h1>Регистрация в Tracker</h1>
+              </Heading>
             </HStack>
-            <Text color="fg.muted">Создайте аккаунт</Text>
+            <Text color="fg.muted">Выберите сервис или заполните форму.</Text>
           </VStack>
 
           {/* OAuth Buttons */}
@@ -86,7 +98,7 @@ export default function SignUpPage() {
             </Button>
             <Button w="100%" variant="outline" onClick={() => handleOAuthSignIn('yandex')}>
               <FaYandex style={{ marginRight: '8px' }} />
-              Продолжить с Яндекс
+              Продолжить с Яндексом
             </Button>
             <Button w="100%" variant="outline" onClick={() => handleOAuthSignIn('vk')}>
               <FaVk style={{ marginRight: '8px' }} />
@@ -107,37 +119,60 @@ export default function SignUpPage() {
           </HStack>
 
           {/* Email Form */}
-          <Box as="form" onSubmit={handleEmailSignUp} w="100%">
-            <VStack gap={4}>
-              <Input placeholder="Имя" value={name} onChange={(e) => setName(e.target.value)} />
-              <Input
-                type="email"
-                placeholder="Email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                required
-              />
-              <Input
-                type="password"
-                placeholder="Пароль (минимум 8 символов)"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                minLength={8}
-                required
-              />
-              <Input
-                type="date"
-                placeholder="Дата рождения"
-                value={birthDate}
-                onChange={(e) => setBirthDate(e.target.value)}
-                max={now.toISOString().split('T')[0]}
-                min="1920-01-01"
-              />
-              <Button type="submit" w="100%" colorPalette="brand" loading={loading}>
-                <LuUserPlus style={{ marginRight: '8px' }} />
-                Зарегистрироваться
-              </Button>
-            </VStack>
+          <Box asChild w="100%">
+            <form onSubmit={handleEmailSignUp}>
+              <VStack gap={4}>
+                <VStack gap={1} align="stretch" w="full">
+                  <label htmlFor="name">Имя</label>
+                  <Input
+                    id="name"
+                    autoComplete="name"
+                    required
+                    value={name}
+                    onChange={(e) => setName(e.target.value)}
+                  />
+                </VStack>
+                <VStack gap={1} align="stretch" w="full">
+                  <label htmlFor="email">Электронная почта</label>
+                  <Input
+                    type="email"
+                    id="email"
+                    autoComplete="email"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    required
+                  />
+                </VStack>
+                <VStack gap={1} align="stretch" w="full">
+                  <label htmlFor="password">Пароль (от 8 символов)</label>
+                  <Input
+                    type="password"
+                    id="password"
+                    autoComplete="new-password"
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    minLength={8}
+                    required
+                  />
+                </VStack>
+                <VStack gap={1} align="stretch" w="full">
+                  <label htmlFor="birth-date">Дата рождения (необязательно)</label>
+                  <Input
+                    type="date"
+                    id="birth-date"
+                    autoComplete="bday"
+                    value={birthDate}
+                    onChange={(e) => setBirthDate(e.target.value)}
+                    max={now.toISOString().split('T')[0]}
+                    min="1920-01-01"
+                  />
+                </VStack>
+                <Button type="submit" w="100%" colorPalette="brand" loading={loading}>
+                  <LuUserPlus style={{ marginRight: '8px' }} />
+                  Зарегистрироваться
+                </Button>
+              </VStack>
+            </form>
           </Box>
 
           {/* Links */}
@@ -145,12 +180,12 @@ export default function SignUpPage() {
             <Text fontSize="sm" color="fg.muted">
               Уже есть аккаунт?{' '}
               <NextLink href="/sign-in">
-                <Text as="span" color="brand.500" fontWeight="medium">
+                <Text as="span" color="fg" textDecoration="underline" fontWeight="medium">
                   Войти
                 </Text>
               </NextLink>
             </Text>
-            <NextLink href="/browse">
+            <NextLink href="/anime">
               <Text fontSize="sm" color="fg.muted">
                 Продолжить без регистрации →
               </Text>

@@ -20,7 +20,7 @@ import {
 import { CookieSettingsButton, MobileAuthSection, UserMenu } from '@letar/ui'
 import NextLink from 'next/link'
 import { usePathname } from 'next/navigation'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { LuCalendar, LuFilm, LuMenu, LuSettings, LuTrophy } from 'react-icons/lu'
 
 /** Проверяет, активна ли ссылка */
@@ -38,13 +38,23 @@ export function Header() {
   const user = session?.user as UserWithRole | undefined
   const isAdmin = user?.role === 'ADMIN' || user?.role === 'MODERATOR'
   const [drawerOpen, setDrawerOpen] = useState(false)
+  useEffect(() => {
+    const desktop = window.matchMedia('(min-width: 48rem)')
+    const sync = () => {
+      if (desktop.matches) { setDrawerOpen(false) }
+    }
+    desktop.addEventListener('change', sync)
+    return () => desktop.removeEventListener('change', sync)
+  }, [])
 
   if (pathname.startsWith('/watch/')) {
     return null
   }
 
   const activeLinkProps = (href: string) =>
-    isActiveRoute(pathname, href) ? { fontWeight: 'bold' as const, color: 'brand.500' } : {}
+    isActiveRoute(pathname, href)
+      ? { fontWeight: 'bold' as const, color: 'fg', textDecoration: 'underline', 'aria-current': 'page' as const }
+      : {}
 
   const extraMenuItems = isAdmin ? [{ value: 'admin', label: 'Админ', href: '/admin', icon: LuSettings }] : []
 
@@ -57,8 +67,10 @@ export function Header() {
             <Button asChild variant="ghost" size="sm" p={1}>
               <NextLink href="/">
                 <TrackerLogo size={24} />
-                <Heading as="span" size="sm" ml={1}>
-                  Animatrona
+                <Heading asChild size="sm" ml={1}>
+                  <span>
+                    Animatrona
+                  </span>
                 </Heading>
               </NextLink>
             </Button>
@@ -108,7 +120,7 @@ export function Header() {
                   <Drawer.Header borderBottomWidth="1px">
                     <Drawer.Title>Меню</Drawer.Title>
                     <Drawer.CloseTrigger asChild>
-                      <CloseButton size="sm" />
+                      <CloseButton size="md" aria-label="Закрыть меню" />
                     </Drawer.CloseTrigger>
                   </Drawer.Header>
                   <Drawer.Body>
