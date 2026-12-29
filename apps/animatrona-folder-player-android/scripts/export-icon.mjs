@@ -11,6 +11,7 @@ const paths = [
 ]
 if (!background || !paths.length) { throw new Error('Проверьте ресурсы значка') }
 const content = paths.map(([, color, d]) => '<path fill="' + color + '" d="' + d + '"/>').join('')
-const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="14 14 80 80">' + content
+// Убираем по 18 dp с каждой стороны адаптивного слоя, как при показе значка в лаунчере.
+const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="18 18 72 72">' + content
   + '</svg>'
 await sharp(Buffer.from(svg)).flatten({ background }).png().toFile(join(root, 'rustore/icon.png'))

@@ -92,7 +92,7 @@ Movies/
 
 ## Значок приложения
 
-Рабочий знак Animatrona Player — папка с кнопкой воспроизведения.
+Знак Animatrona Player — Нэко с оранжевой папкой и кнопкой воспроизведения, как у [настольного плеера](/docs/animatrona/brand/paws/player.svg).
 Android использует вектор `ic_player_mark.xml`. Для обновления [иконки RuStore](rustore/icon.png) запустите
 `node apps/animatrona-folder-player-android/scripts/export-icon.mjs` из корня репозитория.
 
