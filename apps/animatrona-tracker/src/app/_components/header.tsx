@@ -1,5 +1,6 @@
 'use client'
 
+import { TrackerLogo } from '@/app/_components/tracker-logo'
 import { signInWithLetarAuth, signOut, useSession } from '@/lib/auth-client'
 import type { UserWithRole } from '@/lib/auth.types'
 import {
@@ -55,7 +56,7 @@ export function Header() {
           <HStack gap={4}>
             <Button asChild variant="ghost" size="sm" p={1}>
               <NextLink href="/">
-                <LuFilm size={20} color="var(--chakra-colors-brand-500)" />
+                <TrackerLogo size={24} />
                 <Heading as="span" size="sm" ml={1}>
                   Animatrona
                 </Heading>

@@ -1,5 +1,6 @@
 'use client'
 
+import { TrackerLogo } from '@/app/_components/tracker-logo'
 import { resolveImageUrl } from '@/lib/ipfs'
 import {
   Badge,
@@ -19,7 +20,7 @@ import {
 import NextLink from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useEffect, useState } from 'react'
-import { LuCheck, LuFilm, LuLibrary, LuSearch, LuTv } from 'react-icons/lu'
+import { LuCheck, LuLibrary, LuSearch, LuTv } from 'react-icons/lu'
 
 import type { WatchProgressSummaryItem } from '@/app/api/watch-progress/summary/route'
 
@@ -88,7 +89,7 @@ export function HomePageClient({ genreCounts, totalCount, latestAnime }: HomePag
           <VStack gap={8} textAlign="center">
             <VStack gap={4}>
               <HStack gap={2}>
-                <LuFilm size={40} />
+                <TrackerLogo size={44} />
                 <Heading as="h1" size="4xl" fontWeight="bold">
                   Animatrona
                 </Heading>
@@ -222,7 +223,7 @@ export function HomePageClient({ genreCounts, totalCount, latestAnime }: HomePag
         <Container maxW="container.xl">
           <Flex justify="space-between" align="center" flexWrap="wrap" gap={4}>
             <HStack gap={2}>
-              <LuFilm />
+              <TrackerLogo size={24} />
               <Text fontWeight="semibold">Animatrona Tracker</Text>
             </HStack>
             <Text color="fg.muted" fontSize="sm">

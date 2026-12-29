@@ -1,10 +1,11 @@
 'use client'
 
+import { TrackerLogo } from '@/app/_components/tracker-logo'
 import { signInWithLetarAuth } from '@/lib/auth-client'
 import { Box, Button, Container, Heading, HStack, Text, VStack } from '@chakra-ui/react'
 import { useSearchParams } from 'next/navigation'
 import { Suspense } from 'react'
-import { LuFilm, LuKeyRound } from 'react-icons/lu'
+import { LuKeyRound } from 'react-icons/lu'
 
 function SignInContent() {
   const searchParams = useSearchParams()
@@ -16,7 +17,7 @@ function SignInContent() {
         <VStack gap={8}>
           <VStack gap={2}>
             <HStack gap={2}>
-              <LuFilm size={32} color="var(--chakra-colors-brand-500)" />
+              <TrackerLogo size={36} />
               <Heading size="xl">Animatrona</Heading>
             </HStack>
             <Text color="fg.muted">Войдите в аккаунт</Text>

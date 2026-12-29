@@ -1,5 +1,6 @@
 'use client'
 
+import { TrackerLogo } from '@/app/_components/tracker-logo'
 import { toaster } from '@/app/_components/ui/toaster'
 import { signIn, signUp } from '@/lib/auth-client'
 import { Box, Button, Container, Heading, HStack, Input, Separator, Text, VStack } from '@chakra-ui/react'
@@ -8,7 +9,7 @@ import NextLink from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useState } from 'react'
 import { FaGoogle, FaVk, FaYandex } from 'react-icons/fa'
-import { LuBookOpen, LuFilm, LuUserPlus } from 'react-icons/lu'
+import { LuBookOpen, LuUserPlus } from 'react-icons/lu'
 
 export default function SignUpPage() {
   const router = useRouter()
@@ -71,7 +72,7 @@ export default function SignUpPage() {
           {/* Logo */}
           <VStack gap={2}>
             <HStack gap={2}>
-              <LuFilm size={32} color="var(--chakra-colors-brand-500)" />
+              <TrackerLogo size={36} />
               <Heading size="xl">Animatrona</Heading>
             </HStack>
             <Text color="fg.muted">Создайте аккаунт</Text>
