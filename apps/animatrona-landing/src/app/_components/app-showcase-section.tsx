@@ -28,7 +28,7 @@ const SHOWCASE_ITEMS: ShowcaseItem[] = [
   {
     image: '/screenshots/player.png',
     title: 'Встроенный плеер',
-    description: 'ASS субтитры, переключение дорожек, главы',
+    description: 'Субтитры ASS, переключение дорожек, главы',
   },
   {
     image: '/screenshots/transcode.png',
@@ -81,7 +81,7 @@ function ShowcaseCard({ item, index }: { item: ShowcaseItem; index: number }) {
         <Box position="relative" aspectRatio={16 / 10} bg="gray.900">
           {imageError
             ? (
-              <VStack h="full" justify="center" color="gray.600">
+              <VStack h="full" justify="center" color="gray.400">
                 <Text>Изображение недоступно</Text>
               </VStack>
             )
@@ -102,7 +102,7 @@ function ShowcaseCard({ item, index }: { item: ShowcaseItem; index: number }) {
           <Text fontWeight="semibold" color="white" mb={1}>
             {item.title}
           </Text>
-          <Text fontSize="sm" color="gray.500">
+          <Text fontSize="sm" color="gray.400">
             {item.description}
           </Text>
         </Box>

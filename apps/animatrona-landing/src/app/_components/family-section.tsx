@@ -1,59 +1,142 @@
-import { Box, Container, Heading, Link, SimpleGrid, Text, VStack } from '@chakra-ui/react'
+'use client'
+
+import { directPlatform } from '@/lib/platform'
+import type { ParsedRelease } from '@/types/release'
 import Image from 'next/image'
+import { type CSSProperties, useState, useSyncExternalStore } from 'react'
+import { LuArrowRight, LuDownload } from 'react-icons/lu'
+import styles from './family.module.css'
 
 const products = [
-  { id: 'desktop', name: 'Desktop', description: 'Соберите библиотеку на компьютере', href: '#downloads' },
-  { id: 'player', name: 'Player', description: 'Откройте папку с сериями и субтитрами', href: '/player' },
-  { id: 'mobile', name: 'Mobile', description: 'Смотрите на телефоне серии с компьютера' },
-  { id: 'tv', name: 'TV', description: 'Выбирайте серии пультом на Android TV' },
+  {
+    id: 'desktop',
+    name: 'Desktop',
+    color: '#d5baff',
+    title: 'Вся коллекция на компьютере',
+    platforms: 'Windows · macOS · Linux',
+    text:
+      'Добавьте папку с аниме. Desktop подберёт обложки, разложит серии по сезонам и запомнит, где вы остановились.',
+    href: '#downloads',
+    action: 'Выбрать версию Desktop',
+  },
+  {
+    id: 'player',
+    name: 'Player',
+    color: '#ffc275',
+    title: 'Открыть папку и смотреть',
+    platforms: 'Windows · Android',
+    text:
+      'Выберите папку с сериями, озвучкой и субтитрами на устройстве. Импорт в библиотеку и подключение к Desktop не нужны.',
+    href: '/player/',
+    action: 'Версии Player',
+  },
+  {
+    id: 'mobile',
+    name: 'Mobile',
+    color: '#9fedc4',
+    title: 'Смотреть на телефоне',
+    platforms: 'Android',
+    text: 'Подключитесь к домашней библиотеке Desktop или к Tracker. Для файлов на самом телефоне выберите Player.',
+    status: 'Тестовая версия. Публичной загрузки пока нет.',
+  },
+  {
+    id: 'tv',
+    name: 'TV',
+    color: '#ffaab3',
+    title: 'Домашняя библиотека на телевизоре',
+    platforms: 'Android TV',
+    text: 'Запустите Desktop на компьютере в той же сети. Выбирайте аниме и управляйте просмотром с пульта.',
+    status: 'Тестовая версия. Публичной загрузки пока нет.',
+  },
   {
     id: 'tracker',
     name: 'Tracker',
-    description: 'Ведите список просмотренного',
+    color: '#ffe37d',
+    title: 'Найти аниме в каталоге',
+    platforms: 'В браузере',
+    text:
+      'Ищите аниме по названию и открывайте карточки с описаниями и списком серий. Для работы с каталогом Desktop не нужен.',
     href: 'https://animatrona-tracker.letar.best',
+    action: 'Открыть Tracker',
   },
-  { id: 'ipfs-player', name: 'IPFS Player', description: 'Запустите видео по коду CID' },
+  {
+    id: 'ipfs-player',
+    name: 'IPFS Player',
+    color: '#91d5ff',
+    title: 'Смотреть видео из IPFS',
+    platforms: 'Windows',
+    text:
+      'Вставьте идентификатор папки с сериями (CID). Плеер подключится к сети IPFS как отдельный узел. Desktop не нужен.',
+    status: 'Тестовая версия. Публичной загрузки пока нет.',
+  },
 ]
+const subscribe = () => () => {}
+const platformSnapshot = () => directPlatform(navigator.userAgent)
+const serverSnapshot = () => null
 
-/** Значок и название ведут на страницу приложения, если она уже есть. */
-export function FamilySection() {
+export function FamilySection({ release }: { release: ParsedRelease | null }) {
+  const [active, setActive] = useState(products[0])
+  const platform = useSyncExternalStore(subscribe, platformSnapshot, serverSnapshot)
+  const desktop = active.id === 'desktop'
+  const asset = desktop && platform ? release?.assets[platform] : null
+  const icon = '/icons/' + active.id + '.svg'
   return (
-    <Box asChild bg="gray.900/50" py={{ base: 10, md: 16 }} scrollMarginTop="72px">
-      <section id="family" aria-labelledby="family-heading">
-        <Container maxW="container.xl">
-          <Heading asChild textAlign="center" size={{ base: '2xl', md: '3xl' }} mb={{ base: 8, md: 10 }}>
-            <h2 id="family-heading">Семейство Animatrona</h2>
-          </Heading>
-          <SimpleGrid columns={{ base: 2, sm: 3, lg: 6 }} gapX={{ base: 4, lg: 6 }} gapY={8} asChild>
-            <ul style={{ listStyle: 'none' }}>
-              {products.map(({ id, name, description, href }) => {
-                const label = (
-                  <>
-                    <Image src={`/icons/${id}.svg`} alt="" width={88} height={88} unoptimized />
-                    <span>{name}</span>
-                  </>
-                )
-                return (
-                  <VStack key={id} textAlign="center" gap={2} asChild>
-                    <li>
-                      <VStack gap={4} fontWeight="semibold" fontSize="lg" asChild={Boolean(href)}>
-                        {href
-                          ? (
-                            <Link href={href} color="purple.200" textDecoration="underline" textUnderlineOffset="4px">
-                              {label}
-                            </Link>
-                          )
-                          : label}
-                      </VStack>
-                      <Text color="gray.300" fontSize="sm" maxW="20ch" textWrap="balance">{description}</Text>
-                    </li>
-                  </VStack>
-                )
-              })}
-            </ul>
-          </SimpleGrid>
-        </Container>
-      </section>
-    </Box>
+    <>
+      <div className={styles.choices} role="group" aria-label="Приложения Animatrona">
+        {products.map((product) => (
+          <button
+            type="button"
+            key={product.id}
+            style={{ '--accent': product.color } as CSSProperties}
+            aria-controls="product-info"
+            aria-pressed={product.id === active.id}
+            onClick={() => setActive(product)}
+          >
+            <Image src={'/icons/' + product.id + '.svg'} width={72} height={72} alt="" unoptimized />
+            {product.name}
+          </button>
+        ))}
+      </div>
+      <div id="product-info" className={styles.panel} style={{ '--accent': active.color } as CSSProperties}>
+        <div aria-live="polite" aria-atomic="true" className={styles.copy}>
+          <p className={styles.platforms}>
+            {active.name} <span>/</span> {active.platforms}
+          </p>
+          <h2>{active.title}</h2>
+          <p>{active.text}</p>
+          {asset
+            ? (
+              <div className={styles.actions}>
+                <a className={styles.primary} href={asset.browser_download_url}>
+                  <LuDownload aria-hidden />Скачать для {platform === 'windows' ? 'Windows' : 'Linux'}
+                </a>
+                <a href="#downloads">Все версии</a>
+              </div>
+            )
+            : active.href
+            ? (
+              <a className={styles.primary} href={active.href}>
+                {active.action}
+                <LuArrowRight aria-hidden />
+              </a>
+            )
+            : <p className={styles.status}>{active.status}</p>}
+        </div>
+        {desktop
+          ? (
+            <Image
+              className={styles.preview}
+              src="/screenshots/library.png"
+              alt="Библиотека Desktop с обложками аниме"
+              width={960}
+              height={540}
+              preload
+              fetchPriority="high"
+              sizes="(max-width: 760px) 90vw, 580px"
+            />
+          )
+          : <Image className={styles.art} src={icon} width={218} height={218} alt="" unoptimized />}
+      </div>
+    </>
   )
 }

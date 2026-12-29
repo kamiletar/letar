@@ -1,5 +1,6 @@
 import type { MacOSAssets, ParsedRelease, Platform, Release, ReleaseAsset, ReleaseChange } from '@/types/release'
 import { fetchLatestRelease, fetchReleases } from '@letar/github-releases'
+import { releaseVersion } from './platform'
 
 /**
  * Откуда брать релизы — owner/repo GitHub плюс опциональный префикс тега. Префикс нужен, когда
@@ -121,7 +122,7 @@ export function findAssetForPlatform(release: Release, platform: Platform) {
 export function findWindowsAssets(release: Release): { installer: ReleaseAsset | null; portable: ReleaseAsset | null } {
   const exeAssets = release.assets.filter((asset) => /\.exe$/i.test(asset.name))
   const portable = exeAssets.find((asset) => /portable/i.test(asset.name)) || null
-  const installer = exeAssets.find((asset) => asset !== portable) || null
+  const installer = exeAssets.find((asset) => !/portable/i.test(asset.name)) || null
   return { installer, portable }
 }
 
@@ -148,7 +149,7 @@ export { formatFileSize } from '@letar/github-releases'
  */
 export function parseRelease(release: Release): ParsedRelease {
   return {
-    version: release.tag_name.replace(/^v/, ''),
+    version: releaseVersion(release.tag_name),
     date: new Date(release.published_at).toLocaleDateString('ru-RU', {
       year: 'numeric',
       month: 'long',
@@ -171,5 +172,5 @@ export function getDisplayVersion(release: Release | null, fallback = '0.7.0'): 
   if (!release) {
     return fallback
   }
-  return release.tag_name.replace(/^v/, '')
+  return releaseVersion(release.tag_name)
 }

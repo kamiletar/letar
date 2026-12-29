@@ -7,7 +7,7 @@ const STEPS = [
   {
     icon: LuDownload,
     title: '1. Установка приложения',
-    description: 'Скачайте установщик для вашей операционной системы со страницы релизов на GitHub.',
+    description: 'Откройте раздел «Скачать Animatrona Desktop» и выберите файл для своей системы.',
     details: [
       'Windows: запустите .exe файл и следуйте инструкциям',
       'macOS: откройте .dmg и перетащите приложение в Applications',
@@ -17,17 +17,17 @@ const STEPS = [
   {
     icon: LuFolderOpen,
     title: '2. Добавление аниме в библиотеку',
-    description: 'Откройте папку с аниме через меню или перетащите её прямо в окно приложения.',
+    description: 'При первом запуске выберите место для библиотеки и подтвердите путь.',
     details: [
-      'File → Import Folder — выбор папки',
-      'Drag & Drop — перетащите папку в окно',
-      'Поддерживаются форматы: MKV, MP4, AVI, WEBM',
+      'Нажмите «Импортировать видео» в окне приветствия или откройте импорт сочетанием Ctrl + I',
+      'Укажите папку с сериями и проверьте список файлов',
+      'Для просмотра без импорта используйте Animatrona Player',
     ],
   },
   {
     icon: LuSearch,
     title: '3. Импорт метаданных',
-    description: 'Нажмите «Найти на Shikimori» для автоматического заполнения информации об аниме.',
+    description: 'Найдите аниме на Shikimori по названию и проверьте, что выбрали нужный сезон.',
     details: [
       'Название, описание, жанры загружаются автоматически',
       'Постеры и обложки скачиваются в высоком качестве',
@@ -36,8 +36,8 @@ const STEPS = [
   },
   {
     icon: LuPlay,
-    title: '4. Просмотр контента',
-    description: 'Выберите эпизод и наслаждайтесь просмотром с поддержкой субтитров.',
+    title: '4. Просмотр серий',
+    description: 'Откройте серию в библиотеке. В плеере выберите аудиодорожку и субтитры.',
     details: [
       'Встроенный плеер с аппаратным ускорением',
       'Поддержка ASS/SSA субтитров с сохранением стилей',
@@ -66,7 +66,7 @@ export default function QuickStartPage() {
             <Card.Root key={step.title} className="glass" borderRadius="xl">
               <Card.Body p={6}>
                 <HStack align="start" gap={4}>
-                  <Box p={3} borderRadius="lg" bg="brand.500/20" color="brand.400" flexShrink={0}>
+                  <Box p={3} borderRadius="lg" bg="brand.500/20" color="brand.200" flexShrink={0}>
                     <StepIcon size={24} />
                   </Box>
                   <Box flex={1}>
@@ -78,7 +78,7 @@ export default function QuickStartPage() {
                     </Text>
                     <VStack align="start" gap={1}>
                       {step.details.map((detail) => (
-                        <Text key={detail} fontSize="sm" color="gray.500">
+                        <Text key={detail} fontSize="sm" color="gray.400">
                           • {detail}
                         </Text>
                       ))}
@@ -99,10 +99,8 @@ export default function QuickStartPage() {
           </Heading>
           <HStack gap={4} wrap="wrap">
             <Link
-              href="https://github.com/kamiletar/letar/releases"
-              target="_blank"
-              rel="noopener noreferrer"
-              color="brand.400"
+              href="/#downloads"
+              color="brand.200"
               fontSize="sm"
               display="flex"
               alignItems="center"
@@ -110,13 +108,13 @@ export default function QuickStartPage() {
               _hover={{ color: 'brand.300' }}
             >
               <LuExternalLink />
-              Страница релизов
+              Скачать Desktop
             </Link>
             <Link
               href="https://shikimori.one"
               target="_blank"
               rel="noopener noreferrer"
-              color="brand.400"
+              color="brand.200"
               fontSize="sm"
               display="flex"
               alignItems="center"

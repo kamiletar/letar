@@ -1,6 +1,6 @@
 import { Footer } from '@/app/_components/footer'
 import { Navbar } from '@/app/_components/navbar'
-import { Box, Container, Heading, Text, VStack } from '@chakra-ui/react'
+import { Container, Heading, Text, VStack } from '@chakra-ui/react'
 import type { Metadata } from 'next'
 
 export const metadata: Metadata = {
@@ -17,20 +17,21 @@ export const metadata: Metadata = {
  */
 export default function PrivacyPage() {
   return (
-    <Box asChild>
-      <main>
-        <Navbar />
-        <Container maxW="3xl" py={{ base: 16, md: 24 }}>
+    <>
+      <Navbar />
+      <main id="main-content" tabIndex={-1}>
+        <Container maxW="3xl" py={24}>
           <VStack gap={6} align="stretch">
-            <Heading size="xl">Политика конфиденциальности</Heading>
+            <Heading asChild size="xl">
+              <h1>Политика конфиденциальности</h1>
+            </Heading>
             <Text color="fg.muted" fontSize="sm">
               Действует с 2026 года
             </Text>
 
             <Text>
-              Сайт Animatrona — некоммерческая витрина desktop-приложения для управления аниме-коллекцией. Мы не
-              запрашиваем имя, email, телефон или другие персональные данные — на сайте нет форм регистрации, подписки
-              или обратной связи.
+              Сайт Animatrona — некоммерческая витрина приложений для просмотра аниме. Мы не запрашиваем имя, email,
+              телефон или другие персональные данные — на сайте нет форм регистрации, подписки или обратной связи.
             </Text>
 
             <Heading size="md">Какие cookie мы используем</Heading>
@@ -59,6 +60,6 @@ export default function PrivacyPage() {
         </Container>
         <Footer />
       </main>
-    </Box>
+    </>
   )
 }

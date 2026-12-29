@@ -103,12 +103,12 @@ function TechCard({ tech }: TechCardProps) {
           boxShadow: `0 0 30px ${tech.color}20`,
         }}
       >
-        <TechIcon size={40} color={tech.color} />
+        <TechIcon aria-hidden="true" size={40} color={tech.color} />
         <VStack gap={0}>
           <Text fontWeight="semibold" color="white">
             {tech.name}
           </Text>
-          <Text fontSize="xs" color="gray.500" textAlign="center">
+          <Text fontSize="xs" color="gray.400" textAlign="center">
             {tech.description}
           </Text>
         </VStack>
@@ -135,7 +135,7 @@ export function TechStackSection() {
               <Heading asChild size={{ base: 'xl', md: '2xl' }}>
                 <h2>Технологии</h2>
               </Heading>
-              <Text color="gray.500" fontSize="md">
+              <Text color="gray.400" fontSize="md">
                 Современный стек для надёжной работы
               </Text>
             </MotionVStack>
@@ -154,7 +154,7 @@ export function TechStackSection() {
             </MotionSimpleGrid>
 
             {/* Дополнительные технологии */}
-            <HStack gap={4} flexWrap="wrap" justify="center" color="gray.600" fontSize="sm">
+            <HStack gap={4} flexWrap="wrap" justify="center" color="gray.400" fontSize="sm">
               <Text>+ Next.js</Text>
               <Text>•</Text>
               <Text>+ Zustand</Text>

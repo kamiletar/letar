@@ -71,7 +71,7 @@ export function ChangelogSection({ releases }: ChangelogSectionProps) {
                           <Badge colorPalette="purple" px={3} py={1} borderRadius="full" fontSize="sm">
                             v{release.version}
                           </Badge>
-                          <Text color="gray.500" fontSize="sm">
+                          <Text color="gray.400" fontSize="sm">
                             {release.date}
                           </Text>
                         </HStack>
@@ -97,7 +97,7 @@ export function ChangelogSection({ releases }: ChangelogSectionProps) {
                             )
                           })}
                           {release.changes.length > 5 && (
-                            <Text fontSize="xs" color="gray.500">
+                            <Text fontSize="xs" color="gray.400">
                               ... и ещё {release.changes.length - 5} изменений
                             </Text>
                           )}
@@ -129,7 +129,7 @@ export function ChangelogSection({ releases }: ChangelogSectionProps) {
 
                       {/* Если вообще нет данных */}
                       {release.changes.length === 0 && !release.rawBody && (
-                        <Text fontSize="sm" color="gray.500">
+                        <Text fontSize="sm" color="gray.400">
                           Подробности на GitHub
                         </Text>
                       )}
@@ -144,7 +144,7 @@ export function ChangelogSection({ releases }: ChangelogSectionProps) {
               href="https://github.com/kamiletar/letar/releases"
               target="_blank"
               rel="noopener noreferrer"
-              color="brand.400"
+              color="brand.200"
               fontSize="sm"
               display="flex"
               alignItems="center"

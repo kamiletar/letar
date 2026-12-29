@@ -9,10 +9,10 @@ export const metadata: Metadata = {
   metadataBase: new URL('https://animatrona.letar.best'),
   title: {
     template: '%s | Animatrona',
-    default: 'Animatrona — Умная библиотека аниме с GPU-транскодированием',
+    default: 'Animatrona — Приложения для просмотра аниме',
   },
   description:
-    'Desktop приложение для управления аниме-коллекцией. GPU-ускоренное кодирование AV1/HEVC, автоматический подбор качества VMAF, импорт метаданных с Shikimori.',
+    'Выберите приложение для аниме. Откройте папку с сериями, соберите библиотеку на компьютере или смотрите на телефоне и телевизоре.',
   keywords: [
     'аниме',
     'транскодирование',
@@ -39,7 +39,7 @@ export const metadata: Metadata = {
   },
   openGraph: {
     title: 'Animatrona',
-    description: 'Умная библиотека аниме с GPU-транскодированием',
+    description: 'Приложения для просмотра аниме',
     url: 'https://animatrona.letar.best',
     siteName: 'Animatrona',
     locale: 'ru_RU',
@@ -48,7 +48,7 @@ export const metadata: Metadata = {
   twitter: {
     card: 'summary_large_image',
     title: 'Animatrona',
-    description: 'Умная библиотека аниме с GPU-транскодированием',
+    description: 'Приложения для просмотра аниме',
   },
 }
 
@@ -56,8 +56,8 @@ export const metadata: Metadata = {
 const jsonLd = {
   '@context': 'https://schema.org',
   '@type': 'SoftwareApplication',
-  name: 'Animatrona',
-  description: 'Умная библиотека аниме с GPU-транскодированием',
+  name: 'Animatrona Desktop',
+  description: 'Библиотека аниме с GPU-транскодированием',
   url: 'https://animatrona.letar.best',
   applicationCategory: 'MultimediaApplication',
   operatingSystem: 'Windows, macOS, Linux',
@@ -66,7 +66,7 @@ const jsonLd = {
     price: '0',
     priceCurrency: 'RUB',
   },
-  downloadUrl: 'https://github.com/kamiletar/letar/releases',
+  downloadUrl: 'https://animatrona.letar.best/#downloads',
   featureList: [
     'GPU-ускоренное кодирование AV1/HEVC',
     'Автоматический подбор качества VMAF',
@@ -85,8 +85,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="ru" suppressHydrationWarning>
       <body>
-        {/* JSON-LD для SEO — статические данные, безопасно */}
-        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
+        <script type="application/ld+json">{JSON.stringify(jsonLd).replace(/</g, '\\u003c')}</script>
         <SkipLink />
         <Provider>
           {children}

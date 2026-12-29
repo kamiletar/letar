@@ -16,10 +16,9 @@ const PROBLEMS: Problem[] = [
     title: 'FFmpeg не найден',
     symptoms: ['Ошибка "FFmpeg not found" при запуске', 'Кодирование не начинается', 'Видео не воспроизводится'],
     solutions: [
-      'Убедитесь, что FFmpeg установлен и доступен в PATH',
-      'На Windows: скачайте FFmpeg и добавьте путь в переменные среды',
-      'На macOS: установите через Homebrew: brew install ffmpeg',
-      'На Linux: sudo apt install ffmpeg (Ubuntu/Debian)',
+      'Закройте Desktop и заново откройте приложение.',
+      'Если ошибка повторяется, проверьте, что используете полную сборку Desktop для своей системы.',
+      'Запишите версию приложения и текст ошибки. Они помогут разобраться, почему Desktop не нашёл FFmpeg.',
     ],
   },
   {
@@ -31,10 +30,9 @@ const PROBLEMS: Problem[] = [
       'Ошибка "No GPU encoder available"',
     ],
     solutions: [
-      'Обновите драйверы видеокарты до последней версии',
-      'Для NVIDIA: установите CUDA Toolkit',
-      'Убедитесь, что видеокарта поддерживает NVENC (GTX 600+)',
-      'На macOS: VideoToolbox используется автоматически',
+      'Проверьте, включено ли кодирование на видеокарте в выбранном профиле.',
+      'Уточните, поддерживает ли видеокарта кодирование в выбранный формат.',
+      'Если кодек недоступен, попробуйте другой профиль или кодирование на процессоре.',
     ],
   },
   {
@@ -50,13 +48,12 @@ const PROBLEMS: Problem[] = [
   },
   {
     icon: LuDatabase,
-    title: 'База данных повреждена',
+    title: 'Ошибка открытия базы данных',
     symptoms: ['Приложение не запускается', 'Потеряны данные о просмотре', 'Ошибка "Database corrupted"'],
     solutions: [
-      'Создайте резервную копию папки данных',
-      'Удалите файл database.db и перезапустите приложение',
-      'Папка данных: %APPDATA%/animatrona (Windows), ~/Library/Application Support/animatrona (macOS)',
-      'Переимпортируйте библиотеку после сброса',
+      'Закройте Desktop. Сохраните копию всей папки данных приложения в другом месте.',
+      'Не удаляйте файлы базы. В них могут оставаться сведения о библиотеке и просмотренных сериях.',
+      'Сообщите о проблеме, указав версию приложения и текст ошибки без личных данных. Не публикуйте базу и пути к своим файлам.',
     ],
   },
 ]
@@ -93,7 +90,7 @@ export default function TroubleshootingPage() {
 
                   {/* Симптомы */}
                   <Box>
-                    <Text fontSize="sm" fontWeight="bold" color="gray.500" mb={2}>
+                    <Text fontSize="sm" fontWeight="bold" color="gray.400" mb={2}>
                       Симптомы:
                     </Text>
                     <VStack align="start" gap={1}>
@@ -129,7 +126,7 @@ export default function TroubleshootingPage() {
       <Card.Root className="glass" borderRadius="xl">
         <Card.Body p={6}>
           <Box display="flex" alignItems="center" gap={3} mb={4}>
-            <Box p={2} borderRadius="lg" bg="brand.500/20" color="brand.400">
+            <Box p={2} borderRadius="lg" bg="brand.500/20" color="brand.200">
               <LuTriangleAlert size={20} />
             </Box>
             <Heading asChild size="md">
@@ -144,7 +141,7 @@ export default function TroubleshootingPage() {
             href="https://github.com/kamiletar/letar/issues/new"
             target="_blank"
             rel="noopener noreferrer"
-            color="brand.400"
+            color="brand.200"
             fontSize="sm"
             display="flex"
             alignItems="center"
@@ -162,13 +159,13 @@ export default function TroubleshootingPage() {
         <Text fontSize="sm" fontWeight="bold" color="gray.400" mb={2}>
           Как получить логи приложения:
         </Text>
-        <Text fontSize="xs" fontFamily="mono" color="gray.500">
+        <Text fontSize="xs" fontFamily="mono" color="gray.400">
           Windows: %APPDATA%\animatrona\logs\
         </Text>
-        <Text fontSize="xs" fontFamily="mono" color="gray.500">
+        <Text fontSize="xs" fontFamily="mono" color="gray.400">
           macOS: ~/Library/Logs/animatrona/
         </Text>
-        <Text fontSize="xs" fontFamily="mono" color="gray.500">
+        <Text fontSize="xs" fontFamily="mono" color="gray.400">
           Linux: ~/.config/animatrona/logs/
         </Text>
       </Box>

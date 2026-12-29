@@ -14,6 +14,7 @@ import {
   VStack,
 } from '@chakra-ui/react'
 import Image from 'next/image'
+import { usePathname } from 'next/navigation'
 import { useEffect, useState } from 'react'
 import { LuMenu } from 'react-icons/lu'
 
@@ -34,7 +35,13 @@ const NAV_ITEMS: NavItem[] = [
   { label: 'Изменения', href: '#changelog' },
 ]
 
-export function Navbar() {
+export function Navbar({ showChangelog = false }: { showChangelog?: boolean }) {
+  const path = usePathname()
+  const isPlayerPage = path === '/player' || path === '/player/'
+  const home = path === '/'
+  const links = NAV_ITEMS.filter((item) => showChangelog || item.href !== '#changelog')
+  const linkHref = (item: NavItem) =>
+    item.isPage || home || item.href === '#downloads' && isPlayerPage ? item.href : '/' + item.href
   const [scrolled, setScrolled] = useState(false)
   const [activeSection, setActiveSection] = useState('')
   const [drawerOpen, setDrawerOpen] = useState(false)
@@ -76,15 +83,14 @@ export function Navbar() {
     return () => observer.disconnect()
   }, [])
 
-  // Скролл к секции. 'instant', не 'smooth' — без OS-фокуса окна анимация зависает
-  // навсегда (.claude/docs/scrollintoview-smooth-frozen-without-window-focus.md)
-  const scrollToSection = (href: string) => {
-    const element = document.querySelector(href)
-    if (element) {
-      element.scrollIntoView({ behavior: 'instant' })
-      setDrawerOpen(false)
+  useEffect(() => {
+    const desktop = window.matchMedia('(min-width: 62rem)')
+    const sync = () => {
+      if (desktop.matches) { setDrawerOpen(false) }
     }
-  }
+    desktop.addEventListener('change', sync)
+    return () => desktop.removeEventListener('change', sync)
+  }, [])
 
   return (
     <Box
@@ -117,16 +123,12 @@ export function Navbar() {
 
             {/* Навигация Desktop */}
             <HStack gap={{ lg: 4, xl: 6 }} display={{ base: 'none', lg: 'flex' }}>
-              {NAV_ITEMS.map((item) => (
+              {links.map((item) => (
                 <Link
                   key={item.href}
-                  href={item.href}
-                  onClick={item.isPage
-                    ? undefined
-                    : (e) => {
-                      e.preventDefault()
-                      scrollToSection(item.href)
-                    }}
+                  href={linkHref(item)}
+                  onClick={() => setDrawerOpen(false)}
+                  aria-current={activeSection === item.href ? 'location' : undefined}
                   color={activeSection === item.href ? 'white' : 'gray.400'}
                   fontSize="sm"
                   fontWeight="medium"
@@ -192,22 +194,18 @@ export function Navbar() {
                           </HStack>
                         </Drawer.Title>
                         <Drawer.CloseTrigger asChild>
-                          <CloseButton size="sm" />
+                          <CloseButton aria-label="Закрыть меню" size="md" />
                         </Drawer.CloseTrigger>
                       </Drawer.Header>
 
                       <Drawer.Body py={6}>
                         <VStack align="stretch" gap={2}>
-                          {NAV_ITEMS.map((item) => (
+                          {links.map((item) => (
                             <Link
                               key={item.href}
-                              href={item.href}
-                              onClick={item.isPage
-                                ? () => setDrawerOpen(false)
-                                : (e) => {
-                                  e.preventDefault()
-                                  scrollToSection(item.href)
-                                }}
+                              href={linkHref(item)}
+                              onClick={() => setDrawerOpen(false)}
+                              aria-current={activeSection === item.href ? 'location' : undefined}
                               color={activeSection === item.href ? 'white' : 'gray.400'}
                               fontSize="lg"
                               fontWeight="medium"

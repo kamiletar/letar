@@ -23,17 +23,26 @@ export function DocsSidebar() {
   const pathname = usePathname()
 
   return (
-    <Box asChild position="sticky" top="80px" w={{ base: 'full', md: '250px' }} flexShrink={0} py={4}>
+    <Box
+      asChild
+      position={{ base: 'static', md: 'sticky' }}
+      alignSelf="flex-start"
+      top="80px"
+      w={{ base: 'full', md: '250px' }}
+      flexShrink={0}
+      py={4}
+    >
       <nav>
         <VStack align="stretch" gap={1}>
-          <Text fontSize="xs" fontWeight="bold" color="gray.500" textTransform="uppercase" mb={2} px={3}>
+          <Text fontSize="xs" fontWeight="bold" color="gray.400" textTransform="uppercase" mb={2} px={3}>
             Документация
           </Text>
           {NAV_ITEMS.map((item) => {
-            const isActive = pathname === item.href
+            const isActive = pathname.replace(/\/$/, '') === item.href
             const NavIcon = item.icon
             return (
               <Link
+                aria-current={isActive ? 'page' : undefined}
                 key={item.href}
                 asChild
                 display="flex"
@@ -41,6 +50,7 @@ export function DocsSidebar() {
                 gap={3}
                 px={3}
                 py={2}
+                minH="44px"
                 borderRadius="lg"
                 fontSize="sm"
                 color={isActive ? 'white' : 'gray.400'}
@@ -66,7 +76,7 @@ export function DocsSidebar() {
 
         {/* Ссылка на главную */}
         <Box mt={8} pt={4} borderTop="1px solid" borderColor="gray.800">
-          <Link asChild fontSize="sm" color="gray.500" px={3} _hover={{ color: 'brand.400' }}>
+          <Link asChild fontSize="sm" color="gray.400" px={3} _hover={{ color: 'brand.400' }}>
             <NextLink href="/">← Вернуться на главную</NextLink>
           </Link>
         </Box>

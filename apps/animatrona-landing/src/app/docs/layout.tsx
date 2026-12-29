@@ -54,8 +54,8 @@ export default function DocsLayout({ children }: { children: React.ReactNode }) 
           <DocsSidebar />
 
           {/* Основной контент */}
-          <Box flex={1} minW={0}>
-            {children}
+          <Box asChild flex={1} minW={0}>
+            <main id="main-content" tabIndex={-1}>{children}</main>
           </Box>
         </Flex>
       </Container>

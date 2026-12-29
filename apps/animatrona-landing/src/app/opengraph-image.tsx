@@ -7,7 +7,7 @@ import { join } from 'node:path'
  * Отображается при шаринге ссылки в соцсетях
  */
 
-export const alt = 'Animatrona — Умная библиотека аниме'
+export const alt = 'Animatrona — шесть приложений для просмотра аниме'
 export const size = {
   width: 1200,
   height: 630,
@@ -15,7 +15,10 @@ export const size = {
 export const contentType = 'image/png'
 
 export default async function OGImage() {
-  const icon = await readFile(join(process.cwd(), 'public/icons/desktop.svg'), 'base64')
+  const icons = await Promise.all(['desktop', 'player', 'mobile', 'tv', 'tracker', 'ipfs-player'].map(async (name) => ({
+    name: name === 'ipfs-player' ? 'IPFS Player' : name === 'tv' ? 'TV' : name[0].toUpperCase() + name.slice(1),
+    data: await readFile(join(process.cwd(), 'public/icons', name + '.svg'), 'base64'),
+  })))
   return new ImageResponse(
     <div
       style={{
@@ -62,14 +65,11 @@ export default async function OGImage() {
           marginBottom: 40,
         }}
       >
-        {/* ImageResponse рендерит SVG из памяти без браузера и загрузчика next/image. */}
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={`data:image/svg+xml;base64,${icon}`} width={92} height={92} alt="" />
         <span
           style={{
             fontSize: 72,
             fontWeight: 700,
-            background: 'linear-gradient(135deg, #ffffff 0%, #8b3dff 100%)',
+            background: 'linear-gradient(135deg, #ffffff 0%, #d5baff 100%)',
             backgroundClip: 'text',
             color: 'transparent',
           }}
@@ -78,50 +78,33 @@ export default async function OGImage() {
         </span>
       </div>
 
-      {/* Слоган */}
-      <div
-        style={{
-          fontSize: 32,
-          color: '#a0a0a0',
-          textAlign: 'center',
-          maxWidth: 800,
-          lineHeight: 1.4,
-        }}
-      >
-        Умная библиотека аниме с GPU-транскодированием
-      </div>
-
-      {/* Фичи */}
-      <div
-        style={{
-          display: 'flex',
-          gap: 40,
-          marginTop: 50,
-        }}
-      >
-        {['AV1 • HEVC', 'VMAF Auto', 'Shikimori', 'HDR 10-bit'].map((feature) => (
+      <div style={{ display: 'flex', gap: 24 }}>
+        {icons.map((icon) => (
           <div
-            key={feature}
+            key={icon.name}
             style={{
-              padding: '12px 24px',
-              borderRadius: 30,
-              border: '1px solid rgba(139, 61, 255, 0.5)',
-              background: 'rgba(139, 61, 255, 0.1)',
-              color: '#c4a7ff',
-              fontSize: 20,
+              display: 'flex',
+              flexDirection: 'column',
+              alignItems: 'center',
+              gap: 20,
+              width: 148,
+              color: '#fff',
+              fontSize: 24,
             }}
           >
-            {feature}
+            {/* ImageResponse получает SVG из памяти. */}
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={'data:image/svg+xml;base64,' + icon.data} width={126} height={126} alt="" />
+            <span>{icon.name}</span>
           </div>
         ))}
       </div>
-
       {/* URL */}
       <div
         style={{
           position: 'absolute',
           bottom: 40,
-          color: '#666',
+          color: '#c4bfd5',
           fontSize: 20,
         }}
       >

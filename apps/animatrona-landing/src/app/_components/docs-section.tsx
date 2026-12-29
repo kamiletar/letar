@@ -96,7 +96,7 @@ export function DocsSection() {
                       bg="gray.900"
                       border="2px solid"
                       borderColor="brand.500"
-                      color="brand.400"
+                      color="brand.200"
                       flexShrink={0}
                     >
                       <StepIcon size={20} />
@@ -118,7 +118,7 @@ export function DocsSection() {
             </VStack>
 
             {/* Ссылка на документацию */}
-            <Link href="/docs" color="brand.400" fontSize="sm" transition="color 0.2s" _hover={{ color: 'brand.300' }}>
+            <Link href="/docs" color="brand.200" fontSize="sm" transition="color 0.2s" _hover={{ color: 'brand.300' }}>
               <HStack>
                 <Text>Подробнее в документации</Text>
                 <LuArrowRight />

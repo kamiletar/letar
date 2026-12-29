@@ -13,12 +13,12 @@ export function SkipLink() {
       href="#main-content"
       className="skip-link"
       style={{
-        position: 'absolute',
+        position: 'fixed',
         top: focused ? '0' : '-100px',
         left: '50%',
         transform: 'translateX(-50%)',
         padding: '8px 16px',
-        backgroundColor: '#8b3dff',
+        backgroundColor: '#6932b5',
         color: 'white',
         borderRadius: '0 0 8px 8px',
         zIndex: 1000,

@@ -1,8 +1,24 @@
 /* Animatrona Landing — Global Styles */
 
-/* Плавный скролл */
 html {
-  scroll-behavior: smooth;
+  scroll-padding-top: 80px;
+}
+footer {
+  padding-bottom: 5rem;
+}
+:focus-visible {
+  outline: 3px solid #fbe09b;
+  outline-offset: 3px;
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+  }
 }
 
 /* Скрытие скроллбара для WebKit */
@@ -49,7 +65,7 @@ html {
 
 /* Градиентный текст */
 .gradient-text {
-  background: linear-gradient(135deg, #8b3dff 0%, #ff4081 100%);
+  background: linear-gradient(135deg, #c8aeff 0%, #ffa6bf 100%);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
   background-clip: text;

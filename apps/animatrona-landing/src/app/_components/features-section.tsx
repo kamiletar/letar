@@ -19,14 +19,14 @@ const FEATURES: Feature[] = [
     icon: LuCpu,
     title: 'GPU-ускорение',
     description: 'Кодирование видео на видеокарте',
-    details: ['AV1 и HEVC кодеки', 'Dual NVENC (RTX 5080)', '2x параллельных потока'],
+    details: ['Кодеки AV1 и HEVC', 'Dual NVENC (RTX 5080)', 'Параллельное кодирование'],
     isMain: true,
   },
   {
     icon: LuGauge,
     title: 'Автоподбор VMAF',
-    description: 'Оптимальное качество автоматически',
-    details: ['Целевое качество 95+', 'Минимальный размер файла', 'Бинарный поиск CQ'],
+    description: 'Подбор параметров сжатия по образцу видео',
+    details: ['Настраиваемая цель VMAF', 'Сравнение с оригиналом', 'Бинарный поиск CQ'],
   },
   {
     icon: LuFilm,
@@ -37,7 +37,7 @@ const FEATURES: Feature[] = [
   {
     icon: LuMonitorPlay,
     title: 'Встроенный плеер',
-    description: 'Просмотр с ASS субтитрами',
+    description: 'Просмотр с субтитрами ASS',
     details: ['10-bit HDR', 'Переключение дорожек', 'Главы и пропуск OP/ED'],
   },
   {
@@ -129,7 +129,7 @@ function FeatureCard({ feature }: FeatureCardProps) {
               p={3}
               borderRadius="lg"
               bg={feature.isMain ? 'brand.500/20' : 'brand.500/10'}
-              color="brand.400"
+              color="brand.200"
               whileHover={{ scale: 1.1, rotate: 5 }}
               transition={{ duration: 0.2 }}
             >
@@ -142,7 +142,7 @@ function FeatureCard({ feature }: FeatureCardProps) {
                 <h3>
                   {feature.title}
                   {feature.isMain && (
-                    <Text asChild ml={2} fontSize="xs" color="brand.400" fontWeight="normal">
+                    <Text asChild ml={2} fontSize="xs" color="brand.200" fontWeight="normal">
                       <span>★ Главное</span>
                     </Text>
                   )}
@@ -156,7 +156,7 @@ function FeatureCard({ feature }: FeatureCardProps) {
             {/* Детали */}
             <VStack align="start" gap={1} w="full">
               {feature.details.map((detail) => (
-                <Text key={detail} fontSize="sm" color="gray.500" display="flex" alignItems="center" gap={2}>
+                <Text key={detail} fontSize="sm" color="gray.400" display="flex" alignItems="center" gap={2}>
                   <Box asChild w={1} h={1} borderRadius="full" bg={feature.isMain ? 'brand.400' : 'brand.500'}>
                     <span />
                   </Box>
@@ -187,10 +187,10 @@ export function FeaturesSection() {
               transition={{ duration: 0.5 }}
             >
               <Heading asChild size={{ base: '2xl', md: '3xl' }}>
-                <h2>Возможности</h2>
+                <h2>Возможности Desktop</h2>
               </Heading>
               <Text color="gray.400" fontSize="lg" maxW="2xl">
-                Всё необходимое для управления аниме-коллекцией в одном приложении
+                Соберите библиотеку в Desktop, настройте качество видео и выберите дорожки для просмотра.
               </Text>
             </MotionVStack>
 

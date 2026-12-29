@@ -18,7 +18,7 @@ export function Footer() {
                 href="https://github.com/kamiletar/letar/tree/main/apps/animatrona"
                 target="_blank"
                 rel="noopener noreferrer"
-                color="gray.500"
+                color="gray.400"
                 fontSize="sm"
                 _hover={{ color: 'white' }}
               >
@@ -28,7 +28,7 @@ export function Footer() {
                 href="https://github.com/kamiletar/letar/releases"
                 target="_blank"
                 rel="noopener noreferrer"
-                color="gray.500"
+                color="gray.400"
                 fontSize="sm"
                 _hover={{ color: 'white' }}
               >
@@ -38,7 +38,7 @@ export function Footer() {
                 href="https://github.com/kamiletar/letar/issues"
                 target="_blank"
                 rel="noopener noreferrer"
-                color="gray.500"
+                color="gray.400"
                 fontSize="sm"
                 _hover={{ color: 'white' }}
               >
@@ -48,23 +48,23 @@ export function Footer() {
                 href="https://github.com/kamiletar/letar/blob/main/LICENSE"
                 target="_blank"
                 rel="noopener noreferrer"
-                color="gray.500"
+                color="gray.400"
                 fontSize="sm"
                 _hover={{ color: 'white' }}
               >
                 Лицензия MIT
               </Link>
-              <TouchLink href="/privacy" color="gray.500" fontSize="sm" _hover={{ color: 'white' }}>
+              <TouchLink href="/privacy" color="gray.400" fontSize="sm" _hover={{ color: 'white' }}>
                 Конфиденциальность
               </TouchLink>
             </HStack>
 
             <HStack gap={3} flexWrap="wrap" justify="center">
-              <Text color="gray.600" fontSize="xs">
+              <Text color="gray.400" fontSize="xs">
                 © {currentYear} Animatrona. Сделано с ❤️ для аниме-сообщества.
               </Text>
-              <StudioCredit app="animatrona-landing" color="gray.600" />
-              <BuildVersion version={packageJson.version} color="gray.600" />
+              <StudioCredit app="animatrona-landing" color="gray.400" />
+              <BuildVersion version={packageJson.version} color="gray.400" />
               <CookieSettingsButton appKey="animatrona-landing" />
             </HStack>
           </VStack>
