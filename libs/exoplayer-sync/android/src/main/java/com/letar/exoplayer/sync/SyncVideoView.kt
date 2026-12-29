@@ -280,10 +280,12 @@ class SyncVideoView @JvmOverloads constructor(
         }
     }
 
-    // MergingMediaSource добавляет префикс к группе при смене озвучки.
+    // В паре видео + MKA Media3 добавляет номер источника даже к Format.id.
+    // Текст всегда берём из первого источника. Номер самой дорожки сохраняем.
     private fun textKey(group: Tracks.Group, index: Int): String {
         val format = group.getTrackFormat(index)
-        return listOf(format.id, format.language, format.label, index).joinToString("|")
+        val id = if (audioUri != null) format.id?.removePrefix("0:") else format.id
+        return listOf(id, format.language, format.label, index).joinToString("|")
     }
 
     private fun selectText(tracks: Tracks) {
