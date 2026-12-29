@@ -10,6 +10,12 @@ export function localSource(videoSource: string, audioSource?: string) {
 export function seekTarget(seconds: number, duration: number) {
   return Math.max(0, Math.min(seconds, duration))
 }
+/** Смена встроенной дорожки не переоткрывает повреждённый источник. */
+export function recoveryTracks<T extends { id: string }>(choices: T[], voice?: string) {
+  return choices.filter(({ id }) =>
+    id !== 'reset' && id !== voice && (voice || (id !== 'embedded' && !id.startsWith('embedded:')))
+  )
+}
 export function playbackFailure(code: string) {
   switch (code) {
     case '2005':
@@ -22,7 +28,7 @@ export function playbackFailure(code: string) {
     case '3004':
     case '4005':
     case '4004':
-      return 'Формат не поддерживается устройством.'
+      return 'Не удалось открыть файл. Возможно, он повреждён или устройство не поддерживает этот формат.'
     default:
       return 'Ошибка воспроизведения. Попробуйте другую дорожку или серию.'
   }

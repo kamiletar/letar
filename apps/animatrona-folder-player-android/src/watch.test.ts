@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test'
-import { localSource, playbackFailure, sameSource, seekTarget, voiceLabels } from './watch'
+import { localSource, playbackFailure, recoveryTracks, sameSource, seekTarget, voiceLabels } from './watch'
 test('Один источник, внешний звук и возврат на встроенный', () => {
   expect(localSource('content://v')).toEqual({ videoSource: 'content://v' })
   expect(localSource('content://v', 'content://a')).toEqual({ videoSource: 'content://v', audioSource: 'content://a' })
@@ -61,4 +61,11 @@ test('Панель дорожек сохраняет воспроизведен�
     expect(openPlayerMenu('tracks', paused)).toEqual({ menu: 'tracks', paused })
     expect(openPlayerMenu('episode', paused).paused).toBe(true)
   }
+})
+
+test('После ошибки предлагаем только другой источник звука', () => {
+  const sources = ['embedded:1', 'studio', 'reset'].map((id) => ({ id }))
+  expect(recoveryTracks(sources, 'studio').map((t) => t.id)).toEqual(['embedded:1'])
+  expect(recoveryTracks(sources, undefined).map((t) => t.id)).toEqual(['studio'])
+  expect(recoveryTracks([{ id: 'embedded' }], undefined)).toEqual([])
 })

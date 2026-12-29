@@ -13,7 +13,7 @@ import {
 } from '@letar/exoplayer-sync'
 import { skipActions } from '@letar/folder-scan/season'
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { AppState, BackHandler, StyleSheet, Text, View } from 'react-native'
+import { AppState, BackHandler, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { clock, countdown, NEXT_SECONDS, nextEpisode } from './continuation'
 import type { History } from './history'
 import { PlaybackLock } from './PlaybackLock'
@@ -26,6 +26,7 @@ import {
   openPlayerMenu,
   playbackFailure,
   type PlayerMenu,
+  recoveryTracks,
   sameSource,
   voiceLabels,
 } from './watch'
@@ -128,7 +129,8 @@ export function Watch(
   const [cover, setCover] = useState(false)
   const [speed, setSpeed] = useState(1)
   const controls = useControlsVisibility({ isPaused: paused, isLocked: locked })
-  const safe = usePlayerBars(!locked && controls.visible)
+  const [failure, setFailure] = useState('')
+  const safe = usePlayerBars(!locked && (!!failure || controls.visible))
   const [error, setError] = useState('')
   const { ref, position, duration, playback, load, seek } = usePlaybackPosition({ id, history, persist }, setError)
   const { flush } = playback
@@ -170,6 +172,7 @@ export function Watch(
     if (next || embedded.length) { history?.choose(id, next, audio, embeddedId, collection) }
     flush()
     setTrack(embeddedId)
+    setFailure('')
     setError('')
     setVoice(next)
   }
@@ -267,10 +270,12 @@ export function Watch(
             setPaused(true)
             failedVoice.current = voice
             if (voice === lastWorking.current) { lastWorking.current = undefined }
-            setError(playbackFailure(e.code) + (voice && !noEmbedded ? ' Выберите встроенный звук.' : ''))
+            setEnded(false)
+            setMenu(null)
+            setFailure(playbackFailure(e.code))
           }}
         />
-        {!locked && !menu && !ended && (
+        {!locked && !failure && !menu && !ended && (
           <GestureOverlay
             formatDuration={clock}
             onStart={levels.refresh}
@@ -291,7 +296,7 @@ export function Watch(
             onToggleControls={controls.toggle}
           />
         )}
-        {noEmbedded && !voice && !error
+        {noEmbedded && !voice && !error && !failure
           ? (
             <Text accessibilityRole="alert" style={styles.label}>
               {choices.length ? 'Встроенного звука нет. Выберите озвучку.' : 'Нет доступных аудиодорожек.'}
@@ -316,6 +321,38 @@ export function Watch(
                 controls.show()
               }}
             />
+          )
+          : failure
+          ? (
+            <ScrollView
+              style={[StyleSheet.absoluteFill, styles.background]}
+              contentContainerStyle={{
+                flexGrow: 1,
+                justifyContent: 'center',
+                alignItems: 'center',
+                paddingTop: safe.top + 16,
+                paddingBottom: safe.bottom + 16,
+                paddingLeft: safe.left + 20,
+                paddingRight: safe.right + 20,
+              }}
+            >
+              <View style={styles.failure}>
+                <Text accessibilityRole="alert" style={styles.label}>{failure}</Text>
+                <Pressable accessibilityRole="button" onPress={leave} style={styles.returnButton}>
+                  <Text style={styles.returnLabel}>Вернуться к видео в папке</Text>
+                </Pressable>
+                {recoveryTracks(choices, voice).map((option) => (
+                  <Pressable
+                    key={option.id}
+                    accessibilityRole="button"
+                    style={styles.alternative}
+                    onPress={() => chooseAudio(option.id)}
+                  >
+                    <Text style={styles.label}>Попробовать · {option.label}</Text>
+                  </Pressable>
+                ))}
+              </View>
+            </ScrollView>
           )
           : (
             <PlayerControls
@@ -356,7 +393,7 @@ export function Watch(
               more={() => showMenu('episode')}
             />
           )}
-        {!locked && !menu && !ended && !error && (
+        {!locked && !menu && !ended && !error && !failure && (
           <SkipActions
             controlsVisible={controls.visible}
             actions={skipActions(segments, position, !!next)}
@@ -474,6 +511,10 @@ const styles = StyleSheet.create({
   background: { flex: 1, backgroundColor: '#000' },
   page: { flex: 1, backgroundColor: '#000' },
   video: { flex: 1 },
+  failure: { width: '100%', maxWidth: 420, backgroundColor: '#1e2334', padding: 20, borderRadius: 16, gap: 16 },
+  returnButton: { backgroundColor: '#cabbff', minHeight: 48, padding: 12, justifyContent: 'center', borderRadius: 12 },
+  returnLabel: { textAlign: 'center', color: '#231442', fontSize: 16, fontWeight: '600' },
+  alternative: { minHeight: 48, justifyContent: 'center' },
   panel: { flexDirection: 'row', paddingHorizontal: 20, alignItems: 'center', gap: 10, paddingVertical: 2 },
   label: { color: '#f7f8ff', fontWeight: '600', fontSize: 15 },
 })
