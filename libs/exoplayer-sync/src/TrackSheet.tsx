@@ -2,6 +2,7 @@ import { Check, ChevronDown, ChevronUp } from 'lucide-react-native'
 import { useState } from 'react'
 import { FlatList, Modal, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native'
 import type { TrackOption } from './controls'
+import { useWindowInsets } from './usePlayerBars'
 
 interface Group {
   options: TrackOption[]
@@ -61,8 +62,9 @@ function TrackGroup({ title, group, limit, wide }: { wide: boolean; title: strin
 /** Одна панель для обеих дорожек. Воспроизведением управляет только родитель. */
 export function TrackSheet({ audio, subtitles, onClose }: { audio: Group; subtitles: Group; onClose: () => void }) {
   const { width, height } = useWindowDimensions()
-  const wide = width > height && width >= 540
-  const limit = wide ? height * 0.8 : height * 0.4
+  const safe = useWindowInsets()
+  const wide = width > height && width - safe.left - safe.right >= 540
+  const limit = (height - safe.top - safe.bottom) * (wide ? 0.8 : 0.4)
   return (
     <Modal visible transparent animationType="fade" onRequestClose={onClose}>
       <View style={styles.container}>
@@ -72,7 +74,13 @@ export function TrackSheet({ audio, subtitles, onClose }: { audio: Group; subtit
           accessibilityRole="button"
           accessibilityLabel="Закрыть выбор дорожек"
         />
-        <View style={[styles.sheet, wide && styles.wide]}>
+        <View
+          style={[styles.sheet, wide && styles.wide, {
+            paddingBottom: Math.max(16, safe.bottom),
+            paddingLeft: safe.left + (wide ? 14 : 0),
+            paddingRight: safe.right + (wide ? 14 : 0),
+          }]}
+        >
           {audio.options.length > 0 && <TrackGroup wide={wide} title="Аудио" group={audio} limit={limit} />}
           {audio.options.length > 0 && <View style={wide ? styles.vertical : styles.horizontal} />}
           <TrackGroup wide={wide} title="Субтитры" group={subtitles} limit={limit} />
@@ -88,10 +96,9 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(9,10,14,0.94)',
     borderTopLeftRadius: 14,
     borderTopRightRadius: 14,
-    paddingBottom: 16,
     overflow: 'hidden',
   },
-  wide: { flexDirection: 'row', alignItems: 'flex-start', paddingHorizontal: 14 },
+  wide: { flexDirection: 'row', alignItems: 'flex-start' },
   group: { flexShrink: 1, minWidth: 0 },
   column: { flex: 1 },
   heading: {

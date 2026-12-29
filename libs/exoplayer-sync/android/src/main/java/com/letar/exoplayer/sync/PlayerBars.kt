@@ -58,19 +58,29 @@ internal class PlayerBars(private val context: ReactApplicationContext) : ReactC
             val current = state?.takeIf { it.window === window } ?: State(window).also { state = it }
             val bars = WindowInsetsCompat.Type.systemBars()
             if (visible) current.controller.show(bars) else current.controller.hide(bars)
-            val root = window.decorView
-            val safe = ViewCompat.getRootWindowInsets(root)?.getInsetsIgnoringVisibility(
-                bars or WindowInsetsCompat.Type.displayCutout()
-            )
-            val density = root.resources.displayMetrics.density.toDouble()
-            promise.resolve(safe?.let {
-                Arguments.createMap().apply {
-                    putDouble("top", it.top / density)
-                    putDouble("bottom", it.bottom / density)
-                    putDouble("left", it.left / density)
-                    putDouble("right", it.right / density)
-                }
-            })
+            promise.resolve(insets(window))
+        }
+    }
+
+    /** Библиотека и диалоги только читают отступы, не меняя видимость панелей. */
+    @ReactMethod
+    fun measureInsets(promise: Promise) {
+        context.runOnUiQueueThread {
+            promise.resolve(context.currentActivity?.window?.let { insets(it) })
+        }
+    }
+
+    private fun insets(window: Window): WritableMap? {
+        val root = window.decorView
+        val safe = ViewCompat.getRootWindowInsets(root)?.getInsetsIgnoringVisibility(
+            WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout()
+        ) ?: return null
+        val density = root.resources.displayMetrics.density.toDouble()
+        return Arguments.createMap().apply {
+            putDouble("top", safe.top / density)
+            putDouble("bottom", safe.bottom / density)
+            putDouble("left", safe.left / density)
+            putDouble("right", safe.right / density)
         }
     }
 
