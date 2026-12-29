@@ -10,7 +10,8 @@ import com.facebook.react.uimanager.ViewManager
 import java.util.concurrent.Executors
 
 class FolderPackage : ReactPackage {
-    override fun createNativeModules(reactContext: ReactApplicationContext) = listOf(FolderModule(reactContext))
+    override fun createNativeModules(reactContext: ReactApplicationContext) =
+        listOf(FolderModule(reactContext), PlaybackKeys(reactContext))
     override fun createViewManagers(reactContext: ReactApplicationContext) = emptyList<ViewManager<*, *>>()
 }
 

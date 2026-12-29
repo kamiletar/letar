@@ -12,11 +12,11 @@ import {
   usePlayerLevels,
 } from '@letar/exoplayer-sync'
 import { skipActions } from '@letar/folder-scan/season'
-import { Lock } from 'lucide-react-native'
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { AppState, BackHandler, Pressable, StyleSheet, Text, View } from 'react-native'
+import { AppState, BackHandler, StyleSheet, Text, View } from 'react-native'
 import { clock, countdown, NEXT_SECONDS, nextEpisode } from './continuation'
 import type { History } from './history'
+import { PlaybackLock } from './PlaybackLock'
 import type { ScanState } from './scan'
 import { usePlaybackPosition } from './usePlaybackPosition'
 import { useSegments } from './useSegments'
@@ -32,7 +32,9 @@ import {
 
 type Index = Extract<ScanState, { status: 'ready' }>['index']
 
-function NextPrompt({ play, cancel, number }: { play: () => void; cancel: () => void; number: number }) {
+function NextPrompt(
+  { play, cancel, number, locked }: { locked: boolean; play: () => void; cancel: () => void; number: number },
+) {
   const [seconds, setSeconds] = useState(NEXT_SECONDS)
   const action = useRef(play)
   useEffect(() => {
@@ -42,6 +44,7 @@ function NextPrompt({ play, cancel, number }: { play: () => void; cancel: () => 
     countdown(() => {
       if (AppState.currentState === 'active') { action.current() }
     }, setSeconds), [])
+  if (locked) { return null }
   return (
     <TrackMenu
       title={'Серия ' + number + ' через ' + seconds + ' с'}
@@ -54,7 +57,9 @@ function NextPrompt({ play, cancel, number }: { play: () => void; cancel: () => 
 }
 
 export function Watch(
-  { index, id, close, history, persist, collection, changeEpisode, startMode }: {
+  { index, id, close, history, persist, collection, changeEpisode, startMode, locked, setLocked }: {
+    locked: boolean
+    setLocked: (locked: boolean) => void
     startMode: 'manual' | 'continue' | 'restart' | 'next'
     changeEpisode: (id: string, auto?: boolean) => void
     collection: string
@@ -120,7 +125,6 @@ export function Watch(
   const [paused, setPaused] = useState(true)
   const [panelHeight, setPanelHeight] = useState(0)
   const [videoHeight, setVideoHeight] = useState(0)
-  const [locked, setLocked] = useState(false)
   const [cover, setCover] = useState(false)
   const [speed, setSpeed] = useState(1)
   const controls = useControlsVisibility({ isPaused: paused, isLocked: locked })
@@ -141,7 +145,7 @@ export function Watch(
   }
   useEffect(() => {
     const back = BackHandler.addEventListener('hardwareBackPress', () => {
-      leave()
+      if (!locked) { leave() }
       return true
     })
     const sub = AppState.addEventListener('change', (state) => {
@@ -155,7 +159,7 @@ export function Watch(
       back.remove()
       sub.remove()
     }
-  }, [close])
+  }, [close, locked])
   function togglePlay() {
     if (duration && position >= duration) { seek(0) }
     if (!paused) { flush() }
@@ -304,17 +308,14 @@ export function Watch(
         {error ? <Text accessibilityRole="alert" style={styles.label}>{error}</Text> : null}
         {locked
           ? (
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Разблокировать управление"
-              style={styles.unlock}
-              onPress={() => {
+            <PlaybackLock
+              top={safe.top}
+              right={safe.right}
+              unlock={() => {
                 setLocked(false)
                 controls.show()
               }}
-            >
-              <Lock size={22} color="#fff" />
-            </Pressable>
+            />
           )
           : (
             <PlayerControls
@@ -383,6 +384,7 @@ export function Watch(
         )}
         {ended && next && next.episodeNumber !== null && (
           <NextPrompt
+            locked={locked}
             number={next.episodeNumber}
             cancel={() => setEnded(false)}
             play={() => go(next.id, true)}
@@ -472,17 +474,6 @@ const styles = StyleSheet.create({
   background: { flex: 1, backgroundColor: '#000' },
   page: { flex: 1, backgroundColor: '#000' },
   video: { flex: 1 },
-  unlock: {
-    position: 'absolute',
-    right: 24,
-    top: 36,
-    width: 48,
-    height: 48,
-    borderRadius: 24,
-    backgroundColor: '#2d3748dd',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
   panel: { flexDirection: 'row', paddingHorizontal: 20, alignItems: 'center', gap: 10, paddingVertical: 2 },
   label: { color: '#f7f8ff', fontWeight: '600', fontSize: 15 },
 })

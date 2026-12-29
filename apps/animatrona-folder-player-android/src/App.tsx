@@ -40,6 +40,7 @@ export function App() {
   const [manage, setManage] = useState(false)
   const [path, setPath] = useState<string | null>(null)
   const [startMode, setStartMode] = useState<'manual' | 'continue' | 'restart' | 'next'>('manual')
+  const [locked, setLocked] = useState(false)
   const [watch, setWatch] = useState<string | null>(null)
   const [selected, setSelected] = useState<string | null>(null)
   const [busy, setBusy] = useState(true)
@@ -307,6 +308,8 @@ export function App() {
     if (watch) {
       return (
         <Watch
+          locked={locked}
+          setLocked={setLocked}
           startMode={startMode}
           changeEpisode={(id, auto) => {
             setStartMode(auto ? 'next' : 'manual')
@@ -320,6 +323,7 @@ export function App() {
           id={watch}
           index={current.index}
           close={() => {
+            setLocked(false)
             setWatch(null)
             setBrowse(false)
           }}
