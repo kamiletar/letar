@@ -9,6 +9,8 @@ const group = { path: 'Тест', index: { episodes, bonusVideos: [] } }
 test('Колонки учитывают ширину и масштаб текста', () => {
   expect(gridColumns(393, 1)).toBe(2)
   expect(gridColumns(895, 1)).toBe(5)
+  expect(gridColumns(895, 1, { left: 0, right: 48 })).toBe(4)
+  expect(gridColumns(895, 1, { left: 48, right: 0 })).toBe(4)
   expect(gridColumns(320, 2)).toBe(1)
   expect(videoCount(12)).toBe('12 видео')
 })

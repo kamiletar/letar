@@ -1,3 +1,4 @@
+import { useWindowInsets } from '@letar/exoplayer-sync'
 import {
   ArrowDownAZ,
   ArrowLeft,
@@ -56,7 +57,8 @@ function IconButton({ label, action, icon: Icon }: { label: string; action: () =
 
 export function LibraryGrid(p: Props) {
   const { width, height, fontScale } = useWindowDimensions()
-  const columns = gridColumns(width, fontScale)
+  const safe = useWindowInsets()
+  const columns = gridColumns(width, fontScale, safe)
   const [query, search] = useState<string | null>(null)
   const [mode, setMode] = useState<Mode>('videos')
   const [order, sort] = useState<0 | 1 | -1>(0)
@@ -171,7 +173,13 @@ export function LibraryGrid(p: Props) {
   ]
   const inset = width > height ? 22 : 0
   return (
-    <View style={[styles.page, { paddingTop: StatusBar.currentHeight ?? 24 }]}>
+    <View
+      style={[styles.page, {
+        paddingTop: safe.top || (StatusBar.currentHeight ?? 24),
+        paddingLeft: safe.left,
+        paddingRight: safe.right,
+      }]}
+    >
       <StatusBar barStyle="dark-content" />
       <View style={[styles.toolbar, { paddingHorizontal: inset + 6 }]}>
         {nested || mode === 'history'
@@ -248,7 +256,7 @@ export function LibraryGrid(p: Props) {
           </Pressable>
         )}
       </View>
-      <View style={[styles.footer, { paddingHorizontal: inset }]}>
+      <View style={[styles.footer, { paddingHorizontal: inset, paddingBottom: safe.bottom }]}>
         {footer.map(({ icon: Icon, name, active, action }) => (
           <Pressable
             key={name}
@@ -293,7 +301,6 @@ const styles = StyleSheet.create({
   footer: {
     flexDirection: 'row',
     elevation: 7,
-    paddingBottom: 24,
     backgroundColor: '#fff',
     borderTopWidth: StyleSheet.hairlineWidth,
     borderColor: '#ddd',

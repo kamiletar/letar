@@ -5,8 +5,8 @@ type Folder = { path: string; index: Pick<Index, 'episodes' | 'bonusVideos'> }
 type Video = Index['episodes'][number]
 export type Tile = { key: string; path: string; title: string; covers: Video[]; count: number; video?: Video }
 
-export function gridColumns(width: number, scale: number) {
-  return Math.max(1, Math.min(8, Math.floor(width / (170 * Math.max(1, scale)))))
+export function gridColumns(width: number, scale: number, { left, right } = { left: 0, right: 0 }) {
+  return Math.max(1, Math.min(8, Math.floor((width - left - right) / (170 * Math.max(1, scale)))))
 }
 export function videoCount(count: number) {
   return count + ' видео'
