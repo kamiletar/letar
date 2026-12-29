@@ -1852,6 +1852,10 @@
         "vitest",
       ],
     },
+    "libs/offline-sync": {
+      "name": "@letar/offline-sync",
+      "version": "0.1.0",
+    },
     "libs/pattern-generator": {
       "name": "@letar/pattern-generator",
       "version": "0.1.0",
@@ -3261,6 +3265,8 @@
     "@letar/number-words": ["@letar/number-words@workspace:libs/number-words"],
 
     "@letar/nx": ["@letar/nx@workspace:libs/nx-starter"],
+
+    "@letar/offline-sync": ["@letar/offline-sync@workspace:libs/offline-sync"],
 
     "@letar/pattern-generator": ["@letar/pattern-generator@workspace:libs/pattern-generator"],
 
