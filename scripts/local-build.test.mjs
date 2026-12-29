@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { createMirror } from './local-build/blog.mjs'
 import {
+  applicationProfile,
   buildFailure,
   buildRequest,
   cachedBuild,
@@ -406,4 +407,11 @@ test('контроль БД остаётся активным во всех сб
   expect(guardsDatabase('unknown')).toBe(false)
   expect(compilerOptions('blog', true)).toContain('--require=/work/no-db.cjs --require=/work/offline.cjs')
   expect(compilerOptions('driving-school', false)).toBe('--max-old-space-size=5120 --require=/work/no-db.cjs')
+})
+
+test('зависимости отдельных приложений не попадают в общий слой', () => {
+  expect(applicationProfile('mugcup')).toEqual({ layer: 'mugcup-html', packages: ['cheerio'] })
+  expect(applicationProfile('mandala')).toEqual({ layer: 'mandala-dom', packages: ['jsdom'] })
+  expect(applicationProfile('studio')).toBeUndefined()
+  expect(applicationProfile('../unsafe')).toBeUndefined()
 })

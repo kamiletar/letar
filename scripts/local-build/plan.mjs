@@ -140,3 +140,8 @@ export function compilerOptions(name, offline) {
     + (guardsDatabase(name) ? ' --require=/work/no-db.cjs' : '')
     + (offline ? ' --require=/work/offline.cjs' : '')
 }
+
+export function applicationProfile(name) {
+  if (name === 'mugcup') { return { layer: 'mugcup-html', packages: ['cheerio'] } }
+  if (name === 'mandala') { return { layer: 'mandala-dom', packages: ['jsdom'] } }
+}

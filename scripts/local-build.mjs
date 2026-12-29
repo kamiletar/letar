@@ -15,6 +15,7 @@ import {
 import { join, relative, resolve } from 'node:path'
 import { createMirror } from './local-build/blog.mjs'
 import {
+  applicationProfile,
   buildFailure,
   buildRequest,
   cachedBuild,
@@ -265,7 +266,8 @@ function recipe(name, ctx, depImage) {
   // Дополнительные пакеты видны только своей библиотеке. Общее дерево и кеш остальных приложений не меняются.
   const extra = libraryProfile(name)
   const layer = extra ? dependencyImage(extra.lib, dependencies(source, extra.packages)) : undefined
-  const dom = name === 'mandala' ? dependencyImage('mandala-dom', dependencies(source, ['jsdom'])) : undefined
+  const app = applicationProfile(name)
+  const appLayer = app ? dependencyImage(app.layer, dependencies(source, app.packages)) : undefined
   const noDb = guardsDatabase(name)
   if (noDb) { cpSync(join(scripts, 'no-db.cjs'), join(ctx, 'no-db.cjs')) }
   const offline = existsSync(join(ctx, 'responses.json'))
@@ -275,7 +277,7 @@ function recipe(name, ctx, depImage) {
     'COPY . /work/',
     ...(name === 'driving-school' ? ['ENV LETAR_LOCAL_BUILD=1'] : []),
     ...(extra ? ['COPY --from=' + layer + ' /work/node_modules/ /work/libs/' + extra.lib + '/node_modules/'] : []),
-    ...(dom ? ['COPY --from=' + dom + ' /work/node_modules/ /work/apps/mandala/node_modules/'] : []),
+    ...(appLayer ? ['COPY --from=' + appLayer + ' /work/node_modules/ /work/apps/' + name + '/node_modules/'] : []),
     'ENV NODE_OPTIONS="' + compilerOptions(name, offline) + '"',
     'RUN --network=none --mount=type=cache,sharing=locked,id=letar-next-' + name + ',target=/work/apps/' + name
     + '/.next/cache node compile.mjs ' + name,
