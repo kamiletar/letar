@@ -1109,6 +1109,10 @@
       "name": "pravda-e2e",
       "version": "0.0.1",
     },
+    "apps/propp-anime": {
+      "name": "@letar/propp-anime",
+      "version": "0.1.0",
+    },
     "apps/rkn-fill": {
       "name": "@letar/rkn-fill",
       "version": "0.1.5",
@@ -3278,6 +3282,8 @@
     "@letar/poster-microtext-desktop": ["@letar/poster-microtext-desktop@workspace:apps/poster-microtext-desktop"],
 
     "@letar/pravda": ["@letar/pravda@workspace:apps/pravda"],
+
+    "@letar/propp-anime": ["@letar/propp-anime@workspace:apps/propp-anime"],
 
     "@letar/query-provider": ["@letar/query-provider@workspace:libs/query-provider"],
 
