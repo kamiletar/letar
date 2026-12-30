@@ -386,6 +386,7 @@
 
 ## Auth, профиль, админка
 
+- [auth-entry-rollout](/.claude/docs/auth-entry-rollout.md) — общий вход, меню аккаунта, проверка согласия и порядок подключения приложений.
 - [auth-hub-unified-entry-ux](/.claude/docs/auth-hub-unified-entry-ux.md) — единый вход/регистрация: источники UX, три основных способа, почтовые вкладки, ссылка vs код, сохранение SSO и протокол пользовательского исследования.
 
 - [auth](/.claude/docs/auth.md)

@@ -23,6 +23,7 @@
 Активные задачи и приоритеты — `bun scripts/tasks.mjs next letar`.
 
 Что ждёт владельца: `bun scripts/tasks.mjs waiting letar --on kami`.
+Вход и меню аккаунта — [маршрут LT-566–LT-571](/.claude/docs/auth-entry-rollout.md#маршрут), очередь `bun scripts/tasks.mjs list letar --area auth-entry`.
 
 ## Передача аудита Letar
 
