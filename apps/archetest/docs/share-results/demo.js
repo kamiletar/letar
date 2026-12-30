@@ -26,12 +26,12 @@ const labels = () => [
 ]
 const times =
   () => [t('24 часа', '24 hours'), t('7 дней', '7 days'), t('30 дней', '30 days'), t('Бессрочно', 'No expiry')]
-let mode = 'A', screen = 'home', source = 'portion', auth = false, step = 1, selected = 0, rev = 0, advance = 0
+const narrow = matchMedia('(max-width: 800px)')
+let screen = 'home', source = 'portion', auth = false, selected = 0, rev = 0, advance = 0
 let draft, entries = [], group = 'who'
 const now = () => Date.now() + advance
 function newDraft() {
   draft = { source, rev, kind: '', people: [], parts: [0], term: 0, live: false }
-  step = 1
   group = 'who'
 }
 const available = () => source === 'sparse' ? [0] : [0, 1, 2, 3, 4]
@@ -142,14 +142,7 @@ function layout() {
   }</div>`
 }
 const rail = () =>
-  `<div class="rail"><span>${
-    t('Макет · Вымышленные данные · Без отправки', 'Prototype · Fictional data · No sending')
-  }</span>${
-    row(
-      b('modeA', t('А · Шаги', 'A · Steps'), '', mode === 'A'),
-      b('modeB', t('Б · Один экран', 'B · One page'), '', mode === 'B'),
-    )
-  }</div>`
+  `<div class="rail">${t('Макет · Вымышленные данные · Без отправки', 'Prototype · Fictional data · No sending')}</div>`
 function home() {
   const d = data({ source, rev })
   return '<div class="samples">'
@@ -258,14 +251,17 @@ function summary(x) {
 const back = () => b('back', t('← Назад', '← Back'), 'plain')
 const print = () => b('print', t('Сохранить в PDF', 'Save PDF'))
 const intro = () => `<div class="spread">${back()}<small>${data(draft).name} · ${data(draft).coverage}</small></div>`
+// Обе компоновки работают с одним черновиком. Пока нет адресата, на телефоне начинаем с его выбора.
+const choosingAudience = () => group === 'who' || !valid()
 function edit() {
+  const step = choosingAudience() ? 1 : 2
   const labels = [
     t('Кто увидит?', 'Who can see it?'),
     t('Что показать?', 'What to show?'),
     t('Срок и обновления', 'Duration and updates'),
   ]
   const preview = b('preview', t('Предпросмотр', 'Preview'), 'primary', undefined, !valid() || !draft.parts.length)
-  const left = mode === 'A'
+  const left = narrow.matches
     ? `<div class="steps">${
       [t('Кому', 'Who'), t('Состав и срок', 'Content and duration'), t('Проверка', 'Review')].map((s, i) =>
         i + 1 === step ? `<strong>${i + 1} · ${s}</strong>` : `<span>${i + 1} · ${s}</span>`
@@ -286,7 +282,7 @@ function edit() {
       } · ${draft.live ? t('С обновлениями', 'Updates on') : t('Снимок', 'Snapshot')}</small>${preview}</div>`
   return intro()
     + `<h1>${t('Поделиться результатами', 'Share results')}</h1><div class="grid"><div class="panel">${left}</div>`
-    + (mode === 'A'
+    + (narrow.matches
       ? `<aside class="panel sticky"><p class="eyebrow">${t('Пока видно только вам', 'Still private')}</p>${
         summary(draft)
       }</aside>`
@@ -391,6 +387,12 @@ function render(keep = false) {
     main.focus({ preventScroll: true })
   }
 }
+narrow.addEventListener('change', () => {
+  if (screen !== 'edit') { return }
+  if (narrow.matches && !valid()) { group = 'who' }
+  render(true)
+  if (!dialog.open && document.activeElement === document.body) { main.focus({ preventScroll: true }) }
+})
 function pop(label, content, cls = '') {
   dialog.className = cls
   dialog.setAttribute('aria-label', label)
@@ -579,13 +581,6 @@ document.addEventListener('click', (e) => {
     rev = advance = 0
     source = 'portion'
   }
-  if (id === 'modeA' || id === 'modeB') {
-    mode = id.at(-1)
-    if (screen === 'edit') {
-      step = valid() ? 2 : 1
-      group = valid() ? 'parts' : 'who'
-    }
-  }
   if (id === 'home' || ['portion', 'profile', 'sparse'].includes(id)) {
     screen = 'home'
     if (id !== 'home') { source = id }
@@ -594,15 +589,17 @@ document.addEventListener('click', (e) => {
     newDraft()
     screen = 'edit'
   }
-  if (id === 'link' || id === 'contacts') {
+  if ((id === 'link' || id === 'contacts') && draft.kind !== id) {
     draft.kind = id
     draft.people = []
   }
   if (id.startsWith('person') && auth) { draft.people = toggle(draft.people, i) }
-  if (id === 'next' && valid()) { step = 2 }
+  if (id === 'next' && valid()) { group = 'parts' }
+  if (id.startsWith('term') || id === 'live' || id === 'allow') { group = 'time' }
+  if (id.startsWith('field') || ['friends', 'strangers', 'clear', 'all'].includes(id)) { group = 'parts' }
   if (id === 'back') {
     if (screen === 'preview') { screen = 'edit' }
-    else if (mode === 'A' && step === 2) { step = 1 }
+    else if (narrow.matches && !choosingAudience()) { group = 'who' }
     else { screen = 'home' }
   }
   if (id === 'strangers') { draft.parts = [0] }

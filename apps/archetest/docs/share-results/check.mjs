@@ -4,7 +4,8 @@ const url = new URL('./index.html', import.meta.url)
 for (const engine of [chromium, webkit]) {
   const browser = await engine.launch()
   try {
-    for (const [mode, width] of [['A', 320], ['B', 390], ['A', 1440], ['B', 1280]]) {
+    for (const width of [320, 390, 1280, 1440]) {
+      const narrow = width <= 800
       const page = await browser.newPage({ viewport: { width, height: 850 }, reducedMotion: 'reduce' })
       page.setDefaultTimeout(3000)
       const errors = []
@@ -33,7 +34,14 @@ for (const engine of [chromium, webkit]) {
         )
       }
       const body = () => el('body').innerText()
-      await click('mode' + mode)
+      assert.equal(await el('[data-go="modeA"],[data-go="modeB"]').count(), 0)
+      const resize = async (size) => {
+        await page.setViewportSize({ width: size, height: 850 })
+        if (await el('main .grid:not(.printable)').count()) {
+          await el(size <= 800 ? '.steps' : '.side').waitFor({ state: 'visible' })
+        }
+        assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
+      }
       await click('menu')
       await click('contrast')
       await click('dark')
@@ -46,7 +54,7 @@ for (const engine of [chromium, webkit]) {
       await click('close')
       await click('share')
       await click('link')
-      if (mode === 'A') { await click('next') }
+      if (narrow) { await click('next') }
       else { await click('parts') }
       await click('friends')
       await click('preview')
@@ -54,6 +62,9 @@ for (const engine of [chromium, webkit]) {
       assert.equal(await el('[data-field]').count(), 2)
       assert.equal(await el('[data-go="copy"]').count(), 0)
       const report = await el('article').innerText()
+      await resize(narrow ? 1280 : 320)
+      assert.equal(await el('article').innerText(), report)
+      await resize(width)
       await click('menu')
       await el('dialog [data-go="info5"]').click()
       await el('dialog [data-go="signin"]').click()
@@ -75,13 +86,19 @@ for (const engine of [chromium, webkit]) {
       await click('contacts')
       await click('person0')
       await click('person1')
-      if (mode === 'A') { await click('next') }
+      if (narrow) { await click('next') }
       else { await click('parts') }
       await click('clear')
       assert.equal(await el('[data-go="preview"]').isDisabled(), true)
       await click('all')
-      if (mode === 'B') { await click('time') }
+      if (!narrow) { await click('time') }
       await click('term3')
+      // Два адресата, полный состав и бессрочная выдача переживают смену компоновки.
+      for (const w of narrow ? [801, 800, width] : [800, 801, width]) {
+        await resize(w)
+        assert.equal(await el('[data-go="term3"]:visible').getAttribute('aria-pressed'), 'true')
+        assert.match(await body(), /Алексей, Мира/)
+      }
       await click('preview')
       await click('issue')
       await click('revoke1')
@@ -98,13 +115,17 @@ for (const engine of [chromium, webkit]) {
       await click('profile')
       await click('share')
       await click('link')
-      if (mode === 'A') { await click('next') }
+      if (narrow) { await click('next') }
       else { await click('parts') }
       await click('all')
-      if (mode === 'B') { await click('time') }
+      if (!narrow) { await click('time') }
       await click('term1')
       await click('live')
       await click('allow')
+      await resize(narrow ? 1440 : 390)
+      assert.equal(await el('[data-go="live"]:visible').getAttribute('aria-pressed'), 'true')
+      assert.equal(await el('[data-go="term1"]:visible').getAttribute('aria-pressed'), 'true')
+      await resize(width)
       await click('preview')
       await click('issue')
       await click('update')
@@ -121,13 +142,13 @@ for (const engine of [chromium, webkit]) {
       assert.match(await body(), /Нет контактов/)
       assert.equal(await el('[data-go="link"]').first().getAttribute('aria-pressed'), 'false')
       await click('link')
-      if (mode === 'A') { await click('next') }
+      if (narrow) { await click('next') }
       else { await click('parts') }
       await click('all')
       await click('preview')
       assert.equal(await el('[data-field]').count(), 1)
       assert.deepEqual(errors, [])
-      console.log(engine.name(), mode, width, 'OK')
+      console.log(engine.name(), width, 'OK')
       await page.close()
     }
   } finally {

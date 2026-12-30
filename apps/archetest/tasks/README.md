@@ -4,7 +4,7 @@
 
 ## Текущий фокус
 
-- Публикация результатов, область `result-sharing`. [Два макета](../docs/share-results/index.html) и [эталоны](../docs/share-results/README.md) → [AT-277 · понимание приватности](AT-277-share-readers.md) → [AT-278 · права, срок и отзыв](AT-278-share-access.md) → [AT-279 · интерфейс и возврат после входа](AT-279-share-flow.md) → [AT-280 · приёмка](AT-280-share-acceptance.md). Проверка с людьми только по отдельному согласованию.
+- Публикация результатов, область `result-sharing`. [Адаптивный макет](../docs/share-results/index.html) и [эталоны](../docs/share-results/README.md) → [AT-277 · понимание приватности](AT-277-share-readers.md) → [AT-278 · права, срок и отзыв](AT-278-share-access.md) → [AT-279 · интерфейс и возврат после входа](AT-279-share-flow.md) → [AT-280 · приёмка](AT-280-share-acceptance.md). Проверка с людьми только по отдельному согласованию.
 - В [AT-199](AT-199-partner-preferences.md) остаётся [проверка понимания примера](../docs/profile-insights/reader-review.md). Для следующего исследования [инструкции и карточек](../docs/guide-and-cards.md) см. AT-136 и AT-155. Для проверки редакционных порогов команд нужна [AT-231](AT-231-team-pattern-pilot.md). [Интеграции](AT-228-team-integrations.md) и [консультант](AT-229-team-adviser.md) остаются идеями без доступа работодателя к профилям.
 - Карта сайта отправлена в обе поисковые системы. На 28.12.2026 намечена [проверка индексации](../docs/seo-audit-2026-12-21.md). Проверки с участниками и предложения о новых функциях см. в [плане](AT-179-product-roadmap.md).
 
