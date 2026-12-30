@@ -7,16 +7,18 @@
 // Формат и поток работы — .claude/docs/tasks-per-file.md.
 //
 // Использование: bun scripts/tasks.mjs <команда> [аргументы]
-//   projects | next [проект…] | list <проект> | show <ID> | new <проект> "<заголовок>"
+//   projects | next [проект…] | list <проект> | show <ID> | new <проект> "<заголовок>" [--request-id <ключ>]
 //   export-studio <проект> — JSON для ручного импорта в Studio
 //   start <ID> --owner <имя> | set <ID> ключ=значение… | block <ID> "<кто: что>" | unblock <ID>
 //   note <ID> "<текст>" | done <ID> [--summary "<текст>"] [--dropped]
 //   waiting [проект] [--on <кто>] | check [проект] [--focus] [--links] | check --staged
-//   doctor --all [--today ГГГГ-ММ-ДД]
+//   doctor --all [--today ГГГГ-ММ-ДД] | verify-ids <база Git> [вершина Git]
 // Корень монорепо: --root <dir> или TASKS_ROOT; иначе superproject текущего репозитория.
 // check --links без имени выбирает очередь текущего приложения или библиотеки.
 
 import { execFileSync } from 'node:child_process'
+import { createHash, randomUUID } from 'node:crypto'
+import { linkSync, rmSync } from 'node:fs'
 import { existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
 import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path'
 import { parse, stringify } from 'yaml'
@@ -333,13 +335,120 @@ export function loadTasks(project) {
   return tasks
 }
 
-export function nextNumber(project) {
+// Внешние workspace, созданные пакетом @letar/nx, имеют собственные очереди.
+// Режим определяется поставкой CLI, а не доступностью сервиса, --root или переменными сети.
+function standaloneStarter(root) {
+  const pkg = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'))
+  return pkg.name === '@letar/nx' && readProjectConfig(root)?.name !== 'letar'
+}
+
+function digest(text) {
+  return createHash('sha256').update(text).digest('hex')
+}
+
+async function reserveNumber(p, meta, slug, key) {
+  if (!/^[A-Z]{2,5}$/.test(p.prefix)) { throw new Error('Некорректный префикс задач') }
+  if (!/^[a-zA-Z0-9._:-]{1,128}$/.test(key)) { throw new Error('Некорректный --request-id') }
+  // Даты исключены, чтобы повтор после полуночи возвращал тот же номер.
+  const fingerprint = digest(JSON.stringify({ ...meta, created: undefined, updated: undefined, slug }))
+  const input = { project: p.name, prefix: p.prefix, key: digest(key), fingerprint, observed: observedHigh(p) }
+  console.error('Ключ повтора: --request-id ' + key)
+  const result = await allocatorRequest('/v1/reserve', input)
+  if (!Number.isSafeInteger(result.number) || result.number < 1 || result.number > 2147483647) {
+    throw new Error('Некорректный номер задачи')
+  }
+  return { number: result.number, key: input.key }
+}
+
+async function allocatorRequest(path, input) {
+  const token = process.env.LETAR_TASK_TOKEN
+  const url = URL.parse(process.env.LETAR_TASK_URL ?? '')
+  const local = url?.protocol === 'http:' && url.hostname === '127.0.0.1'
+  if (!token || !url || (!local && url.protocol !== 'https:') || url.username || url.password) {
+    throw new Error('Для выдачи номера нужны LETAR_TASK_URL (HTTPS) и LETAR_TASK_TOKEN')
+  }
+  let result
+  try {
+    const response = await fetch(new URL(path, url), {
+      method: 'POST',
+      headers: { authorization: 'Bearer ' + token, 'content-type': 'application/json' },
+      body: JSON.stringify(input),
+      redirect: 'error',
+      signal: AbortSignal.timeout(10000),
+    })
+    if (!response.ok) { throw new Error(String(response.status)) }
+    result = await response.json()
+  } catch (error) {
+    const status = /^\d{3}$/.test(error.message) ? ' HTTP ' + error.message : ''
+    throw new Error('Сервис не подтвердил номер.' + status)
+  }
+  if (!result || !Object.entries(input).every(([field, value]) => result[field] === value)) {
+    throw new Error('Некорректный ответ сервиса номеров')
+  }
+  return result
+}
+
+// Проверяется записанное дерево Git. Команда не исполняет код проверяемой ветки.
+async function verifyReservations(root, base, head) {
+  const resolveCommit = (ref) => git(root, ['rev-parse', '--verify', '--end-of-options', ref + '^{commit}']).trim()
+  const start = resolveCommit(base)
+  const end = resolveCommit(head)
+  const files = (ref) =>
+    git(root, ['ls-tree', '-rz', '--name-only', ref]).split('\0')
+      .filter((file) => /^(?:(?:apps|libs)\/[^/]+\/)?tasks\/.*\.md$/.test(file) && !file.endsWith('/README.md'))
+  const identity = (file) => file.split('/').pop().match(FILE_RE)?.slice(1, 3).join('-')
+  const known = new Set(files(start).map(identity))
+  const seen = new Set()
+  let checked = 0
+  for (const file of files(end)) {
+    const id = identity(file)
+    if (!id || seen.has(id)) { throw new Error('Неверное имя или дубль: ' + file) }
+    seen.add(id)
+    const [prefix, number] = id.split('-')
+    if (String(Number(number)).padStart(3, '0') !== number) { throw new Error('Неверный номер: ' + file) }
+    if (known.has(id)) { continue }
+    const { meta } = parseTask(git(root, ['show', end + ':' + file]))
+    if (meta?.id !== id || !meta.reservation) { throw new Error('Нет подтверждённой выдачи: ' + file) }
+    const configPath = file.replace(/(^|\/)tasks\/.*$/, '$1tasks/tasks.json')
+    const config = JSON.parse(git(root, ['show', end + ':' + configPath]))
+    if (prefix !== config.prefix) { throw new Error('Чужой префикс: ' + file) }
+    await allocatorRequest('/v1/verify', {
+      prefix,
+      project: config.project,
+      key: meta.reservation,
+      number: Number(number),
+    })
+    checked++
+  }
+  console.log('Проверено новых номеров: ' + checked)
+  return 0
+}
+
+function publishTask(abs, meta) {
+  // hard link публикует целый файл и никогда не заменяет запись другого процесса.
+  const temp = abs + '.' + randomUUID() + '.tmp'
+  try {
+    writeFileSync(temp, serializeTask(meta, `\n${emptyBody()}`), { flag: 'wx' })
+    try {
+      linkSync(temp, abs)
+    } catch (error) {
+      if (
+        error.code !== 'EEXIST' || !meta.reservation
+        || parseTask(readFileSync(abs, 'utf8')).meta?.reservation !== meta.reservation
+      ) { throw error }
+    }
+  } finally {
+    rmSync(temp, { force: true })
+  }
+}
+
+function observedHigh(project) {
   let max = 0
   for (const relPath of walkTaskFiles(project)) {
     const m = FILE_RE.exec(relPath.split('/').pop())
     if (m && m[1] === project.prefix) { max = Math.max(max, Number(m[2])) }
   }
-  return max + 1
+  return max
 }
 
 function missingModules(root) {
@@ -750,7 +859,7 @@ function validateField(key, value) {
   throw new Error(`поле «${key}» через set менять нельзя`)
 }
 
-function run(argv) {
+async function run(argv) {
   const { pos, flags } = parseArgs(argv)
   const [cmd, ...args] = pos
   if (!cmd || cmd === 'help' || cmd === '--help') {
@@ -768,6 +877,9 @@ function run(argv) {
     return report(checkStaged())
   }
   const root = resolveRoot(flags.root)
+  if (cmd === 'verify-ids') {
+    return verifyReservations(root, need(args[0], 'база Git'), args[1] ?? 'HEAD')
+  }
   if (cmd === 'check') {
     if (args.length > 1) { throw new Error('check принимает не более одного проекта') }
     return report(checkWorktree(root, flags, args[0]))
@@ -836,7 +948,6 @@ function run(argv) {
         throw new Error(`status «${status}» для новой задачи недопустим`)
       }
       const meta = {
-        id: `${p.prefix}-${String(nextNumber(p)).padStart(3, '0')}`,
         title,
         status,
         size: validateField('size', flags.size ?? ''),
@@ -858,9 +969,24 @@ function run(argv) {
         )
       }
       const slug = flags.slug ? slugify(flags.slug) : slugify(title)
-      mkdirSync(p.tasksDir, { recursive: true })
-      const abs = join(p.tasksDir, `${meta.id}-${slug}.md`)
-      writeFileSync(abs, serializeTask(meta, `\n${emptyBody()}`))
+      if (all.projects.filter((project) => project.prefix === p.prefix).length !== 1) {
+        throw new Error('Дубль префикса ' + p.prefix)
+      }
+      const standalone = standaloneStarter(root)
+      const allocation = standalone
+        ? { number: observedHigh(p) + 1 }
+        : await reserveNumber(p, meta, slug, flags['request-id'] ?? randomUUID())
+      meta.id = `${p.prefix}-${String(allocation.number).padStart(3, '0')}`
+      if (allocation.key) { meta.reservation = allocation.key }
+      const previous = loadTasks(p).filter((t) => t.meta.id === meta.id)
+      if (
+        previous.length && (previous.length !== 1 || !allocation.key
+          || previous[0].meta.reservation !== allocation.key)
+      ) {
+        throw new Error('Номер уже занят: ' + meta.id)
+      }
+      const abs = previous[0]?.abs ?? join(p.tasksDir, `${meta.id}-${slug}.md`)
+      if (!previous.length) { publishTask(abs, meta) }
       console.log(`${meta.id} ${relative(process.cwd(), abs).replaceAll('\\', '/')}`)
       return 0
     }
@@ -975,9 +1101,9 @@ function report({ errors, warnings, count }) {
   return 0
 }
 
-export function runTasksCli() {
+export async function runTasksCli() {
   try {
-    process.exit(run(process.argv.slice(2)))
+    process.exit(await run(process.argv.slice(2)))
   } catch (e) {
     console.error(`❌ ${e.message}`)
     process.exit(1)

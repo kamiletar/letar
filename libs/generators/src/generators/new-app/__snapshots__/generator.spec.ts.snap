@@ -83,12 +83,8 @@ exports[`эталон вывода new-app Letar > auto-port 1`] = `
     "89ee09690d9c4cb2f34d47b00fc9a2d12900aec0f07be91e2e43bf125b32d5b5",
   ],
   [
-    "apps/golden-app/tasks/GA-001-define-purpose.md",
-    "cfe491fc6b24d8e08775e7e6c2aaad980fd71e93fe3ea64a58d59bbcc97160b7",
-  ],
-  [
     "apps/golden-app/tasks/README.md",
-    "29500b1fe01e3d736f61b69928414766c41e77fab7f8f545fa81fd1cd3748d39",
+    "ca9325d1250fcd944aa5b7dd78e8545dbcf9faffe3e04764901beec80565f570",
   ],
   [
     "apps/golden-app/tasks/tasks.json",
@@ -192,12 +188,8 @@ exports[`эталон вывода new-app Letar > default 1`] = `
     "89ee09690d9c4cb2f34d47b00fc9a2d12900aec0f07be91e2e43bf125b32d5b5",
   ],
   [
-    "apps/golden-app/tasks/GA-001-define-purpose.md",
-    "cfe491fc6b24d8e08775e7e6c2aaad980fd71e93fe3ea64a58d59bbcc97160b7",
-  ],
-  [
     "apps/golden-app/tasks/README.md",
-    "29500b1fe01e3d736f61b69928414766c41e77fab7f8f545fa81fd1cd3748d39",
+    "ca9325d1250fcd944aa5b7dd78e8545dbcf9faffe3e04764901beec80565f570",
   ],
   [
     "apps/golden-app/tasks/tasks.json",
@@ -301,12 +293,8 @@ exports[`эталон вывода new-app Letar > explicit-port 1`] = `
     "89ee09690d9c4cb2f34d47b00fc9a2d12900aec0f07be91e2e43bf125b32d5b5",
   ],
   [
-    "apps/golden-app/tasks/GA-001-define-purpose.md",
-    "cfe491fc6b24d8e08775e7e6c2aaad980fd71e93fe3ea64a58d59bbcc97160b7",
-  ],
-  [
     "apps/golden-app/tasks/README.md",
-    "29500b1fe01e3d736f61b69928414766c41e77fab7f8f545fa81fd1cd3748d39",
+    "ca9325d1250fcd944aa5b7dd78e8545dbcf9faffe3e04764901beec80565f570",
   ],
   [
     "apps/golden-app/tasks/tasks.json",
@@ -422,12 +410,8 @@ exports[`эталон вывода new-app Letar > private-db 1`] = `
     "89ee09690d9c4cb2f34d47b00fc9a2d12900aec0f07be91e2e43bf125b32d5b5",
   ],
   [
-    "apps/golden-app/tasks/GA-001-define-purpose.md",
-    "cfe491fc6b24d8e08775e7e6c2aaad980fd71e93fe3ea64a58d59bbcc97160b7",
-  ],
-  [
     "apps/golden-app/tasks/README.md",
-    "29500b1fe01e3d736f61b69928414766c41e77fab7f8f545fa81fd1cd3748d39",
+    "ca9325d1250fcd944aa5b7dd78e8545dbcf9faffe3e04764901beec80565f570",
   ],
   [
     "apps/golden-app/tasks/tasks.json",
