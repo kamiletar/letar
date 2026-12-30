@@ -73,3 +73,6 @@
 [submodule "apps/rkn-fill"]
 	path = apps/rkn-fill
 	url = git@github.com:kamiletar/letar-private-rkn-fill.git
+[submodule "apps/propp-anime"]
+	path = apps/propp-anime
+	url = git@github.com:kamiletar/letar-private-propp-anime.git
