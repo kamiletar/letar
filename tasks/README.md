@@ -20,9 +20,9 @@
 
 ## Текущий фокус
 
-Активные задачи и приоритеты — `bun scripts/tasks.mjs next letar`.
+Активные задачи — `bun scripts/tasks.mjs next letar`. Ожидания владельца — `bun scripts/tasks.mjs waiting letar --on kami`.
 
-Что ждёт владельца: `bun scripts/tasks.mjs waiting letar --on kami`.
+[Обработка данных и телеметрия](/.claude/docs/auth-entry-rollout.md#задачи-по-обработке-данных) — начать с LT-574 и LT-579. Очередь `bun scripts/tasks.mjs list letar --area data-processing`.
 [Вход и согласие](/.claude/docs/auth-entry-rollout.md#маршрут) — аудит LT-568 → (LT-566, LT-567, LT-569) → LT-570 → LT-571. Очередь `bun scripts/tasks.mjs list letar --area auth-entry`.
 
 ## Передача аудита Letar
