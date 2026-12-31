@@ -1,0 +1,21 @@
+{
+  "name": "@letar/upscale-desktop",
+  "version": "0.2.2",
+  "private": true,
+  "description": "Пакетное увеличение изображений в восемь раз",
+  "author": "Kami Letar",
+  "main": "app/background.js",
+  "nx": {
+    "name": "upscale-desktop",
+    "implicitDependencies": [
+      "@letar/electron-webpack",
+      "@letar/icon-generator"
+    ]
+  },
+  "devDependencies": {
+    "@letar/electron-webpack": "workspace:*",
+    "electron": "45.8.2",
+    "electron-builder": "26.18.1",
+    "@letar/icon-generator": "workspace:*"
+  }
+}

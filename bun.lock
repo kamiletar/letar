@@ -1224,6 +1224,16 @@
       "name": "@letar/time-e2e",
       "version": "0.0.1",
     },
+    "apps/upscale-desktop": {
+      "name": "@letar/upscale-desktop",
+      "version": "0.2.2",
+      "devDependencies": {
+        "@letar/icon-generator": "workspace:*",
+        "@letar/electron-webpack": "workspace:*",
+        "electron": "45.8.2",
+        "electron-builder": "26.18.1",
+      },
+    },
     "libs/admin-ui": {
       "name": "@letar/admin-ui",
       "version": "0.11.3",
@@ -3344,6 +3354,8 @@
     "@letar/undo-toast": ["@letar/undo-toast@workspace:libs/undo-toast"],
 
     "@letar/upload-validation": ["@letar/upload-validation@workspace:libs/upload-validation"],
+
+    "@letar/upscale-desktop": ["@letar/upscale-desktop@workspace:apps/upscale-desktop"],
 
     "@letar/url-query-state": ["@letar/url-query-state@workspace:libs/url-query-state"],
 

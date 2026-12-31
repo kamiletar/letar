@@ -1,0 +1,38 @@
+appId: com.letar.upscale-desktop
+productName: Upscale 8x
+electronVersion: 45.8.2
+directories:
+  output: dist
+  buildResources: resources
+files:
+  - package.json
+  - app/*.js
+extraResources:
+  - from: renderer/out
+    to: renderer/out
+  - from: vendor/realesrgan
+    to: realesrgan
+    filter:
+      - upscale-cpu.exe
+      - vcomp140.dll
+      - models/*.param
+      - models/*.bin
+      - LICENSE*.txt
+win:
+  target: [nsis, portable]
+  icon: resources/icon.ico
+  signAndEditExecutable: false
+fileAssociations:
+  - ext: [png, jpg, jpeg, webp]
+    name: Upscale Image
+    role: Viewer
+nsis:
+  oneClick: false
+  perMachine: false
+  allowToChangeInstallationDirectory: true
+portable:
+  artifactName: 'Upscale-8x-Portable-${version}-${arch}.${ext}'
+  requestExecutionLevel: user
+  unpackDirName: false
+publish: null
+beforeBuild: ./scripts/bundled.cjs
