@@ -69,7 +69,7 @@ function fakeFetch(
 
 vi.stubGlobal('fetch', vi.fn(fakeFetch))
 
-const { runLoginCanaryCheck, LOGIN_CANARY_APPS } = await import('./login-canary')
+const { runLoginCanaryCheck } = await import('./login-canary')
 
 describe('runLoginCanaryCheck', () => {
   beforeEach(() => {
@@ -83,7 +83,16 @@ describe('runLoginCanaryCheck', () => {
   it('приложение без учётных данных в реестре — тихо пропускается (configured: false)', async () => {
     const result = await runLoginCanaryCheck()
 
-    expect(result.checked).toHaveLength(LOGIN_CANARY_APPS.length)
+    expect(result.checked.map(({ app }) => app)).toEqual([
+      'domwellbes',
+      'mandala',
+      'animatrona-tracker',
+      'dashboard',
+      'auth-hub',
+      'driving-school',
+      'svoichuzhie',
+      'dsperevod',
+    ])
     expect(result.checked.every((entry) => !entry.configured)).toBe(true)
     expect(result.alerted).toBe(false)
     expect(postDashboardAlert).not.toHaveBeenCalled()
@@ -91,8 +100,8 @@ describe('runLoginCanaryCheck', () => {
 
   it('все сконфигурированные приложения отвечают 200 — алерта нет', async () => {
     credentials.dashboard = { email: 'canary@letar.best', password: 'x' }
-    credentials.aboi = { email: 'canary@letar.best', password: 'x' }
-    responses = { dashboard: { status: 200 }, aboi: { status: 200 } }
+    credentials.mandala = { email: 'canary@letar.best', password: 'x' }
+    responses = { dashboard: { status: 200 }, mandala: { status: 200 } }
 
     const result = await runLoginCanaryCheck()
 

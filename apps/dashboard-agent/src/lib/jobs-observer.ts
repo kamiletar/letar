@@ -33,7 +33,7 @@ import { postDashboardAlert } from './dashboard-alert'
 import { loadJsonState, saveJsonState } from './json-state-file'
 
 /** Приложения, мигрированные на `@letar/jobs` (§75, тираж закрыт 2026-09-03). */
-export const JOBS_OBSERVER_APPS = ['dashboard', 'driving-school', 'dsperevod', 'aboi', 'time', 'svoichuzhie'] as const
+export const JOBS_OBSERVER_APPS = ['dashboard', 'driving-school', 'dsperevod', 'time', 'svoichuzhie'] as const
 
 export type JobsObserverApp = (typeof JOBS_OBSERVER_APPS)[number]
 

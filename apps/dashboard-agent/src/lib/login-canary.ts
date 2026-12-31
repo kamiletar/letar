@@ -30,7 +30,6 @@ import { postDashboardAlert } from './dashboard-alert'
 import { loadJsonState, saveJsonState } from './json-state-file'
 
 export const LOGIN_CANARY_APPS = [
-  'aboi',
   'domwellbes',
   'mandala',
   'animatrona-tracker',
