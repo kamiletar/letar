@@ -14,6 +14,8 @@ HOME = Path('/home/deploy')
 CACHE = HOME / '.cache/puppeteer'
 GIB = 1024**3
 TARGET = 20 * GIB
+CRITICAL = 10 * GIB
+ALERT = HOME / '.local/state/s2-cleanup.telegram-sent'
 WEEK = 7 * 86400
 # Только явно проверенные веб-репозитории. Службы БД сюда не добавлять.
 WEB = set("""
@@ -36,6 +38,66 @@ def docker(*args):
 
 def available():
     return shutil.disk_usage('/').free
+
+
+# Реквизиты остаются внутри Dashboard. В stdin передаём только текст предупреждения.
+TELEGRAM_JS = r"""
+const { TELEGRAM_API_ROOT, TELEGRAM_BOT_TOKEN: token, TELEGRAM_CHAT_ID: chat_id } = process.env
+const root = (TELEGRAM_API_ROOT || 'https://api.telegram.org').replace(/\/$/, '')
+async function request(method, data) {
+  const response = await fetch(root + '/bot' + token + '/' + method, {
+    method: 'POST', redirect: 'error', signal: AbortSignal.timeout(8000),
+    headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data)
+  })
+  if (!response.ok) throw Error()
+  const body = await response.json()
+  if (body.ok !== true) throw Error()
+  return body.result
+}
+async function send() {
+  if (!token || !chat_id || !['https://tg-proxy.letar.best', 'https://api.telegram.org'].includes(root))
+    throw Error()
+  const chat = await request('getChat', { chat_id })
+  if (chat.type !== 'private') throw Error()
+  const text = require('node:fs').readFileSync(0, 'utf8')
+  const sent = await request('sendMessage', { chat_id, text })
+  if (!sent.message_id) throw Error()
+}
+send().catch(() => { process.exitCode = 1 })
+"""
+
+
+def send_telegram(text):
+    try:
+        result = subprocess.run(
+            ['/usr/bin/docker', '--context', 'default', 'exec', '-i', 'dashboard-app',
+             'node', '-e', TELEGRAM_JS],
+            input=text.encode(), stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+            timeout=25, check=False)
+        return result.returncode == 0
+    except (OSError, subprocess.TimeoutExpired):
+        return False
+
+
+def notify(before, after):
+    if after >= CRITICAL:
+        ALERT.unlink(missing_ok=True)
+        return
+    if ALERT.exists():
+        print('telegram=already-sent')
+        return
+
+    def size(value):
+        # Не округлять 9,999 ГиБ до 10,00 при срабатывании порога.
+        return f'{(value * 100 // GIB) / 100:.2f}'.replace('.', ',')
+
+    text = (f'⚠️ На s2 после автоочистки свободно {size(after)} ГиБ из требуемых 10 ГиБ.\n'
+            f'До очистки было {size(before)} ГиБ. Проверьте, что занимает место на диске.')
+    if send_telegram(text):
+        ALERT.touch(mode=0o600, exist_ok=False)
+        print('telegram=sent')
+    else:
+        print('telegram=failed retry=next-cleanup')
 
 
 def busy():
@@ -154,6 +216,7 @@ def run(apply):
     before = available()
     print(f'free={before / GIB:.2f}GiB apply={apply}')
     if apply and before >= TARGET:
+        notify(before, before)
         print('skip=above-target')
         return
     if busy():
@@ -168,7 +231,7 @@ def run(apply):
     for age in (24, 0):
         if available() >= TARGET or busy():
             break
-        if age == 0 and available() >= 10 * GIB:
+        if age == 0 and available() >= CRITICAL:
             break
         options = ['--filter', 'until=24h'] if age else []
         print('builder', age, docker('builder', 'prune', '--all', '--force', *options).splitlines()[-1:])
@@ -188,6 +251,7 @@ def run(apply):
     print(f'free={after / GIB:.2f}GiB delta={(after - before) / GIB:.2f}GiB')
     if after < TARGET:
         print('warning=below-target')
+    notify(before, after)
 
 
 def main():
@@ -196,7 +260,7 @@ def main():
     parser.add_argument('--apply', action='store_true')
     opts = parser.parse_args()
     os.umask(0o077)
-    if opts.apply and available() >= TARGET:
+    if opts.apply and available() >= TARGET and not ALERT.exists():
         print(f'skip=above-target free={available() / GIB:.2f}GiB')
         return
     with ExitStack() as stack:
