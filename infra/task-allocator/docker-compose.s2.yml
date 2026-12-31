@@ -1,0 +1,61 @@
+services:
+  allocator:
+    build:
+      context: ../..
+      dockerfile: infra/task-allocator/Dockerfile
+    container_name: letar-task-allocator
+    restart: unless-stopped
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    mem_limit: 256m
+    cpus: '0.5'
+    pids_limit: 64
+    environment:
+      LETAR_TASK_CONTAINER: '1'
+      LETAR_TASK_TOKEN: ${LETAR_TASK_TOKEN:?required}
+      LETAR_TASK_VERIFY_TOKEN: ${LETAR_TASK_VERIFY_TOKEN:?required}
+    volumes:
+      - type: bind
+        source: /var/lib/letar/task-allocator/data
+        target: /data
+        read_only: true
+        bind: { create_host_path: false }
+      - type: bind
+        source: /var/lib/letar/task-allocator/control
+        target: /control
+        read_only: true
+        bind: { create_host_path: false }
+    networks: [kami-network]
+    healthcheck:
+      test:
+        - CMD
+        - bun
+        - -e
+        - >-
+          const r = await fetch('http://127.0.0.1:8787/healthz',
+          {headers:{Authorization:'Bearer '+process.env.LETAR_TASK_VERIFY_TOKEN}});
+          const health = await r.json();
+          if(!r.ok || !health.ok || health.writes !== false) process.exit(1)
+      interval: 30s
+      timeout: 5s
+      retries: 3
+    labels:
+      traefik.enable: 'true'
+      traefik.docker.network: kami-network
+      traefik.http.routers.task-allocator.entrypoints: websecure
+      traefik.http.routers.task-allocator.rule: 'Host(`${LETAR_TASK_HOST:?required}`) && (Path(`/healthz`) || Path(`/v1/reserve`) || Path(`/v1/verify`))'
+      traefik.http.routers.task-allocator.tls: 'true'
+      traefik.http.routers.task-allocator.tls.certresolver: dns
+      traefik.http.routers.task-allocator.middlewares: task-peers,task-rate,task-size
+      traefik.http.middlewares.task-peers.ipallowlist.sourcerange: ${LETAR_TASK_CIDRS:?required}
+      traefik.http.middlewares.task-rate.ratelimit.average: '10'
+      traefik.http.middlewares.task-rate.ratelimit.burst: '20'
+      traefik.http.middlewares.task-size.buffering.maxrequestbodybytes: '2048'
+      traefik.http.services.task-allocator.loadbalancer.server.port: '8787'
+    logging:
+      driver: json-file
+      options: { max-size: '5m', max-file: '3' }
+networks:
+  kami-network:
+    external: true
