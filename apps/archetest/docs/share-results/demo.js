@@ -7,7 +7,9 @@ const light = matchMedia('(prefers-color-scheme: light)')
 let en = false, theme = 'auto', contrast = false
 try {
   theme = localStorage.getItem('at276-theme') || theme
-} catch {}
+} catch {
+  // Если браузер запретил доступ к хранилищу, оставляем системную тему.
+}
 const t = (ru, eng) => en ? eng : ru
 const b = (id, label, cls = '', checked, disabled = false) =>
   `<button type="button" data-go="${id}" class="${cls}" ${checked === undefined ? '' : `aria-pressed="${checked}"`} ${
@@ -525,7 +527,9 @@ document.addEventListener('click', (e) => {
       theme = id
       try {
         localStorage.setItem('at276-theme', theme)
-      } catch {}
+      } catch {
+        // Без хранилища выбранная тема остаётся в памяти до перезагрузки страницы.
+      }
     }
     render(true)
     if (account) {
