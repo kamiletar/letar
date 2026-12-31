@@ -6,6 +6,7 @@ import re
 import shutil
 import subprocess
 import time
+import tempfile
 from contextlib import ExitStack
 from datetime import datetime
 from pathlib import Path
@@ -24,7 +25,7 @@ blog domain-auction-preview domwellbes driving-school dsperevod flora form-docs
 form-example grandslamcup greenway kami kami-key-the-landing letar-landing mandala
 mera mugcup notebook pravda starter-docs studio svoichuzhie time
 """.split())
-SHA = re.compile(r'([a-z0-9-]+):(?:[0-9a-f]{9}|[0-9a-f]{40})')
+SHA = re.compile(r'([a-z0-9-]+):(?:[0-9a-f]{7,12}|[0-9a-f]{40})')
 VERSION = r'(\d+\.\d+\.\d+\.\d+)'
 
 
@@ -107,53 +108,112 @@ def busy():
         command('ps', '-eo', 'args'), re.M))
 
 
-def candidates(rows, active, used, cutoff):
-    """Храним работающий релиз, все более новые и три предыдущих разных образа."""
+HISTORY = HOME / '.local/state/s2-releases.json'
+ROLLBACK = re.compile(r'[a-z0-9-]+:rollback-[0-9]+')
+MAX_GAP = 90 * 60
+
+
+def observe(history, healthy, used, now):
+    """Два наблюдения одного запуска. После разрыва заново накапливаем историю."""
+    for repo in set(history) | set(healthy):
+        state = history.setdefault(repo, {})
+        if not 0 <= now - state.get('at', now) <= MAX_GAP:
+            state.clear()
+        success = state.setdefault('success', {})
+        last = state.setdefault('last', {})
+        for key in success:
+            if key in used or key in state.get('used', []):
+                last[key] = now
+        state.update(at=now, used=sorted(used.intersection(success)))
+        if repo not in healthy:
+            state.pop('sample', None)
+            continue
+        key, started = healthy[repo]
+        sample = state.get('sample')
+        if not sample or sample[:2] != [key, started]:
+            state['sample'] = [key, started, now]
+        elif now - sample[2] >= 1800:
+            success[key] = last[key] = now
+            state['used'] = sorted(used.intersection(success))
+
+
+def candidates(rows, active, used, cutoff, history):
+    """Только отчёт. Неизвестные версии и неоднозначные теги защищены."""
     result = []
     for repo, current in active.items():
-        versions = [r for r in rows if any(
-            t.startswith(repo + ':') and SHA.fullmatch(t) for t in r['RepoTags'] or [])]
-        stamp = next((r['Created'] for r in versions if r['Id'] == current), None)
-        if stamp is None:
+        state = history.get(repo, {})
+        success = state.get('success', {})
+        if current not in success or success[current] != state.get('at'):
             continue
-        older = sorted((r for r in versions if r['Created'] < stamp),
-                       key=lambda r: r['Created'], reverse=True)
-        for row in older[3:]:
-            if (row['Id'] not in used and len(row['RepoTags']) == 1
-                    and row['Created'] < min(cutoff, older[2]['Created'])):
-                result.append((row['RepoTags'][0], row['Id']))
-    return result
+        versions = {r['Id']: r for r in rows if any(
+            t.startswith(repo + ':') and (SHA.fullmatch(t) or ROLLBACK.fullmatch(t))
+            for t in r['RepoTags'] or [])}
+        if current not in versions:
+            continue
+        previous = sorted((success[k] for k in versions if k in success and k != current),
+                          reverse=True)
+        if len(previous) < 3:
+            continue
+        for key, row in versions.items():
+            tags = row['RepoTags']
+            if (key in used or key == current or len(tags) != 1
+                    or success.get(key, previous[2]) >= previous[2]
+                    or row['Created'] >= versions[current]['Created']):
+                continue
+            stamps = [row['Created'], row['Tagged'], success[key], state['last'].get(key)]
+            if all(t and 0 < t < cutoff for t in stamps):
+                result.append((tags[0], key))
+    return sorted(result)
 
 
-def inventory():
+def inventory(record=False):
     # Не запрашиваем переменные окружения контейнеров.
-    fmt = '[{{json .Image}},{{json .Config.Image}},{{json .State.Running}},{{json .Mounts}}]'
+    fmt = '[{{json .Image}},{{json .Config.Image}},{{json .State.Running}},{{json .Mounts}},' \
+          '{{json .State.StartedAt}},{{if .State.Health}}{{json .State.Health.Status}}{{else}}null{{end}}]'
     ids = docker('ps', '-aq', '--no-trunc').split()
     if not ids:
         raise RuntimeError('Пустой список контейнеров')
     containers = docker('container', 'inspect', '-f', fmt, *ids).splitlines()
     used, running, mounts, refs = set(), {}, set(), set()
     for line in containers:
-        image_id, ref, live, sources = json.loads(line)
+        image_id, ref, live, sources, started, health = json.loads(line)
         used.add(image_id)
         refs.add(ref)
         mounts.update(Path(m['Source']) for m in sources if m.get('Source'))
         name = ref.split(':')[0]
-        if live and name in WEB and (SHA.fullmatch(ref) or ref == name + ':latest'):
-            running.setdefault(name, set()).add(image_id)
-    active = {k: next(iter(v)) for k, v in running.items() if len(v) == 1}
+        if live and name in WEB:
+            running.setdefault(name, []).append((image_id, started, ref, health))
+    healthy = {}
+    for name, instances in running.items():
+        if len(instances) == 1:
+            key, started, ref, health = instances[0]
+            if health == 'healthy' and (SHA.fullmatch(ref) or ref == name + ':latest'):
+                healthy[name] = (key, started)
+    active = {k: v[0] for k, v in healthy.items()}
     ids = sorted(set(docker('image', 'ls', '-q', '--no-trunc').split()))
     if not ids:
         raise RuntimeError('Пустой список образов')
-    fmt = '[{{json .Id}},{{json .RepoTags}},{{json .Created}}]'
+    fmt = '[{{json .Id}},{{json .RepoTags}},{{json .Created}},{{json .Metadata.LastTagTime}}]'
     rows = []
     for line in docker('image', 'inspect', '-f', fmt, *ids).splitlines():
-        image_id, tags, created = json.loads(line)
+        image_id, tags, created, tagged = json.loads(line)
         if refs.intersection(tags or []):
             used.add(image_id)
         rows.append(dict(Id=image_id, RepoTags=tags,
-                         Created=datetime.fromisoformat(created).timestamp()))
-    return candidates(rows, active, used, time.time() - WEEK), mounts
+                         Created=datetime.fromisoformat(created).timestamp(),
+                         Tagged=datetime.fromisoformat(tagged).timestamp()
+                         if tagged and not tagged.startswith('0001-') else None))
+    now = int(time.time())
+    history = json.loads(HISTORY.read_text()) if HISTORY.exists() else {}
+    observe(history, healthy, used, now)
+    plan = candidates(rows, active, used, now - WEEK, history)
+    if record:
+        with tempfile.NamedTemporaryFile(mode='w', dir=HISTORY.parent, delete=False) as out:
+            json.dump(history, out, sort_keys=True)
+            out.flush()
+            os.fsync(out.fileno())
+        os.replace(out.name, HISTORY)
+    return plan, mounts
 
 
 def numbers(version):
@@ -215,16 +275,17 @@ def browser_plan(mounts):
 def run(apply):
     before = available()
     print(f'free={before / GIB:.2f}GiB apply={apply}')
+    if busy():
+        print('skip=build')
+        return
+    images, mounts = inventory(record=apply)
+    print(f'review-only={images}')
     if apply and before >= TARGET:
         notify(before, before)
         print('skip=above-target')
         return
-    if busy():
-        print('skip=build')
-        return
-    images, mounts = inventory()
     browsers = browser_plan(mounts)
-    print(f'images={images} browsers={[str(p.relative_to(CACHE)) for p in browsers]}')
+    print(f'browsers={[str(p.relative_to(CACHE)) for p in browsers]}')
     if not apply:
         return
     # Сначала старый кэш. Свежие слои нужны для быстрых повторных сборок.
@@ -235,12 +296,6 @@ def run(apply):
             break
         options = ['--filter', 'until=24h'] if age else []
         print('builder', age, docker('builder', 'prune', '--all', '--force', *options).splitlines()[-1:])
-    for ref, image_id in images:
-        if available() >= TARGET or busy():
-            break
-        if (ref, image_id) in inventory()[0]:
-            docker('image', 'rm', '--no-prune', ref)
-            print('removed', ref)
     for path in browsers:
         if available() >= TARGET or busy():
             break
@@ -257,12 +312,11 @@ def run(apply):
 def main():
     import fcntl
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--apply', action='store_true')
+    modes = parser.add_mutually_exclusive_group()
+    modes.add_argument('--apply', action='store_true')
+    modes.add_argument('--observe', action='store_true', help='Только запись истории и отчёт')
     opts = parser.parse_args()
     os.umask(0o077)
-    if opts.apply and available() >= TARGET and not ALERT.exists():
-        print(f'skip=above-target free={available() / GIB:.2f}GiB')
-        return
     with ExitStack() as stack:
         locks = [HOME / '.local/state/s2-cleanup.lock', HOME / '.studio-direct-release.lock',
                  HOME / '.kami-direct-release.lock', *Path('/tmp').glob('letar-deploy-*.lock')]
@@ -275,6 +329,12 @@ def main():
             except BlockingIOError:
                 print('skip=lock')
                 return
+        if opts.observe:
+            if busy():
+                print('skip=build')
+                return
+            print('review-only', inventory(record=True)[0])
+            return
         run(opts.apply)
 
 

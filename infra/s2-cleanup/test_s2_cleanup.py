@@ -1,4 +1,5 @@
 """Проверки на фикстурах без обращения к Docker и рабочему кэшу."""
+import json
 import subprocess
 import tempfile
 import unittest
@@ -22,28 +23,76 @@ class IsolatedState(unittest.TestCase):
 
 
 class Policy(IsolatedState):
-    def test_only_old_single_sha_before_three_previous(self):
-        rows = [image(n) for n in range(1, 9)]
-        rows += [image(9, 'web-db'), image(10, 'other')]
-        rows[1] = image(2, aliases=['web:rollback'])
-        rows[2] = image(3, aliases=['other:latest'])
-        self.assertEqual(gc.candidates(rows, {'web': '8'}, {'4', '8'}, 6),
-                         [('web:000000001', '1')])
-
-    def test_unknown_active_or_rollback_keeps_previous_and_newer(self):
+    def test_retention_uses_success_order_and_distinct_ids(self):
         rows = [image(n) for n in range(1, 8)]
-        for active in ({}, {'web': 'unknown'}, {'web': '4'}):
-            self.assertFalse(gc.candidates(rows, active, set(), 100))
-        self.assertFalse(gc.candidates(rows, {'web': '7'}, set(), 1))
+        rows[4]['RepoTags'] = ['web:rollback-123']
+        for row in rows:
+            row['Tagged'] = 1
+        # Версии 6, 2, 1 успешны позже 5. Сборка 3 без подтверждения.
+        history = {'web': {'at': 6, 'success': {'5': 2, '1': 3, '2': 4, '6': 5, '7': 6},
+                           'last': {'5': 7, '1': 6, '2': 6, '6': 6}}}
+        def plan():
+            return gc.candidates(rows, {'web': '7'}, set(), 10, history)
+        self.assertEqual(plan(), [('web:rollback-123', '5')])
+        self.assertFalse(gc.candidates(rows, {'web': '7'}, {'5'}, 10, history))
+        self.assertFalse(gc.candidates(rows, {'web': '7'}, set(), 7, history))
+        self.assertFalse(gc.candidates(rows, {'web': '7'}, set(), 10, {}))
+        rows[4]['Tagged'] = 11
+        self.assertFalse(plan())
+        rows[4]['Tagged'] = 1
+        rows[4]['RepoTags'].append('web:before')
+        self.assertFalse(plan())
+        rows[4]['RepoTags'].pop()
+        del history['web']['success']['2']
+        self.assertFalse(plan())
 
-    def test_bad_tag_and_aliases_are_not_versions(self):
-        rows = [image(n) for n in range(1, 5)]
-        rows += [dict(Id='x', Created=2, RepoTags=['web:latest', 'web:before'])]
-        self.assertFalse(gc.candidates(rows, {'web': '4'}, set(), 100))
+    def test_health_needs_two_observations_and_resets_after_gap(self):
+        state = {}
+        for ts in [100, 110, 3700]:
+            gc.observe(state, {'web': ('a', 'start')}, {'a'}, ts)
+            if ts < 3700:
+                self.assertFalse(state['web']['success'])
+        self.assertEqual(state['web']['success'], {'a': 3700})
+        gc.observe(state, {}, set(), 7300)
+        self.assertEqual(state['web']['last']['a'], 7300)
+        gc.observe(state, {}, set(), 18000)
+        self.assertFalse(state.get('web', {}).get('success'))
 
-    def test_no_pressure_no_docker(self):
-        with patch.object(gc, 'available', return_value=20 * gc.GIB), patch.object(gc, 'docker') as call:
+    def test_observation_roundtrip_and_dry_run(self):
+        path = gc.ALERT.parent / 'history.json'
+        live = ['id', 'studio:1234567', True, [], 'start', 'healthy']
+        image_row = ['id', ['studio:1234567'], '2026-01-01T00:00:00Z', None]
+        def scan():
+            return ['container', json.dumps(live), 'id', json.dumps(image_row)]
+        with patch.object(gc, 'HISTORY', path), patch.object(gc.time, 'time', side_effect=[1, 2, 3602, 7202]), \
+                patch.object(gc, 'docker') as docker:
+            docker.side_effect = scan() * 3
+            gc.inventory()
+            self.assertFalse(path.exists())
+            gc.inventory(record=True)
+            gc.inventory(record=True)
+            state = json.loads(path.read_text())['studio']
+            self.assertEqual(state['success'], {'id': 3602})
+            live[-1] = 'unhealthy'
+            docker.side_effect = scan()
+            gc.inventory(record=True)
+            state = json.loads(path.read_text())['studio']
+            self.assertNotIn('sample', state)
+            self.assertEqual(state['last']['id'], 7202)
+
+    def test_no_independent_sha_rotation(self):
+        for name in ['deploy-affected.sh', 'scripts/deploy-release.sh']:
+            script = (Path(__file__).resolve().parents[2] / name).read_text(encoding='utf8')
+            self.assertNotIn('docker rmi "${app}:{}"', script)
+            self.assertNotIn('docker rmi "${APP}:{}"', script)
+
+    def test_no_pressure_only_records_history(self):
+        with patch.object(gc, 'available', return_value=20 * gc.GIB), \
+                patch.object(gc, 'busy', return_value=False), \
+                patch.object(gc, 'inventory', return_value=([], set())) as scan, \
+                patch.object(gc, 'docker') as call:
             gc.run(True)
+            scan.assert_called_once_with(record=True)
             call.assert_not_called()
 
     def test_busy_skips(self):
@@ -66,7 +115,7 @@ class Policy(IsolatedState):
             self.assertFalse(list(gc.obsolete(base, (160, 0, 0, 1), 10**10)))
             self.assertFalse(list(gc.obsolete(base, (152, 0, 0, 1), 0)))
 
-    def test_dry_run_and_recheck_before_removal(self):
+    def test_images_are_report_only_even_under_pressure(self):
         candidate = ('web:000000001', 'id')
         with patch.object(gc, 'available', return_value=15 * gc.GIB), \
                 patch.object(gc, 'busy', return_value=False), \
@@ -81,7 +130,7 @@ class Policy(IsolatedState):
             docker.reset_mock()
             inventory.side_effect = None
             gc.run(True)
-            docker.assert_called_with('image', 'rm', '--no-prune', candidate[0])
+            docker.assert_called_once_with('builder', 'prune', '--all', '--force', '--filter', 'until=24h')
 
     def test_critical_pressure_stops_when_target_reached(self):
         with patch.object(gc, 'available', side_effect=[1, 1, 1, 1, gc.TARGET, gc.TARGET]), \

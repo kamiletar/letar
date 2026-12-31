@@ -1504,10 +1504,7 @@ for app in $AFFECTED_APPS; do
   fi
   if docker build -f "$APP_DIR/Dockerfile.production" -t "$DOCKER_IMAGE" -t "$SHA_IMAGE" "${REGISTRY_TAG_ARGS[@]}" .; then
     echo -e "${GREEN}✅ Docker image built: ${DOCKER_IMAGE} (+ rollback tag ${SHA_IMAGE})${NC}"
-    # Ретеншн sha-тегов: храним последние 3 (docker images сортирует по дате создания);
-    # rmi по тегу лишь снимает тег — образ под :latest/:staging не удаляется
-    docker images "${app}" --format '{{.Tag}}' | grep -E '^[0-9a-f]{7,12}$' | tail -n +4 \
-      | xargs -r -I{} docker rmi "${app}:{}" 2> /dev/null || true
+    # SHA и rollback сохраняем до проверки истории в infra/s2-cleanup.
     # Публикация образа входит в build-фазу: «сборка прошла» без push бессмысленна, s2 нечего катить
     if [ "$REMOTE_RELEASE" = true ]; then
       echo -e "${YELLOW}📤 docker push ${REGISTRY_IMAGE}...${NC}"

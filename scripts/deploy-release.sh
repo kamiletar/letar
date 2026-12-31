@@ -174,9 +174,7 @@ pull_image() {
   docker tag "$remote_ref" "${APP}:latest"
   # Снимаем registry-тег: имя не должно жить на s2 вторым списком образов
   docker rmi "$remote_ref" >/dev/null 2>&1 || true
-  # Ретеншн sha-тегов: последние 3 (как в deploy-affected.sh)
-  docker images "$APP" --format '{{.Tag}}' | grep -E '^[0-9a-f]{7,12}$' | tail -n +4 \
-    | xargs -r -I{} docker rmi "${APP}:{}" 2>/dev/null || true
+  # SHA и rollback сохраняем до проверки истории в infra/s2-cleanup.
   echo -e "${GREEN}✅ Образ доставлен: ${APP}:${SHA}, ${APP}:latest${NC}"
 }
 
