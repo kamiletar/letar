@@ -7,6 +7,20 @@ metadata-роуты Next.js (`icon.tsx`, `apple-icon.tsx`, `opengraph-image.tsx`
 локализованный (`/ru/apple-icon`) → 404. Паттерн выведен из ручного фикса `apps/studio/src/proxy.ts`
 (первое приложение, где баг проявился на практике).
 
+## Язык превью Telegram
+
+Если включено автоопределение языка, оберните создание middleware в `createPreviewAwareProxy`.
+
+```ts
+const intlMiddleware = createPreviewAwareProxy((options) => createIntlMiddleware({ ...routing, ...options }))
+```
+
+Для TelegramBot локаль задают префикс пути и `defaultLocale`. Для браузера, включая
+браузер внутри Telegram, остаются исходные правила приложения. Проверяйте один URL
+с разными Accept-Language и NEXT_LOCALE, затем явный префикс другой локали.
+В итоговом HTML сравнивайте Open Graph и Twitter Card. Общие поля Twitter Card
+в layout могут перекрыть заголовок, описание и изображение конкретной страницы.
+
 ## Установка
 
 Библиотека уже включена в монорепозиторий.

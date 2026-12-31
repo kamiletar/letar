@@ -383,7 +383,7 @@
     },
     "apps/aira-web": {
       "name": "@letar/aira-web",
-      "version": "0.3.10",
+      "version": "0.3.11",
       "dependencies": {
         "@letar/glitchtip": "workspace:*",
         "@letar/i18n-proxy": "workspace:*",
@@ -1023,7 +1023,7 @@
     },
     "apps/mandala": {
       "name": "@letar/mandala",
-      "version": "0.40.44",
+      "version": "0.40.45",
       "dependencies": {
         "@letar/admin-ui": "workspace:*",
         "@letar/api-server": "workspace:*",
@@ -1208,7 +1208,7 @@
     },
     "apps/time": {
       "name": "@letar/time",
-      "version": "0.5.21",
+      "version": "0.5.22",
       "dependencies": {
         "@letar/api-server": "workspace:*",
         "@letar/email-auth": "0.1.0",
@@ -1775,7 +1775,7 @@
     },
     "libs/i18n-proxy": {
       "name": "@letar/i18n-proxy",
-      "version": "0.1.0",
+      "version": "0.1.1",
     },
     "libs/icon-generator": {
       "name": "@letar/icon-generator",

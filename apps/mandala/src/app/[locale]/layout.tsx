@@ -53,12 +53,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
         },
       ],
     },
-    twitter: {
-      card: 'summary_large_image',
-      title: t('title'),
-      description: t('description'),
-      images: ['/icons/icon-512.png'],
-    },
+    // Next.js наследует текст и изображение из Open Graph конкретной страницы.
+    twitter: { card: 'summary_large_image' },
     robots: {
       index: true,
       follow: true,

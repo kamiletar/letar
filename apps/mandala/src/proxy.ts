@@ -1,10 +1,11 @@
+import { createPreviewAwareProxy } from '@letar/i18n-proxy'
 import createIntlMiddleware from 'next-intl/middleware'
 import type { NextRequest } from 'next/server'
 import { NextResponse } from 'next/server'
 import { routing } from './i18n/routing'
 
 // Интернационализация middleware
-const intlMiddleware = createIntlMiddleware(routing)
+const intlMiddleware = createPreviewAwareProxy((options) => createIntlMiddleware({ ...routing, ...options }))
 
 /**
  * Next.js 16 Proxy

@@ -8,6 +8,8 @@ export default defineConfig({
   cacheDir: '../../node_modules/.vitest/mandala',
   root: import.meta.dirname,
   test: {
+    // Vite разрешает импорт next/server без расширения внутри next-intl.
+    server: { deps: { inline: ['next-intl'] } },
     name: 'mandala',
     environment: 'jsdom',
     globals: true,
