@@ -80,6 +80,11 @@ decrypt_sops_env() {
   local enc_file="${app_dir}/${ENV_FILE_NAME}.enc"
   local plain_file="${app_dir}/${ENV_FILE_NAME}"
 
+  if [ "${2:-}" = mugcup ] && [ "$SERVER_NAME" = s2 ] && [ "$STAGING" = false ]; then
+    decrypt_mugcup_s2_web_env "$enc_file" "$plain_file"
+    return $?
+  fi
+
   if [ ! -f "$enc_file" ]; then
     return 0
   fi
@@ -108,6 +113,34 @@ decrypt_sops_env() {
     return 1
   fi
 }
+
+# Пилот Стихи.ру получает веб-настройки из отдельного серверного SOPS-файла.
+decrypt_mugcup_s2_web_env() (
+  local enc_file=$1 plain_file=$2
+  local prepare=/home/deploy/mugcup-stihi/prepare-web-env.sh
+  local scratch
+
+  if [ ! -x "$prepare" ] || [ ! -r "$enc_file" ]; then
+    echo "❌ MugCup на s2: отсутствует помощник наложения web.env.enc или базовый dotenv."
+    return 1
+  fi
+
+  umask 077
+  scratch="$(mktemp -d)" || return 1
+  trap 'rm -rf -- "$scratch"' EXIT
+  if ! "$prepare" "$enc_file" > "$scratch/merged.enc" ||
+     ! sops decrypt --input-type dotenv --output-type dotenv "$scratch/merged.enc" > "$scratch/merged.env"; then
+    echo "❌ MugCup на s2: не удалось подготовить веб-окружение Стихи.ру."
+    return 1
+  fi
+
+  # Сохраняем inode существующего dotenv для читателей bind mount на s2.
+  if [ -e "$plain_file" ]; then
+    chmod 600 "$plain_file" || return 1
+  fi
+  cat "$scratch/merged.env" > "$plain_file" || return 1
+  echo "✅ MugCup на s2: подгружено веб-окружение Стихи.ру."
+)
 
 # Токен для загрузки sourcemaps в GlitchTip (PLAN-INFRA-4.md §70 п.6) — org-wide, не привязан к
 # приложению (apps/api_tokens/models.py: доступ по членству в организации, не по проекту), поэтому
@@ -973,7 +1006,7 @@ for app in $AFFECTED_APPS; do
   fi
 
   # Расшифровка .env.docker.enc → .env.docker (если используется SOPS)
-  if ! decrypt_sops_env "$APP_DIR"; then
+  if ! decrypt_sops_env "$APP_DIR" "$app"; then
     FAILED_APPS+=("$app")
     echo ""
     continue
