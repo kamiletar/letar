@@ -358,7 +358,7 @@ function collectEntryPaths(pj) {
 }
 
 function hasUseClient(src) {
-  return /^﻿?\s*(?:\/\*[\s\S]*?\*\/\s*)*['"]use client['"]/.test(src)
+  return /^\uFEFF?\s*(?:\/\*[\s\S]*?\*\/\s*)*['"]use client['"]/.test(src)
 }
 
 /** Имена приватных приложений: последний сегмент path из .gitmodules, без `-e2e`, без .claude/private. */
@@ -375,6 +375,14 @@ export function privateNamesFromGitmodules(gitmodulesText) {
 
 const escapeRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 
+// Слово all встречается в лицензиях, CSS и Promise.all. Для этого имени ищем явную ссылку
+// на проект. В JSON-картах исходников обратные косые черты удвоены.
+const ALL_APP_REFERENCES = [
+  /(?<![A-Za-z0-9_-])(?:apps[/\\]+|@letar\/|letar-private-|scope:)all(?:-e2e)?(?![A-Za-z0-9_-])/,
+  /\bnx\s+(?:run|dev|build|lint|test|serve)\s+all(?![A-Za-z0-9_-])/,
+  /\btasks\.mjs\s+(?:next|list|new|waiting|check)\s+all(?![A-Za-z0-9_-])/,
+]
+
 // ─────────────────────────────────────────────────────────────────────────────
 // Проверки
 // ─────────────────────────────────────────────────────────────────────────────
@@ -385,7 +393,17 @@ const escapeRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
  * @returns {string[]} список ошибок (пустой — всё в порядке)
  */
 export function checkDist(
-  { dist, srcVersion, expectedName, useClient, privateNames, privateAllow = [], optionalPeerEntries, binOnly, distTag = 'next' },
+  {
+    dist,
+    srcVersion,
+    expectedName,
+    useClient,
+    privateNames,
+    privateAllow = [],
+    optionalPeerEntries,
+    binOnly,
+    distTag = 'next',
+  },
 ) {
   const errors = []
   const pjPath = path.join(dist, 'package.json')
@@ -469,12 +487,15 @@ export function checkDist(
   const allow = new Set(privateAllow)
   const names = privateNames.filter((n) => !allow.has(n))
   if (names.length > 0) {
-    const re = new RegExp(`(?<![A-Za-z0-9_-])(${names.map(escapeRe).join('|')})(?![A-Za-z0-9_-])`, 'g')
+    const checkAllApp = names.includes('all')
+    const words = names.filter((name) => name !== 'all').map(escapeRe)
+    const re = words.length ? new RegExp(`(?<![A-Za-z0-9_-])(${words.join('|')})(?![A-Za-z0-9_-])`, 'g') : null
     for (const { full, rel } of files) {
       if (!TEXT_EXT.test(rel) && path.basename(rel).includes('.')) { continue }
       const text = fs.readFileSync(full, 'utf8')
       if (text.includes('\0')) { continue }
-      const hits = new Set([...text.matchAll(re)].map((m) => m[1]))
+      const hits = new Set(re ? [...text.matchAll(re)].map((m) => m[1]) : [])
+      if (checkAllApp && ALL_APP_REFERENCES.some((pattern) => pattern.test(text))) { hits.add('all') }
       if (hits.size > 0) { errors.push(`${rel}: имя приватного приложения (${[...hits].join(', ')})`) }
     }
   }
@@ -538,7 +559,6 @@ function run(cmd, args, label) {
     maxBuffer: 64 * 1024 * 1024,
     env: { ...process.env, NO_COLOR: '1', FORCE_COLOR: '0' },
   })
-  // eslint-disable-next-line no-control-regex
   const out = stripAnsi(`${res.stdout ?? ''}${res.stderr ?? ''}${res.error ? `\n${res.error.message}` : ''}`)
   return { ok: res.status === 0, out, label }
 }

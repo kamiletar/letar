@@ -205,6 +205,51 @@ describe('checkDist', () => {
     expect(check(dist)).toEqual([])
   })
 
+  test('обычное слово all и Promise.all не считаются ссылками на приложение', () => {
+    const dist = makeDist({
+      files: {
+        LICENSE: 'The above notice shall be included in all copies.',
+        'README.md': 'For all users. See apps/all-tools and @letar/allied.',
+        'index.js': 'export const wait = (all) => Promise.all(all)',
+        'index.js.map': JSON.stringify({ sourcesContent: ['const media = "all"'] }),
+      },
+    })
+    expect(check(dist, { privateNames: privateNamesFromGitmodules('path = apps/all') })).toEqual([])
+  })
+
+  test('явные ссылки на all остаются запрещены, включая пути в картах исходников', () => {
+    const dist = makeDist({
+      files: {
+        'README.md': 'For all users. See apps/all/src',
+        'index.js.map': JSON.stringify({ sources: ['..\\apps\\all\\src\\index.ts'] }),
+        'index.d.ts': '// @letar/all/helpers',
+        'guide.md': 'letar-private-all.git',
+        'tests.md': 'apps/all-e2e/tests',
+        'other.md': 'all users of studio',
+      },
+    })
+    const errors = check(dist, { privateNames: ['all', 'studio'] })
+    for (const name of ['README.md', 'index.js.map', 'index.d.ts', 'guide.md', 'tests.md']) {
+      expect(errors).toContain(name + ': имя приватного приложения (all)')
+    }
+    expect(errors).toContain('other.md: имя приватного приложения (studio)')
+  })
+
+  test('имя all в команде проекта или метке отличается от флага --all', () => {
+    const dist = makeDist({
+      files: {
+        'README.md': 'nx run-many -t test --all',
+        'task.md': 'bun scripts/tasks.mjs next all',
+        'run.md': 'nx run all:build',
+        'dev.md': 'nx dev all',
+        'meta.json': '{"tags":["scope:all"]}',
+      },
+    })
+    const errors = check(dist, { privateNames: ['all'] })
+    expect(errors).toHaveLength(4)
+    expect(errors.some((e) => e.includes('README.md'))).toBe(false)
+  })
+
   test('privateNamesAllow снимает совпадение', () => {
     const dist = makeDist({ files: { 'README.md': 'run db:studio' } })
     expect(check(dist).length).toBe(1)
