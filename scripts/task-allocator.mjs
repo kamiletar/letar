@@ -2,7 +2,7 @@
 // Единственный владелец счётчиков — сервис на машине с локальным диском.
 import { Database } from 'bun:sqlite'
 import { timingSafeEqual } from 'node:crypto'
-import { readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { z } from 'zod'
 
 const prefix = z.string().regex(/^[A-Z]{2,5}$/)
@@ -50,7 +50,14 @@ export function migrate(db, rows) {
   }).immediate()
 }
 
-export function serveAllocator(db, token, port = 0) {
+export function serveAllocator(db, token, port = 0, options = {}) {
+  const { verifier, writable = () => true, container = false } = options
+  if (container || verifier !== undefined) {
+    if (!verifier || verifier === token || verifier.length < 32 || /\s/.test(verifier)) {
+      throw new Error('Нужен отдельный ключ проверки')
+    }
+  }
+  const viewer = verifier && Buffer.from('Bearer ' + verifier)
   if (!token || token.length < 32 || /\s/.test(token)) { throw new Error('Нужен LETAR_TASK_TOKEN (от 32 символов)') }
   const expected = Buffer.from('Bearer ' + token)
   db.exec('PRAGMA busy_timeout=5000; PRAGMA synchronous=FULL; PRAGMA foreign_keys=ON')
@@ -70,35 +77,53 @@ export function serveAllocator(db, token, port = 0) {
     return number
   })
   return Bun.serve({
-    hostname: '127.0.0.1',
+    hostname: container ? '0.0.0.0' : '127.0.0.1',
     port,
     maxRequestBodySize: 2048,
     async fetch(req) {
-      const auth = Buffer.from(req.headers.get('authorization') ?? '')
-      if (auth.length !== expected.length || !timingSafeEqual(auth, expected)) {
-        return new Response(null, { status: 401 })
+      const start = performance.now()
+      const response = await handle(req)
+      if (container) {
+        console.log(JSON.stringify({ status: response.status, ms: Math.round(performance.now() - start) }))
       }
-      const path = new URL(req.url).pathname
-      if (req.method === 'POST' && path === '/v1/verify') {
-        const proof = proofSchema.safeParse(await req.json().catch(() => null))
-        if (!proof.success) { return new Response(null, { status: 400 }) }
-        const { prefix, project, number, key } = proof.data
-        const valid = queue.get(prefix, project) && prior.get(prefix, key)?.number === number
-        return valid ? Response.json(proof.data) : new Response(null, { status: 409 })
-      }
-      if (req.method !== 'POST' || path !== '/v1/reserve') {
-        return new Response(null, { status: 404 })
-      }
-      const input = requestSchema.safeParse(await req.json().catch(() => null))
-      if (!input.success) { return new Response(null, { status: 400 }) }
-      const number = reserve.immediate(input.data)
-      if (number === null) { return new Response(null, { status: 409 }) }
-      return Response.json({ ...input.data, number })
+      return response
     },
     error() {
+      if (container) { console.error('{"status":503}') }
       return new Response(null, { status: 503 })
     },
   })
+  async function handle(req) {
+    const auth = Buffer.from(req.headers.get('authorization') ?? '')
+    const writer = auth.length === expected.length && timingSafeEqual(auth, expected)
+    if (!writer && !(viewer && auth.length === viewer.length && timingSafeEqual(auth, viewer))) {
+      return new Response(null, { status: 401 })
+    }
+    const path = new URL(req.url).pathname
+    if (req.method === 'GET' && path === '/healthz') {
+      if (!db.query('SELECT 1 FROM queues WHERE project IS NOT NULL LIMIT 1').get()) {
+        return new Response(null, { status: 503 })
+      }
+      return Response.json({ ok: true, writes: writable() })
+    }
+    if (req.method === 'POST' && path === '/v1/verify') {
+      const proof = proofSchema.safeParse(await req.json().catch(() => null))
+      if (!proof.success) { return new Response(null, { status: 400 }) }
+      const { prefix, project, number, key } = proof.data
+      const valid = queue.get(prefix, project) && prior.get(prefix, key)?.number === number
+      return valid ? Response.json(proof.data) : new Response(null, { status: 409 })
+    }
+    if (req.method !== 'POST' || path !== '/v1/reserve') {
+      return new Response(null, { status: 404 })
+    }
+    if (!writer) { return new Response(null, { status: 403 }) }
+    const input = requestSchema.safeParse(await req.json().catch(() => null))
+    if (!input.success) { return new Response(null, { status: 400 }) }
+    if (!writable()) { return new Response(null, { status: 503 }) }
+    const number = reserve.immediate(input.data)
+    if (number === null) { return new Response(null, { status: 409 }) }
+    return Response.json({ ...input.data, number })
+  }
 }
 
 if (import.meta.main) {
@@ -117,7 +142,12 @@ if (import.meta.main) {
     }
   } else {
     const db = new Database(file, { readwrite: true, create: false })
-    const server = serveAllocator(db, process.env.LETAR_TASK_TOKEN, Number(process.env.LETAR_TASK_PORT ?? 8787))
+    const container = process.env.LETAR_TASK_CONTAINER === '1'
+    const server = serveAllocator(db, process.env.LETAR_TASK_TOKEN, Number(process.env.LETAR_TASK_PORT ?? 8787), {
+      container,
+      verifier: process.env.LETAR_TASK_VERIFY_TOKEN,
+      writable: () => !container || existsSync('/control/writes.enabled'),
+    })
     console.log(server.url.href)
   }
 }

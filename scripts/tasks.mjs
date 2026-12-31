@@ -397,7 +397,22 @@ async function verifyReservations(root, base, head) {
     git(root, ['ls-tree', '-rz', '--name-only', ref]).split('\0')
       .filter((file) => /^(?:(?:apps|libs)\/[^/]+\/)?tasks\/.*\.md$/.test(file) && !file.endsWith('/README.md'))
   const identity = (file) => file.split('/').pop().match(FILE_RE)?.slice(1, 3).join('-')
-  const known = new Set(files(start).map(identity))
+  const known = new Map(files(start).map((file) => [identity(file), file]))
+  const changed = new Set(
+    git(root, [
+      'diff',
+      '--name-only',
+      '--no-renames',
+      '-z',
+      start,
+      end,
+      '--',
+      'tasks',
+      ':(glob)apps/*/tasks/**',
+      ':(glob)libs/*/tasks/**',
+    ]).split('\0'),
+  )
+  const queuePath = (file) => file.replace(/(^|\/)tasks\/.*$/, '$1tasks/tasks.json')
   const seen = new Set()
   let checked = 0
   for (const file of files(end)) {
@@ -406,10 +421,22 @@ async function verifyReservations(root, base, head) {
     seen.add(id)
     const [prefix, number] = id.split('-')
     if (String(Number(number)).padStart(3, '0') !== number) { throw new Error('Неверный номер: ' + file) }
-    if (known.has(id)) { continue }
+    const old = known.get(id)
+    if (old === file && !changed.has(file)) { continue }
     const { meta } = parseTask(git(root, ['show', end + ':' + file]))
+    if (old) {
+      // Перенос в архив сохраняет очередь, имя файла и ключ выдачи.
+      const prior = parseTask(git(root, ['show', start + ':' + old])).meta
+      if (
+        queuePath(old) !== queuePath(file) || old.split('/').pop() !== file.split('/').pop()
+        || meta?.id !== id || !prior || meta.reservation !== prior.reservation
+      ) {
+        throw new Error('Изменена идентичность карточки: ' + file)
+      }
+      continue
+    }
     if (meta?.id !== id || !meta.reservation) { throw new Error('Нет подтверждённой выдачи: ' + file) }
-    const configPath = file.replace(/(^|\/)tasks\/.*$/, '$1tasks/tasks.json')
+    const configPath = queuePath(file)
     const config = JSON.parse(git(root, ['show', end + ':' + configPath]))
     if (prefix !== config.prefix) { throw new Error('Чужой префикс: ' + file) }
     await allocatorRequest('/v1/verify', {

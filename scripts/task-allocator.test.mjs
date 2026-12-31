@@ -167,6 +167,10 @@ test('повтор после потери ответа и проверка пе
     git('commit', '-qm', 'copied')
     expect((await cli(['verify-ids', base])).err).toContain('409')
     expect(db.query('SELECT high FROM queues').get().high).toBe(8)
+    const stable = git('rev-parse', 'HEAD').toString().trim()
+    git('mv', 'tasks/LT-008-pometka-bez-nds.md', 'tasks/LT-008-unrelated.md')
+    git('commit', '-qm', 'replacement')
+    expect((await cli(['verify-ids', stable])).code).toBe(1)
   } finally {
     proxy.stop(true)
   }
@@ -215,4 +219,78 @@ test('граница старой базы ниже архива блокиру�
   expect(db.query('SELECT high FROM queues').get().high).toBe(7)
   migrate(db, [{ prefix: 'LT', project: 'letar', high: 99 }])
   expect((await cli(create('migration'))).out).toContain('LT-100')
+})
+
+test('проверяющий не выдаёт, заслонка останавливает только запись, health требует ключ', async () => {
+  const verifier = randomUUID()
+  let writes = false
+  const target = serveAllocator(db, token, 0, { verifier, writable: () => writes })
+  const env = { LETAR_TASK_URL: target.url.href }
+  const health = (key) => fetch(new URL('/healthz', target.url), { headers: { authorization: 'Bearer ' + key } })
+  try {
+    expect((await health('bad')).status).toBe(401)
+    expect(await (await health(verifier)).json()).toEqual({ ok: true, writes: false })
+    expect((await cli(create('blocked'), root, env)).err).toContain('503')
+    writes = true
+    expect((await cli(create('blocked'), root, { ...env, LETAR_TASK_TOKEN: verifier })).err).toContain('403')
+    expect((await cli(create('issued'), root, env)).out).toContain('LT-008')
+    writes = false
+    const proof = db.query('SELECT prefix, key, number FROM reservations').get()
+    const check = await fetch(new URL('/v1/verify', target.url), {
+      method: 'POST',
+      headers: { authorization: 'Bearer ' + verifier },
+      body: JSON.stringify({ ...proof, project: 'letar' }),
+    })
+    expect(check.status).toBe(200)
+    expect(() => serveAllocator(db, token, 0, { verifier: token })).toThrow()
+  } finally {
+    target.stop(true)
+  }
+})
+
+test('копия содержит выданный номер без карточки, отклоняет старый отпечаток и перезапись', async () => {
+  const { backup, restore, audit } = await import('../infra/task-allocator/ops.mjs')
+  const live = join(root, 'test.sqlite')
+  const snapshot = join(root, 'snapshot')
+  const copy = join(root, 'copy')
+  const previous = audit(live).digest
+  expect((await cli(create('keep'))).code).toBe(0)
+  const report = backup(live, snapshot)
+  expect(report.reservations).toBe(1)
+  expect(() => backup(live, snapshot)).toThrow()
+  expect(() => restore(snapshot, copy, previous)).toThrow()
+  expect(restore(snapshot, copy, report.digest)).toEqual(report)
+  const restored = new Database(join(copy, 'registry.sqlite'))
+  const target = serveAllocator(restored, token)
+  try {
+    const other = workspace(join(root, 'another'))
+    const env = { LETAR_TASK_URL: target.url.href }
+    expect((await cli(create('keep'), other, env)).out).toContain('LT-008')
+    expect((await cli(create('next'), other, env)).out).toContain('LT-009')
+    expect(() => restore(snapshot, copy, report.digest)).toThrow()
+    restored.exec('UPDATE queues SET high=7')
+    expect(() => audit(join(copy, 'registry.sqlite'))).toThrow()
+  } finally {
+    target.stop(true)
+    restored.close()
+  }
+})
+
+test('конфигурация s2 требует секреты и изолирует управление выдачей', async () => {
+  const { parse } = await import('yaml')
+  const file = join(import.meta.dir, '../infra/task-allocator/docker-compose.s2.yml')
+  const config = parse(readFileSync(file, 'utf8'))
+  const service = config.services.allocator
+  expect(service.ports).toBeUndefined()
+  expect(service.read_only).toBe(true)
+  expect(service.networks).toEqual(['kami-network'])
+  expect(service.environment.LETAR_TASK_CONTAINER).toBe('1')
+  for (const name of ['LETAR_TASK_TOKEN', 'LETAR_TASK_VERIFY_TOKEN']) {
+    expect(service.environment[name]).toBe('$' + '{' + name + ':?required}')
+  }
+  expect(service.volumes.every((v) => v.bind.create_host_path === false)).toBe(true)
+  expect(service.volumes.find((v) => v.target === '/control').read_only).toBe(true)
+  expect(service.labels['traefik.http.routers.task-allocator.entrypoints']).toBe('websecure')
+  expect(service.labels['traefik.http.routers.task-allocator.tls']).toBe('true')
+  expect(service.labels['traefik.http.routers.task-allocator.middlewares']).toBe('task-peers,task-rate,task-size')
 })
