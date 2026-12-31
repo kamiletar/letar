@@ -1,0 +1,6 @@
+{
+  "host": "alpha.demo.test",
+  "probeIntervalMs": 5000,
+  "failuresToSnapshot": 3,
+  "successesToLive": 6
+}
