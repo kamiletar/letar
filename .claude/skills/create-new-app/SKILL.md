@@ -44,7 +44,7 @@ nx g @letar/generators:new-app <name> --withDb
 ```
 
 Генератор раскладывает весь чистый каркас (Next.js App Router + Chakra UI v3 + MDX): `.env` (PORT),
-`README.md`, `tasks/` (очередь задач: `tasks.json`, компас, первая задача), `PLAN_TESTING.md`, `CHANGELOG.md`, `package.json`,
+`README.md`, `tasks/` (очередь задач: `tasks.json`, компас с командой первой задачи), `PLAN_TESTING.md`, `CHANGELOG.md`, `package.json`,
 `project.json` (typecheck/typecheck:tsgo/oxlint/lint/format/test), `vitest.config.mts` + `vitest.setup.tsx`,
 `next.config.mjs` (MDX + Nx, без `output: 'standalone'` — это добавляется на этапе первого деплоя, см.
 ниже), `tsconfig.json`, `eslint.config.mjs`, `src/app/layout.tsx` (Providers + UmamiScript, **без**
@@ -52,6 +52,8 @@ nx g @letar/generators:new-app <name> --withDb
 `src/mdx-components.tsx`, `src/theme/{index.ts,tokens/**,semanticTokens/**}` (placeholder-палитра —
 замени под фирменный стиль). Никакого boilerplate, который обычно приходится вычищать руками после
 `nx g @nx/next:application` (`global.css`, `.swcrc`, `next.config.js`, `api/hello`) — этого просто нет.
+
+Зарегистрируй префикс по [порядку выдачи номеров](/.claude/docs/tasks-per-file.md#единая-выдача-номеров). Затем выполни команду первой задачи из созданного `tasks/README.md` приложения.
 
 **Не перезаписывает существующие приложения** — если `apps/<name>` уже есть, падает с понятной ошибкой.
 Подробности и что генератор делает под капотом: [libs/generators/README.md](/libs/generators/README.md#new-app).

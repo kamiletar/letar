@@ -40,7 +40,7 @@ const privateTemplatesDir = templatesDirFor(import.meta.url, 'files-private')
 const dbTemplatesDir = templatesDirFor(import.meta.url, 'files-db')
 
 /**
- * Очередь задач нового приложения: `tasks/tasks.json`, компас и первая задача вместо пустого PLAN.md.
+ * Очередь задач нового приложения: `tasks/tasks.json`, компас и команда первой задачи.
  * Формат и команды — `.claude/docs/tasks-per-file.md`; номера дальше выдаёт `scripts/tasks.mjs`.
  */
 function writeTaskQueue(
@@ -49,7 +49,6 @@ function writeTaskQueue(
   { name, displayName, prefix }: { name: string; displayName: string; prefix: string },
 ): void {
   const tasksDir = joinPathFragments(appDir, 'tasks')
-  const date = todayIso()
   tree.write(
     joinPathFragments(tasksDir, 'tasks.json'),
     JSON.stringify({ project: name, prefix, frozen: [] }, null, 2) + '\n',
@@ -65,6 +64,16 @@ function writeTaskQueue(
       `bun scripts/tasks.mjs next ${name}`,
       '```',
       '',
+      '## Первая задача',
+      '',
+      `После регистрации префикса \`${prefix}\` в сервисе номеров запустите из корня монорепо:`,
+      '',
+      '```bash',
+      `bun scripts/tasks.mjs new ${name} "Определить назначение приложения и первую фичу" --size S --status ready --area product --priority 2 --source new-app --slug define-purpose --request-id new-app-${prefix}-purpose`,
+      '```',
+      '',
+      'Запишите назначение в README, определите потребность в БД и формах, заведите первую фичу.',
+      '',
       '## Правила',
       '',
       '- Задачи заводит только `bun scripts/tasks.mjs new` (номер выдаёт скрипт).',
@@ -72,42 +81,6 @@ function writeTaskQueue(
       '- Находка по ходу работы — отдельная задача, не абзац в этом файле.',
       '',
       'Формат и команды — [tasks-per-file](/.claude/docs/tasks-per-file.md).',
-      '',
-    ].join('\n'),
-  )
-  tree.write(
-    joinPathFragments(tasksDir, `${prefix}-001-define-purpose.md`),
-    [
-      '---',
-      `id: ${prefix}-001`,
-      'title: Определить назначение приложения и первую фичу',
-      'status: ready',
-      'size: S',
-      'area: product',
-      'priority: 2',
-      'blocked_by: []',
-      'owner: ""',
-      'stage: ""',
-      'source: new-app',
-      `created: ${date}`,
-      `updated: ${date}`,
-      '---',
-      '',
-      '## Что и зачем',
-      '',
-      `Приложение сгенерировано каркасом (\`nx g @letar/generators:new-app ${name}\`), оно пустое. Записать, зачем оно нужно, и выбрать первую фичу.`,
-      '',
-      '## Приёмка',
-      '',
-      '- [ ] Назначение записано в README приложения',
-      '- [ ] Первая фича заведена отдельной задачей',
-      '- [ ] Решено, нужны ли БД (`schema.zmodel`) и формы (`createForm()`)',
-      '',
-      '## План',
-      '',
-      '## Журнал',
-      '',
-      '## Итог',
       '',
     ].join('\n'),
   )
