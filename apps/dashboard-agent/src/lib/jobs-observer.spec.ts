@@ -87,13 +87,20 @@ beforeEach(() => {
 describe('runJobsObserverCheck — autoSchedule: false', () => {
   it('алертит на включённую задачу без автотика', async () => {
     responses.dashboard = [job({ autoSchedule: false })]
-    // остальные 5 приложений тиража — молчаливо ok, чтобы не путать сигнал
-    for (const app of ['driving-school', 'dsperevod', 'aboi', 'time', 'svoichuzhie']) {
+    // остальные 4 приложений тиража — молчаливо ok, чтобы не путать сигнал
+    for (const app of ['driving-school', 'dsperevod', 'time', 'svoichuzhie']) {
       responses[app] = []
     }
 
     const result = await runJobsObserverCheck()
 
+    expect(result.apps.map(({ app }) => app)).toEqual([
+      'dashboard',
+      'driving-school',
+      'dsperevod',
+      'time',
+      'svoichuzhie',
+    ])
     const dashboardResult = result.apps.find((a) => a.app === 'dashboard')
     expect(dashboardResult?.jobs[0]?.noAutoScheduleAlerted).toBe(true)
     expect(postDashboardAlert).toHaveBeenCalledTimes(1)
@@ -105,7 +112,7 @@ describe('runJobsObserverCheck — autoSchedule: false', () => {
 
   it('не алертит на выключенную задачу без автотика — это не ошибка, а сознательный enabled: false', async () => {
     responses.dashboard = [job({ enabled: false, autoSchedule: false })]
-    for (const app of ['driving-school', 'dsperevod', 'aboi', 'time', 'svoichuzhie']) {
+    for (const app of ['driving-school', 'dsperevod', 'time', 'svoichuzhie']) {
       responses[app] = []
     }
 
@@ -115,7 +122,7 @@ describe('runJobsObserverCheck — autoSchedule: false', () => {
   })
 
   it('повторяет алерт при удвоении числа опросов, не молчит навсегда', async () => {
-    for (const app of ['driving-school', 'dsperevod', 'aboi', 'time', 'svoichuzhie']) {
+    for (const app of ['driving-school', 'dsperevod', 'time', 'svoichuzhie']) {
       responses[app] = []
     }
     responses.dashboard = [job({ autoSchedule: false })]
@@ -132,7 +139,7 @@ describe('runJobsObserverCheck — autoSchedule: false', () => {
   })
 
   it('сбрасывает состояние, как только autoSchedule снова true', async () => {
-    for (const app of ['driving-school', 'dsperevod', 'aboi', 'time', 'svoichuzhie']) {
+    for (const app of ['driving-school', 'dsperevod', 'time', 'svoichuzhie']) {
       responses[app] = []
     }
     responses.dashboard = [job({ autoSchedule: false })]
@@ -152,7 +159,7 @@ describe('runJobsObserverCheck — autoSchedule: false', () => {
 
 describe('runJobsObserverCheck — пропущенный тик', () => {
   it('не алертит, пока ожидавшийся запуск ещё не наступил или в пределах запаса', async () => {
-    for (const app of ['driving-school', 'dsperevod', 'aboi', 'time', 'svoichuzhie']) {
+    for (const app of ['driving-school', 'dsperevod', 'time', 'svoichuzhie']) {
       responses[app] = []
     }
     const soon = new Date(Date.now() + 5 * 60_000).toISOString()
@@ -166,7 +173,7 @@ describe('runJobsObserverCheck — пропущенный тик', () => {
   })
 
   it('алертит, если ожидавшийся запуск давно прошёл, а lastRunAt его не догнал', async () => {
-    for (const app of ['driving-school', 'dsperevod', 'aboi', 'time', 'svoichuzhie']) {
+    for (const app of ['driving-school', 'dsperevod', 'time', 'svoichuzhie']) {
       responses[app] = []
     }
     const past = new Date(Date.now() - 60 * 60_000).toISOString()
@@ -187,7 +194,7 @@ describe('runJobsObserverCheck — пропущенный тик', () => {
   })
 
   it('не алертит, если lastRunAt обновился позже ожидавшегося запуска', async () => {
-    for (const app of ['driving-school', 'dsperevod', 'aboi', 'time', 'svoichuzhie']) {
+    for (const app of ['driving-school', 'dsperevod', 'time', 'svoichuzhie']) {
       responses[app] = []
     }
     const past = new Date(Date.now() - 60 * 60_000).toISOString()
@@ -204,7 +211,7 @@ describe('runJobsObserverCheck — пропущенный тик', () => {
 
 describe('runJobsObserverCheck — сбой самого опроса', () => {
   it('алертит, если приложение недоступно, и не путает это с пустым списком задач', async () => {
-    for (const app of ['dsperevod', 'aboi', 'time', 'svoichuzhie']) {
+    for (const app of ['dsperevod', 'time', 'svoichuzhie']) {
       responses[app] = []
     }
     responses['driving-school'] = new Error('ECONNREFUSED')
@@ -219,7 +226,7 @@ describe('runJobsObserverCheck — сбой самого опроса', () => {
   })
 
   it('доставленный алерт следует формуле удвоения, а не спамит каждый опрос', async () => {
-    for (const app of ['dsperevod', 'aboi', 'time', 'svoichuzhie']) {
+    for (const app of ['dsperevod', 'time', 'svoichuzhie']) {
       responses[app] = []
     }
     responses.dashboard = []
