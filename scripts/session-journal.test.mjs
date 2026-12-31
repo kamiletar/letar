@@ -29,7 +29,13 @@ afterEach(() => {
 function run(args, id = 'chat-A', input, claudeId = '') {
   const result = spawnSync(input === undefined ? 'bun' : 'node', input === undefined ? [script, ...args] : [hook], {
     cwd: join(root, 'scripts'),
-    env: { ...process.env, CODEX_THREAD_ID: id, CLAUDE_CODE_SESSION_ID: claudeId, LETAR_JOURNAL_DIR: dir },
+    env: {
+      ...process.env,
+      CODEX_HOME: dir,
+      CODEX_THREAD_ID: id,
+      CLAUDE_CODE_SESSION_ID: claudeId,
+      LETAR_JOURNAL_DIR: dir,
+    },
     encoding: 'utf8',
     input,
   })
@@ -45,6 +51,79 @@ function cli(...args) {
 }
 
 const refactor = ['refactor', 'src/a.ts#parse', 'Два разбора', 'Объединить', 'Тест пустого ввода']
+
+function completeSession() {
+  cli('request', 'close', 'Проверить завершение')
+  cli('outcome', 'close', 'done', 'Проверено')
+  for (const step of steps) { cli('checkpoint', step, 'Сверено ' + step) }
+}
+
+/** @param {string} id @param {string} toml */
+function schedule(id, toml) {
+  const path = join(dir, 'automations', id)
+  mkdirSync(path, { recursive: true })
+  appendFileSync(join(path, 'automation.toml'), 'id = "' + id + '"\n' + toml)
+}
+
+/** @param {string[]} flags */
+function plan(...flags) {
+  return JSON.parse(cli('archive-plan', ...flags))
+}
+
+test('архив разрешён только для завершённого чата Codex, чтение не меняет журнал', () => {
+  expect(plan().action).toBe('keep-open')
+  completeSession()
+  const before = cli('show')
+  expect(plan()).toMatchObject({ action: 'archive', threadId: 'chat-A' })
+  expect(plan('--keep-open').action).toBe('keep-open')
+  expect(JSON.parse(run(['archive-plan'], '', undefined, 'chat-A').out).action).toBe('keep-open')
+  expect(run(['--from', 'chat-A', 'archive-plan']).code).not.toBe(0)
+  expect(run(['archive-plan', '--typo']).code).not.toBe(0)
+  expect(cli('show')).toBe(before)
+  cli('reopen', 'time', 'Появилось новое время')
+  expect(plan().action).toBe('keep-open')
+})
+
+test('активное расписание блокирует архив только у своего чата, содержимое скрыто', () => {
+  completeSession()
+  const heartbeat = 'kind = "heartbeat"\nstatus = "ACTIVE"\ntarget_thread_id = "chat-A"\nprompt = "Секрет"'
+  schedule('other', heartbeat.replace('chat-A', 'chat-B'))
+  schedule('old', heartbeat.replace('ACTIVE', 'PAUSED'))
+  expect(plan().action).toBe('archive')
+  schedule('local', heartbeat)
+  expect(plan()).toMatchObject({ action: 'transfer', pending: ['local'] })
+  expect(cli('archive-plan')).not.toContain('Секрет')
+  expect(plan('--keep-open').action).toBe('keep-open')
+})
+
+test('указанная замена должна быть активной, самостоятельной и вести к исходному чату', () => {
+  completeSession()
+  const job = 'kind = "cron"\nstatus = "ACTIVE"\ntarget = { type = "project", project_id = "letar" }\n'
+    + 'prompt = "Проверка. codex://threads/chat-A set_thread_archived archived=false set_thread_read_state read=false"'
+  schedule('ok', job)
+  schedule('wrong', job.replace('chat-A', 'chat-A2'))
+  schedule('off', job.replace('ACTIVE', 'PAUSED'))
+  schedule('detached', job.replace('set_thread_archived', ''))
+  schedule('hide', job.replace('archived=false', 'archived=true'))
+  schedule('read', job.replace('read=false', 'read=true'))
+  for (const id of ['missing', 'wrong', 'off', 'detached', 'hide', 'read']) {
+    expect(plan('--watch', 'ok', '--watch', id).action).toBe('keep-open')
+  }
+  expect(plan('--watch', 'ok').action).toBe('archive')
+  schedule('live', 'kind = "heartbeat"\nstatus = "ACTIVE"\ntarget_thread_id = "chat-A"')
+  expect(plan('--watch', 'ok')).toMatchObject({ action: 'transfer', pending: ['live'] })
+  expect(run(['archive-plan', '--watch']).code).not.toBe(0)
+})
+
+test('при нечитаемом расписании или повреждённом журнале архив запрещён', () => {
+  completeSession()
+  schedule('bad', 'prompt = "Не закрыто')
+  expect(plan().action).toBe('keep-open')
+  appendFileSync(join(dir, 'automations', 'bad', 'automation.toml'), '"\nkind = "cron"\nstatus = "PAUSED"')
+  expect(plan().action).toBe('archive')
+  appendFileSync(join(dir, 'session-chat-A.jsonl'), '{oops}\n')
+  expect(plan().action).toBe('keep-open')
+})
 
 test('повторный старт после сжатия сохраняет ранние решения и не смешивает чаты', () => {
   cli('start')

@@ -4,6 +4,7 @@ import { randomBytes } from 'node:crypto'
 import { appendFileSync, mkdirSync, readFileSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { isAbsolute, join } from 'node:path'
+import { archivePlan } from './session-archive.mjs'
 import {
   recordTag,
   reviewKinds,
@@ -39,6 +40,7 @@ const usage = [
   '  refactor "путь" "проблема" "изменение" "проверка"',
   '  resolve <id> "итог разбора"',
   reviewUsage,
+  '  archive-plan [--keep-open] [--watch <id> ...]',
   '  [--from <id чата>] show [all|refactor|тема] [страница]',
 ].join('\n')
 
@@ -82,12 +84,15 @@ function readJournal(file) {
   try {
     raw = readFileSync(file, 'utf8')
   } catch (err) {
-    if (err instanceof Error && 'code' in err && err.code === 'ENOENT') { return { entries: [], partial: false } }
+    if (err instanceof Error && 'code' in err && err.code === 'ENOENT') {
+      return { entries: [], partial: false, damaged: false }
+    }
     throw err
   }
   /** @type {Entry[]} */
   const entries = []
   const points = new Map()
+  let damaged = false
   for (const [i, line] of raw.split('\n').entries()) {
     if (!line.trim()) { continue }
     try {
@@ -116,9 +121,10 @@ function readJournal(file) {
     } catch {
       // После аварийного обрыва читаем все остальные строки.
     }
+    damaged = true
     console.error('Строка ' + (i + 1) + ' повреждена. Сверь историю с задачами и Git.')
   }
-  return { entries, partial: raw.length > 0 && !raw.endsWith('\n') }
+  return { entries, damaged, partial: raw.length > 0 && !raw.endsWith('\n') }
 }
 
 /** @param {Entry[]} entries */
@@ -187,7 +193,11 @@ function main(args) {
   if (from && command !== 'show') { throw Error('Другой журнал доступен только для чтения.') }
   if (command === 'start' && !fields.length) { return brief(readJournal(startJournal(session)).entries) }
   const file = journalPath(session, false)
-  const { entries, partial } = readJournal(file)
+  const { entries, partial, damaged } = readJournal(file)
+  if (command === 'archive-plan') {
+    const finished = !partial && !damaged && reviewState(entries).completed.has('report')
+    return JSON.stringify(archivePlan(fields, finished))
+  }
   if (command === 'review' && fields.length <= 1) {
     const { header, lines } = reviewReport(entries, file)
     return [...header, ...paginate(lines, 'review', fields[0])].join('\n')
