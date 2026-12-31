@@ -92,24 +92,38 @@ const allow = loadAllowlist()
 
 const git = (a) => execFileSync('git', a, { encoding: 'utf8', maxBuffer: 1 << 28, cwd: root })
 
-const files = (staged
-  ? git(['diff', '--cached', '--name-only', '--diff-filter=ACMR', '-z']).split('\0')
-  : git(['ls-files', '-z']).split('\0'))
-  .filter((f) => f && !f.startsWith('.claude/private/') && !BINARY_EXT.test(f) && !SELF.has(f))
-  .filter((f) => f.endsWith('.md') || !allow.some((re) => re.test(f)))
+// Тип берём из индекса: каталог подмодуля может отсутствовать, а его коммита нет в базе объектов родителя.
+// Без поиска переименований новый путь проверяется и при переносе из allowlist.
+const changed = staged
+  ? new Set(git(['diff', '--cached', '--no-renames', '--name-only', '--diff-filter=AMT', '-z']).split('\0'))
+  : null
+const entries = git(['ls-files', '--stage', '-z']).split('\0')
 
 const TOKEN = /[\p{L}\p{N}](?:[\p{L}\p{N}-]*[\p{L}\p{N}])?(?:\.[\p{L}\p{N}](?:[\p{L}\p{N}-]*[\p{L}\p{N}])?)+/gu
 const INN = /ИНН[\s:№]*(\d{10}|\d{12})(?!\d)/gu
 
 const problems = []
-for (const f of files) {
+let checked = 0
+for (const entry of entries) {
+  if (!entry) { continue }
+  const tab = entry.indexOf('\t')
+  const [mode, oid, stage] = entry.slice(0, tab).split(' ')
+  const f = entry.slice(tab + 1)
+  if (stage !== '0' || mode === '160000' || (changed && !changed.has(f))) { continue }
+  if (f.startsWith('.claude/private/') || BINARY_EXT.test(f) || SELF.has(f)) { continue }
+  if (!f.endsWith('.md') && allow.some((re) => re.test(f))) { continue }
+
   let text
   try {
-    text = staged ? git(['show', `:${f}`]) : readFileSync(path.join(root, f), 'utf8')
-  } catch {
-    continue
+    // У симлинка проверяем саму ссылку, не открывая её цель за пределами репозитория.
+    text = staged || mode === '120000' ? git(['cat-file', 'blob', oid]) : readFileSync(path.join(root, f), 'utf8')
+  } catch (error) {
+    if (!staged && mode !== '120000' && error.code === 'ENOENT') { continue }
+    console.error(`⛔ не удалось прочитать файл для проверки: ${f}`)
+    process.exit(1)
   }
   if (text.includes('\0')) { continue }
+  checked++
   text.split('\n').forEach((line, i) => {
     for (const m of line.matchAll(TOKEN)) {
       const labels = normalize(m[0]).split('.')
@@ -128,7 +142,7 @@ for (const f of files) {
 
 if (!problems.length) {
   console.log(
-    `✅ публичные файлы чисты от доменов и реквизитов (проверено: ${files.length}, хешей: ${hashes.size}, allowlist: ${allow.length})`,
+    `✅ публичные файлы чисты от доменов и реквизитов (проверено: ${checked}, хешей: ${hashes.size}, allowlist: ${allow.length})`,
   )
   process.exit(0)
 }

@@ -21,7 +21,8 @@ if [[ -n "$(git rev-parse --show-superproject-working-tree 2>/dev/null)" ]]; the
   exit 0
 fi
 
-if [[ -z "$(git diff --cached --name-only --diff-filter=ACMR)" ]]; then
+# T включает замену gitlink обычным файлом и обратную замену.
+if [[ -z "$(git diff --cached --no-renames --name-only --diff-filter=AMT)" ]]; then
   exit 0
 fi
 
