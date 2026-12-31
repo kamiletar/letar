@@ -176,6 +176,46 @@ test('повтор после потери ответа и проверка пе
   }
 }, 15000)
 
+test('проверка перехода доверяет привязке очереди только из базового дерева', async () => {
+  const git = (...args) => execFileSync('git', args, { cwd: root, stdio: 'pipe' })
+  git('init', '-q')
+  const commit = () => {
+    git('add', '--', 'tasks', 'apps')
+    git(
+      '-c',
+      'user.name=Test',
+      '-c',
+      'user.email=test@example.invalid',
+      '-c',
+      'commit.gpgsign=false',
+      'commit',
+      '-qm',
+      'test',
+    )
+    return git('rev-parse', 'HEAD').toString().trim()
+  }
+  mkdirSync(join(root, 'apps'))
+  const base = commit()
+  const config = join(root, 'tasks/tasks.json')
+  writeFileSync(config, JSON.stringify({ project: 'other', prefix: 'LT' }))
+  const changed = commit()
+  expect((await cli(['verify-ids', base, changed])).code).toBe(1)
+  workspace(root)
+  mkdirSync(join(root, 'apps/new/tasks'), { recursive: true })
+  writeFileSync(join(root, 'apps/new/tasks/tasks.json'), JSON.stringify({ project: 'new', prefix: 'NEW' }))
+  const added = commit()
+  expect((await cli(['verify-ids', base, added])).code).toBe(1)
+  git('mv', 'apps/new/tasks/tasks.json', 'apps/new/config.json')
+  const removed = commit()
+  expect((await cli(['verify-ids', added, removed])).code).toBe(1)
+  expect((await cli(['verify-ids', base, removed])).code).toBe(0)
+  mkdirSync(join(root, 'tasks/done'))
+  writeFileSync(join(root, 'tasks/done/README.md'), '---\nid: LT-008\n---\n')
+  const nested = commit()
+  expect((await cli(['verify-ids', base, nested])).code).toBe(1)
+  expect(db.query('SELECT high FROM queues').get().high).toBe(7)
+}, 15000)
+
 test('выдача из двух подключений к одному файлу, диапазоны разделены по префиксам', async () => {
   const other = new Database(join(root, 'test.sqlite'))
   migrate(other, [{ prefix: 'ABC', project: 'app', high: 40 }])

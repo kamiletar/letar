@@ -393,9 +393,10 @@ async function verifyReservations(root, base, head) {
   const resolveCommit = (ref) => git(root, ['rev-parse', '--verify', '--end-of-options', ref + '^{commit}']).trim()
   const start = resolveCommit(base)
   const end = resolveCommit(head)
+  const queueDir = /^(?:(?:apps|libs)\/[^/]+\/)?tasks\//
   const files = (ref) =>
     git(root, ['ls-tree', '-rz', '--name-only', ref]).split('\0')
-      .filter((file) => /^(?:(?:apps|libs)\/[^/]+\/)?tasks\/.*\.md$/.test(file) && !file.endsWith('/README.md'))
+      .filter((file) => queueDir.test(file) && file.endsWith('.md') && file.replace(queueDir, '') !== 'README.md')
   const identity = (file) => file.split('/').pop().match(FILE_RE)?.slice(1, 3).join('-')
   const known = new Map(files(start).map((file) => [identity(file), file]))
   const changed = new Set(
@@ -413,6 +414,16 @@ async function verifyReservations(root, base, head) {
     ]).split('\0'),
   )
   const queuePath = (file) => file.replace(/(^|\/)tasks\/.*$/, '$1tasks/tasks.json')
+  // Доверяем привязке из принятой базы. Новые очереди требуют отдельного согласования.
+  const readQueue = (ref, path) => JSON.parse(git(root, ['show', ref + ':' + path]))
+  for (const path of changed) {
+    if (!queueDir.test(path) || path.replace(queueDir, '') !== 'tasks.json') { continue }
+    const trusted = readQueue(start, path)
+    const candidate = readQueue(end, path)
+    if (trusted.prefix !== candidate.prefix || trusted.project !== candidate.project) {
+      throw new Error('Изменена привязка очереди: ' + path)
+    }
+  }
   const seen = new Set()
   let checked = 0
   for (const file of files(end)) {
@@ -437,7 +448,7 @@ async function verifyReservations(root, base, head) {
     }
     if (meta?.id !== id || !meta.reservation) { throw new Error('Нет подтверждённой выдачи: ' + file) }
     const configPath = queuePath(file)
-    const config = JSON.parse(git(root, ['show', end + ':' + configPath]))
+    const config = readQueue(start, configPath)
     if (prefix !== config.prefix) { throw new Error('Чужой префикс: ' + file) }
     await allocatorRequest('/v1/verify', {
       prefix,
