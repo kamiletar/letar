@@ -393,6 +393,13 @@
       "name": "@letar/aira-web-e2e",
       "version": "0.0.1",
     },
+    "apps/all": {
+      "name": "@letar/all",
+      "version": "0.2.0",
+      "dependencies": {
+        "@letar/env-load": "workspace:*",
+      },
+    },
     "apps/animatrona": {
       "name": "@letar/animatrona",
       "version": "0.57.11",
@@ -3073,6 +3080,8 @@
     "@letar/aira-web": ["@letar/aira-web@workspace:apps/aira-web"],
 
     "@letar/aira-web-e2e": ["@letar/aira-web-e2e@workspace:apps/aira-web-e2e"],
+
+    "@letar/all": ["@letar/all@workspace:apps/all"],
 
     "@letar/analytics": ["@letar/analytics@workspace:libs/analytics"],
 

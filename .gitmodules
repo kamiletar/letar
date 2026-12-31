@@ -76,3 +76,6 @@
 [submodule "apps/propp-anime"]
 	path = apps/propp-anime
 	url = git@github.com:kamiletar/letar-private-propp-anime.git
+[submodule "apps/all"]
+	path = apps/all
+	url = git@github.com:kamiletar/letar-private-all.git
