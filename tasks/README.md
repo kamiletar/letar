@@ -20,7 +20,7 @@
 
 ## Текущий фокус
 
-Активные задачи и приоритеты — `bun scripts/tasks.mjs next letar`.
+Активные задачи и приоритеты — `bun scripts/tasks.mjs next letar`. [Решения по портфелю и передача от 31.12.2026](../docs/plans/portfolio-2026-12-31.md).
 
 Что ждёт владельца: `bun scripts/tasks.mjs waiting letar --on kami`.
 Вход и меню аккаунта — [маршрут LT-566–LT-571](/.claude/docs/auth-entry-rollout.md#маршрут), очередь `bun scripts/tasks.mjs list letar --area auth-entry`.

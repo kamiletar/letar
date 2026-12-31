@@ -1,16 +1,17 @@
 ---
 id: AW-001
 title: "Страницы релизов: список и отдельный релиз с ассетами"
-status: ready
+status: blocked
 size: M
 area: site
 priority: 3
-blocked_by: []
+blocked_by:
+  - "kami: возобновить разработку Aira Web отдельным решением после заморозки 31.12.2026"
 owner: ""
 stage: ""
 source: PLAN.md, «Текущие задачи»
 created: 2026-10-22
-updated: 2026-10-22
+updated: 2026-12-31
 ---
 
 ## Что и зачем
