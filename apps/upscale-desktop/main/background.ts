@@ -1,9 +1,17 @@
 import { app, BrowserWindow, dialog } from 'electron'
-import { join } from 'node:path'
+import { mkdirSync } from 'node:fs'
+import { dirname, join } from 'node:path'
 import { addFiles, registerAppHandlers } from './ipc/app.handlers'
 
 // Даже интерфейс не требует графического ускорения.
 app.disableHardwareAcceleration()
+// Лаунчер удаляет каталог распаковки вместе с профилем при выходе.
+if (app.isPackaged && process.env.PORTABLE_EXECUTABLE_FILE) {
+  const profile = join(dirname(process.execPath), 'profile')
+  mkdirSync(profile, { recursive: true })
+  app.setPath('userData', profile)
+  app.setPath('sessionData', profile)
+}
 const pending: string[] = []
 let window: BrowserWindow | undefined
 function receive(args: string[]) {

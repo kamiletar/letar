@@ -19,7 +19,7 @@ extraResources:
       - models/*.bin
       - LICENSE*.txt
 win:
-  target: nsis
+  target: [nsis, portable]
   icon: resources/icon.ico
   signAndEditExecutable: false
 fileAssociations:
@@ -30,5 +30,9 @@ nsis:
   oneClick: false
   perMachine: false
   allowToChangeInstallationDirectory: true
+portable:
+  artifactName: 'Upscale-8x-Portable-${version}-${arch}.${ext}'
+  requestExecutionLevel: user
+  unpackDirName: false
 publish: null
 beforeBuild: ./scripts/bundled.cjs
