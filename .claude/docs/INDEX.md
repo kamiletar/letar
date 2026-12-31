@@ -94,6 +94,7 @@
 ## MCP-серверы
 
 - [Диагностика Agent Mail и проверка сохранения настроек](/.claude/docs/agent-mail-maintenance.md)
+- [Letar Dispatcher](/.claude/docs/letar-dispatcher.md) — локальное чтение очередей, свежести и Agent Mail для Дота
 - [mcp-servers](/.claude/docs/mcp-servers.md) состав и назначение
 - [mcp-server-pattern](/.claude/docs/mcp-server-pattern.md) тонкий локальный сервер по stdio
 - [mcp-sse-bridge](/.claude/docs/mcp-sse-bridge.md) мост stdio-процесс ↔ открытая страница

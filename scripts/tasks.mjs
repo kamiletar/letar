@@ -416,7 +416,7 @@ function findTask(all, id) {
   return t
 }
 
-function isUnblocked(task, byId) {
+export function isUnblocked(task, byId) {
   return (task.meta.blocked_by ?? []).every((b) => {
     if (!ID_RE.test(String(b))) { return false }
     const dep = byId.get(b)
@@ -436,7 +436,7 @@ function line(t) {
   return `${t.meta.id.padEnd(8)}${size}  P${t.meta.priority ?? 3}  ${t.meta.title}`
 }
 
-function sortQueue(a, b) {
+export function sortQueue(a, b) {
   return (a.meta.priority ?? 3) - (b.meta.priority ?? 3) || a.num - b.num
 }
 
