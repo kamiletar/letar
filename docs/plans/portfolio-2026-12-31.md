@@ -7,8 +7,9 @@
 
 - [Aira Web](../../apps/aira-web/tasks/README.md) заморожена. [Label Printer Desktop](../../apps/label-printer-desktop/SUPPORT.md)
   готовится к завершению поддержки. [Локальная работа с DataMatrix](../../apps/label-printer-desktop/DATAMATRIX.md) — отдельный продукт.
-- Greenway (`apps/greenway/PLAN.md` в приватной ветке `codex/portfolio-1231`) и [Мера](../../apps/mera/docs/archive.md) — подготовить
-  сохранение и вывод из эксплуатации. До отдельного подтверждения каждого плана ничего не отключать.
+- Greenway — порядок вывода демо описан в `apps/greenway/PLAN.md` в приватной ветке `codex/portfolio-1231`.
+- [Мера](../../apps/mera/docs/archive.md) — снять сайт после проверки резервной копии и обязательств перед
+  мастерской. Сохранить исходники, материалы и все заявки. Выполнение обоих планов отложено до отдельных поручений.
 - [Pravda](../../apps/pravda/tasks/README.md) — оценить спрос и актуальность.
   [Time](../../apps/time/tasks/README.md), RKN Fill (`apps/rkn-fill/tasks/README.md` в приватной ветке `codex/portfolio-1231`) и
   [Synth](../../apps/synth/tasks/README.md) — кандидаты на компактные инструменты.
