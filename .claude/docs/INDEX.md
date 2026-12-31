@@ -133,6 +133,7 @@
 
 ## Формы, UI, компоненты
 
+- [public-form-admission](/.claude/docs/public-form-admission.md) — перед открытием публичной формы с подтверждением контакта. Проект контракта, квоты OTP и испытания при перегрузке.
 - [Проверка доступности составных полей Chakra при SSR и гидратации](/.claude/docs/chakra-compound-field-a11y.md)
 - [authoring-save-and-media-ux](/.claude/docs/authoring-save-and-media-ux.md) — при создании редактора: продолжение после сохранения, аудитория, авторские переходы, общий Dropzone для обложки/аудио и сохранность текущих правок
 
@@ -277,6 +278,8 @@
 - [shaka-player-hook-dedup-audit](/.claude/docs/shaka-player-hook-dedup-audit.md) `useShakaPlayer` (lib, потребитель — folder-player) vs `use-shaka-player.ts` (tracker) — не сводить, владение состоянием и набор фич расходятся по-настоящему; `apps/animatrona` местная копия оказалась мёртвым кодом (persistent-video `GlobalVideoProvider` инициализирует Shaka инлайном) и удалена
 
 ## Библиотеки и публикация
+
+- [shared-learning-modules](/.claude/docs/shared-learning-modules.md) — перед выделением общих компонентов расписания, голоса, тренировок и эфиров, включая эксперимент с доставкой сегментов через IPFS.
 
 - [Приёмка пакетов стартера на VPS и Windows](/.claude/docs/starter-acceptance.md)
 - [lib-entry-points](/.claude/docs/lib-entry-points.md) подпути `./server`/`./client`, границы, ESLint-ловушки
