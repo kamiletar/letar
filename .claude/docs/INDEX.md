@@ -354,6 +354,8 @@
 - [node-env-not-production-signal](/.claude/docs/node-env-not-production-signal.md) ⚠️ `NODE_ENV === 'production'` не отличает прод от staging и от локальной прод-сборки; Keystatic: приватный env недоступен браузеру, режим хранилища передаётся из server layout. Правило окружения — `.claude/rules/env-files.md`.
 - [s3-staging-host-memory-pressure](/.claude/docs/s3-staging-host-memory-pressure.md) ⚠️ узкое место staging/e2e-хоста s3 — RAM, не CPU (найдено 2026-08-27/28 на долгих и нестабильных сборках, dsperevod: 1м22с локально → 4.8 мин на s3 → 14.4 мин на s3 под пиком); цифры — про старый s3 (отключён 2026-09-19, staging/e2e теперь на s1, замер там не делался)
 - [dashboard-agent-alert-debounce-patterns](/.claude/docs/dashboard-agent-alert-debounce-patterns.md)
+- [Переход от Dashboard к Studio и MCP](/.claude/docs/dashboard-transition.md) — ADR, действующие потребители, аварийная панель, контракты наблюдений и границы полномочий.
+- [Этапы перехода Dashboard](/.claude/docs/dashboard-transition-backlog.md) — перед постановкой задач, проверкой совместимости и выводом функций из эксплуатации.
 - [server-provision](/.claude/docs/server-provision.md)
 - [server-recovery](/.claude/docs/server-recovery.md)
 - [server-migration-letar](/.claude/docs/server-migration-letar.md) архив переезда
