@@ -350,7 +350,7 @@
     },
     "apps/aboi": {
       "name": "@letar/aboi",
-      "version": "0.89.26",
+      "version": "0.89.27",
       "dependencies": {
         "@letar/admin-ui": "workspace:*",
         "@letar/analytics": "workspace:*",
@@ -838,12 +838,13 @@
     },
     "apps/flora": {
       "name": "@letar/flora",
-      "version": "0.3.30",
+      "version": "0.3.31",
       "dependencies": {
         "@letar/demo-protection": "workspace:*",
         "@letar/env-load": "workspace:*",
         "@letar/file-scan": "workspace:*",
         "@letar/format-utils": "workspace:*",
+        "@letar/i18n-proxy": "workspace:*",
         "@letar/image-upload": "workspace:*",
         "@letar/seo": "workspace:*",
         "@letar/theme-check": "workspace:*",
