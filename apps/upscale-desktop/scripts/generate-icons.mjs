@@ -3,7 +3,7 @@
  * Запуск: node scripts/generate-icons.mjs
  */
 import { generateIcons } from '@letar/icon-generator'
-import { copyFileSync, readFileSync } from 'node:fs'
+import { readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -15,5 +15,3 @@ await generateIcons({
   outDir: resourcesDir,
   log: console.log,
 })
-
-copyFileSync(join(resourcesDir, 'icon-16.png'), join(__dirname, '../vendor/realesrgan/probe.png'))

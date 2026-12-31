@@ -31,7 +31,7 @@ export default function Home() {
         <h1>
           Upscale <em>8×</em>
         </h1>
-        <span>Real-ESRGAN · 4× → 2×</span>
+        <span>Real-ESRGAN · CPU · 4× → 2×</span>
       </header>
       <section className={['drop', drag ? 'active' : '', count ? 'compact' : ''].join(' ')}>
         {!count && (

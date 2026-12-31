@@ -2,7 +2,7 @@ import { app, type BrowserWindow, dialog, ipcMain, shell } from 'electron'
 import { readdir, stat } from 'node:fs/promises'
 import { basename, isAbsolute, join } from 'node:path'
 import type { Item } from '../../renderer/types/electron'
-import { detectGpu, upscale } from '../queue'
+import { EngineFailure, upscale } from '../queue'
 
 const supported = /\.(png|jpe?g|webp)$/i
 const items: Item[] = []
@@ -47,11 +47,9 @@ async function start() {
   const root = app.isPackaged
     ? join(process.resourcesPath, 'realesrgan')
     : join(app.getAppPath(), 'vendor', 'realesrgan')
-  message = 'Проверяю видеокарту…'
+  message = ''
   notify()
   try {
-    const gpu = await detectGpu(root, app.getPath('temp'), signal)
-    message = ''
     for (const [index, path] of paths.entries()) {
       if (signal.aborted) { break }
       const item = items[index]!
@@ -62,7 +60,7 @@ async function start() {
           item.status = status
           item.progress = progress
           notify()
-        }, gpu)
+        })
         item.output = result.path
         item.status = result.label
         item.progress = 100
@@ -75,12 +73,16 @@ async function start() {
           ? 'Недостаточно места'
           : code === 'EACCES' || code === 'EPERM'
           ? 'Нет доступа к папке'
-          : 'Ошибка. Проверьте файл, память и Vulkan'
+          : error instanceof Error
+          ? error.message
+          : 'Ошибка обработки'
+        if (error instanceof EngineFailure || code === 'ENOSPC') {
+          message = 'Очередь остановлена. ' + item.status
+          break
+        }
       }
       notify()
     }
-  } catch {
-    if (!signal.aborted) { message = 'Не удалось запустить Real-ESRGAN. Проверьте драйвер Vulkan.' }
   } finally {
     controller = undefined
     notify()

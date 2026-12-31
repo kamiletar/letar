@@ -11,7 +11,7 @@
   ],
   "targets": {
     "dev": {
-      "command": "node scripts/fetch-engine.mjs && node scripts/generate-icons.mjs && node scripts/dev.js",
+      "command": "node scripts/fetch-engine.mjs && node scripts/build-cpu.mjs && node scripts/generate-icons.mjs && node scripts/dev.js",
       "options": {
         "cwd": "apps/upscale-desktop"
       }
@@ -21,6 +21,7 @@
       "options": {
         "commands": [
           "node scripts/fetch-engine.mjs",
+          "node scripts/build-cpu.mjs",
           "node scripts/generate-icons.mjs",
           "next build renderer --webpack",
           "webpack --config main/webpack.config.js --mode production",

@@ -2,11 +2,6 @@ import { spawn } from 'node:child_process'
 import { constants } from 'node:fs'
 import { copyFile, link, mkdir, mkdtemp, open, rm } from 'node:fs/promises'
 import { dirname, join, parse } from 'node:path'
-export function gpuIndex(text: string) {
-  return [...text.matchAll(/^\[(\d+)\s+([^\]]+)\]\s+queueC=/gm)].find((match) =>
-    /NVIDIA|Radeon RX|Intel.*Arc/i.test(match[2]!)
-  )?.[1]
-}
 export function percentage(text: string) {
   const value = [...text.matchAll(/(\d+[.,]\d+)\s*%/g)].at(-1)?.[1]
   return value ? Math.floor(Number(value.replace(',', '.'))) : undefined
@@ -41,36 +36,29 @@ async function dimensions(path: string) {
     await file.close()
   }
 }
-const models = ['realesrgan-x4plus-anime', 'realesr-animevideov3'] as const
+export function cpuCommand(root: string, input: string, output: string, scale: 2 | 4) {
+  const model = scale === 4 ? 'realesrgan-x4plus-anime' : 'realesr-animevideov3-x2'
+  return { program: join(root, 'upscale-cpu.exe'), args: [input, output, join(root, 'models', model), String(scale)] }
+}
+
+export class EngineFailure extends Error {}
 function run(
   root: string,
   input: string,
   output: string,
   scale: 2 | 4,
   signal: AbortSignal,
-  gpu?: string,
-  onProgress?: (percent: number) => void,
+  onProgress: (percent: number) => void,
 ) {
-  const args = [
-    '-i',
-    input,
-    '-o',
-    output,
-    '-m',
-    join(root, 'models'),
-    '-n',
-    models[scale === 4 ? 0 : 1],
-    '-s',
-    String(scale),
-  ]
-  if (gpu) { args.push('-g', gpu) }
-  return new Promise<string>((resolve, reject) => {
-    const child = spawn(join(root, 'realesrgan-ncnn-vulkan.exe'), args, { windowsHide: true, signal })
-    let log = ''
+  signal.throwIfAborted()
+  const { program, args } = cpuCommand(root, input, output, scale)
+  return new Promise<void>((resolve, reject) => {
+    const child = spawn(program, args, { windowsHide: true, signal })
+    let diskFull = false
     let previous = -1
     child.stderr.on('data', (chunk: Buffer) => {
       const text = chunk.toString()
-      log = (log + text).slice(-8192)
+      if (/80070070|80030070/i.test(text)) { diskFull = true }
       const percent = percentage(text)
       if (percent !== undefined && percent > previous) {
         previous = percent
@@ -78,12 +66,15 @@ function run(
       }
     })
     child.on('error', (err) => {
-      if (!signal.aborted) { reject(err) }
+      if (!signal.aborted) { reject(new EngineFailure('Не удалось запустить CPU-движок. ' + err.message)) }
     })
     child.on('close', (code) => {
       if (signal.aborted) { reject(signal.reason) }
-      else if (code !== 0) { reject(Object.assign(Error('Сбой Real-ESRGAN'), { log })) }
-      else { resolve(log) }
+      else if (code === 0) { resolve() }
+      else if (diskFull) { reject(Object.assign(Error('Недостаточно места'), { code: 'ENOSPC' })) }
+      else if (code === 2) { reject(Error('Проверьте изображение, кодек и папку вывода')) }
+      else if (code === 3) { reject(Error('Слишком большое изображение для ×8')) }
+      else { reject(new EngineFailure('CPU-движок остановлен. Код ' + String(code) + '. Проверьте модели и память.')) }
     })
   })
 }
@@ -92,7 +83,6 @@ export async function upscale(
   input: string,
   signal: AbortSignal,
   report: (status: string, progress: number) => void,
-  gpu?: string,
 ) {
   const dir = join(dirname(input), 'output')
   await mkdir(dir, { recursive: true })
@@ -101,11 +91,11 @@ export async function upscale(
     const first = join(temp, '4.png')
     const second = join(temp, '8.png')
     report('Увеличение ×4', 0)
-    await run(root, input, first, 4, signal, gpu, (p) => report('Увеличение ×4', p / 2))
+    await run(root, input, first, 4, signal, (p) => report('Увеличение ×4', p / 2))
     const size = await dimensions(first)
     signal.throwIfAborted()
     report('Доводка ×2', 50)
-    await run(root, first, second, 2, signal, gpu, (p) => report('Доводка ×2', 50 + p / 2))
+    await run(root, first, second, 2, signal, (p) => report('Доводка ×2', 50 + p / 2))
     const final = await dimensions(second)
     if (final.width !== size.width * 2 || final.height !== size.height * 2) {
       throw Error('Неверные размеры результата')
@@ -115,32 +105,5 @@ export async function upscale(
     return { path, label: final.width + ' × ' + final.height + ' px' }
   } finally {
     await rm(temp, { recursive: true, force: true, maxRetries: 3 })
-  }
-}
-
-export async function detectGpu(root: string, temp: string, signal: AbortSignal) {
-  const dir = await mkdtemp(join(temp, 'upscale-gpu-'))
-  try {
-    // Проверяем обе модели на одном устройстве до начала обработки очереди.
-    const candidates = new Set(['0'])
-    for (const gpu of candidates) {
-      const first = join(dir, gpu + '-4.png')
-      const second = join(dir, gpu + '-8.png')
-      try {
-        const log = await run(root, join(root, 'probe.png'), first, 4, signal, gpu)
-        const other = gpuIndex(log)
-        if (other) { candidates.add(other) }
-        await run(root, first, second, 2, signal, gpu)
-        const size = await dimensions(second)
-        if (size.width === 128 && size.height === 128) { return gpu }
-      } catch (error) {
-        signal.throwIfAborted()
-        const log = (error as { log?: string }).log ?? ''
-        for (const match of log.matchAll(/^\[(\d+)\s+[^\]]+\]\s+queueC=/gm)) { candidates.add(match[1]!) }
-      }
-    }
-    throw Error('Нет доступного устройства Vulkan')
-  } finally {
-    await rm(dir, { recursive: true, force: true, maxRetries: 3 })
   }
 }

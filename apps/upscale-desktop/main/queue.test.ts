@@ -2,10 +2,21 @@ import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { expect, it } from 'vitest'
-import { gpuIndex, percentage, publish } from './queue'
+import { cpuCommand, percentage, publish } from './queue'
 
-it('выбирает дискретное устройство и понимает обе локали', () => {
-  expect(gpuIndex('[0 Intel UHD] queueC=1\n[1 NVIDIA RTX] queueC=1')).toBe('1')
+it('обе модели работают без Vulkan и выбора видеокарты', () => {
+  for (const scale of [4, 2] as const) {
+    const command = cpuCommand('root', 'вход.png', 'выход.png', scale)
+    expect(command.program).toBe(join('root', 'upscale-cpu.exe'))
+    expect(command.args).toEqual([
+      'вход.png',
+      'выход.png',
+      join('root', 'models', scale === 4 ? 'realesrgan-x4plus-anime' : 'realesr-animevideov3-x2'),
+      String(scale),
+    ])
+  }
+})
+it('понимает обе локали', () => {
   expect(percentage('5.35%\n64,40%')).toBe(64)
   expect(percentage('23.4%')).toBe(23)
 })

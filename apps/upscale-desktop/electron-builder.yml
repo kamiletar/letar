@@ -12,6 +12,12 @@ extraResources:
     to: renderer/out
   - from: vendor/realesrgan
     to: realesrgan
+    filter:
+      - upscale-cpu.exe
+      - vcomp140.dll
+      - models/*.param
+      - models/*.bin
+      - LICENSE*.txt
 win:
   target: nsis
   icon: resources/icon.ico

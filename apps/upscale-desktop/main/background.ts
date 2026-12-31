@@ -2,6 +2,8 @@ import { app, BrowserWindow, dialog } from 'electron'
 import { join } from 'node:path'
 import { addFiles, registerAppHandlers } from './ipc/app.handlers'
 
+// Даже интерфейс не требует графического ускорения.
+app.disableHardwareAcceleration()
 const pending: string[] = []
 let window: BrowserWindow | undefined
 function receive(args: string[]) {
