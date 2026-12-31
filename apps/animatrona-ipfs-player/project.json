@@ -30,7 +30,7 @@
         "commands": [
           "next build renderer",
           "webpack --config main/webpack.config.js",
-          "electron-builder --win"
+          "node ../../scripts/letar-sign.cjs"
         ],
         "cwd": "apps/animatrona-ipfs-player",
         "parallel": false

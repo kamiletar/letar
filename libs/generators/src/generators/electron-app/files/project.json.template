@@ -17,7 +17,7 @@
         "commands": [
           "next build renderer",
           "npx webpack --config main/webpack.config.js",
-          "npx electron-builder --win"
+          "node ../../scripts/letar-sign.cjs"
         ],
         "cwd": "apps/<%= name %>",
         "parallel": false

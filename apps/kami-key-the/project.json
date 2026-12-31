@@ -50,7 +50,7 @@
         "commands": [
           "webpack --config main/webpack.config.js --mode production",
           "vite build --config renderer/vite.config.ts",
-          "electron-builder --win --publish never"
+          "node ../../scripts/letar-sign.cjs --publish never"
         ],
         "cwd": "apps/kami-key-the",
         "parallel": false

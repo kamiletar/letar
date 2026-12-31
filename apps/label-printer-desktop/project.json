@@ -47,7 +47,7 @@
           "webpack --config main/webpack.config.js",
           "node -e \"const fs=require('fs');const p='renderer/.next/standalone/node_modules/typescript';fs.existsSync(p)&&fs.rmSync(p,{recursive:true});console.log('Removed TypeScript from standalone (~15MB saved)')\"",
           "node scripts/fix-standalone-symlinks.js",
-          "electron-builder --win --publish never"
+          "node ../../scripts/letar-sign.cjs --publish never"
         ],
         "cwd": "apps/label-printer-desktop",
         "parallel": false

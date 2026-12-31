@@ -80,7 +80,7 @@
           "webpack --config main/webpack.config.js",
           "node web-player/build.mjs --prod",
           "cd mobile-ui && bun run build",
-          "electron-builder --win --publish never"
+          "node ../../scripts/letar-sign.cjs --publish never"
         ],
         "cwd": "apps/animatrona",
         "parallel": false,

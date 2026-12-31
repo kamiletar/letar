@@ -402,7 +402,7 @@
     },
     "apps/animatrona": {
       "name": "@letar/animatrona",
-      "version": "0.57.11",
+      "version": "0.57.12",
       "dependencies": {
         "@letar/animatrona-types": "workspace:*",
         "@letar/animatrona-ui": "workspace:*",
@@ -429,7 +429,7 @@
     },
     "apps/animatrona-folder-player": {
       "name": "@letar/animatrona-folder-player",
-      "version": "0.7.12",
+      "version": "0.7.13",
       "dependencies": {
         "@letar/chakra-provider": "workspace:*",
         "@letar/electron-storage": "workspace:*",
@@ -471,7 +471,7 @@
     },
     "apps/animatrona-ipfs-player": {
       "name": "@letar/animatrona-ipfs-player",
-      "version": "0.6.8",
+      "version": "0.6.9",
       "dependencies": {
         "@letar/chakra-provider": "workspace:*",
         "@letar/icon-generator": "workspace:*",
@@ -966,7 +966,7 @@
     },
     "apps/kami-key-the": {
       "name": "kami-key-the",
-      "version": "1.9.56",
+      "version": "1.9.57",
       "dependencies": {
         "@letar/electron-monorepo-updater": "workspace:*",
       },
@@ -989,7 +989,7 @@
     },
     "apps/label-printer-desktop": {
       "name": "@letar/label-printer-desktop",
-      "version": "0.5.29",
+      "version": "0.5.30",
       "dependencies": {
         "@letar/chakra-provider": "workspace:*",
         "@letar/electron-monorepo-updater": "workspace:*",
@@ -1729,7 +1729,7 @@
     },
     "libs/generators": {
       "name": "@letar/generators",
-      "version": "0.2.5",
+      "version": "0.2.6",
       "dependencies": {
         "@letar/nx": "workspace:*",
       },
