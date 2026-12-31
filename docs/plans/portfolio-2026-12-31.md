@@ -10,10 +10,12 @@
 - Greenway — порядок вывода демо описан в `apps/greenway/PLAN.md` в приватной ветке `codex/portfolio-1231`.
 - [Мера](../../apps/mera/docs/archive.md) — снять сайт после проверки резервной копии и обязательств перед
   мастерской. Сохранить исходники, материалы и все заявки. Выполнение обоих планов отложено до отдельных поручений.
-- [Pravda](../../apps/pravda/tasks/README.md) — оценить спрос и актуальность.
-  [Time](../../apps/time/tasks/README.md), RKN Fill (`apps/rkn-fill/tasks/README.md` в приватной ветке `codex/portfolio-1231`) и
+- [«Правда»](../../apps/pravda/tasks/README.md) — справочник по одному из снов-миров книги «ВСЁ».
+  Проверить соответствие тексту книги и удобство поиска для читателей. Посещаемость оценить отдельно.
+  Статический архив остаётся вариантом.
+- [Time](../../apps/time/tasks/README.md), RKN Fill (`apps/rkn-fill/tasks/README.md` в приватной ветке `codex/portfolio-1231`) и
   [Synth](../../apps/synth/tasks/README.md) — кандидаты на компактные инструменты.
-  [Notebook](../../apps/notebook/tasks/README.md) и [Bangle Nav](../../apps/bangle-nav/tasks/README.md) остаются идеями.
+- [Notebook](../../apps/notebook/tasks/README.md) и [Bangle Nav](../../apps/bangle-nav/tasks/README.md) остаются идеями.
 
 Основание — решения владельца и проектные очереди. В Studio сверить ST-225–230 по ветке
 `codex/studio-portfolio-pulse` (срез `e889f7a`). Выбор владельца, релизы и задачи, доступность и ошибки, внешний спрос,
