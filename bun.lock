@@ -1219,7 +1219,7 @@
     },
     "apps/upscale-desktop": {
       "name": "@letar/upscale-desktop",
-      "version": "0.2.1",
+      "version": "0.2.2",
       "devDependencies": {
         "@letar/icon-generator": "workspace:*",
         "@letar/electron-webpack": "workspace:*",

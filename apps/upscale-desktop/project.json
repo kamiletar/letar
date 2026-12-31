@@ -25,7 +25,7 @@
           "node scripts/generate-icons.mjs",
           "next build renderer --webpack",
           "webpack --config main/webpack.config.js --mode production",
-          "electron-builder --win --publish never"
+          "node ../../scripts/letar-sign.cjs --publish never"
         ],
         "cwd": "apps/upscale-desktop",
         "parallel": false
