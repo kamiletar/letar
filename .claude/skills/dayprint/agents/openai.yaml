@@ -1,0 +1,4 @@
+interface:
+  display_name: "Dayprint"
+  short_description: "Собрать итоги работы и подготовить открытки для блога"
+  default_prompt: "Собери итоги работы через $dayprint и покажи картинки перед публикацией."
