@@ -1,0 +1,28 @@
+appId: com.letar.upscale-desktop
+productName: Upscale 8x
+electronVersion: 45.8.2
+directories:
+  output: dist
+  buildResources: resources
+files:
+  - package.json
+  - app/*.js
+extraResources:
+  - from: renderer/out
+    to: renderer/out
+  - from: vendor/realesrgan
+    to: realesrgan
+win:
+  target: nsis
+  icon: resources/icon.ico
+  signAndEditExecutable: false
+fileAssociations:
+  - ext: [png, jpg, jpeg, webp]
+    name: Upscale Image
+    role: Viewer
+nsis:
+  oneClick: false
+  perMachine: false
+  allowToChangeInstallationDirectory: true
+publish: null
+beforeBuild: ./scripts/bundled.cjs

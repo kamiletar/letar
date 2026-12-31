@@ -1,0 +1,56 @@
+{
+  "name": "upscale-desktop",
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "apps/upscale-desktop",
+  "projectType": "application",
+  "tags": [
+    "type:app",
+    "scope:upscale-desktop",
+    "owner:letar",
+    "platform:electron"
+  ],
+  "targets": {
+    "dev": {
+      "command": "node scripts/fetch-engine.mjs && node scripts/generate-icons.mjs && node scripts/dev.js",
+      "options": {
+        "cwd": "apps/upscale-desktop"
+      }
+    },
+    "build:win": {
+      "executor": "nx:run-commands",
+      "options": {
+        "commands": [
+          "node scripts/fetch-engine.mjs",
+          "node scripts/generate-icons.mjs",
+          "next build renderer --webpack",
+          "webpack --config main/webpack.config.js --mode production",
+          "electron-builder --win --publish never"
+        ],
+        "cwd": "apps/upscale-desktop",
+        "parallel": false
+      }
+    },
+    "lint": {
+      "command": "eslint apps/upscale-desktop/main apps/upscale-desktop/renderer/app apps/upscale-desktop/renderer/types"
+    },
+    "typecheck:tsgo": {
+      "executor": "nx:run-commands",
+      "options": {
+        "commands": [
+          "tsgo --project apps/upscale-desktop/tsconfig.json --noEmit",
+          "tsgo --project apps/upscale-desktop/renderer/tsconfig.json --noEmit"
+        ],
+        "parallel": false
+      }
+    },
+    "format": {
+      "command": "dprint fmt apps/upscale-desktop/{main,renderer/app,renderer/types,scripts,resources}/**/*.{ts,tsx,js,mjs} apps/upscale-desktop/*.{json,js,md}"
+    },
+    "test": {
+      "command": "vitest run main/queue.test.ts",
+      "options": {
+        "cwd": "apps/upscale-desktop"
+      }
+    }
+  }
+}

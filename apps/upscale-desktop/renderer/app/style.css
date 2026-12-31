@@ -1,0 +1,30 @@
+* {box-sizing:border-box}
+body{margin:0;background:#10211f;color:#f4f7ee;font:16px/1.5 'Segoe UI',sans-serif}
+main{display:flex;flex-direction:column;height:100vh;padding:clamp(22px,4vw,48px);gap:22px}
+header,footer,.buttons,li{display:flex;align-items:center;justify-content:space-between;gap:12px}
+h1,h2,p{margin:0}
+h1{font-size:32px;letter-spacing:-1.7px}
+em,strong,.stats{color:#c4f687;font-style:normal}
+header span,strong{font:14px Consolas,monospace}
+p,span{color:#bed0c8}
+.drop{display:flex;flex:1;align-items:center;justify-content:center;flex-direction:column;border:1px dashed #73968a;border-radius:22px;background:radial-gradient(ellipse at top,#23443c,#162d28);gap:10px}
+.active{border:2px solid #c4f687;background:#2a4f3e}
+.symbol{font-size:64px;color:#c4f687;line-height:1}
+h2{font-size:27px;letter-spacing:-.7px}
+.buttons{margin-top:16px}
+button{font:600 15px 'Segoe UI',sans-serif;color:inherit;cursor:pointer;padding:13px 21px;border-radius:12px;border:1px solid #668478;background:transparent}
+button.main{background:#c4f687;color:#15241e;border-color:transparent}
+button:disabled{cursor:default;opacity:.42}
+button:enabled:hover{box-shadow:0 0 0 2px #c4f687}
+button:focus-visible{outline:3px solid white;outline-offset:4px}
+.compact{flex:0;padding:14px}
+.compact .buttons{margin:0}
+.list{display:flex;flex-direction:column;min-height:0;flex:1}
+ul{margin:10px 0 0;padding:0;overflow:auto}
+li{border-top:1px solid #34534a;min-height:66px}
+li b{flex:1;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+li button,progress{width:156px;padding:9px 6px;accent-color:#c4f687}
+li span{font-size:14px;max-width:200px}
+.error{color:#ffaf95}
+footer span{font-size:15px}
+footer button{min-width:170px}
