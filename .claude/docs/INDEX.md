@@ -328,6 +328,7 @@
 - [Первый выпуск приложения и диагностика production-образа](/.claude/docs/first-release.md) — приёмка canonical и домена всех URL в Sitemap после выкладки, проверка статусов поисковых кабинетов
 - [Проверка артефактов двухфазного релиза по уже собранным данным](/.claude/docs/s1-s2-release-evidence.md)
 - [Согласованный выпуск на s2 и восстановление после прерывания](/.claude/docs/direct-s2-and-recovery.md)
+- [Alpha, beta, production](/.claude/docs/alpha-beta-production.md)
 - [deployment](/.claude/docs/deployment.md) — действующий режим s2 и архивная схема восстановления
 - [verification-pitfalls](/.claude/docs/verification-pitfalls.md) ⭐ проверки, которые врут в успокаивающую сторону
 - [prod-build-runtime-diagnosis-ladder](/.claude/docs/prod-build-runtime-diagnosis-ladder.md) dev → next start → standalone → контейнер: какая ступень что отсекает; ⚠️ проверка резолва не проверяет цепочку
