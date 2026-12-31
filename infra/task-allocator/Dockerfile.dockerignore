@@ -1,0 +1,9 @@
+**
+!scripts/
+scripts/**
+!scripts/task-allocator.mjs
+!infra/
+infra/**
+!infra/task-allocator/
+infra/task-allocator/**
+!infra/task-allocator/ops.mjs

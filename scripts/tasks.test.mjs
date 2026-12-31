@@ -129,22 +129,12 @@ describe('чистые функции', () => {
 })
 
 describe('команды', () => {
-  test('new: номер учитывает done/, шапка и slug', () => {
+  test('new: без общего сервиса не выдаёт локальный номер даже в пустой очереди', () => {
     project(tmp, 'letar', 'LT')
-    taskFile(
-      tmp,
-      'done/2026-09/LT-007-old.md',
-      { id: 'LT-007', status: 'done', closed: '2026-09-30' },
-      '\n## Итог\n\nготово\n',
-    )
-    const r = cli(['new', 'letar', 'Пометка «без НДС»', '--size', 'S', '--status', 'ready'])
-    expect(r.code).toBe(0)
-    expect(r.out).toContain('LT-008')
-    const file = readdirSync(join(tmp, 'tasks')).find((f) => f.startsWith('LT-008-'))
-    expect(file).toBe('LT-008-pometka-bez-nds.md')
-    const text = readFileSync(join(tmp, 'tasks', file), 'utf8')
-    expect(text).toContain('id: LT-008')
-    expect(text).toContain('## Журнал')
+    const r = cli(['new', 'letar', 'Пример'], { env: { LETAR_TASK_URL: '', LETAR_TASK_TOKEN: '' } })
+    expect(r.code).toBe(1)
+    expect(r.err).toContain('LETAR_TASK_URL')
+    expect(readdirSync(join(tmp, 'tasks'))).toEqual(['tasks.json'])
   })
 
   test('start без --owner — ошибка', () => {

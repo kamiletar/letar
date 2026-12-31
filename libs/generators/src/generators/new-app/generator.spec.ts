@@ -98,7 +98,7 @@ describe('new-app generator', () => {
     expect(tree.exists('apps/my-app/PLAN_COMPLETED.md')).toBe(false)
     expect(tree.exists('apps/my-app/tasks/tasks.json')).toBe(true)
     expect(tree.exists('apps/my-app/tasks/README.md')).toBe(true)
-    expect(tree.exists('apps/my-app/tasks/MA-001-define-purpose.md')).toBe(true)
+    expect(tree.children('apps/my-app/tasks').sort()).toEqual(['README.md', 'tasks.json'])
     expect(tree.exists('apps/my-app/PLAN_TESTING.md')).toBe(true)
     expect(tree.exists('apps/my-app/CHANGELOG.md')).toBe(true)
     expect(tree.exists('apps/my-app/src/app/layout.tsx')).toBe(true)
@@ -367,13 +367,11 @@ describe('new-app generator', () => {
 
     const tasksJson = JSON.parse(read('tasks/tasks.json')) as { project: string; prefix: string; frozen: string[] }
     expect(tasksJson).toEqual({ project: 'my-app', prefix: 'MA', frozen: [] })
-    const firstTask = read('tasks/MA-001-define-purpose.md')
-    expect(firstTask).toContain('id: MA-001')
-    expect(firstTask).toContain(`created: ${today}`)
+    expect(read('tasks/README.md')).toContain('bun scripts/tasks.mjs new my-app')
     expect(read('tasks/README.md').split('\n').length).toBeLessThanOrEqual(120)
 
     for (
-      const f of ['README.md', 'CHANGELOG.md', 'PLAN_TESTING.md', 'tasks/README.md', 'tasks/MA-001-define-purpose.md']
+      const f of ['README.md', 'CHANGELOG.md', 'PLAN_TESTING.md', 'tasks/README.md']
     ) {
       expect(read(f)).not.toContain('<%')
     }
